@@ -1,0 +1,2 @@
+# Normalise line endings: LF in the repository, the platform's own in the working copy.
+* text=auto

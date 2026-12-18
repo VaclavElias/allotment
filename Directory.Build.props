@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- Shared by every project in the repository. A nested Directory.Build.props must import this one. -->
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>
