@@ -1,0 +1,19 @@
+{
+  "name": "allotment-styles",
+  "private": true,
+  "description": "Compiles Allotment's stylesheet from Bootstrap's Sass and Styles/custom.scss. Not needed to build or run the app: the compiled files are committed.",
+  "type": "module",
+  "scripts": {
+    "css": "node Styles/build.mjs",
+    "css:check": "node Styles/build.mjs --check"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.6.2",
+    "bootstrap": "6.0.0-alpha.2",
+    "browserslist": "^4.28.0",
+    "lightningcss": "^1.33.0",
+    "postcss": "^8.5.32",
+    "postcss-prefix-custom-properties": "^0.1.0",
+    "sass": "^1.103.1"
+  }
+}

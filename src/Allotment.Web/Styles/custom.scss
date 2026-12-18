@@ -1,0 +1,115 @@
+// Allotment's stylesheet: Bootstrap 6 compiled from its Sass with Allotment's colours in place of Bootstrap's.
+// `npm run css` in src/Allotment.Web writes it to wwwroot/css/allotment.css and allotment.min.css, which are committed,
+// so the app builds and runs without Node. Change this file, never the compiled ones.
+
+@use "sass:map";
+@use "themes";
+
+// Allotment's colours, by the names of the Colour enum in lower case; the build fails when the two differ.
+// They began with London in autumn and go round the wheel as Bootstrap's own do, each with the name of
+// Bootstrap's nearest beside it. Bootstrap's violet, yellow and pewter have none: each would sit too close
+// to a neighbour to tell apart on a badge. Each colour gets the ramp Bootstrap builds for its own
+// (--bs-leaf-025 to --bs-leaf-975); Bootstrap's ramps stay beside them.
+$colours: (
+  "leaf": #e8751a, // orange
+  "plane": #f2c230, // amber
+  "canopy": #a6c936, // lime
+  "park": #4e9a3b, // green
+  "pond": #2a9d8f, // teal
+  "sky": #5ba4cf, // cyan
+  "river": #2f6fb5, // blue
+  "dusk": #5a5fc7, // indigo
+  "heather": #8f5fb8, // purple
+  "rose": #d6568f, // pink
+  "ivy": #d7263d, // red
+  "brick": #8a5a3c, // brown
+  "slate": #3a474e // gray
+);
+
+// Every colour is a theme of its own name (theme-leaf), which is what paints something a user coloured.
+// A theme takes Bootstrap's stops from its ramp, except the few that do not read well in its colour:
+// dark text on the light colours, and other stops for the foreground of the pale and the dark ones.
+$colour-themes: (
+  "leaf": themes.from-ramp("leaf"),
+  "plane": themes.from-ramp("plane", (
+    "fg": light-dark(var(--plane-700), var(--plane-400)),
+    "contrast": var(--gray-900)
+  )),
+  "canopy": themes.from-ramp("canopy", (
+    "fg": light-dark(var(--canopy-800), var(--canopy-400)),
+    "contrast": var(--gray-900)
+  )),
+  "park": themes.from-ramp("park"),
+  "pond": themes.from-ramp("pond"),
+  "sky": themes.from-ramp("sky", (
+    "fg": light-dark(var(--sky-700), var(--sky-400)),
+    "contrast": var(--gray-900)
+  )),
+  "river": themes.from-ramp("river"),
+  "dusk": themes.from-ramp("dusk"),
+  "heather": themes.from-ramp("heather"),
+  "rose": themes.from-ramp("rose"),
+  "ivy": themes.from-ramp("ivy"),
+  "brick": themes.from-ramp("brick", (
+    "fg": light-dark(var(--brick-500), var(--brick-300)),
+    "border": light-dark(var(--brick-300), var(--brick-400))
+  )),
+  "slate": themes.from-ramp("slate", (
+    "fg": light-dark(var(--slate-500), var(--slate-200)),
+    "bg-subtle": light-dark(var(--slate-100), var(--slate-700)),
+    "bg-muted": light-dark(var(--slate-200), var(--slate-600)),
+    "border": light-dark(var(--slate-300), var(--slate-300))
+  ))
+);
+
+// Bootstrap's roles, each following one of the colours, token by token. The interface uses a role (theme-primary,
+// theme-danger), so giving a role another colour is a change to this map alone. Secondary and inverse are not
+// named, so they stay Bootstrap's greys. The primary role is the main colour until the user picks one (see below);
+// UserSettings.DefaultPrimaryColour names the same colour.
+$roles: (
+  "primary": "sky",
+  "accent": "heather",
+  "success": "park",
+  "danger": "ivy",
+  "warning": "plane",
+  "info": "river"
+);
+
+// Bootstrap, part by part in the order of its own bootstrap.scss, in place of the whole: the components Allotment
+// has no use for are left out, which takes a tenth off the stylesheet. Left out: accordion, breadcrumb, carousel,
+// nav-overflow, navbar, pagination, placeholder, popover, progress, stepper and toasts. A component that is
+// not here has no styles and says nothing about it: add its line before using one.
+@use "bootstrap/scss/banner";
+@use "bootstrap/scss/config";
+@use "bootstrap/scss/colors" with ($colors: $colours);
+@use "bootstrap/scss/theme" with ($theme-colors: map.merge(themes.for-roles($roles), $colour-themes));
+@use "bootstrap/scss/root";
+@use "bootstrap/scss/content";
+@use "bootstrap/scss/layout";
+@use "bootstrap/scss/forms";
+@use "bootstrap/scss/buttons";
+@use "bootstrap/scss/alert";
+@use "bootstrap/scss/avatar";
+@use "bootstrap/scss/badge";
+@use "bootstrap/scss/chip";
+@use "bootstrap/scss/card";
+@use "bootstrap/scss/dialog";
+@use "bootstrap/scss/menu";
+@use "bootstrap/scss/list-group";
+@use "bootstrap/scss/nav";
+@use "bootstrap/scss/drawer";
+@use "bootstrap/scss/spinner";
+@use "bootstrap/scss/tooltip";
+@use "bootstrap/scss/transitions";
+@use "bootstrap/scss/helpers";
+@use "bootstrap/scss/utilities/api";
+
+// The user's own main colour: App.razor puts its name on <html>, and the primary role follows that colour's theme.
+// The default has a rule too, for an element inside a page of another colour.
+@each $colour in map.keys($colours) {
+  [data-primary=#{$colour}] {
+    @each $key, $value in themes.from-theme($colour) {
+      --primary-#{$key}: #{$value};
+    }
+  }
+}

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Allotment.Infrastructure\Allotment.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!-- The tests reach the internal helpers that have rules of their own. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Allotment.Tests" />
+  </ItemGroup>
+
+</Project>

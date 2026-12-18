@@ -1,0 +1,92 @@
+@page "/"
+@page "/sign-in"
+@layout SignInLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authentication
+@using Allotment.Web.Authentication
+@inject IAuthenticationSchemeProvider Schemes
+@inject IHostEnvironment Environment
+@inject NavigationManager Navigation
+
+@* What a visitor sees before signing in, at the site's own address and at /sign-in, where a deep link lands with
+   its return address and where a sign-in that failed says so. A signed-in user is sent on. *@
+<PageTitle>Allotment - @Heading</PageTitle>
+
+<HeadContent>
+    <meta name="description" content="@Description" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Allotment" />
+    <meta property="og:title" content="@Heading" />
+    <meta property="og:description" content="@Description" />
+    <meta property="og:url" content="@Navigation.BaseUri" />
+</HeadContent>
+
+<div class="welcome-words vstack align-self-center gap-3">
+    <h1 class="welcome-heading fs-3xl fw-semibold text-balance mb-0">@Heading</h1>
+    <p class="fs-lg fg-2 text-balance mb-0">@Description</p>
+</div>
+
+@* A vstack stretches across its parent by itself, which puts a box of a fixed width at the start: hence align-self-center.
+   The name's bottom margin and the gap add up to the card's padding, so the space above the name equals the space below it. *@
+<div class="welcome-card vstack align-self-center gap-5 p-7 md:p-9 bg-body border rounded-7 shadow">
+    <h2 class="fs-2xl fw-semibold mb-5 d-flex justify-content-center align-items-center gap-4">
+        <img src="@Assets["favicon.svg"]" width="30" height="30" alt="" /> Allotment
+    </h2>
+
+    @if (ErrorMessage is not null)
+    {
+        <div class="alert theme-warning mb-0" role="alert">@ErrorMessage</div>
+    }
+
+    @* The links leave the page for good: a full navigation, not Blazor's enhanced one, which cannot follow a provider's redirect. *@
+    @if (_isGoogleConfigured)
+    {
+        <a class="btn-solid theme-primary" data-enhance-nav="false" href="auth/sign-in?provider=@AuthenticationExtensions.GoogleProvider&returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in with Google</a>
+    }
+
+    @if (_isMicrosoftConfigured)
+    {
+        <a class="btn-solid theme-primary" data-enhance-nav="false" href="auth/sign-in?provider=@AuthenticationExtensions.MicrosoftProvider&returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in with Microsoft</a>
+    }
+
+    @if (Environment.IsDevelopment())
+    {
+        <a class="btn-outline theme-secondary" data-enhance-nav="false" href="auth/dev-sign-in?returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in as the local developer</a>
+    }
+</div>
+
+@code {
+    private const string Heading = "Allot your income to what it must cover, and see the months ahead.";
+    private const string Description = "Home, personal and self-employment money, each kept apart and added up in one overview.";
+
+    private bool _isGoogleConfigured;
+    private bool _isMicrosoftConfigured;
+    private string _returnUrl = AuthenticationExtensions.OverviewPath;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = SignInError.QueryName)]
+    private string? Error { get; set; }
+
+    private string? ErrorMessage => SignInError.MessageFor(Error);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _returnUrl = AuthenticationExtensions.LocalUrlOrOverview(ReturnUrl);
+
+        // The page is static, so this is a plain redirect.
+        if (HttpContext.User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo(_returnUrl);
+            return;
+        }
+
+        _isGoogleConfigured = await Schemes.GetSchemeAsync(AuthenticationExtensions.SchemeOf(AuthenticationExtensions.GoogleProvider)) is not null;
+        _isMicrosoftConfigured = await Schemes.GetSchemeAsync(AuthenticationExtensions.SchemeOf(AuthenticationExtensions.MicrosoftProvider)) is not null;
+    }
+}

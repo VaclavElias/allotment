@@ -1,0 +1,30 @@
+@* The layout chooses the place. The colours and which details show follow data-season on the page. *@
+@using Microsoft.Extensions.Options
+@inject IOptions<SeasonOptions> Options
+
+@if (Options.Value.Current != Season.None)
+{
+    @switch (Placement)
+    {
+        case SeasonArtPlacement.Backdrop:
+            <ParkSymbols />
+            <ParkBackdrop DriftingLeaves="Options.Value.DriftingLeaves" />
+            break;
+        case SeasonArtPlacement.Header:
+            <svg class="park-art d-none lg:d-block pe-none" width="36" height="24" viewBox="0 0 48 32" aria-hidden="true">
+                <use class="park-maple" href="#park-leaf" transform="translate(10 19) rotate(28)" />
+                <use class="park-lime" href="#park-leaf" transform="translate(22 10) rotate(-24) scale(.76)" />
+                <use class="park-oak" href="#park-leaf" transform="translate(30 20) rotate(13) scale(.6)" />
+            </svg>
+            break;
+        case SeasonArtPlacement.Footer:
+            <ParkSymbols />
+            <ParkFooter Animate="@(Options.Value.DriftingLeaves > 0)" />
+            break;
+    }
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public SeasonArtPlacement Placement { get; set; }
+}

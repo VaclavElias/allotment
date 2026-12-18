@@ -1,0 +1,4 @@
+/* Bootstrap has no utility for the height of its own buttons. */
+.page-header {
+    min-height: var(--bs-btn-input-min-height);
+}

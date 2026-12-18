@@ -1,0 +1,75 @@
+@inherits LayoutComponentBase
+
+@* Every component of the shell can ask whether the signed-in user may only look: see ReadOnlyUser. *@
+<CascadingValue Value="_isReadOnly" Name="@ReadOnlyUser.CascadeName">
+    <div class="app-shell d-flex flex-column min-vh-100 bg-1">
+        @* On a short screen the account menu can reach the bottom. Keep it above the sticky footer. *@
+        <header class="app-bar sticky-top z-fixed d-flex align-items-center gap-4 px-5 bg-1">
+            <button type="button" class="btn-text theme-secondary btn-icon lg:d-none" data-bs-toggle="drawer" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
+                <Icon Name="IconName.Menu" Size="20" />
+            </button>
+
+            <a class="app-brand d-flex align-items-center gap-3 me-auto fs-lg fw-semibold fg-body text-decoration-none" href="overview">
+                <img class="d-none md:d-block" src="@Assets["favicon.svg"]" width="22" height="22" alt="" /> Allotment
+                <SeasonArt Placement="SeasonArtPlacement.Header" />
+            </a>
+
+            @* On a narrow screen the switch is in the user's menu. *@
+            <button type="button" class="btn-text theme-secondary btn-icon d-none md:d-inline-flex" data-theme-toggle aria-label="Switch between light and dark">
+                <span class="theme-icon-when-light"><Icon Name="IconName.Moon" Size="20" /></span>
+                <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" Size="20" /></span>
+            </button>
+
+            <UserMenu />
+        </header>
+
+        <div class="d-flex flex-fill min-w-0">
+            <aside class="app-sidebar lg:flex-shrink-0">
+                <dialog class="lg:drawer drawer-start" id="appSidebar" aria-label="Navigation">
+                    <div class="drawer-header lg:d-none">
+                        <span class="drawer-title fs-lg fw-semibold">Allotment</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+                    </div>
+
+                    <div class="drawer-body">
+                        <NavMenu />
+                    </div>
+                </dialog>
+            </aside>
+
+            <main class="app-main flex-fill min-w-0 px-7 py-4 bg-body lg:me-4 lg:mb-4">
+                @Body
+            </main>
+        </div>
+
+        <footer class="app-footer sticky-bottom bg-1">
+            <SeasonArt Placement="SeasonArtPlacement.Footer" />
+            <AppFooter />
+        </footer>
+    </div>
+</CascadingValue>
+
+@* Blazor shows this strip when something failed in the page, and wires up the two controls by their classes.
+   It sets the strip's own display to block, so the row is the notice inside it. *@
+<div id="blazor-error-ui" class="position-fixed bottom-0 start-0 end-0 z-fixed" data-nosnippet>
+    <div class="alert theme-warning align-items-center rounded-0 mb-0" role="alert">
+        Something went wrong on this page.
+        <a href="." class="reload">Reload</a>
+        <button type="button" class="dismiss btn-close ms-auto" aria-label="Dismiss"></button>
+    </div>
+</div>
+
+@code {
+    private bool _isReadOnly;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    // The error page shows this layout to an anonymous visitor too, who is nobody's read-only user.
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is null) return;
+
+        _isReadOnly = (await AuthenticationState).User.IsReadOnly();
+    }
+}

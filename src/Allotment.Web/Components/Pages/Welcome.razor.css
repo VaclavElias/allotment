@@ -1,0 +1,17 @@
+/* Bootstrap has no fixed-width utility for a centred card: the full width on a phone, 24rem above. */
+.welcome-card {
+    width: min(100%, 24rem);
+}
+
+/* Nor one for a measure: the words above the card stay short lines on a wide screen. */
+.welcome-words {
+    max-width: 34rem;
+}
+
+/* A line of text has room above its capitals, which made the space over the heading look larger than the space
+   under the card. The line's box now starts at the top of the capitals, so what is centred is what is seen.
+   A browser without text-box-trim (Firefox, for now) shows the page a few pixels lower. */
+.welcome-heading {
+    text-box-trim: trim-start;
+    text-box-edge: cap alphabetic;
+}

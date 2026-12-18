@@ -1,0 +1,30 @@
+<script type="module" src="@Assets["Components/Layout/ReconnectModal.razor.js"]"></script>
+
+@* What Blazor shows while the connection to the server is lost. Blazor finds the dialog and its parts by their ids,
+   puts the state on the dialog as a class, and the stylesheet shows the lines of that state. The look is Bootstrap's dialog. *@
+<dialog id="components-reconnect-modal" class="dialog dialog-sm" aria-label="Connection lost" data-nosnippet>
+    <div class="dialog-body vstack align-items-center gap-5 p-8 text-center">
+        <span class="components-rejoining-animation spinner-border fs-3xl fg-primary" aria-hidden="true"></span>
+        <p class="components-reconnect-first-attempt-visible mb-0">
+            The connection was lost. Reconnecting...
+        </p>
+        <p class="components-reconnect-repeated-attempt-visible mb-0">
+            Still not connected. Seconds to the next attempt: <span id="components-seconds-to-next-attempt"></span>
+        </p>
+        <p class="components-reconnect-failed-visible mb-0">
+            Allotment could not reconnect. Try again, or reload the page.
+        </p>
+        <button type="button" id="components-reconnect-button" class="components-reconnect-failed-visible btn-solid theme-primary">
+            Try again
+        </button>
+        <p class="components-pause-visible mb-0">
+            This page was paused while it was not in use.
+        </p>
+        <p class="components-resume-failed-visible mb-0">
+            Allotment could not carry on where you left. Try again, or reload the page.
+        </p>
+        <button type="button" id="components-resume-button" class="components-pause-visible components-resume-failed-visible btn-solid theme-primary">
+            Carry on
+        </button>
+    </div>
+</dialog>

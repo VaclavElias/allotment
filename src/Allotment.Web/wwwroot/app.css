@@ -1,0 +1,129 @@
+/* Bootstrap 6 classes come first; this file holds only what Bootstrap has no class for. */
+
+/* The theme switch shows the moon in light mode and the sun in dark mode (theme.js sets data-bs-theme). */
+[data-bs-theme=dark] .theme-icon-when-light,
+[data-bs-theme=light] .theme-icon-when-dark {
+    display: none;
+}
+
+/* Blazor moves the focus to a page's heading after a navigation, for a screen reader; the ring around it helps nobody. */
+h1:focus {
+    outline: none;
+}
+
+/* Bootstrap 6 has no cursor utilities. What can be picked up says so under the pointer; a link that can be
+   dragged too, as a label in the sidebar is, stays a link. */
+[draggable=true]:not(a) {
+    cursor: grab;
+}
+
+/* A title that opens its item, and the notes icon beside it, are no links: they say under the pointer what
+   a link says. The row or the card's item they stand in lights up under the pointer, so they need no underline. */
+.opens-item {
+    cursor: pointer;
+}
+
+/* How close the rows are: the user's choice (Density), which App.razor writes on <html> as data-density, and
+   nothing for the roomy rows Allotment starts with. A row of a list is item-row, an item of a card card-item in
+   its card-items. The text keeps its size; the room around it, the boxes and the buttons get smaller, through
+   Bootstrap's own variables where it has one. A label and a project's chip in a row get smaller with it, their
+   text too. The sidebar follows the same choice with values of its own (the --density-nav- ones): its rows are
+   links with no boxes in them, so they can stay a little roomier than a list's. */
+[data-density=cosy] {
+    --density-row-padding: 0.125rem;
+    --density-button: 2rem;
+    --density-check: 1.125rem;
+    --density-card-gap: 0.25rem;
+    --density-card-cap: 0.375rem;
+    --density-badge: 1.25rem;
+    --density-badge-font: 0.75rem;
+    --density-nav-padding: 0.25rem;
+    --density-nav-gap: 0.125rem;
+    --density-nav-section: 1.25rem;
+    --density-nav-button: 1.5rem;
+}
+
+[data-density=compact] {
+    --density-row-padding: 0rem;
+    --density-button: 1.5rem;
+    --density-check: 1rem;
+    --density-card-gap: 0.125rem;
+    --density-card-cap: 0.25rem;
+    --density-badge: 1.125rem;
+    --density-badge-font: 0.6875rem;
+    --density-nav-padding: 0.125rem;
+    --density-nav-gap: 1px;
+    --density-nav-section: 1rem;
+    --density-nav-button: 1.375rem;
+}
+
+[data-density=tight] {
+    --density-row-padding: 0rem;
+    --density-button: 1.25rem;
+    --density-check: 0.875rem;
+    --density-line-height: 1.25;
+    --density-card-gap: 1px;
+    --density-card-cap: 0.125rem;
+    --density-badge: 1rem;
+    --density-badge-font: 0.625rem;
+    --density-nav-padding: 0rem;
+    --density-nav-gap: 0rem;
+    --density-nav-section: 0.75rem;
+    --density-nav-button: 1.25rem;
+}
+
+[data-density] :is(.item-row, .card-item) {
+    --bs-list-group-item-padding-y: var(--density-row-padding);
+    line-height: var(--density-line-height, inherit);
+}
+
+    /* A box and a button set their own size, so the smaller one is given to each of them. */
+    [data-density] :is(.item-row, .card-item) .check {
+        --bs-check-size: var(--density-check);
+        --bs-check-margin-block: 0;
+    }
+
+    [data-density] :is(.item-row, .card-item) .btn-icon {
+        --bs-btn-min-height: var(--density-button);
+    }
+
+    /* A label is as high as the row leaves it, with smaller text and less beside it; Bootstrap gives a badge
+       a least height and a least text size, which have no variable. */
+    [data-density] :is(.item-row, .card-item) .badge {
+        --bs-badge-padding-x: 0.5em;
+        --bs-badge-padding-y: 0;
+        --bs-badge-font-size: var(--density-badge-font);
+        min-height: var(--density-badge);
+    }
+
+    [data-density] .item-row .chip {
+        --bs-chip-height: var(--density-badge);
+        --bs-chip-padding-x: 0.5rem;
+        font-size: var(--density-badge-font);
+    }
+
+[data-density] .card-item {
+    padding-block: var(--density-row-padding);
+}
+
+[data-density] .card-items {
+    gap: var(--density-card-gap);
+}
+
+[data-density] .card {
+    --bs-card-cap-padding-y: var(--density-card-cap);
+}
+
+[data-density] .app-sidebar .nav {
+    --bs-nav-link-padding-y: var(--density-nav-padding);
+    --bs-nav-gap: var(--density-nav-gap);
+    line-height: var(--density-line-height, inherit);
+}
+
+[data-density] .app-sidebar .nav-section {
+    margin-top: var(--density-nav-section);
+}
+
+[data-density] .app-sidebar .nav-row-more {
+    --bs-btn-min-height: var(--density-nav-button);
+}

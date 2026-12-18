@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Allotment.Services\Allotment.Services.csproj" />
+  </ItemGroup>
+
+  <!-- The schema scripts travel with the tests, so a test database is built from the same files the maintainer runs. -->
+  <ItemGroup>
+    <Content Include="..\..\sql\*.sql" Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,152 @@
+@page "/theme"
+
+@* Every colour at a glance, on what Allotment paints with one: a card, a badge, buttons and a notice;
+   then what the main colour does to the interface, and the colours that carry a meaning. The user's menu links
+   here. It is written for whoever chooses a colour; what a developer calls a thing stands after it in brackets,
+   so feedback can name it. It reads and changes nothing of the user's. *@
+<PageTitle>Theme preview - Allotment</PageTitle>
+
+<PageHeader Title="Theme preview">
+    <span class="fg-3 fs-sm">Allotment's colours. Switch between light and dark to see both.</span>
+</PageHeader>
+
+<div class="vstack gap-7">
+    <section class="vstack gap-5" aria-label="Colours">
+        <div>
+            <h2 class="fs-lg fw-semibold mb-1">Colours</h2>
+            <p class="fg-2 fs-sm mb-0">Any of these can be the colour of a plot, or your main colour.</p>
+        </div>
+
+        @foreach (var colour in Enum.GetValues<Colour>())
+        {
+            @Sample(new Swatch(colour.DisplayName(), colour.ThemeClass(), colour.Key(), null, $"{colour.ThemeClass()}, Colour.{colour}"))
+        }
+    </section>
+
+    <section class="vstack gap-4" aria-label="Your main colour">
+        <div>
+            <h2 class="fs-lg fw-semibold mb-1">Your main colour</h2>
+            <p class="fg-2 fs-sm mb-0">The colour of the main buttons and of what is chosen or highlighted. Pick it in your menu, under "Main colour"; this is how each one looks. <span class="fg-3">(<code>theme-primary</code> with <code>data-primary</code>)</span></p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-5">
+            @foreach (var colour in Enum.GetValues<Colour>())
+            {
+                <div class="hstack gap-3 p-4 border rounded-5 bg-body theme-primary" data-primary="@colour.Key()">
+                    <button type="button" class="btn-solid">@colour.DisplayName()</button>
+                    <button type="button" class="btn-outline">Button</button>
+                    <span class="badge badge-subtle">Highlight</span>
+                    <code class="fg-3 fs-sm">(@colour.Key())</code>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="vstack gap-5" aria-label="Colours with a meaning">
+        <div>
+            <h2 class="fs-lg fw-semibold mb-1">Colours with a meaning</h2>
+            <p class="fg-2 fs-sm mb-0">What Allotment itself uses, the same for everybody apart from the first: red where something is deleted or went wrong, green where it worked. <span class="fg-3">(Bootstrap's roles, <code>$roles</code> in <code>Styles/custom.scss</code>)</span></p>
+        </div>
+
+        @foreach (var role in _roles)
+        {
+            @Sample(role)
+        }
+    </section>
+</div>
+
+@code {
+    // Bootstrap's roles, which the interface uses. The colour each follows is the $roles map of Styles/custom.scss,
+    // said again here for the reader; the page paints whatever the stylesheet has.
+    private static readonly Swatch[] _roles =
+    [
+        new("Main", "theme-primary", null, "Main buttons and what is chosen: sky blue, or your main colour", "theme-primary"),
+        new("Accent", "theme-accent", null, "A second highlight: purple", "theme-accent"),
+        new("Success", "theme-success", null, "It worked, it is done: green", "theme-success"),
+        new("Danger", "theme-danger", null, "Deleting, and what went wrong: red", "theme-danger"),
+        new("Warning", "theme-warning", null, "Take care: gold", "theme-warning"),
+        new("Information", "theme-info", null, "Good to know: blue", "theme-info"),
+        new("Quiet", "theme-secondary", null, "Buttons that stay in the background: grey", "theme-secondary"),
+        new("Inverse", "theme-inverse", null, "The opposite of the page: dark on light, light on dark", "theme-inverse")
+    ];
+
+    private static readonly string[] _stops = ["025", "050", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950", "975"];
+
+    private static readonly string[] _tokens = ["base", "bg", "bg-muted", "bg-subtle", "border", "fg", "fg-emphasis", "contrast", "focus-ring"];
+
+    private RenderFragment Sample(Swatch swatch) =>
+        @<section class="vstack gap-4 p-5 border rounded-5 bg-body @swatch.ThemeClass" aria-label="@swatch.Name">
+            <div class="d-flex flex-wrap align-items-baseline gap-3">
+                <h3 class="fs-md fw-semibold mb-0">@swatch.Name</h3>
+
+                @if (swatch.Note is not null)
+                {
+                    <span class="fg-2 fs-sm">@swatch.Note</span>
+                }
+
+                <code class="fg-3 fs-sm">(@swatch.Source)</code>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                @if (swatch.Ramp is not null)
+                {
+                    <span class="fg-2 fs-sm">Shades</span>
+                    <div class="d-flex rounded-3 overflow-hidden border me-4" title="From the lightest shade to the darkest">
+                        @foreach (var stop in _stops)
+                        {
+                            <span class="theme-stop" style="background-color: var(--bs-@(swatch.Ramp)-@stop);" title="--bs-@(swatch.Ramp)-@stop"></span>
+                        }
+                    </div>
+                }
+
+                <span class="fg-2 fs-sm">In use <span class="fg-3">(tokens)</span></span>
+                <div class="d-flex rounded-3 overflow-hidden border" title="The shades this colour uses in the mode shown">
+                    @foreach (var token in _tokens)
+                    {
+                        <span class="theme-stop" style="background-color: var(--bs-theme-@token);" title="--bs-theme-@token"></span>
+                    }
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <button type="button" class="btn-solid">Button</button>
+                <button type="button" class="btn-outline">Outlined</button>
+                <button type="button" class="btn-subtle">Soft</button>
+                <button type="button" class="btn-text">Text only</button>
+                <button type="button" class="btn-solid" disabled>Switched off</button>
+                <span class="badge badge-subtle">A badge</span>
+                <span class="badge">Strong</span>
+                <span class="badge badge-outline">Outlined</span>
+                <span class="chip">A filter</span>
+                <span class="chip active">Chosen</span>
+            </div>
+
+            @* The cards and the notice are shown for a colour only: a role is one of the colours above. *@
+            @if (swatch.Ramp is not null)
+            {
+                <div class="row g-4">
+                    <div class="md:col-4">
+                        <div class="card card-subtle h-100">
+                            <div class="card-header">A soft card</div>
+                            <div class="card-body">The header in a tint of the colour. <span class="fg-3">(card-subtle)</span></div>
+                        </div>
+                    </div>
+                    <div class="md:col-4">
+                        <div class="card h-100">
+                            <div class="card-header">A strong card</div>
+                            <div class="card-body">The header in the full colour. <span class="fg-3">(card)</span></div>
+                        </div>
+                    </div>
+                    <div class="md:col-4">
+                        <div class="alert h-100 mb-0" role="note">A notice, with <a href="theme" class="alert-link">a link</a> <span class="fs-sm">(alert)</span></div>
+                    </div>
+                </div>
+            }
+        </section>;
+
+    /// <summary>
+    /// A colour to show: the name a person reads, its theme class, its ramp when it has one of Allotment's, what it
+    /// is for when that needs saying, and what a developer calls it.
+    /// </summary>
+    private sealed record Swatch(string Name, string ThemeClass, string? Ramp, string? Note, string Source);
+}

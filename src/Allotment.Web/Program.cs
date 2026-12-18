@@ -1,0 +1,44 @@
+using Allotment.Web.Authentication;
+using Allotment.Web.Components;
+using Allotment.Web.Configuration;
+using Allotment.Web.Seasons;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// The vault comes first, so every registration below can read its secrets from configuration.
+builder.AddKeyVault();
+
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+
+builder.AddAllotmentAuthentication();
+
+var connectionString = builder.Configuration.GetConnectionString("Allotment")
+    ?? throw new InvalidOperationException("The connection string 'ConnectionStrings:Allotment' is missing. Set it in appsettings.Development.json, in user secrets or in the environment.");
+
+builder.Services.AddAllotmentServices(connectionString);
+builder.Services.Configure<SeasonOptions>(builder.Configuration.GetSection(SeasonOptions.SectionName));
+builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.SectionName));
+
+var app = builder.Build();
+
+// Outside Development a request that failed ends on the error page, and a browser is told to keep to HTTPS.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseHsts();
+}
+
+app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
+app.MapStaticAssets();
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
+app.MapAuthenticationEndpoints();
+
+app.Run();

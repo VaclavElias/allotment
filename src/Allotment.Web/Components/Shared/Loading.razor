@@ -1,0 +1,7 @@
+@* What stands where content is still being loaded: a spinner in the middle, where an empty state would be.
+   It comes into sight after a moment (Loading.razor.css), so content that loads at once shows no spinner.
+   The word under it is also what a screen reader says. *@
+<div class="loading vstack align-items-center gap-3 py-12 fg-3 text-center" role="status">
+    <span class="spinner-border fs-3xl" aria-hidden="true"></span>
+    <span class="fs-sm">Loading</span>
+</div>

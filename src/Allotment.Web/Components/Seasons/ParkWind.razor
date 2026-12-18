@@ -1,0 +1,38 @@
+@* Wind stays in its own grove. The leaves, lights and snow share the same starting points.
+   An offset on the right keeps the two sides from moving together. *@
+<g class="park-wind" transform="@(FromRight ? "translate(340 0) scale(-1 1)" : null)">
+    @for (var index = 0; index < Count; index++)
+    {
+        var number = index * 2 + (FromRight ? 1 : 0);
+        var x = 42 + number * 53 % 155;
+        var y = 68 + number * 37 % 52;
+        var period = 11 + number * 5 % 7;
+
+        <g transform="translate(@x @y)" style="--drift-time: @(period)s; --drift-delay: -@(number * 7 % period)s;">
+            <g class="park-drift @_colours[number % _colours.Length]">
+                <use class="park-flutter" href="#park-leaf" />
+            </g>
+            <g class="park-firefly">
+                <circle r="8" fill="url(#park-glow)" />
+                <circle r="1.6" fill="var(--bs-plane-100)" />
+            </g>
+            <g class="park-flurry" fill="var(--bs-white)">
+                <circle cx="-35" cy="-62" r="2" />
+                <circle cx="8" cy="-90" r="1.6" />
+                <circle cx="71" cy="-40" r="1.25" />
+                <circle cx="39" cy="-5" r="1.9" />
+                <circle cx="106" cy="-124" r="1.4" />
+            </g>
+        </g>
+    }
+</g>
+
+@code {
+    private static readonly string[] _colours = ["park-lime", "park-maple", "park-oak"];
+
+    [Parameter]
+    public int Count { get; set; }
+
+    [Parameter]
+    public bool FromRight { get; set; }
+}

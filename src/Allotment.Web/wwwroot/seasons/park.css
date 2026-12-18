@@ -1,0 +1,283 @@
+/* One landscape, painted from the Bootstrap ramps in Styles/custom.scss. The park has its own colours
+   so that choosing a main colour, project or label never changes the scenery. Autumn is the base. */
+[data-season] {
+    --park-top: light-dark(var(--bs-sky-200), color-mix(in srgb, var(--bs-river-800), var(--bs-dusk-900)));
+    --park-middle: light-dark(var(--bs-plane-050), color-mix(in srgb, var(--bs-river-700), var(--bs-dusk-800)));
+    --park-glow: light-dark(color-mix(in srgb, var(--bs-plane-200), var(--bs-leaf-200)), color-mix(in srgb, var(--bs-brick-400), var(--bs-ivy-600)));
+    --park-far: light-dark(color-mix(in srgb, var(--bs-brick-300), var(--bs-leaf-300)), color-mix(in srgb, var(--bs-heather-700), var(--bs-brick-400)));
+    --park-horizon: light-dark(var(--bs-brick-400), color-mix(in srgb, var(--bs-dusk-800), var(--bs-brick-500)));
+    --park-earth: light-dark(color-mix(in srgb, var(--bs-plane-400), var(--bs-brick-300)), color-mix(in srgb, var(--bs-brick-600), var(--bs-dusk-800)));
+    --park-front: light-dark(color-mix(in srgb, var(--bs-plane-300), var(--bs-leaf-300)), color-mix(in srgb, var(--bs-dusk-800), var(--bs-slate-600)));
+    --park-path: light-dark(var(--bs-plane-200), color-mix(in srgb, var(--bs-brick-400), var(--bs-heather-800)));
+    --park-bark: light-dark(var(--bs-brick-600), color-mix(in srgb, var(--bs-dusk-800), var(--bs-brick-800)));
+    --park-maple: light-dark(var(--bs-leaf-500), var(--bs-leaf-600));
+    --park-lime: light-dark(var(--bs-plane-500), var(--bs-plane-600));
+    --park-oak: light-dark(color-mix(in srgb, var(--bs-ivy-500), var(--bs-leaf-600)), var(--bs-ivy-600));
+    --park-elm: light-dark(var(--bs-canopy-600), var(--bs-canopy-700));
+}
+
+[data-season=spring] {
+    --park-middle: light-dark(var(--bs-rose-025), var(--bs-dusk-700));
+    --park-glow: light-dark(color-mix(in srgb, var(--bs-rose-100), var(--bs-leaf-100)), color-mix(in srgb, var(--bs-rose-400), var(--bs-heather-400)));
+    --park-far: light-dark(var(--bs-park-300), var(--bs-heather-600));
+    --park-horizon: light-dark(var(--bs-pond-400), var(--bs-river-700));
+    --park-earth: light-dark(color-mix(in srgb, var(--bs-canopy-400), var(--bs-park-300)), color-mix(in srgb, var(--bs-pond-700), var(--bs-slate-500)));
+    --park-front: light-dark(var(--bs-canopy-200), color-mix(in srgb, var(--bs-slate-600), var(--bs-river-800)));
+    --park-path: light-dark(var(--bs-plane-050), color-mix(in srgb, var(--bs-rose-600), var(--bs-slate-400)));
+    --park-maple: light-dark(var(--bs-rose-300), var(--bs-rose-500));
+    --park-lime: light-dark(var(--bs-park-400), var(--bs-park-600));
+    --park-oak: light-dark(var(--bs-rose-200), var(--bs-rose-400));
+    --park-elm: light-dark(var(--bs-canopy-500), var(--bs-canopy-700));
+    --park-flowers: inline;
+}
+
+[data-season=summer] {
+    --park-top: light-dark(var(--bs-sky-300), var(--bs-river-900));
+    --park-middle: light-dark(var(--bs-sky-050), var(--bs-river-700));
+    --park-glow: light-dark(var(--bs-plane-200), color-mix(in srgb, var(--bs-pond-500), var(--bs-sky-500)));
+    --park-far: light-dark(var(--bs-pond-300), color-mix(in srgb, var(--bs-sky-600), var(--bs-pond-600)));
+    --park-horizon: light-dark(var(--bs-park-400), var(--bs-pond-700));
+    --park-earth: light-dark(var(--bs-canopy-600), color-mix(in srgb, var(--bs-pond-700), var(--bs-river-800)));
+    --park-front: light-dark(var(--bs-canopy-400), color-mix(in srgb, var(--bs-pond-800), var(--bs-slate-600)));
+    --park-path: light-dark(var(--bs-plane-200), color-mix(in srgb, var(--bs-pond-600), var(--bs-slate-400)));
+    --park-maple: light-dark(var(--bs-park-500), var(--bs-park-600));
+    --park-lime: light-dark(var(--bs-canopy-500), var(--bs-canopy-600));
+    --park-oak: light-dark(color-mix(in srgb, var(--bs-pond-500), var(--bs-park-600)), var(--bs-pond-700));
+    --park-elm: light-dark(var(--bs-park-400), var(--bs-park-700));
+}
+
+[data-season=firstsnow] {
+    --park-middle: light-dark(var(--bs-sky-025), color-mix(in srgb, var(--bs-sky-700), var(--bs-dusk-700)));
+    --park-glow: light-dark(var(--bs-leaf-100), color-mix(in srgb, var(--bs-brick-300), var(--bs-heather-400)));
+    --park-far: light-dark(color-mix(in srgb, var(--bs-sky-200), var(--bs-slate-200)), color-mix(in srgb, var(--bs-river-400), var(--bs-slate-300)));
+    --park-horizon: light-dark(color-mix(in srgb, var(--bs-sky-300), var(--bs-slate-200)), color-mix(in srgb, var(--bs-slate-400), var(--bs-river-600)));
+    --park-earth: light-dark(var(--bs-sky-200), color-mix(in srgb, var(--bs-slate-500), var(--bs-river-600)));
+    --park-front: light-dark(var(--bs-sky-100), color-mix(in srgb, var(--bs-river-700), var(--bs-slate-500)));
+    --park-path: light-dark(var(--bs-brick-200), color-mix(in srgb, var(--bs-slate-400), var(--bs-dusk-500)));
+    --park-maple: light-dark(var(--bs-leaf-600), color-mix(in srgb, var(--bs-leaf-600), var(--bs-slate-500)));
+    --park-oak: light-dark(color-mix(in srgb, var(--bs-brick-500), var(--bs-ivy-500)), color-mix(in srgb, var(--bs-brick-500), var(--bs-ivy-700)));
+    --park-lime: light-dark(var(--bs-plane-600), color-mix(in srgb, var(--bs-plane-600), var(--bs-slate-500)));
+    --park-elm: light-dark(color-mix(in srgb, var(--bs-canopy-700), var(--bs-brick-500)), var(--bs-canopy-800));
+    --park-snow: inline;
+}
+
+html:not([data-season]) .park-art,
+[data-bs-theme=light] .park-night,
+[data-bs-theme=dark] .park-day,
+html:not([data-season]) .park-motion {
+    display: none;
+}
+
+.park-maple {
+    color: var(--park-maple);
+}
+
+.park-lime {
+    color: var(--park-lime);
+}
+
+.park-oak {
+    color: var(--park-oak);
+}
+
+.park-elm {
+    color: var(--park-elm);
+}
+
+.park-crown-light {
+    fill: color-mix(in srgb, currentColor 74%, var(--bs-plane-100));
+}
+
+.park-crown-deep {
+    fill: color-mix(in srgb, currentColor 68%, var(--park-bark));
+}
+
+.park-snow {
+    fill: light-dark(var(--bs-white), var(--bs-sky-100));
+    display: var(--park-snow, none);
+}
+
+[data-bs-theme=dark] .park-snowbank {
+    opacity: .35;
+}
+
+[data-season=summer] .park-litter,
+html:not([data-season=summer]) .park-grass {
+    display: none;
+}
+
+.park-blossom {
+    display: var(--park-flowers, none);
+}
+
+/* The sign-in layout also holds About and Error. The page grows to fit a long card on a short screen.
+   Leave some ground below the card and room for the two switches above it. */
+[data-season] .sign-in-layout main {
+    padding-top: 5rem;
+    padding-bottom: clamp(8rem, 19vh, 15rem);
+}
+
+[data-season] .welcome-card {
+    --bs-bg-body: light-dark(var(--bs-white), color-mix(in srgb, var(--bs-gray-900) 72%, var(--park-middle)));
+}
+
+[data-season] .welcome-words {
+    --bs-fg-2: light-dark(var(--bs-slate-500), var(--bs-sky-100));
+}
+
+[data-season] .sign-in-layout .footer-line {
+    --bs-fg-2: light-dark(var(--bs-slate-800), var(--bs-gray-100));
+}
+
+.park-scene {
+    background: linear-gradient(var(--park-top), var(--park-middle) 54%, var(--park-glow) 82%, var(--park-earth));
+}
+
+.park-orb {
+    width: clamp(6rem, 12vw, 12rem);
+    top: 36%;
+    right: 11%;
+    fill: light-dark(var(--bs-plane-400), var(--bs-plane-025));
+}
+
+/* The galaxy keeps its proportions, above and to the left of the words. */
+.park-galaxy {
+    width: min(34%, 78vh);
+    max-height: 55%;
+}
+
+.park-land {
+    height: clamp(10rem, min(25vw, 42vh), 25rem);
+}
+
+.park-grove {
+    width: 34%;
+    height: 80%;
+    bottom: 20%;
+    overflow: visible;
+}
+
+.park-ground {
+    height: 20%;
+}
+
+/* Bootstrap's lg is where the shell's sidebar fits. Below it the words need more of the sky too. */
+@media (max-width: 1023.98px) {
+    .park-galaxy {
+        display: none;
+    }
+
+    .park-stars {
+        mask-image: linear-gradient(currentColor 4rem, transparent 6rem), linear-gradient(to right, currentColor, transparent 14%, transparent 86%, currentColor);
+    }
+
+    .park-orb {
+        right: 6%;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .park-orb {
+        width: 4.5rem;
+        top: .5rem;
+        right: 32%;
+    }
+
+    [data-season] .sign-in-layout main {
+        padding-top: 6rem;
+        padding-bottom: 10rem;
+    }
+}
+
+/* The foot of each grove fades before the footer line. */
+.park-footer {
+    --park-ridge: light-dark(var(--park-front), color-mix(in srgb, var(--park-far) 58%, var(--park-front)));
+}
+
+.park-footer > svg {
+    width: 40%;
+}
+
+[data-season=spring] .park-drift {
+    color: var(--bs-rose-100);
+    scale: .68;
+}
+
+.park-drift, .park-firefly, .park-flurry {
+    display: none;
+}
+
+.park-rest {
+    transform: translate(36px, 24px) rotate(346deg);
+}
+
+/* Falling leaves turn as they descend. In the shell a single leaf settles and the scene stays still. */
+@keyframes park-fall {
+    0% { opacity: 0; transform: translate(0, 0); }
+    14% { opacity: .95; }
+    27% { transform: translate(26px, 13px); }
+    52% { transform: translate(45px, 47px); }
+    78% { opacity: .9; transform: translate(76px, 57px); }
+    95%, 100% { opacity: 0; transform: translate(91px, 89px); }
+}
+
+@keyframes park-flutter {
+    0% { transform: rotate(23deg) scaleX(.85); }
+    50% { transform: rotate(125deg) scaleX(.4); }
+    100% { transform: rotate(210deg); }
+}
+
+@keyframes park-snowfall {
+    0% { transform: translate(0, -12px); opacity: 0; }
+    22% { opacity: .9; }
+    50% { transform: translate(-18px, 70px); }
+    86% { opacity: .8; }
+    100% { transform: translate(5px, 150px); opacity: 0; }
+}
+
+@keyframes park-glimmer {
+    0%, 100% { opacity: 0; transform: translate(0, 0); }
+    38% { opacity: 1; }
+    63% { opacity: .2; transform: translate(6px, -7px); }
+    85% { opacity: .7; transform: translate(16px, 2px); }
+}
+
+@keyframes park-settle {
+    0% { opacity: 0; transform: translate(0, 0) rotate(18deg); }
+    14% { opacity: 1; }
+    32% { transform: translate(16px, 4px) rotate(132deg); }
+    64% { transform: translate(21px, 15px) rotate(205deg); }
+    94% { transform: translate(35px, 22px) rotate(338deg); }
+    100% { transform: translate(36px, 24px) rotate(346deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :is([data-season=autumn], [data-season=spring]):not([data-motion=off]) .park-drift {
+        display: inline;
+        animation: park-fall var(--drift-time) linear var(--drift-delay) infinite;
+    }
+
+    :is([data-season=autumn], [data-season=spring]):not([data-motion=off]) .park-flutter {
+        animation: park-flutter 3.3s ease-in-out infinite alternate;
+    }
+
+    [data-season=summer][data-bs-theme=dark]:not([data-motion=off]) .park-firefly {
+        display: inline;
+        animation: park-glimmer var(--drift-time) ease-in-out var(--drift-delay) infinite;
+    }
+
+    [data-season=firstsnow]:not([data-motion=off]) .park-flurry {
+        display: inline;
+        animation: park-snowfall var(--drift-time) linear var(--drift-delay) infinite;
+    }
+
+    [data-season]:not([data-motion=off]) .park-settle {
+        animation: park-settle 5s ease-in-out both;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .park-motion {
+        display: none;
+    }
+}

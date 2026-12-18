@@ -1,0 +1,5 @@
+/* One stop of a ramp or one token of a theme, as a block of its colour; Bootstrap has no class for a swatch. */
+.theme-stop {
+    width: 1.75rem;
+    height: 1.75rem;
+}

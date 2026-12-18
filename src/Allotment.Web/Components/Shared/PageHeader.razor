@@ -1,0 +1,24 @@
+@* The top row of a page: its title, then whatever the page puts beside it. The row is as tall as a button
+   on every page, with or without one, so the content below it does not move from page to page. *@
+<div class="page-header d-flex align-items-center gap-3 mb-4 @Class">
+    @if (Title is not null)
+    {
+        <h1 class="fs-lg fw-semibold mb-0 min-w-0 text-truncate">@Title</h1>
+    }
+
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>
+    /// The page's heading. Without one the row holds the child content only, such as a box that renames the page.
+    /// </summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

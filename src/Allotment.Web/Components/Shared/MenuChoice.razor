@@ -1,0 +1,17 @@
+@* A choice that is on or off, as a row of a menu. The tick stands at the end of every row and Bootstrap shows it
+   in the chosen one, so the rows are equally wide and the menu does not change its width with a choice. *@
+<button type="button" class="menu-item @(IsChosen ? "selected" : "")" aria-pressed="@(IsChosen ? "true" : "false")" @onclick="OnClick">
+    @ChildContent
+    <span class="menu-item-check d-flex"><Icon Name="IconName.Check" /></span>
+</button>
+
+@code {
+    [Parameter]
+    public bool IsChosen { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

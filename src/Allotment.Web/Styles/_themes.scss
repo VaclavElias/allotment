@@ -1,0 +1,44 @@
+// The tokens of a theme colour, as Bootstrap's $theme-colors has them, made from one of the colour ramps.
+// Bootstrap merges $theme-colors one level deep, so a theme is always given whole: these functions write it out.
+
+@use "sass:map";
+
+// The stops Bootstrap's own themes take from their ramp, light then dark. A theme changes the few that do not
+// read well in its colour and keeps the rest.
+@function from-ramp($ramp, $overrides: ()) {
+  $theme: (
+    "base": var(--#{$ramp}-500),
+    "fg": light-dark(var(--#{$ramp}-600), var(--#{$ramp}-400)),
+    "fg-emphasis": light-dark(var(--#{$ramp}-800), var(--#{$ramp}-300)),
+    "bg": var(--#{$ramp}-500),
+    "bg-subtle": light-dark(var(--#{$ramp}-100), var(--#{$ramp}-900)),
+    "bg-muted": light-dark(var(--#{$ramp}-200), var(--#{$ramp}-800)),
+    "border": light-dark(var(--#{$ramp}-300), var(--#{$ramp}-600)),
+    "focus-ring": light-dark(color-mix(in oklch, var(--#{$ramp}-500) 50%, var(--bg-body)), color-mix(in oklch, var(--#{$ramp}-500) 75%, var(--bg-body))),
+    "contrast": var(--white)
+  );
+
+  @return map.merge($theme, $overrides);
+}
+
+// A theme that follows another one, token by token: a role follows the colour it is given.
+@function from-theme($theme) {
+  $tokens: ();
+
+  @each $key in map.keys(from-ramp($theme)) {
+    $tokens: map.set($tokens, $key, var(--#{$theme}-#{$key}));
+  }
+
+  @return $tokens;
+}
+
+// The themes of the roles, from a map of each role's colour, such as ("primary": "sky").
+@function for-roles($roles) {
+  $themes: ();
+
+  @each $role, $colour in $roles {
+    $themes: map.set($themes, $role, from-theme($colour));
+  }
+
+  @return $themes;
+}

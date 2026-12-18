@@ -1,0 +1,59 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SeasonOptions> SeasonOptions
+@inject TimeProvider TimeProvider
+@inject UserSettingsService UserSettingsService
+<!DOCTYPE html>
+<html lang="en" data-season="@_season" data-motion="@(_settings.ReduceMotion ? "off" : null)" data-primary="@_settings.PrimaryColour?.Key()" data-density="@DensityName">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <BasePath />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["css/allotment.min.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["Allotment.Web.styles.css"]" />
+    @if (SeasonOptions.Value.Current != Season.None)
+    {
+        <link rel="stylesheet" href="@Assets["seasons/park.css"]" />
+    }
+    <script src="@Assets["theme.js"]"></script>
+    <ImportMap />
+    <link rel="icon" type="image/png" sizes="32x32" href="@Assets["favicon.png"]" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="@Assets["favicon.svg"]" />
+    <HeadOutlet @rendermode="PageRenderMode" />
+</head>
+
+<body>
+    <Routes @rendermode="PageRenderMode" />
+    <ReconnectModal />
+    <script type="module" src="@Assets["lib/bootstrap/js/bootstrap.bundle.min.js"]"></script>
+    <script src="@Assets["sidebar.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    private UserSettings _settings = new();
+    private string? _season;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private string? DensityName => _settings.Density is Density.Comfortable ? null : _settings.Density.ToString().ToLowerInvariant();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (HttpContext.User.GetUserId() is not null)
+        {
+            _settings = await UserSettingsService.GetAsync(HttpContext.RequestAborted);
+        }
+
+        var season = _settings.SeasonOn(TimeProvider.GetUtcNow(), SeasonOptions.Value.Current);
+        _season = season == Season.None ? null : season.ToString().ToLowerInvariant();
+    }
+
+    // Pages on the sign-in layout opt out of interactivity.
+    private IComponentRenderMode? PageRenderMode => HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;
+}

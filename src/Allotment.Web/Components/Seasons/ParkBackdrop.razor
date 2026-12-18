@@ -1,0 +1,76 @@
+@* The hills can stretch to fill the page. Each grove has its own view box so trees keep their shape.
+   The centre of the path bends away from the footer. *@
+<div class="park-art park-scene position-absolute top-0 start-0 w-100 h-100 pe-none" aria-hidden="true">
+    <ParkSky />
+    <div class="park-land position-absolute bottom-0 start-0 w-100">
+        <svg class="position-absolute top-0 start-0 w-100 h-100" viewBox="0 0 1000 250" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="park-mist" x1="0" x2="0" y1="0" y2="1">
+                    <stop stop-color="var(--park-far)" />
+                    <stop offset="1" stop-color="var(--park-glow)" stop-opacity=".25" />
+                </linearGradient>
+            </defs>
+            <path fill="url(#park-mist)" opacity=".64" d="M0 98Q128 25 310 86T607 105Q814 33 1000 97V250H0Z" />
+            <path fill="var(--park-far)" opacity=".8" d="M0 65C121 61 189 94 292 125Q403 155 620 97Q797 54 1000 108V250H0Z" />
+            <path fill="var(--park-horizon)" d="M0 113Q156 97 328 147Q452 179 665 131Q857 91 1000 124V250H0Z" />
+            <path fill="var(--park-earth)" d="M0 144Q143 122 320 173Q437 204 596 180Q840 106 1000 150V250H0Z" />
+            <path class="park-snow park-snowbank" opacity=".74" d="M0 143Q143 121 320 171Q437 202 596 178Q840 105 1000 148V162Q900 136 790 155Q680 158 586 185Q450 202 291 173Q90 138 0 180Z" />
+            <path fill="var(--park-front)" d="M0 167C164 144 276 200 465 190C661 180 809 144 1000 169V250H0Z" />
+            <path fill="var(--park-path)" opacity=".87" d="M478 189C558 193 553 197 493 201C457 204 448 209 512 212C620 217 774 206 790 250H898C841 202 589 213 505 208C479 205 573 202 547 195Q530 190 478 189Z" />
+            <path fill="var(--park-earth)" opacity=".55" d="M0 192Q193 172 328 224C165 195 73 235 0 221ZM1000 182Q814 168 698 201Q900 183 1000 217Z" />
+        </svg>
+
+        <svg class="park-grove position-absolute start-0" viewBox="0 0 340 200" preserveAspectRatio="xMinYMax meet">
+            <g opacity=".65">
+                <use href="#park-tree" class="park-elm" transform="translate(323 169) scale(.34 .39)" />
+                <use href="#park-tree" class="park-oak" transform="translate(278 163) scale(-.48 .61)" />
+                <use href="#park-tree" class="park-maple" transform="translate(236 154) scale(.44 .5)" />
+            </g>
+            <use href="#park-tree" class="park-oak" transform="translate(46 179) scale(1 1.3)" />
+            <use href="#park-tree" class="park-lime" transform="translate(164 180) scale(-1.22 1.36)" />
+            <use href="#park-tree" class="park-elm" transform="translate(-8 198) scale(1.1 1.54)" />
+            <ellipse cx="90" cy="198" rx="58" ry="6" fill="var(--park-bark)" opacity=".21" />
+            <use href="#park-tree" class="park-maple" transform="translate(91 198) scale(2.13 1.95)" />
+            <use href="#park-bench" transform="translate(218 199) scale(.88)" />
+            <ParkWind Count="@((LeafCount + 1) / 2)" />
+        </svg>
+
+        <svg class="park-grove position-absolute end-0" viewBox="0 0 340 200" preserveAspectRatio="xMaxYMax meet">
+            <g opacity=".65">
+                <use href="#park-tree" class="park-lime" transform="translate(52 158) scale(.39 .46)" />
+                <use href="#park-tree" class="park-elm" transform="translate(106 156) scale(-.52 .64)" />
+                <use href="#park-tree" class="park-maple" transform="translate(309 158) scale(.63 .79)" />
+            </g>
+            <use href="#park-tree" class="park-maple" transform="translate(154 184) scale(-.9 1.13)" />
+            <use href="#park-tree" class="park-lime" transform="translate(300 182) scale(1.54)" />
+            <use href="#park-tree" class="park-maple" transform="translate(349 194) scale(1.15)" />
+            <ellipse cx="222" cy="197" rx="50" ry="6" fill="var(--park-bark)" opacity=".21" />
+            <use href="#park-tree" class="park-oak" transform="translate(222 195) scale(-1.42 1.76)" />
+            <ParkWind Count="@(LeafCount / 2)" FromRight />
+        </svg>
+
+        <svg class="park-ground position-absolute bottom-0 start-0 w-100" viewBox="0 0 1000 50" preserveAspectRatio="none">
+            @for (var number = 0; number < 80; number++)
+            {
+                var x = number * 137 % 1000;
+                var y = number * 19 % 45;
+
+                if (x is > 245 and < 755 && y > 6) continue;
+
+                <g transform="translate(@x @y) rotate(@(number * 31 % 127 - 60)) scale(.@(35 + number * 17 % 38))" class="@_trees[number % _trees.Length]">
+                    <use href="#park-leaf" class="park-litter" />
+                    <path class="park-grass" fill="var(--park-horizon)" opacity=".56" d="M-2 2L-7-5L-2-2L-1-10L1-3L6-5L2 2Z" />
+                </g>
+            }
+        </svg>
+    </div>
+</div>
+
+@code {
+    private static readonly string[] _trees = ["park-maple", "park-oak", "park-lime", "park-elm"];
+
+    [Parameter]
+    public int DriftingLeaves { get; set; }
+
+    private int LeafCount => Math.Clamp(DriftingLeaves, 0, 60);
+}

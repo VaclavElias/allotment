@@ -1,0 +1,43 @@
+/* Only what Bootstrap has no class for: the fixed sizes of the shell and the sticky sidebar. */
+.app-shell {
+    --app-bar-height: 3.5rem;
+    --app-sidebar-width: 16rem;
+    --app-footer-height: 1.5rem;
+}
+
+/* A season's trees need a taller strip than the text alone. They scale down with a narrow screen. */
+html[data-season] .app-shell {
+    --app-footer-height: clamp(2.5rem, 7vw, 4rem);
+}
+
+.app-footer {
+    height: var(--app-footer-height);
+}
+
+.app-bar {
+    height: var(--app-bar-height);
+}
+
+@media (min-width: 1024px) {
+    .app-brand {
+        width: calc(var(--app-sidebar-width) - 1rem);
+        padding-inline-start: 0.75rem;
+    }
+
+    .app-sidebar {
+        position: sticky;
+        top: var(--app-bar-height);
+        width: var(--app-sidebar-width);
+        height: calc(100vh - var(--app-bar-height) - var(--app-footer-height));
+        overflow-y: auto;
+    }
+
+    .app-main {
+        border-radius: 1rem;
+    }
+}
+
+/* Out of sight until Blazor shows it, by a style on the element. */
+#blazor-error-ui {
+    display: none;
+}

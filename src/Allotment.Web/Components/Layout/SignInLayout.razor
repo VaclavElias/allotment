@@ -1,0 +1,36 @@
+@inherits LayoutComponentBase
+@using Microsoft.Extensions.Options
+@inject IOptions<SeasonOptions> Options
+
+<div class="sign-in-layout position-relative d-flex flex-column min-vh-100 overflow-hidden bg-1">
+    <SeasonArt Placement="SeasonArtPlacement.Backdrop" />
+
+    @* Keep the controls out of the flow so the page's content stays centred in the whole height. *@
+    <header class="position-absolute top-0 end-0 z-2 p-3 sm:p-4 d-flex gap-2">
+        @if (Options.Value.Current != Season.None && HttpContext.User.GetUserId() is null)
+        {
+            <button type="button" class="btn-text theme-secondary btn-icon" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-label="Preview seasons" title="Preview seasons" aria-expanded="false">
+                <Icon Name="IconName.Leaf" Size="20" />
+            </button>
+            <div class="menu" data-season-preview>
+                <SeasonPicker />
+            </div>
+        }
+
+        <button type="button" class="btn-text theme-secondary btn-icon" data-theme-toggle aria-label="Switch between light and dark">
+            <span class="theme-icon-when-light"><Icon Name="IconName.Moon" Size="20" /></span>
+            <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" Size="20" /></span>
+        </button>
+    </header>
+
+    <main class="position-relative vstack flex-grow-0 gap-7 m-auto px-5 py-12 text-center">
+        @Body
+    </main>
+
+    <AppFooter />
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+}

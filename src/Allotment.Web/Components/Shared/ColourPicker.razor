@@ -1,0 +1,39 @@
+@* A row of round swatches, one per colour of the palette; the chosen one carries a tick. *@
+<div class="d-flex flex-wrap gap-2" role="group" aria-label="@Label">
+    @if (AllowNone)
+    {
+        <button type="button" class="btn-outline theme-secondary btn-icon btn-xs rounded-circle" aria-pressed="@(Value is null ? "true" : "false")" aria-label="No colour" title="No colour" @onclick="() => ValueChanged.InvokeAsync(null)">
+            @if (Value is null)
+            {
+                <Icon Name="IconName.Check" Size="12" />
+            }
+        </button>
+    }
+
+    @foreach (var colour in Enum.GetValues<Colour>())
+    {
+        <button type="button" class="btn-solid @colour.ThemeClass() btn-icon btn-xs rounded-circle" aria-pressed="@(Value == colour ? "true" : "false")" aria-label="@colour.DisplayName()" title="@colour.DisplayName()" @key="colour" @onclick="() => ValueChanged.InvokeAsync(colour)">
+            @if (Value == colour)
+            {
+                <Icon Name="IconName.Check" Size="12" />
+            }
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public Colour? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<Colour?> ValueChanged { get; set; }
+
+    /// <summary>
+    /// Shows a first swatch that stands for no colour at all.
+    /// </summary>
+    [Parameter]
+    public bool AllowNone { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+}

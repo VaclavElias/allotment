@@ -1,0 +1,22 @@
+@using System.Runtime.InteropServices
+@using Microsoft.Extensions.Options
+@using Allotment.Web.Configuration
+@inject IOptions<AppOptions> Options
+@inject IHostEnvironment HostEnvironment
+@inject TimeProvider TimeProvider
+
+@* One line about the app, along the bottom of whatever positioned box holds it: the shell's footer or the welcome page,
+   over a season's artwork in both. *@
+<p class="footer-line position-absolute bottom-0 start-0 w-100 mb-0 px-5 pb-1 fs-xs fg-2 text-center text-truncate">
+    &copy; @TimeProvider.GetUtcNow().Year Allotment
+    <span class="d-none sm:d-inline">
+        <span class="mx-2" aria-hidden="true">·</span>
+        v@(Options.Value.Version)
+    </span>
+    <span class="d-none lg:d-inline">
+        <span class="mx-2" aria-hidden="true">·</span>
+        @HostEnvironment.EnvironmentName
+        <span class="mx-2" aria-hidden="true">·</span>
+        Powered by @RuntimeInformation.FrameworkDescription
+    </span>
+</p>

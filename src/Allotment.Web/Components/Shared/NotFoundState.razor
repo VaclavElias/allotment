@@ -1,0 +1,13 @@
+@* A page for something that is not there: the tab's title, the top row and what is missing, with the way back. *@
+<PageTitle>Not found - Allotment</PageTitle>
+
+<PageHeader Title="Not found" />
+
+<EmptyState Title="@Title">
+    <p class="mb-0"><a href="overview">Back to the overview</a></p>
+</EmptyState>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+}

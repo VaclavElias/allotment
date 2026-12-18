@@ -1,0 +1,15 @@
+/* Bootstrap has no delayed appearance. The spinner stays out of sight for the first moment and then fades in,
+   so a load that is quick does not flash one. */
+.loading {
+    animation: loading-appear 0.2s ease-in 0.4s both;
+}
+
+@keyframes loading-appear {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}

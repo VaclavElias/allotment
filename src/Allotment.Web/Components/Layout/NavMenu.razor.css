@@ -1,0 +1,19 @@
+/* Bootstrap's own nav variables, set for a vertical list with a tinted active item and a grey one under the pointer. */
+.nav {
+    --bs-nav-link-justify: flex-start;
+    --bs-nav-link-gap: 0.75rem;
+    --bs-nav-link-hover-bg: var(--bs-bg-3);
+    --bs-nav-link-active-bg: var(--bs-primary-bg-subtle);
+    --bs-nav-link-active-color: var(--bs-primary-fg-emphasis);
+}
+
+    .nav ::deep .nav-link.active {
+        font-weight: 600;
+        color: var(--bs-nav-link-active-color);
+        background-color: var(--bs-nav-link-active-bg);
+    }
+
+        /* The chosen item goes one stop darker under the pointer. */
+        .nav ::deep .nav-link.active:hover {
+            background-color: var(--bs-primary-bg-muted);
+        }

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Allotment.Domain/Allotment.Domain.csproj" />
+    <Project Path="src/Allotment.Infrastructure/Allotment.Infrastructure.csproj" />
+    <Project Path="src/Allotment.Services/Allotment.Services.csproj" />
+    <Project Path="src/Allotment.Web/Allotment.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Allotment.Tests/Allotment.Tests.csproj" />
+  </Folder>
+</Solution>

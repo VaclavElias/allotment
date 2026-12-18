@@ -5,7 +5,7 @@ Allotment is an open-source app for home, personal and self-employment finances:
 Money is rarely one budget. There is the home, what is personal, self-employment, perhaps a second property in another country and another currency, perhaps a partner or friends who share some of it. Allotment keeps each of these apart as a pool of its own, and still answers the two questions that span them: where does this month's income go, and what is left in six, twelve or twenty-four months if it keeps going there?
 
 > [!NOTE]
-> Allotment is at its very start. Nothing is built yet: there is no app to run, and this page describes what is planned.
+> Allotment is at its very start. The app builds, signs in and shows its shell and its theme; nothing of money is built yet, and this page describes what is planned.
 
 ## The idea
 
@@ -30,12 +30,22 @@ Allotment adds up what you enter. It gives no financial or tax advice.
 
 ## Built with
 
-Planned, as everything here is:
-
 - Blazor Web App with interactive server rendering, on .NET 11
 - Bootstrap 6
 - EF Core on SQL Server, with LocalDB in development
-- Sign-in with Google or Microsoft, on cookie authentication
+- Sign-in with Google or Microsoft, on cookie authentication; so far only a development sign-in
+
+## Run it
+
+With the .NET 11 SDK and SQL Server LocalDB:
+
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "CREATE DATABASE Allotment"
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\001-initial.sql
+dotnet run --project src/Allotment.Web --launch-profile http
+```
+
+Then open http://localhost:5210 and choose "Sign in as the local developer".
 
 Allotment starts from the foundation of [Mortar](https://github.com/VaclavElias/mortar), its sibling project, as a copy that goes its own way.
 

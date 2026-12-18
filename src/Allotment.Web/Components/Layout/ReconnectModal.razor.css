@@ -1,0 +1,21 @@
+/* Each line and button belongs to a state, which Blazor puts on the dialog as a class: nothing shows but
+   what the state asks for. The rest is Bootstrap's dialog, spinner and button. */
+.components-reconnect-first-attempt-visible,
+.components-reconnect-repeated-attempt-visible,
+.components-reconnect-failed-visible,
+.components-pause-visible,
+.components-resume-failed-visible,
+.components-rejoining-animation {
+    display: none;
+}
+
+/* Blazor leaves the class of the first attempt on the dialog while it tries again, so a later state
+   takes the first line away, and the last ones the spinner. */
+.components-reconnect-show:not(.components-reconnect-retrying, .components-reconnect-failed, .components-reconnect-paused, .components-reconnect-resume-failed) .components-reconnect-first-attempt-visible,
+.components-reconnect-retrying:not(.components-reconnect-failed) .components-reconnect-repeated-attempt-visible,
+:is(.components-reconnect-show, .components-reconnect-retrying):not(.components-reconnect-failed, .components-reconnect-paused, .components-reconnect-resume-failed) .components-rejoining-animation,
+.components-reconnect-failed .components-reconnect-failed-visible,
+.components-reconnect-paused .components-pause-visible,
+.components-reconnect-resume-failed .components-resume-failed-visible {
+    display: block;
+}

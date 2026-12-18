@@ -1,0 +1,105 @@
+@* Keep the middle clear for the welcome text. The Milky Way belongs to the wide part of the sky only. *@
+<svg class="park-day position-absolute top-0 start-0 w-100 max-h-100" viewBox="0 0 1000 600" preserveAspectRatio="none">
+    <defs>
+        <path id="park-cloud" d="M-116 8Q-93 4-63 4Q-48-10-31-6C-19-34 20-28 30-9Q54-12 65 3Q102 4 123 8Q14 13-116 8" />
+        <path id="park-bird" d="M-14-3Q-4-3 0 2Q4-4 15-4Q6-2 0 6Q-5 0-14-3" />
+    </defs>
+    <g fill="var(--bs-white)" opacity=".48">
+        <use href="#park-cloud" transform="translate(120 158) scale(.85)" />
+        <use href="#park-cloud" transform="translate(900 211) scale(.7)" />
+        <use href="#park-cloud" transform="translate(740 78) scale(.43)" />
+        <use href="#park-cloud" transform="translate(250 51) scale(.45)" />
+    </g>
+    <g fill="var(--bs-slate-400)" opacity=".6" class="d-none lg:d-block">
+        <use href="#park-bird" transform="translate(130 260) scale(.68)" />
+        <use href="#park-bird" transform="translate(153 250) scale(.4)" />
+        <use href="#park-bird" transform="translate(180 260) scale(.47)" />
+    </g>
+</svg>
+
+<svg class="park-stars park-night position-absolute top-0 start-0 w-100 h-100" fill="var(--bs-sky-025)">
+    <defs>
+        <radialGradient id="park-starlight">
+            <stop stop-color="var(--bs-sky-100)" stop-opacity=".6" />
+            <stop offset="1" stop-color="var(--bs-sky-100)" stop-opacity="0" />
+        </radialGradient>
+        <g id="park-star">
+            <circle r="7" fill="url(#park-starlight)" />
+            <circle r="1.45" />
+        </g>
+    </defs>
+    @for (var number = 1; number <= 160; number++)
+    {
+        var x = (number * 97 + number * number * 3) % 997;
+        var y = (number * 149 + number * number * 13) % 733;
+
+        if (x is > 224 and < 776 && y > 98) continue;
+
+        var left = FormattableString.Invariant($"{x / 10m}%");
+        var top = FormattableString.Invariant($"{y / 10m}%");
+
+        if (number % 9 == 0)
+        {
+            <use href="#park-star" x="@left" y="@top" />
+        }
+        else
+        {
+            <circle cx="@left" cy="@top" r="@(number % 3 == 0 ? "1" : ".65")" opacity="@(number % 4 == 0 ? ".85" : ".55")" />
+        }
+    }
+</svg>
+
+<svg class="park-galaxy park-night position-absolute start-0 top-0 overflow-visible" viewBox="0 0 340 320" preserveAspectRatio="xMinYMin meet">
+    <defs>
+        <pattern id="park-dust" width="157" height="87" patternUnits="userSpaceOnUse" fill="var(--bs-dusk-050)">
+            @for (var i = 0; i < 135; i++)
+            {
+                <circle cx="@((i * i * 7 + i * 43) % 157)" cy="@((i * i * 13 + i * 29) % 87)" r="@(i % 5 == 0 ? ".72" : ".4")" />
+            }
+        </pattern>
+        <radialGradient id="park-haze">
+            <stop stop-color="var(--bs-dusk-200)" stop-opacity=".25" />
+            <stop offset="1" stop-color="var(--bs-heather-200)" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="park-fade">
+            <stop stop-color="var(--bs-white)" />
+            <stop offset="1" stop-color="var(--bs-white)" stop-opacity="0" />
+        </radialGradient>
+        <mask id="park-band">
+            <ellipse rx="330" ry="92" fill="url(#park-fade)" />
+        </mask>
+        <g id="park-bright-star" fill="var(--bs-plane-025)">
+            <use href="#park-star" transform="scale(1.55)" />
+            <path d="M0-8L1-1L7 0L1 1L0 8L-1 1L-7 0L-1-1Z" />
+        </g>
+    </defs>
+    <g transform="translate(153 124) rotate(-34)">
+        <ellipse rx="280" ry="74" fill="url(#park-haze)" />
+        <ellipse cx="-144" cy="14" rx="94" ry="43" fill="url(#park-haze)" />
+        <ellipse cx="81" cy="-12" rx="117" ry="59" fill="url(#park-haze)" />
+        <rect x="-330" y="-92" width="660" height="184" fill="url(#park-dust)" mask="url(#park-band)" opacity=".8" />
+    </g>
+    @* The five stars of Cassiopeia, turned to echo the M of the mark. *@
+    <g transform="translate(220 130) rotate(171)" fill="var(--bs-plane-025)">
+        <polyline points="0,0 41,24 74,5 108,36 138,0" fill="none" stroke="var(--bs-sky-050)" stroke-opacity=".33" />
+        <use href="#park-star" />
+        <use href="#park-star" transform="translate(41 24) scale(1.35)" />
+        <use href="#park-bright-star" x="74" y="5" />
+        <use href="#park-bright-star" x="108" y="36" />
+        <use href="#park-star" transform="translate(138 0) scale(1.26)" />
+    </g>
+</svg>
+
+<svg class="park-orb position-absolute" viewBox="0 0 180 180">
+    <circle cx="90" cy="90" r="90" opacity=".05" />
+    <circle cx="90" cy="90" r="66" opacity=".1" />
+    <circle cx="90" cy="90" r="46" />
+    <g class="park-night" fill="var(--bs-brick-200)" opacity=".45">
+        <circle cx="66" cy="87" r="10" />
+        <circle cx="80" cy="69" r="6" />
+        <circle cx="90" cy="113" r="8" />
+        <circle cx="74" cy="105" r="3.5" />
+        <circle cx="107" cy="84" r="4" />
+        <circle cx="107" cy="103" r="3" />
+    </g>
+</svg>

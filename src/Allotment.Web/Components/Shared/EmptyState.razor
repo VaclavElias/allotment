@@ -1,0 +1,28 @@
+@* What stands where there is nothing to show: an icon, a line that says so, and under it whatever helps,
+   a hint, a link or a button. A page that is not found says so with one too, without an icon. *@
+<div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+    @if (Icon is { } icon)
+    {
+        <Icon Name="icon" Size="40" />
+    }
+
+    <p class="@(Icon is null ? "" : "mt-4") mb-0 fw-semibold fg-body">@Title</p>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter]
+    public IconName? Icon { get; set; }
+
+    /// <summary>
+    /// The line that says what is missing.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>
+    /// What follows the title, as paragraphs with no margin below (<c>mb-0</c>).
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

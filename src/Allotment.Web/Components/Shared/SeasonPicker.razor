@@ -1,0 +1,48 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SeasonOptions> Options
+
+@* The welcome page tries these choices in the browser. In the user's menu they belong to the account. *@
+@if (Options.Value.Current != Season.None)
+{
+    <div class="menu-text vstack gap-3">
+        <label class="d-flex align-items-center justify-content-between gap-4">
+            Season
+            <select class="form-control form-control-sm w-auto" disabled="@IsDisabled" @bind:get="Selected" @bind:set="SelectAsync">
+                <option value="@Season.Automatic">@(Options.Value.Current == Season.Automatic ? "Automatic" : "Site default")</option>
+                <option value="@Season.Spring">Spring</option>
+                <option value="@Season.Summer">Summer</option>
+                <option value="@Season.Autumn">Autumn</option>
+                <option value="@Season.FirstSnow">First snow</option>
+                <option value="@Season.None">None</option>
+            </select>
+        </label>
+
+        @if (Options.Value.DriftingLeaves > 0)
+        {
+            <label class="park-motion d-flex align-items-center justify-content-between">
+                Motion
+                <span class="switch">
+                    <input type="checkbox" role="switch" disabled="@IsDisabled" @bind:get="@(!ReduceMotion)" @bind:set="SetMotionAsync" />
+                </span>
+            </label>
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Season Selected { get; set; }
+
+    [Parameter]
+    public bool ReduceMotion { get; set; }
+
+    [Parameter]
+    public bool IsDisabled { get; set; }
+
+    [Parameter]
+    public EventCallback<(Season Season, bool ReduceMotion)> OnChange { get; set; }
+
+    private Task SelectAsync(Season season) => OnChange.InvokeAsync((season, ReduceMotion));
+
+    private Task SetMotionAsync(bool enabled) => OnChange.InvokeAsync((Selected, !enabled));
+}

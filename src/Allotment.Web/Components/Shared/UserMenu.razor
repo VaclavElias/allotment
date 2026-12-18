@@ -1,0 +1,51 @@
+@using System.Security.Claims
+@inherits CancellableComponent
+
+<AuthorizeView>
+    @{
+        var name = context.User.FindFirstValue(ClaimTypes.Name) ?? "";
+        var avatarUrl = context.User.FindFirstValue(AllotmentPrincipal.AvatarClaimType);
+    }
+
+    <button type="button" class="btn-text theme-secondary btn-icon rounded-circle" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Account of @name">
+        <span class="avatar avatar-sm">
+            @if (avatarUrl is not null)
+            {
+                <img class="avatar-img" src="@avatarUrl" alt="" referrerpolicy="no-referrer" />
+            }
+            else
+            {
+                @name.FirstOrDefault('?')
+            }
+        </span>
+    </button>
+    <div class="menu overflow-y-auto">
+        <div class="menu-text">
+            <div class="fw-semibold fg-body">@name</div>
+            <div class="fs-sm fg-2">@context.User.FindFirstValue(ClaimTypes.Email)</div>
+        </div>
+        <hr class="menu-divider" />
+        <div class="menu-header">Main colour</div>
+        <div class="menu-text pt-0">
+            <ColourPicker Value="_primaryColour" ValueChanged="SetPrimaryColourAsync" Label="Main colour" />
+        </div>
+        <SeasonPicker Selected="_season" ReduceMotion="_reduceMotion" IsDisabled="IsReadOnly" OnChange="SetSeasonAsync" />
+        <div class="menu-header">Rows</div>
+        @foreach (var (density, text) in _densities)
+        {
+            <MenuChoice IsChosen="_density == density" OnClick="() => SetDensityAsync(density)" @key="density">@text</MenuChoice>
+        }
+        <hr class="menu-divider" />
+        @* The light and dark switch of a narrow screen, where the top bar has none: theme.js switches from any element with data-theme-toggle. *@
+        <button type="button" class="menu-item md:d-none" data-theme-toggle>
+            <span class="theme-icon-when-light"><Icon Name="IconName.Moon" /> Dark mode</span>
+            <span class="theme-icon-when-dark"><Icon Name="IconName.Sun" /> Light mode</span>
+        </button>
+        <a class="menu-item" href="theme">Theme preview</a>
+        <hr class="menu-divider" />
+        <form method="post" action="auth/sign-out">
+            <AntiforgeryToken />
+            <button type="submit" class="menu-item">Sign out</button>
+        </form>
+    </div>
+</AuthorizeView>
