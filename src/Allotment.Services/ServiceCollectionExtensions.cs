@@ -25,7 +25,10 @@ public static class ServiceCollectionExtensions
             .PersistKeysToDbContext<AllotmentDbContext>();
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddOptions<DemoOptions>();
+        services.AddScoped<AccountService>();
         services.AddScoped<CurrentUser>();
+        services.AddScoped<DemoService>();
         services.AddScoped<UserService>();
         services.AddScoped<UserSettingsService>();
 

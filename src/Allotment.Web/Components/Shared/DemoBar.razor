@@ -1,0 +1,20 @@
+@* The line a visitor of the demo reads above every page; nobody else sees it. Leaving the demo signs its user out,
+   which lands on the welcome page. DemoRefusal is the message for a change that was refused. *@
+@if (IsReadOnly)
+{
+    <div class="alert theme-info d-flex flex-wrap align-items-center gap-3 py-2 mb-4" role="note">
+        <span class="flex-fill">This is a read-only demo: look round, nothing you change is saved.</span>
+
+        <form method="post" action="auth/sign-out">
+            <AntiforgeryToken />
+            <button type="submit" class="btn-outline theme-info btn-sm">Leave the demo to sign in</button>
+        </form>
+    </div>
+
+    <DemoRefusal />
+}
+
+@code {
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
+}

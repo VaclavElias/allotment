@@ -1,0 +1,12 @@
+@* The message a visitor of the demo sees for a few seconds each time a change was refused. A modal dialog covers
+   everything outside it, the shell's copy of this message included, so a dialog that changes things holds one too. *@
+@inherits CancellableComponent
+@if (IsReadOnly)
+{
+    <div class="demo-refusal position-fixed start-50 translate-middle-x z-toast" role="status">
+        @if (_isRefusalShown)
+        {
+            <div class="alert theme-warning shadow mb-0">This is a demo: changes are not saved.</div>
+        }
+    </div>
+}

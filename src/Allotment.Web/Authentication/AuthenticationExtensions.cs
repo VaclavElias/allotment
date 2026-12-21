@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.MicrosoftAccount;
 using Microsoft.AspNetCore.Authentication.OAuth;
+using Microsoft.Extensions.Options;
 
 namespace Allotment.Web.Authentication;
 
@@ -86,7 +87,7 @@ public static class AuthenticationExtensions
     }
 
     /// <summary>
-    /// Maps <c>/auth/sign-in</c>, which takes the provider's name and means Google without one, <c>/auth/sign-out</c> and,
+    /// Maps <c>/auth/sign-in</c>, which takes the provider's name and means Google without one, <c>/auth/sign-out</c>, <c>/auth/demo</c> while the demo is on and,
     /// in Development only, <c>/auth/dev-sign-in</c>.
     /// </summary>
     public static void MapAuthenticationEndpoints(this WebApplication app)
@@ -120,6 +121,22 @@ public static class AuthenticationExtensions
 
             return Results.LocalRedirect(WelcomePath);
         }).AllowAnonymous();
+
+        if (app.Services.GetRequiredService<IOptions<DemoOptions>>().Value.Enabled)
+        {
+            // Signs the visitor in as the one demo user, read only, until the browser closes. It creates nothing,
+            // so a crawler or a browser that loads the link ahead of a click does no harm.
+            group.MapGet("/demo", async (HttpContext httpContext, DemoService demoService, CancellationToken token) =>
+            {
+                var user = await demoService.GetUserAsync(token);
+
+                if (user is null) return Results.LocalRedirect(SignInError.PathFor(SignInError.DemoNotReady));
+
+                await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, AllotmentPrincipal.Create(user, isReadOnly: true));
+
+                return Results.LocalRedirect(OverviewPath);
+            }).AllowAnonymous();
+        }
 
         if (app.Environment.IsDevelopment())
         {

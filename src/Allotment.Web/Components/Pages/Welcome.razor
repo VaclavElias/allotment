@@ -4,10 +4,12 @@
 @attribute [AllowAnonymous]
 @attribute [ExcludeFromInteractiveRouting]
 @using Microsoft.AspNetCore.Authentication
+@using Microsoft.Extensions.Options
 @using Allotment.Web.Authentication
 @inject IAuthenticationSchemeProvider Schemes
 @inject IHostEnvironment Environment
 @inject NavigationManager Navigation
+@inject IOptions<DemoOptions> DemoOptions
 
 @* What a visitor sees before signing in, at the site's own address and at /sign-in, where a deep link lands with
    its return address and where a sign-in that failed says so. A signed-in user is sent on. *@
@@ -48,6 +50,11 @@
     @if (_isMicrosoftConfigured)
     {
         <a class="btn-solid theme-primary" data-enhance-nav="false" href="auth/sign-in?provider=@AuthenticationExtensions.MicrosoftProvider&returnUrl=@Uri.EscapeDataString(_returnUrl)">Sign in with Microsoft</a>
+    }
+
+    @if (DemoOptions.Value.Enabled)
+    {
+        <a class="btn-outline theme-primary" data-enhance-nav="false" href="auth/demo">Demo (read only)</a>
     }
 
     @if (Environment.IsDevelopment())

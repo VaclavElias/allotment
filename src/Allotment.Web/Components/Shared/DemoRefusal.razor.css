@@ -1,0 +1,8 @@
+/* Bootstrap has no utility for an offset that follows the shell's footer, which a season makes taller, and none for
+   a width: an element placed at half the page's width is otherwise no wider than the other half, which wraps the
+   message on a phone. */
+.demo-refusal {
+    bottom: calc(var(--app-footer-height, 0rem) + 1rem);
+    width: max-content;
+    max-width: calc(100% - 2rem);
+}

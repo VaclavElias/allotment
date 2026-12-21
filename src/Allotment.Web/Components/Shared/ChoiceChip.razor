@@ -1,0 +1,25 @@
+@* A choice that is on or off, as a chip: a chosen one has a tick, since a chip's chosen colour alone is easy to miss. *@
+<button type="button" class="chip @ThemeClass @(IsChosen ? "active" : "")" aria-pressed="@(IsChosen ? "true" : "false")" disabled="@IsDisabled" @onclick="OnClick">
+    @if (IsChosen)
+    {
+        <Icon Name="IconName.Check" Size="12" />
+    }
+    @ChildContent
+</button>
+
+@code {
+    [Parameter]
+    public string ThemeClass { get; set; } = "theme-secondary";
+
+    [Parameter]
+    public bool IsChosen { get; set; }
+
+    [Parameter]
+    public bool IsDisabled { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

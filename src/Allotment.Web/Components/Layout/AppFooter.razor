@@ -9,6 +9,9 @@
    over a season's artwork in both. *@
 <p class="footer-line position-absolute bottom-0 start-0 w-100 mb-0 px-5 pb-1 fs-xs fg-2 text-center text-truncate">
     &copy; @TimeProvider.GetUtcNow().Year Allotment
+    <span class="mx-2" aria-hidden="true">·</span>
+    @* Use a new document for the static page so theme.js reapplies the mode before it paints. *@
+    <a class="fg-2" href="about" data-enhance-nav="false">About</a>
     <span class="d-none sm:d-inline">
         <span class="mx-2" aria-hidden="true">·</span>
         v@(Options.Value.Version)

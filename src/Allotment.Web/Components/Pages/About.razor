@@ -1,0 +1,57 @@
+@page "/about"
+@layout SignInLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+
+<PageTitle>About Allotment and your data</PageTitle>
+
+@* What Allotment is and what it does with a person's data, for anybody: static, on the welcome page's layout,
+   so it needs no signed-in user. It says what the code does; change the two together. *@
+<div class="about-card vstack align-self-center gap-7 p-9 bg-body rounded-7 text-start">
+    <section>
+        <h1 class="fs-2xl fw-semibold mb-4">About Allotment</h1>
+        <p class="mb-3">Allotment is an open-source app for home, personal and self-employment finances: allot your income to what it must cover, and see the months ahead.</p>
+        <p class="mb-3">Money is rarely one budget. Allotment keeps the home, what is personal, self-employment or a property apart, each as a pool of its own, and still shows where this month's income goes and what is left in the months to come.</p>
+        <p class="mb-3">It is at its very start: you can sign in and choose how it looks, and nothing of money is built yet.</p>
+        <p class="mb-0">You can <a href="https://github.com/VaclavElias/allotment" rel="noopener">read the code on GitHub</a>, report a problem or run a copy of your own.</p>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">No advice</h2>
+        <p class="mb-0">Allotment adds up what you enter. It gives no financial or tax advice.</p>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">What Allotment keeps</h2>
+        <ul class="vstack gap-2 ps-6 mb-0">
+            <li><strong>Who you are:</strong> your name, your email address and the address of your picture, as Google or Microsoft give them when you sign in. Allotment never sees a password and keeps none.</li>
+            <li><strong>What you choose:</strong> your main colour, the season, the motion and how close the rows are, saved with your account.</li>
+            <li><strong>In your browser:</strong> a cookie that keeps you signed in, for up to 30 days after your last visit, and your choice of light or dark.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">What Allotment does not do</h2>
+        <p class="mb-0">There is no advertising, no analytics and no tracking in Allotment, it connects to no bank, and it sends what you enter to nobody. Your browser asks Google or Microsoft only to sign you in and to show your picture.</p>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">Who sees your data</h2>
+        <ul class="vstack gap-2 ps-6 mb-0">
+            <li><strong>You alone.</strong> Nothing can be shared yet.</li>
+            <li><strong>Whoever runs this server:</strong> your data travels encrypted between your browser and Allotment and is kept in the server's database, but it is not encrypted in a way that locks out the person who runs the server. That is how most web apps work.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">The demo</h2>
+        <p class="mb-0">The demo is one account that every visitor shares and nobody can change. Nothing you do in it is kept, and it asks for no sign-in.</p>
+    </section>
+
+    <section>
+        <h2 class="fs-lg fw-semibold mb-3">Deleting your account</h2>
+        <p class="mb-0">Under your picture, "Account" has a button that deletes your account with everything in it. It works at once and cannot be undone. A backup of the database can hold a copy until the backup itself expires.</p>
+    </section>
+
+    <p class="mb-0"><a href="." data-enhance-nav="false">Back to Allotment</a></p>
+</div>

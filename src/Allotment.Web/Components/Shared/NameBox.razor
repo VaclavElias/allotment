@@ -1,0 +1,74 @@
+@* A one-line box that asks for a name. It takes the focus when it appears; Enter saves and Escape cancels. *@
+<form class="d-flex align-items-center gap-2 @Class" title="@(IsDisabled ? DisabledTitle : null)" @onsubmit="SaveAsync">
+    <input type="text" class="form-control form-control-sm" placeholder="@Label" aria-label="@Label" maxlength="@MaxLength" disabled="@IsDisabled" @ref="_input" @bind="_name" @bind:event="oninput" @onkeydown="CancelOnEscapeAsync" />
+    <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@(IsDisabled || string.IsNullOrWhiteSpace(_name))">@SaveText</button>
+    <button type="button" class="btn-solid theme-secondary btn-icon btn-sm" aria-label="Cancel" title="Cancel" @onclick="OnCancel">
+        <Icon Name="IconName.Close" />
+    </button>
+</form>
+
+@code {
+    private ElementReference _input;
+    private string _name = "";
+
+    /// <summary>
+    /// The name the box starts with: empty for something new, the current name for a rename.
+    /// </summary>
+    [Parameter]
+    public string Value { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public int MaxLength { get; set; }
+
+    [Parameter]
+    public string SaveText { get; set; } = "Save";
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// Shows the box without letting anything be typed, with <see cref="DisabledTitle"/> saying why.
+    /// </summary>
+    [Parameter]
+    public bool IsDisabled { get; set; }
+
+    [Parameter]
+    public string? DisabledTitle { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    protected override void OnInitialized() => _name = Value;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || IsDisabled) return;
+
+        try
+        {
+            await _input.FocusAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone, and with it the box to focus.
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_name)) return;
+
+        await OnSave.InvokeAsync(_name);
+    }
+
+    private async Task CancelOnEscapeAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") await OnCancel.InvokeAsync();
+    }
+}

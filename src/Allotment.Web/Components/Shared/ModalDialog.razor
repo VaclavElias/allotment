@@ -1,0 +1,6 @@
+@* The browser's own modal dialog around whatever a component puts in it: ModalDialog.razor.js opens it when it is
+   first rendered, so it has the backdrop, keeps the focus inside and closes on Escape. *@
+@inherits CancellableComponent
+<dialog class="dialog @Class" aria-label="@Label" @ref="_dialog" @onclose="OnClosed">
+    @ChildContent
+</dialog>

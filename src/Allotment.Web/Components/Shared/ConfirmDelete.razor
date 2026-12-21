@@ -1,0 +1,36 @@
+@* The alert that asks before something is deleted, or given up, for good: the question as child content, then the two buttons.
+   The buttons go under the question where there is no room beside it, as in the sidebar. *@
+<div class="alert theme-danger d-flex flex-wrap align-items-center @(IsSmall ? "fs-sm" : "") @Class" role="alert">
+    <span class="flex-fill">@ChildContent</span>
+    <button type="button" class="btn-solid theme-danger @(IsSmall ? "btn-xs" : "")" @onclick="OnConfirm">@ConfirmText</button>
+    <button type="button" class="btn-text theme-secondary @(IsSmall ? "btn-xs" : "")" @onclick="OnCancel">Cancel</button>
+</div>
+
+@code {
+    /// <summary>
+    /// Small text and buttons, for a row of a list or of the sidebar.
+    /// </summary>
+    [Parameter]
+    public bool IsSmall { get; set; }
+
+    /// <summary>
+    /// The gap, the padding and the margin, which differ from place to place.
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// What the button that goes ahead says, where "Delete" is not the word: "Leave", "Take out".
+    /// </summary>
+    [Parameter]
+    public string ConfirmText { get; set; } = "Delete";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+}

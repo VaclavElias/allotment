@@ -6,6 +6,7 @@ namespace Allotment.Web.Authentication;
 internal static class SignInError
 {
     internal const string NotConfigured = "not-configured";
+    internal const string DemoNotReady = "demo-not-ready";
     internal const string Failed = "failed";
 
     /// <summary>
@@ -26,6 +27,7 @@ internal static class SignInError
     {
         null or "" => null,
         NotConfigured => "This way of signing in is not configured on this server.",
+        DemoNotReady => "The demo is not ready yet. Please try again in a moment.",
         _ => "Signing in did not work. Please try again."
     };
 }

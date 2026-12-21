@@ -1,0 +1,4 @@
+/* Bootstrap has no utility for a measure: the page is the full width on a phone and a readable column above. */
+.about-card {
+    width: min(100%, 44rem);
+}

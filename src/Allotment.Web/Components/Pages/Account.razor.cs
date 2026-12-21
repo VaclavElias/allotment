@@ -1,0 +1,30 @@
+using Allotment.Web.Authentication;
+using Allotment.Web.Components.Shared;
+
+namespace Allotment.Web.Components.Pages;
+
+/// <summary>
+/// The signed-in user's account: who they are signed in as, and the danger zone, where they delete the account.
+/// The deletion is asked about first.
+/// </summary>
+public partial class Account(AccountService accountService, NavigationManager navigation) : CancellableComponent
+{
+    private const string CannotDelete = "The demo is read only: nothing can be deleted";
+
+    private bool _isAsking;
+
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
+
+    private async Task DeleteAccountAsync()
+    {
+        var isDeleted = await accountService.DeleteAccountAsync(DisposalToken);
+        _isAsking = false;
+
+        if (!isDeleted) return;
+
+        // The page is loaded anew: the request finds no user behind the cookie, signs the browser out
+        // and shows the welcome page.
+        navigation.NavigateTo(AuthenticationExtensions.WelcomePath, forceLoad: true);
+    }
+}

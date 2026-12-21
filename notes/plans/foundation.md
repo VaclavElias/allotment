@@ -104,13 +104,13 @@ Each has a proposal; where the maintainer says nothing, the proposal stands when
 | Q1 | What does the interface call a pool: Pool, Budget or Book? | Pool: it is the maintainer's word, and a pool of money is what partners and friends share |
 | Q2 | Is a share right for the lodgers' case (D7), a bill divided between the flat and personal, rather than the whole bill shown in both? And is a lodger's rent an income of the flat's pool? | Yes to both |
 | Q3 | Do a plot's balance and the remainder carry over (D5), or does a spending plot such as food start every month afresh? | They carry over; "starts afresh" can be a setting of a spending plot later |
-| Q4 | The projection's steps and length | By month; twelve months to start with, and six, twenty-four or thirty-six to pick. No weeks |
+| Q4 | The projection's steps and length | By month; twelve months to start with, and six, twenty-four or thirty-six to pick. No weeks <br> Answer: Yes, including if we add mortgage, we should plan also for the lenght of the mortgage / loan so one can see how it gets paid |
 | Q5 | Is it enough that the members of a pool see and change it together, or must Allotment also say who paid and who owes whom? | The first; settling up is an idea for later |
 | Q6 | Self-employment in the first versions | A pool like any other, with a plot that sets tax aside. The tax year and the categories of a tax return come as a milestone of their own |
-| Q7 | Which statement formats after Lloyds Bank's: the bank of the euro account, a card? | Lloyds first. Its export is expected to have the columns Transaction Date, Transaction Type, Sort Code, Account Number, Transaction Description, Debit Amount, Credit Amount and Balance; a real export, kept out of the repository, must confirm that before the reader is written |
-| Q8 | Rates typed in by hand in M1, fetched daily later (D10)? | Yes |
+| Q7 | Which statement formats after Lloyds Bank's: the bank of the euro account, a card? | Lloyds first. Its export is expected to have the columns Transaction Date, Transaction Type, Sort Code, Account Number, Transaction Description, Debit Amount, Credit Amount and Balance; a real export, kept out of the repository, must confirm that before the reader is written <br> Answer: Lloyds Bank £ (UK), and Slovenska Sporitelna EUR (SK), for example my SK bank account is used my house is Slovakia |
+| Q8 | Rates typed in by hand in M1, fetched daily later (D10)? | Both now |
 | Q9 | The artwork: Mortar's park, or an allotment of its own (beds, a shed, a wheelbarrow)? | The park comes with the copy; artwork of its own is an idea for later |
-| Q10 | An amount that changes, a pay rise or a mortgage rate that ends: one line with "from this date", or the old line ended and a new one begun? | The second in M1, the first later |
+| Q10 | An amount that changes, a pay rise or a mortgage rate that ends: one line with "from this date", or the old line ended and a new one begun? | The second in M1, the first later <br> Answer: Not sure, I can imagine a payrise change every year, but maybe that is just a transaction from the bank, so income is automatically exported, saying that, we should have bank transaction explanantion / assocation feature? Regarding mortgage not sure, but probably if there is mortgage which changes (remortgage) or ending fixed rate, we need somehow be aware of that, that is is one mortgage? |
 
 ## Steps
 

@@ -3,20 +3,21 @@ using System.Reflection;
 namespace Allotment.Tests.Services;
 
 /// <summary>
-/// A read-only user can change nothing. Every public method of a service that is not a query has
+/// A read-only user, the demo's, can change nothing. Every public method of a service that is not a query has
 /// a call here, and a method without one fails <see cref="EveryChangingMethod_HasACallHere"/>, so a new method
 /// cannot forget the guard unnoticed.
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(UserSettingsService)];
+    private static readonly Type[] _services = [typeof(UserSettingsService), typeof(AccountService)];
 
     // One call per changing method, each of which changes something for an ordinary user.
     private static readonly Dictionary<string, Func<IServiceProvider, CancellationToken, Task>> _calls = new()
     {
         ["UserSettingsService.SetPrimaryColourAsync(Nullable`1, CancellationToken)"] = (services, token) => services.GetRequiredService<UserSettingsService>().SetPrimaryColourAsync(Colour.Park, token),
         ["UserSettingsService.SetDensityAsync(Density, CancellationToken)"] = (services, token) => services.GetRequiredService<UserSettingsService>().SetDensityAsync(Density.Compact, token),
-        ["UserSettingsService.SetSeasonAsync(Season, Boolean, CancellationToken)"] = (services, token) => services.GetRequiredService<UserSettingsService>().SetSeasonAsync(Season.Spring, true, token)
+        ["UserSettingsService.SetSeasonAsync(Season, Boolean, CancellationToken)"] = (services, token) => services.GetRequiredService<UserSettingsService>().SetSeasonAsync(Season.Spring, true, token),
+        ["AccountService.DeleteAccountAsync(CancellationToken)"] = (services, token) => services.GetRequiredService<AccountService>().DeleteAccountAsync(token)
     };
 
     public static TheoryData<string> Calls => [.. _calls.Keys];

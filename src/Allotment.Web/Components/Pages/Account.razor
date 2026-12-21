@@ -1,0 +1,42 @@
+@page "/account"
+@using System.Security.Claims
+@inherits CancellableComponent
+
+<PageTitle>Account - Allotment</PageTitle>
+
+<PageHeader Title="Account" />
+
+<div class="vstack gap-9 ps-3">
+    <AuthorizeView>
+        <section>
+            <h2 class="fs-lg fw-semibold mb-3">Signed in as</h2>
+            <p class="mb-0">@context.User.FindFirstValue(ClaimTypes.Name)</p>
+            <p class="fg-2 mb-3">@context.User.FindFirstValue(ClaimTypes.Email)</p>
+            <p class="fs-sm fg-2 mb-0">Allotment keeps your name, your email address and the address of your picture as you signed in with them, and never a password. <a href="about">What Allotment keeps and who sees it</a></p>
+        </section>
+    </AuthorizeView>
+
+    <section>
+        <h2 class="fs-lg fw-semibold fg-danger mb-3">Danger zone</h2>
+
+        @* What is asked about takes the place of its row, as a delete does in a list. A row's button stands beside its words, and under them on a narrow screen. *@
+        <ul class="list-group">
+            @if (_isAsking)
+            {
+                <li class="list-group-item" @key="@("ask-account")">
+                    <ConfirmDelete Class="gap-3 mb-0" ConfirmText="Delete my account" OnConfirm="DeleteAccountAsync" OnCancel="() => _isAsking = false">Delete your account with everything in it? You are signed out, and signing in again starts a new, empty account. This cannot be undone.</ConfirmDelete>
+                </li>
+            }
+            else
+            {
+                <li class="list-group-item d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3" @key="@("account")">
+                    <div class="flex-fill min-w-0">
+                        <div class="fw-semibold">Delete my account</div>
+                        <div class="fs-sm fg-2">Your account goes, and with it your name, your email address and what you chose for yourself.</div>
+                    </div>
+                    <button type="button" class="btn-outline theme-danger flex-shrink-0" disabled="@IsReadOnly" title="@(IsReadOnly ? CannotDelete : null)" @onclick="() => _isAsking = true">Delete my account</button>
+                </li>
+            }
+        </ul>
+    </section>
+</div>

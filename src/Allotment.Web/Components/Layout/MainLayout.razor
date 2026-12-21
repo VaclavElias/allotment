@@ -1,6 +1,6 @@
 @inherits LayoutComponentBase
 
-@* Every component of the shell can ask whether the signed-in user may only look: see ReadOnlyUser. *@
+@* Every component of the shell can ask whether the signed-in user may only look, as the demo's user: see ReadOnlyUser. *@
 <CascadingValue Value="_isReadOnly" Name="@ReadOnlyUser.CascadeName">
     <div class="app-shell d-flex flex-column min-vh-100 bg-1">
         @* On a short screen the account menu can reach the bottom. Keep it above the sticky footer. *@
@@ -38,6 +38,8 @@
             </aside>
 
             <main class="app-main flex-fill min-w-0 px-7 py-4 bg-body lg:me-4 lg:mb-4">
+                <DemoBar />
+
                 @Body
             </main>
         </div>
