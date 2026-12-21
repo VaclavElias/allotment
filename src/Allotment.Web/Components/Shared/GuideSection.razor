@@ -1,0 +1,32 @@
+@* One part of the guide: a heading that a link on the page jumps to, a line that says when the part is of
+   use, and under it the steps. *@
+<section id="@Id" class="guide-section">
+    <h2 class="fs-lg fw-semibold mb-1">@Title</h2>
+
+    @if (When is not null)
+    {
+        <p class="fg-2 mb-3">@When</p>
+    }
+
+    @ChildContent
+</section>
+
+@code {
+    /// <summary>
+    /// The name a link jumps to, as in <c>guide#a-yearly-bill</c>.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>
+    /// When the part is of use, in a sentence.
+    /// </summary>
+    [Parameter]
+    public string? When { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

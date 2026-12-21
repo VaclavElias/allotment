@@ -1,0 +1,4 @@
+/* Bootstrap has no width for a short number box: a rate has room in this one. */
+.rate-box {
+    width: 8rem;
+}

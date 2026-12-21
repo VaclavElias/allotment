@@ -49,6 +49,26 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     }
 
     /// <summary>
+    /// Counts what goes with a pool when it is deleted, for the question its owner is asked first. Null when
+    /// the pool is gone or somebody else's.
+    /// </summary>
+    public async Task<DeletionCounts?> GetDeletionCountsAsync(int poolId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        if (!await context.Pools.OwnedBy(userId).AnyAsync(pool => pool.Id == poolId, token)) return null;
+
+        // A commitment of another pool goes too when every share of it is in a plot of this one.
+        var plots = await context.Plots.CountAsync(plot => plot.PoolId == poolId, token);
+        var lines = await context.PlannedLines.CountAsync(line => line.PoolId == poolId || (line.Shares.Any() && line.Shares.All(share => share.Plot!.PoolId == poolId)), token);
+        var rules = await context.AllotmentRules.CountAsync(rule => rule.PoolId == poolId || rule.Plot!.PoolId == poolId, token);
+
+        return new DeletionCounts(plots, lines, rules);
+    }
+
+    /// <summary>
     /// Creates a pool in a currency, last in the user's order. Its plan starts in the current month with nothing.
     /// </summary>
     public async Task<Pool> CreateAsync(string name, string currency, CancellationToken token = default)

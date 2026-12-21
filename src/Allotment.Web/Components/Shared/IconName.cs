@@ -28,6 +28,8 @@ public enum IconName
     ArrowRight,
     People,
     Notes,
+    Exchange,
+    Help,
     LabelsHidden,
     LabelsBelow,
     LabelsInline,

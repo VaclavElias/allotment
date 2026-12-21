@@ -1,0 +1,61 @@
+@page "/rates"
+@inherits CancellableComponent
+
+<PageTitle>Rates - Allotment</PageTitle>
+
+<PageHeader Title="Rates" />
+
+<div class="vstack gap-5 ps-3">
+    <p class="fg-2 mb-0">A total across currencies uses the European Central Bank's latest reference rate of each, which is fetched once a day. Where you expect another rate, set a planning rate of your own: your sums then use it in the place of the reference rate, and nobody else's change.</p>
+
+    @if (_rates is null)
+    {
+        <Loading />
+    }
+    else if (_rates.Count == 0)
+    {
+        <EmptyState Icon="IconName.Exchange" Title="Everything is in euros">
+            <p class="mb-0">A pool, a planned line or an allotment in another currency brings its rate here.</p>
+        </EmptyState>
+    }
+    else
+    {
+        <ul class="list-group">
+            @foreach (var rate in _rates)
+            {
+                <li class="list-group-item d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3" @key="rate.Currency">
+                    <div class="flex-fill min-w-0">
+                        <div class="fw-semibold">@rate.Currency</div>
+                        <div class="fs-sm fg-2">@ReferenceText(rate)</div>
+                    </div>
+
+                    @if (_editing == rate.Currency)
+                    {
+                        <form class="d-flex flex-wrap align-items-center gap-3 flex-shrink-0" @onsubmit="() => SaveAsync(rate)">
+                            <label class="d-flex align-items-center gap-2 fs-sm fg-2">
+                                1 EUR =
+                                <input type="number" class="form-control rate-box" step="any" min="0" required aria-label="Planning rate of @rate.Currency" autofocus @bind="_typed" @bind:event="oninput" />
+                                @rate.Currency
+                            </label>
+
+                            <button type="submit" class="btn-solid theme-primary" disabled="@(_typed is not > 0)">Save</button>
+                            <button type="button" class="btn-text theme-secondary" @onclick="() => _editing = null">Cancel</button>
+                        </form>
+                    }
+                    else if (rate.PlanningRate is { } planning)
+                    {
+                        <div class="d-flex flex-wrap align-items-center gap-3 flex-shrink-0">
+                            <span>Planning rate: 1 EUR = @Number(planning) @rate.Currency</span>
+                            <button type="button" class="btn-outline theme-secondary btn-sm" @onclick="() => Edit(rate)">Change</button>
+                            <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => ClearAsync(rate)">Clear</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn-outline theme-secondary btn-sm flex-shrink-0" @onclick="() => Edit(rate)">Set a planning rate</button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>

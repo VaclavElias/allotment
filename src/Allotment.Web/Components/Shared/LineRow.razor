@@ -1,0 +1,76 @@
+@* One planned line in a list: its name, when it falls and, for a commitment, the plots it goes out of, with
+   its amount at the end and, for whoever may change it, its menu. On a plot's page the amount is the plot's share. *@
+<div class="list-group-item d-flex align-items-center gap-3">
+    <div class="flex-fill min-w-0">
+        <div class="text-truncate">@Line.Name</div>
+        <div class="fs-sm fg-2">@ScheduleText.Of(Line)@SharesText()</div>
+    </div>
+
+    <div class="flex-shrink-0 text-end">
+        <div>@(new Money(Amount, Line.Currency))</div>
+
+        @if (Amount != Line.Amount)
+        {
+            <div class="fs-sm fg-2">of @(new Money(Line.Amount, Line.Currency))</div>
+        }
+    </div>
+
+    @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
+    @if (CanEdit)
+    {
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="Settings of @Line.Name">
+            <Icon Name="IconName.More" />
+        </button>
+        <div class="menu">
+            <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> Edit</button>
+            <button type="button" class="menu-item" @onclick="OnChangeFrom"><Icon Name="IconName.ArrowRight" /> Change from a date</button>
+            <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required PlannedLine Line { get; set; }
+
+    /// <summary>
+    /// The plot whose page the row is on: the row then shows that plot's share and names no plot.
+    /// </summary>
+    [Parameter]
+    public int? PlotId { get; set; }
+
+    /// <summary>
+    /// What stands in the place of the plots for a line of another pool, as in "from another pool".
+    /// </summary>
+    [Parameter]
+    public string? Origin { get; set; }
+
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnChangeFrom { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    private decimal Amount => PlotId is { } plotId && Line.Shares.Find(share => share.PlotId == plotId) is { } share ? share.Amount : Line.Amount;
+
+    // The shares the user sees; one that takes the whole line is named without its amount.
+    private string SharesText()
+    {
+        if (Origin is not null) return $" · {Origin}";
+
+        if (PlotId is not null || Line.Shares.Count == 0) return "";
+
+        if (Line.Shares is [{ } only] && only.Amount == Line.Amount) return $" · from {only.Plot?.Name}";
+
+        var shares = string.Join(", ", Line.Shares.Select(share => $"{share.Plot?.Name} {new Money(share.Amount, Line.Currency)}"));
+        var isWhole = Line.Shares.Sum(share => share.Amount) == Line.Amount;
+
+        return $" · from {shares}{(isWhole ? "" : " and plots of another pool")}";
+    }
+}

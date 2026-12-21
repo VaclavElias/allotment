@@ -1,0 +1,79 @@
+@* The planned lines of a pool: its incomes, its commitments, and the commitments of other pools that go out
+   of one of its plots. Whoever may change the pool adds a line and changes one in a dialog. *@
+@inherits CancellableComponent
+
+@foreach (var kind in _kinds)
+{
+    var lines = OwnLines(kind);
+    var isIncome = kind == PlannedLineKind.Income;
+
+    <section @key="kind">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <h2 class="fs-lg fw-semibold mb-0">@(isIncome ? "Incomes" : "Commitments")</h2>
+
+            @if (Pool.CanEdit)
+            {
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="@(isIncome ? "New income" : "New commitment")" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : isIncome ? "New income" : "New commitment")" disabled="@IsReadOnly" @onclick="() => _addingKind = kind">
+                    <Icon Name="IconName.Plus" />
+                </button>
+            }
+        </div>
+
+        @if (_lines is null)
+        {
+            <Loading />
+        }
+        else if (lines.Count == 0)
+        {
+            <p class="fg-2 mb-0">@(isIncome ? "Nothing comes in yet: a salary, an invoice, a rent." : "Nothing goes out yet: the rent, a bill, the food of a month.")</p>
+        }
+        else
+        {
+            <div class="list-group">
+                @foreach (var line in lines)
+                {
+                    if (_deletingId == line.Id)
+                    {
+                        <div class="list-group-item" @key="@($"delete-{line.Id}")">
+                            <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(line)" OnCancel="() => _deletingId = null">Delete "@line.Name"? What it planned for the months past goes too.</ConfirmDelete>
+                        </div>
+                    }
+                    else
+                    {
+                        <LineRow Line="line" CanEdit="Pool.CanEdit" OnEdit="() => _editing = line" OnChangeFrom="() => _changing = line" OnDelete="() => _deletingId = line.Id" @key="@($"line-{line.Id}")" />
+                    }
+                }
+            </div>
+        }
+    </section>
+}
+
+@if (_lines is not null && OtherLines is { Count: > 0 } otherLines)
+{
+    <section>
+        <h2 class="fs-lg fw-semibold mb-1">From other pools</h2>
+        <p class="fs-sm fg-2 mb-3">Commitments of other pools that go out of a plot of this one. Each is changed in its own pool.</p>
+
+        <div class="list-group">
+            @foreach (var line in otherLines)
+            {
+                <LineRow Line="line" @key="@($"other-{line.Id}")" />
+            }
+        </div>
+    </section>
+}
+
+@if (_addingKind is { } addingKind)
+{
+    <LineDialog Pool="Pool" Kind="addingKind" OnClosed="() => _addingKind = null" />
+}
+
+@if (_editing is { } editing)
+{
+    <LineDialog Pool="Pool" Kind="editing.Kind" Line="editing" OnClosed="() => _editing = null" />
+}
+
+@if (_changing is { } changing)
+{
+    <LineChangeDialog Line="changing" OnClosed="() => _changing = null" />
+}

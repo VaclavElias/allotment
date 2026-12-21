@@ -120,6 +120,7 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
         {
             share.HasKey(s => new { s.PlannedLineId, s.PlotId });
             share.Property(s => s.Parts).HasPrecision(9, 4);
+            share.Ignore(s => s.Amount);
             share.HasOne(s => s.Line).WithMany(l => l.Shares).HasForeignKey(s => s.PlannedLineId).OnDelete(DeleteBehavior.Cascade);
             share.HasOne(s => s.Plot).WithMany(p => p.Shares).HasForeignKey(s => s.PlotId).OnDelete(DeleteBehavior.NoAction);
         });

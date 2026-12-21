@@ -9,7 +9,7 @@ namespace Allotment.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(UserSettingsService), typeof(AccountService)];
+    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(UserSettingsService), typeof(AccountService)];
 
     // One call per changing method, each of which changes something for an ordinary user.
     private static readonly Dictionary<string, Func<Seed, IServiceProvider, CancellationToken, Task>> _calls = new()
@@ -25,6 +25,15 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["PlotService.SetOpeningAsync(Int32, Month, Decimal, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlotService>().SetOpeningAsync(seed.PlotId, new Month(2027, 3), 75m, token),
         ["PlotService.SetTargetAsync(Int32, Nullable`1, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlotService>().SetTargetAsync(seed.PlotId, 900m, new Month(2027, 9), token),
         ["PlotService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlotService>().DeleteAsync(seed.PlotId, token),
+        ["PlannedLineService.CreateAsync(Int32, PlannedLineKind, PlannedLineInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlannedLineService>().CreateAsync(seed.PoolId, PlannedLineKind.Income, LineInput("New", 100m), token),
+        ["PlannedLineService.UpdateAsync(Int32, PlannedLineInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlannedLineService>().UpdateAsync(seed.LineId, LineInput("Changed", 45m), token),
+        ["PlannedLineService.ChangeFromAsync(Int32, DateOnly, Decimal, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlannedLineService>().ChangeFromAsync(seed.LineId, new DateOnly(2027, 6, 1), 1000m, token),
+        ["PlannedLineService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlannedLineService>().DeleteAsync(seed.LineId, token),
+        ["AllotmentRuleService.CreateAsync(Int32, AllotmentRuleInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<AllotmentRuleService>().CreateAsync(seed.PoolId, RuleInput(seed, AllotmentRuleKind.Target), token),
+        ["AllotmentRuleService.UpdateAsync(Int32, AllotmentRuleInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<AllotmentRuleService>().UpdateAsync(seed.RuleId, RuleInput(seed, AllotmentRuleKind.Needs), token),
+        ["AllotmentRuleService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<AllotmentRuleService>().DeleteAsync(seed.RuleId, token),
+        ["RateService.SetPlanningRateAsync(String, Decimal, CancellationToken)"] = (_, services, token) => services.GetRequiredService<RateService>().SetPlanningRateAsync("USD", 1.5m, token),
+        ["RateService.ClearPlanningRateAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<RateService>().ClearPlanningRateAsync("USD", token),
         ["UserSettingsService.SetPrimaryColourAsync(Nullable`1, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetPrimaryColourAsync(Colour.Park, token),
         ["UserSettingsService.SetDensityAsync(Density, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetDensityAsync(Density.Compact, token),
         ["UserSettingsService.SetSeasonAsync(Season, Boolean, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetSeasonAsync(Season.Spring, true, token),
@@ -124,7 +133,11 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         return user;
     }
 
-    // A user with a pool and a plot in it, for the calls to change.
+    private static PlannedLineInput LineInput(string name, decimal amount) => new() { Name = name, Amount = amount, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 25), IntervalMonths = 1 };
+
+    private static AllotmentRuleInput RuleInput(Seed seed, AllotmentRuleKind kind) => new() { PlotId = seed.PlotId, Kind = kind, FromMonth = new Month(2027, 1) };
+
+    // A user with a pool, a plot in it, an income, an allotment and a planning rate, for the calls to change.
     private async Task<Seed> SeedAsync(CancellationToken token)
     {
         var user = await NewUserAsync(token);
@@ -133,14 +146,20 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
         var plot = new Plot { Name = "Rent", StartsOn = january, CreatedAt = now };
         var pool = new Pool { OwnerId = user.Id, Name = "Home", Currency = "GBP", StartsOn = january, CreatedAt = now };
+        var line = new PlannedLine { Kind = PlannedLineKind.Income, Name = "Salary", Amount = 2400m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 25), IntervalMonths = 1, CreatedAt = now };
         pool.Plots.Add(plot);
+        pool.Lines.Add(line);
+
+        var rule = new AllotmentRule { Plot = plot, Kind = AllotmentRuleKind.Fixed, Amount = 100m, Currency = "GBP", FromMonth = new Month(2027, 1) };
+        pool.Rules.Add(rule);
 
         await using var context = database.CreateContext();
 
         context.Add(pool);
+        context.Add(new PlanningRate { UserId = user.Id, Currency = "USD", Rate = 1.2m });
         await context.SaveChangesAsync(token);
 
-        return new Seed(user, pool.Id, plot.Id);
+        return new Seed(user, pool.Id, plot.Id, line.Id, rule.Id);
     }
 
     // Everything the user owns, as text: two snapshots are equal only when nothing of theirs differs.
@@ -155,16 +174,27 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var pools = await context.Pools.AsNoTracking()
             .Where(pool => pool.OwnerId == userId)
             .Include(pool => pool.Plots)
+            .Include(pool => pool.Lines)
+            .Include(pool => pool.Rules)
+            .AsSplitQuery()
             .OrderBy(pool => pool.Id)
             .ToListAsync(token);
 
         var lines = pools.SelectMany(pool => pool.Plots
             .OrderBy(plot => plot.Id)
             .Select(plot => $"plot {plot.Name} {plot.Colour} {plot.StartsOn} {plot.OpeningBalance} {plot.Target} {plot.TargetMonth}")
+            .Concat(pool.Lines.OrderBy(line => line.Id).Select(line => $"line {line.Name} {line.Amount} {line.Currency} {line.StartsOn} {line.IntervalMonths} {line.EndsOn}"))
+            .Concat(pool.Rules.OrderBy(rule => rule.Id).Select(rule => $"rule {rule.PlotId} {rule.Kind} {rule.Amount} {rule.Currency} {rule.Percentage} {rule.FromMonth} {rule.UntilMonth}"))
             .Prepend($"pool {pool.Name} {pool.Currency} {pool.Colour} {pool.StartsOn} {pool.OpeningRemainder}"));
 
-        return string.Join('\n', lines.Prepend($"settings {user.Settings.PrimaryColour} {user.Settings.Density} {user.Settings.Season} {user.Settings.ReduceMotion}"));
+        var rates = await context.PlanningRates.AsNoTracking()
+            .Where(rate => rate.UserId == userId)
+            .OrderBy(rate => rate.Currency)
+            .Select(rate => $"rate {rate.Currency} {rate.Rate}")
+            .ToListAsync(token);
+
+        return string.Join('\n', lines.Concat(rates).Prepend($"settings {user.Settings.PrimaryColour} {user.Settings.Density} {user.Settings.Season} {user.Settings.ReduceMotion}"));
     }
 
-    private sealed record Seed(User User, int PoolId, int PlotId);
+    private sealed record Seed(User User, int PoolId, int PlotId, int LineId, int RuleId);
 }

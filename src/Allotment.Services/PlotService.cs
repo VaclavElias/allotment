@@ -28,6 +28,49 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     }
 
     /// <summary>
+    /// Returns the plots the user may change, of every pool, each with its pool: the plots a commitment's
+    /// share or a rule can be put into. They come pool by pool, in the pools' and the plots' own order.
+    /// </summary>
+    public async Task<List<Plot>> GetEditablePlotsAsync(CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var plots = await context.Plots.AsNoTracking()
+            .EditableBy(userId)
+            .Include(plot => plot.Pool!)
+            .ThenInclude(pool => pool.Members.Where(member => member.UserId == userId))
+            .ToListAsync(token);
+
+        Access.SetRoles(plots.Select(plot => plot.Pool!).Distinct(), userId);
+
+        return [.. plots
+            .OrderBy(plot => Access.PositionFor(plot.Pool!, userId))
+            .ThenBy(plot => plot.PoolId)
+            .ThenBy(plot => plot.Position)
+            .ThenBy(plot => plot.Id)];
+    }
+
+    /// <summary>
+    /// Counts what goes with a plot when it is deleted, for the question that is asked first: the commitments
+    /// that go out of it alone, and the rules that give to it. Null when the plot is gone or not the user's to change.
+    /// </summary>
+    public async Task<DeletionCounts?> GetDeletionCountsAsync(int plotId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        if (!await context.Plots.EditableBy(userId).AnyAsync(plot => plot.Id == plotId, token)) return null;
+
+        var lines = await context.PlannedLines.CountAsync(line => line.Shares.Any() && line.Shares.All(share => share.PlotId == plotId), token);
+        var rules = await context.AllotmentRules.CountAsync(rule => rule.PlotId == plotId, token);
+
+        return new DeletionCounts(1, lines, rules);
+    }
+
+    /// <summary>
     /// Creates a plot, last in its pool. It starts in the current month, or in the pool's first where that is
     /// later, with nothing in it. Returns null when the pool is gone or not the user's to change.
     /// </summary>

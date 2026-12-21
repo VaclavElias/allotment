@@ -28,6 +28,12 @@ if (demoSection.GetValue<bool>(nameof(DemoOptions.Enabled)))
     builder.Services.AddHostedService<DemoBuilder>();
 }
 
+// The reference rates are fetched where the setting says so, which the tests and a machine with no network leave off.
+if (builder.Configuration.GetValue<bool>("Rates:Enabled"))
+{
+    builder.Services.AddHostedService<RateFetcher>();
+}
+
 var app = builder.Build();
 
 // Outside Development a request that failed ends on the error page, and a browser is told to keep to HTTPS.

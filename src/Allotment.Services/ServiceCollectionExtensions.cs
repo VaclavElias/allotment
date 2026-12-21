@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Allotment.Infrastructure.Rates;
 
 namespace Allotment.Services;
 
@@ -26,12 +27,20 @@ public static class ServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddOptions<DemoOptions>();
+
+        // The one client for an external system so far: a request that hangs gives up after half a minute.
+        services.AddHttpClient<IExchangeRateSource, EcbExchangeRateSource>(client => client.Timeout = TimeSpan.FromSeconds(30));
+
         services.AddScoped<AccountService>();
+        services.AddScoped<AllotmentRuleService>();
         services.AddScoped<ChangeNotifier>();
         services.AddScoped<CurrentUser>();
         services.AddScoped<DemoService>();
+        services.AddScoped<ExchangeRateUpdater>();
+        services.AddScoped<PlannedLineService>();
         services.AddScoped<PlotService>();
         services.AddScoped<PoolService>();
+        services.AddScoped<RateService>();
         services.AddScoped<UserService>();
         services.AddScoped<UserSettingsService>();
 

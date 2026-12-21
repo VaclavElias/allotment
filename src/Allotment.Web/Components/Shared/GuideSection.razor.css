@@ -1,0 +1,5 @@
+/* A link that jumps to a part must not leave its heading under the shell's sticky bar, and Bootstrap has no
+   utility for that: the bar's height, which the shell sets, and a little air. */
+.guide-section {
+    scroll-margin-top: calc(var(--app-bar-height, 3.5rem) + 1rem);
+}

@@ -9,6 +9,7 @@ namespace Allotment.Web.Components.Pages;
 public partial class PoolDetails(PoolService poolService, PlotService plotService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     private Pool? _pool;
+    private DeletionCounts _counts;
     private bool _isMissing;
     private bool _isChangingOpening;
     private bool _isAddingPlot;
@@ -31,6 +32,7 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
 
         _pool = await poolService.GetAsync(PoolId, DisposalToken);
         _isMissing = _pool is null;
+        _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
     }
 
     protected override void Dispose(bool isDisposing)
@@ -39,13 +41,6 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
 
         base.Dispose(isDisposing);
     }
-
-    private static string PlotsText(int count) => count switch
-    {
-        0 => "no plots",
-        1 => "its one plot",
-        _ => $"its {count} plots"
-    };
 
     private Task RenameAsync(string name) => poolService.RenameAsync(PoolId, name, DisposalToken);
 
@@ -82,6 +77,7 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
 
         _pool = pool;
         _isMissing = pool is null;
+        _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
 
         StateHasChanged();
     }

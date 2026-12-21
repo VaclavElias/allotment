@@ -3,12 +3,15 @@ using Allotment.Web.Components.Shared;
 namespace Allotment.Web.Components.Pages;
 
 /// <summary>
-/// One plot: its name and colour, what it starts with and what it saves towards. The page changes the plot
+/// One plot: its name and colour, what it starts with, what it saves towards, what comes into it and what goes out of it. The page changes the plot
 /// through the service and follows what changes there.
 /// </summary>
-public partial class PlotDetails(PlotService plotService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
+public partial class PlotDetails(PlotService plotService, PlannedLineService lineService, AllotmentRuleService ruleService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     private Plot? _plot;
+    private List<PlannedLine> _lines = [];
+    private List<AllotmentRule> _rules = [];
+    private DeletionCounts _counts;
     private bool _isMissing;
     private bool _isChangingOpening;
     private bool _isChangingTarget;
@@ -28,6 +31,8 @@ public partial class PlotDetails(PlotService plotService, ChangeNotifier changes
 
         _plot = await plotService.GetAsync(PlotId, DisposalToken);
         _isMissing = _plot is null;
+
+        await LoadLinksAsync();
     }
 
     protected override void Dispose(bool isDisposing)
@@ -80,6 +85,15 @@ public partial class PlotDetails(PlotService plotService, ChangeNotifier changes
         _plot = plot;
         _isMissing = plot is null;
 
+        await LoadLinksAsync();
         StateHasChanged();
+    }
+
+    // What comes into the plot and what goes out of it, and what would go with it.
+    private async Task LoadLinksAsync()
+    {
+        _rules = await ruleService.GetPlotRulesAsync(PlotId, DisposalToken);
+        _lines = await lineService.GetPlotLinesAsync(PlotId, DisposalToken);
+        _counts = await plotService.GetDeletionCountsAsync(PlotId, DisposalToken) ?? default;
     }
 }

@@ -1,0 +1,67 @@
+@* Another amount for a planned line from a date on: what was planned before that date stays as it was.
+   The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+@inherits CancellableComponent
+@inject PlannedLineService LineService
+@inject TimeProvider TimeProvider
+<ModalDialog Label="Change from a date" OnClosed="OnClosed" @ref="_dialog">
+    <DemoRefusal />
+
+    <form class="d-contents" @onsubmit="SaveAsync">
+        <div class="dialog-header gap-3">
+            <h2 class="fs-lg fw-semibold mb-0 flex-fill min-w-0 text-truncate">@Line.Name</h2>
+
+            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+                <Icon Name="IconName.Close" />
+            </button>
+        </div>
+
+        <div class="dialog-body d-flex flex-column gap-4">
+            <p class="fs-sm fg-2 mb-0">Now @(new Money(Line.Amount, Line.Currency)). What was planned before the date stays as it was, and the new amount holds from the first time the line falls on that date or after it.</p>
+
+            <div class="d-flex flex-wrap gap-3">
+                <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                    From
+                    <input type="date" class="form-control" required @bind="_from" />
+                </label>
+
+                <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                    New amount (@Line.Currency)
+                    <input type="number" class="form-control" step="any" min="0" required autofocus @bind="_amount" @bind:event="oninput" />
+                </label>
+            </div>
+        </div>
+
+        <div class="dialog-footer">
+            <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || _amount is not > 0)">Change</button>
+        </div>
+    </form>
+</ModalDialog>
+
+@code {
+    private ModalDialog? _dialog;
+    private DateOnly _from;
+    private decimal? _amount;
+    private bool _isSaving;
+
+    [Parameter, EditorRequired]
+    public required PlannedLine Line { get; set; }
+
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    protected override void OnInitialized() => _from = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
+
+    // A second Enter while the first is being stored changes nothing more.
+    private async Task SaveAsync()
+    {
+        if (_isSaving || _amount is not > 0) return;
+
+        _isSaving = true;
+
+        await LineService.ChangeFromAsync(Line.Id, _from, _amount.Value, DisposalToken);
+        await CloseAsync();
+    }
+
+    private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;
+}

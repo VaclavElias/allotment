@@ -1,0 +1,9 @@
+/* Bootstrap has no utility for a measure: the page is the full width on a phone and a readable column above. */
+.guide {
+    width: min(100%, 48rem);
+}
+
+/* The first column of the list of where things are added has one width, so the second lines up. */
+.guide-what {
+    width: 13rem;
+}

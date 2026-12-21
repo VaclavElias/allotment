@@ -11,7 +11,7 @@ else if (_pool is not null)
 
     @* Keys of siblings must differ, and the rows below have ids as their own. *@
     <TitleHeader Title="@_pool.Name" Icon="IconName.Folder" NameLabel="Pool name" MaxLength="Pool.NameMaxLength" Colour="_pool.Colour" CanChange="_pool.Role == PoolRole.Owner" Note="@NavMenu.SharedNote(_pool)" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_pool.Id}")">
-        <DeleteQuestion>Delete this pool with @PlotsText(_pool.Plots.Count) and everything planned in it? This cannot be undone.</DeleteQuestion>
+        <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")? This cannot be undone.</DeleteQuestion>
         <ChildContent>
             <span class="badge theme-secondary flex-shrink-0">@_pool.Currency</span>
         </ChildContent>
@@ -76,6 +76,10 @@ else if (_pool is not null)
                 </div>
             }
         </section>
+
+        <PoolLines Pool="_pool" @key="@($"lines-{_pool.Id}")" />
+
+        <PoolRules Pool="_pool" @key="@($"rules-{_pool.Id}")" />
     </div>
 }
 else

@@ -1,0 +1,65 @@
+@* One allotment rule in a list: the plot it gives to, or on a plot's page the pool it takes from, what it gives
+   and in which months, and, for whoever may change it, its menu. *@
+<div class="list-group-item d-flex align-items-center gap-3">
+    @if (ShowsPool)
+    {
+        <ColourIcon Name="IconName.Folder" Colour="Rule.Pool?.Colour" />
+    }
+    else
+    {
+        <ColourIcon Name="IconName.Leaf" Colour="Rule.Plot?.Colour" />
+    }
+
+    <div class="flex-fill min-w-0">
+        <div class="text-truncate">@Name</div>
+        <div class="fs-sm fg-2">@RuleText.Of(Rule)</div>
+    </div>
+
+    @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
+    @if (CanEdit)
+    {
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="Settings of the allotment to @Rule.Plot?.Name">
+            <Icon Name="IconName.More" />
+        </button>
+        <div class="menu">
+            <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> Edit</button>
+            <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required AllotmentRule Rule { get; set; }
+
+    /// <summary>
+    /// The pool whose page the row is on; null on a plot's page, where the row names the pool the rule takes from.
+    /// </summary>
+    [Parameter]
+    public int? PoolId { get; set; }
+
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    // A rule of another pool is shown by where it comes from, on the page of the pool it gives to as well.
+    private bool ShowsPool => PoolId != Rule.PoolId;
+
+    private string Name
+    {
+        get
+        {
+            var plot = Rule.Plot;
+            var plotName = plot is null ? "" : plot.PoolId == Rule.PoolId || plot.Pool is null ? plot.Name : $"{plot.Pool.Name}: {plot.Name}";
+
+            if (PoolId is null) return $"From {Rule.Pool?.Name ?? "another pool"}";
+
+            return ShowsPool ? $"{plot?.Name}, from {Rule.Pool?.Name ?? "another pool"}" : plotName;
+        }
+    }
+}

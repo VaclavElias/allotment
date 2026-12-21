@@ -10,7 +10,7 @@ else if (_plot?.Pool is { } pool)
     <PageTitle>@_plot.Name - Allotment</PageTitle>
 
     <TitleHeader Title="@_plot.Name" Icon="IconName.Leaf" NameLabel="Plot name" MaxLength="Plot.NameMaxLength" Colour="_plot.Colour" CanChange="pool.CanEdit" Note="Shared with you to look at" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_plot.Id}")">
-        <DeleteQuestion>Delete this plot? The allotments that give to it go with it, and so does a commitment that is paid from it alone. This cannot be undone.</DeleteQuestion>
+        <DeleteQuestion>Delete this plot? With it go @Plural.Of(_counts.Rules, "allotment", "allotments") that give to it and @Plural.Of(_counts.Lines, "commitment", "commitments") that go out of it alone. This cannot be undone.</DeleteQuestion>
         <ChildContent>
             <a class="d-flex align-items-center gap-2 fs-sm fg-2 flex-shrink-0" href="@($"pools/{pool.Id}")"><ColourIcon Name="IconName.Folder" Colour="pool.Colour" /> @pool.Name</a>
         </ChildContent>
@@ -64,6 +64,42 @@ else if (_plot?.Pool is { } pool)
                         {
                             <button type="button" class="btn-text theme-secondary btn-sm" @onclick="RemoveTargetAsync">Remove</button>
                         }
+                    }
+                </div>
+            }
+        </section>
+
+        <section>
+            <h2 class="fs-lg fw-semibold mb-3">Comes in</h2>
+
+            @if (_rules.Count == 0)
+            {
+                <p class="fg-2 mb-0">Nothing is allotted to this plot yet. Allotments are added on <a href="@($"pools/{pool.Id}")">the pool's page</a>.</p>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var rule in _rules)
+                    {
+                        <RuleRow Rule="rule" @key="@($"rule-{rule.Id}")" />
+                    }
+                </div>
+            }
+        </section>
+
+        <section>
+            <h2 class="fs-lg fw-semibold mb-3">Goes out</h2>
+
+            @if (_lines.Count == 0)
+            {
+                <p class="fg-2 mb-0">No commitment goes out of this plot yet. Commitments are added on <a href="@($"pools/{pool.Id}")">the pool's page</a>.</p>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var line in _lines)
+                    {
+                        <LineRow Line="line" PlotId="_plot.Id" @key="@($"line-{line.Id}")" />
                     }
                 </div>
             }

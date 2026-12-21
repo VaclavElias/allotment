@@ -1,0 +1,102 @@
+@* An allotment rule, new or changed: the plot it gives to, how it works out what it gives, and the months it
+   is in force. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+@inherits CancellableComponent
+<ModalDialog Label="@Title" OnClosed="OnClosed" @ref="_dialog">
+    <DemoRefusal />
+
+    @* The form is around the dialog's three parts and has no box of its own, so they stay the dialog's rows. *@
+    <form class="d-contents" @onsubmit="SaveAsync">
+        <div class="dialog-header gap-3">
+            <h2 class="fs-lg fw-semibold mb-0 flex-fill min-w-0 text-truncate">@Title</h2>
+
+            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+                <Icon Name="IconName.Close" />
+            </button>
+        </div>
+
+        <div class="dialog-body d-flex flex-column gap-4">
+            @if (_plots is null)
+            {
+                <Loading />
+            }
+            else if (_plots.Count == 0)
+            {
+                <p class="fg-2 mb-0">An allotment gives to a plot, and there is none yet. Add a plot first.</p>
+            }
+            else
+            {
+                <label class="d-flex flex-column gap-1 fs-sm fg-2">
+                    From @Pool.Name to the plot
+                    <select class="form-control" @bind="_plotId">
+                        @foreach (var plot in _plots)
+                        {
+                            <option value="@plot.Id" @key="plot.Id">@PlotName(plot)</option>
+                        }
+                    </select>
+                </label>
+
+                <div class="d-flex flex-column gap-2">
+                    <h3 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Each month it gives</h3>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var kind in _kinds)
+                        {
+                            <ChoiceChip IsChosen="_kind == kind" OnClick="() => _kind = kind" @key="kind">@RuleText.Of(kind)</ChoiceChip>
+                        }
+                    </div>
+
+                    <p class="fs-sm fg-2 mb-0">@Explanation</p>
+                </div>
+
+                @if (_kind == AllotmentRuleKind.Fixed)
+                {
+                    <div class="d-flex flex-wrap gap-3">
+                        <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                            Amount
+                            <input type="number" class="form-control" step="any" min="0" required @bind="_amount" @bind:event="oninput" />
+                        </label>
+
+                        <label class="d-flex flex-column gap-1 fs-sm fg-2">
+                            Currency
+                            <select class="form-control" @bind="_currency">
+                                @foreach (var currency in Currencies.Codes)
+                                {
+                                    <option value="@currency" @key="currency">@currency</option>
+                                }
+                            </select>
+                        </label>
+                    </div>
+                }
+                else if (_kind == AllotmentRuleKind.Percentage)
+                {
+                    <label class="d-flex flex-column gap-1 fs-sm fg-2">
+                        Per cent of the income of the month
+                        <input type="number" class="form-control" step="any" min="0" max="100" required @bind="_percentage" @bind:event="oninput" />
+                    </label>
+                }
+
+                <div class="d-flex flex-wrap gap-3">
+                    <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                        First month
+                        <input type="month" class="form-control" required @bind="_from" />
+                    </label>
+
+                    <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                        Last month, if it ends
+                        <input type="month" class="form-control" @bind="_until" />
+                    </label>
+                </div>
+            }
+
+            @if (_error is not null)
+            {
+                <div class="alert theme-danger mb-0" role="alert">@_error</div>
+            }
+        </div>
+
+        <div class="dialog-footer">
+            <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || !IsComplete)">@(Rule is null ? "Add" : "Save")</button>
+        </div>
+    </form>
+</ModalDialog>

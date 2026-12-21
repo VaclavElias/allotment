@@ -1,0 +1,125 @@
+@* A planned line, new or changed: its name, its amount in a currency, when it falls and, for a commitment,
+   the plots it goes out of. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+@inherits CancellableComponent
+<ModalDialog Label="@Title" OnClosed="OnClosed" @ref="_dialog">
+    <DemoRefusal />
+
+    @* The form is around the dialog's three parts and has no box of its own, so they stay the dialog's rows. *@
+    <form class="d-contents" @onsubmit="SaveAsync">
+        <div class="dialog-header gap-3">
+            <input type="text" class="form-control w-auto flex-fill min-w-0 fw-semibold" placeholder="@Title" aria-label="Name" maxlength="@PlannedLine.NameMaxLength" autofocus @bind="_name" @bind:event="oninput" />
+
+            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+                <Icon Name="IconName.Close" />
+            </button>
+        </div>
+
+        <div class="dialog-body d-flex flex-column gap-4">
+            <div class="d-flex flex-wrap gap-3">
+                <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                    Amount
+                    <input type="number" class="form-control" step="any" min="0" required @bind="_amount" @bind:event="oninput" />
+                </label>
+
+                <label class="d-flex flex-column gap-1 fs-sm fg-2">
+                    Currency
+                    <select class="form-control" @bind="_currency">
+                        @foreach (var currency in Currencies.Codes)
+                        {
+                            <option value="@currency" @key="currency">@currency</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            <div class="d-flex flex-wrap gap-3">
+                <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                    @(_interval == 0 ? "Date" : "First date")
+                    <input type="date" class="form-control" required @bind="_startsOn" />
+                </label>
+
+                <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                    Falls
+                    <select class="form-control" @bind="_interval">
+                        <option value="0">Once</option>
+                        <option value="1">Every month</option>
+                        <option value="3">Every 3 months</option>
+                        <option value="6">Every 6 months</option>
+                        <option value="12">Every year</option>
+                        <option value="@OtherInterval">Every so many months</option>
+                    </select>
+                </label>
+            </div>
+
+            @if (_interval != 0)
+            {
+                <div class="d-flex flex-wrap gap-3">
+                    @if (_interval == OtherInterval)
+                    {
+                        <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                            Months between two
+                            <input type="number" class="form-control" step="1" min="1" max="@PlannedLineService.MaxIntervalMonths" required @bind="_otherInterval" />
+                        </label>
+                    }
+
+                    <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                        Last date, if it ends
+                        <input type="date" class="form-control" @bind="_endsOn" />
+                    </label>
+                </div>
+            }
+
+            @if (Kind == PlannedLineKind.Commitment)
+            {
+                <div class="d-flex flex-column gap-2">
+                    <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">Goes out of</h2>
+
+                    @if (_plots is null)
+                    {
+                        <Loading />
+                    }
+                    else if (_plots.Count == 0)
+                    {
+                        <p class="fs-sm fg-2 mb-0">A commitment goes out of a plot, and there is none yet. Add a plot first.</p>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var plot in _plots)
+                            {
+                                <ChoiceChip ThemeClass="@(plot.Colour?.ThemeClass() ?? "theme-secondary")" IsChosen="_parts.ContainsKey(plot.Id)" OnClick="() => Toggle(plot)" @key="plot.Id">@PlotName(plot)</ChoiceChip>
+                            }
+                        </div>
+
+                        @* The parts are asked only when the commitment is shared: one plot takes it whole. *@
+                        @if (_parts.Count > 1)
+                        {
+                            var amounts = ShareAmounts();
+
+                            <p class="fs-sm fg-2 mb-0">Shared by parts: 2 and 1 are two thirds and one third.</p>
+
+                            @foreach (var plot in ChosenPlots)
+                            {
+                                <label class="d-flex align-items-center gap-3" @key="@($"parts-{plot.Id}")">
+                                    <span class="flex-fill min-w-0 text-truncate">@PlotName(plot)</span>
+                                    <input type="number" class="form-control form-control-sm line-parts" step="any" min="0" aria-label="Parts of @plot.Name" value="@PartsText(plot)" @onchange="change => SetParts(plot, change)" />
+                                    <span class="line-share fs-sm fg-2 text-end">@(amounts.TryGetValue(plot.Id, out var amount) ? new Money(amount, _currency) : "")</span>
+                                </label>
+                            }
+                        }
+                    }
+                </div>
+            }
+
+            @if (_error is not null)
+            {
+                <div class="alert theme-danger mb-0" role="alert">@_error</div>
+            }
+        </div>
+
+        <div class="dialog-footer">
+            <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || !IsComplete)">@(Line is null ? "Add" : "Save")</button>
+        </div>
+    </form>
+</ModalDialog>

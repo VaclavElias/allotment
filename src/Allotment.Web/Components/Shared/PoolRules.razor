@@ -1,0 +1,70 @@
+@* The allotments of a pool: the rules that take from it, and the rules of other pools that give to one of its
+   plots. Whoever may change the pool adds a rule and changes one in a dialog. *@
+@inherits CancellableComponent
+
+<section>
+    <div class="d-flex align-items-center gap-3 mb-1">
+        <h2 class="fs-lg fw-semibold mb-0">Allotments</h2>
+
+        @if (Pool.CanEdit)
+        {
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="New allotment" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New allotment")" disabled="@IsReadOnly" @onclick="() => _isAdding = true">
+                <Icon Name="IconName.Plus" />
+            </button>
+        }
+    </div>
+
+    <p class="fs-sm fg-2 mb-3">What the pool gives its plots each month, out of what comes in. What no allotment takes stays in the pool as its remainder.</p>
+
+    @if (_rules is null)
+    {
+        <Loading />
+    }
+    else if (OwnRules.Count == 0)
+    {
+        <p class="fg-2 mb-0">Nothing is allotted yet, so everything that comes in stays in the remainder.</p>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var rule in OwnRules)
+            {
+                if (_deletingId == rule.Id)
+                {
+                    <div class="list-group-item" @key="@($"delete-{rule.Id}")">
+                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(rule)" OnCancel="() => _deletingId = null">Delete the allotment to "@rule.Plot?.Name"? What it gave in the months past goes too.</ConfirmDelete>
+                    </div>
+                }
+                else
+                {
+                    <RuleRow Rule="rule" PoolId="Pool.Id" CanEdit="Pool.CanEdit" OnEdit="() => _editing = rule" OnDelete="() => _deletingId = rule.Id" @key="@($"rule-{rule.Id}")" />
+                }
+            }
+        </div>
+    }
+</section>
+
+@if (_rules is not null && OtherRules is { Count: > 0 } otherRules)
+{
+    <section>
+        <h2 class="fs-lg fw-semibold mb-1">Allotted from other pools</h2>
+        <p class="fs-sm fg-2 mb-3">What other pools give to a plot of this one. Each is changed in its own pool.</p>
+
+        <div class="list-group">
+            @foreach (var rule in otherRules)
+            {
+                <RuleRow Rule="rule" PoolId="Pool.Id" @key="@($"other-{rule.Id}")" />
+            }
+        </div>
+    </section>
+}
+
+@if (_isAdding)
+{
+    <RuleDialog Pool="Pool" OnClosed="() => _isAdding = false" />
+}
+
+@if (_editing is { } editing)
+{
+    <RuleDialog Pool="Pool" Rule="editing" OnClosed="() => _editing = null" />
+}

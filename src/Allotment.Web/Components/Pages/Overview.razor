@@ -18,6 +18,7 @@ else if (_pools.Count == 0)
         <button type="button" class="btn-solid theme-primary rounded-pill gap-3" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" disabled="@IsReadOnly" @onclick="() => _isAddingPool = true">
             <Icon Name="IconName.Plus" /> New pool
         </button>
+        <p class="mt-4 mb-0">New here? <a href="guide">The guide</a> sets up a household step by step.</p>
     </EmptyState>
 }
 else
