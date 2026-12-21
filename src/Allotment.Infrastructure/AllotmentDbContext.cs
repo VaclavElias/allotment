@@ -9,9 +9,30 @@ namespace Allotment.Infrastructure;
 /// </summary>
 public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : DbContext(options), IDataProtectionKeyContext
 {
+    // An ISO 4217 code.
+    private const string CurrencyColumn = "char(3)";
+
     public DbSet<User> Users => Set<User>();
 
     public DbSet<UserLogin> UserLogins => Set<UserLogin>();
+
+    public DbSet<Pool> Pools => Set<Pool>();
+
+    public DbSet<PoolMember> PoolMembers => Set<PoolMember>();
+
+    public DbSet<PoolInvitation> PoolInvitations => Set<PoolInvitation>();
+
+    public DbSet<Plot> Plots => Set<Plot>();
+
+    public DbSet<PlannedLine> PlannedLines => Set<PlannedLine>();
+
+    public DbSet<PlannedLineShare> PlannedLineShares => Set<PlannedLineShare>();
+
+    public DbSet<AllotmentRule> AllotmentRules => Set<AllotmentRule>();
+
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+
+    public DbSet<PlanningRate> PlanningRates => Set<PlanningRate>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -20,6 +41,10 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
         configurationBuilder.Properties<DateTime>()
             .HaveConversion<UtcDateTimeConverter>()
             .HavePrecision(3);
+
+        // A month is the date of its first day, and an amount of money has four decimals wherever it is stored.
+        configurationBuilder.Properties<Month>().HaveConversion<MonthConverter>();
+        configurationBuilder.Properties<decimal>().HavePrecision(19, 4);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -46,6 +71,81 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             login.Property(l => l.Provider).HasMaxLength(50);
             login.Property(l => l.ProviderKey).HasMaxLength(200);
             login.HasOne(l => l.User).WithMany(u => u.Logins).HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Pool>(pool =>
+        {
+            pool.Property(p => p.Name).HasMaxLength(Pool.NameMaxLength);
+            pool.Property(p => p.Currency).HasColumnType(CurrencyColumn);
+            pool.Property(p => p.Colour).HasConversion<string>().HasMaxLength(20);
+            pool.HasOne(p => p.Owner).WithMany(u => u.Pools).HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.NoAction);
+
+            // The signed-in user's role is worked out by the service that loads the pool.
+            pool.Ignore(p => p.Role);
+        });
+
+        modelBuilder.Entity<PoolMember>(member =>
+        {
+            member.HasKey(m => new { m.PoolId, m.UserId });
+            member.Property(m => m.Role).HasConversion<string>().HasMaxLength(20);
+            member.HasOne(m => m.Pool).WithMany(p => p.Members).HasForeignKey(m => m.PoolId).OnDelete(DeleteBehavior.Cascade);
+            member.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PoolInvitation>(invitation =>
+        {
+            invitation.Property(i => i.TokenHash).HasColumnType("binary(32)");
+            invitation.Property(i => i.Role).HasConversion<string>().HasMaxLength(20);
+            invitation.HasOne(i => i.Pool).WithMany().HasForeignKey(i => i.PoolId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Plot>(plot =>
+        {
+            plot.Property(p => p.Name).HasMaxLength(Plot.NameMaxLength);
+            plot.Property(p => p.Colour).HasConversion<string>().HasMaxLength(20);
+            plot.HasOne(p => p.Pool).WithMany(p => p.Plots).HasForeignKey(p => p.PoolId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PlannedLine>(line =>
+        {
+            line.Property(l => l.Kind).HasConversion<string>().HasMaxLength(20);
+            line.Property(l => l.Name).HasMaxLength(PlannedLine.NameMaxLength);
+            line.Property(l => l.Currency).HasColumnType(CurrencyColumn);
+            line.HasOne(l => l.Pool).WithMany(p => p.Lines).HasForeignKey(l => l.PoolId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // A share and a rule go with the line or the pool they belong to, and not with their plot: the database
+        // allows one cascading path from a pool, so the code deletes them before the plot.
+        modelBuilder.Entity<PlannedLineShare>(share =>
+        {
+            share.HasKey(s => new { s.PlannedLineId, s.PlotId });
+            share.Property(s => s.Parts).HasPrecision(9, 4);
+            share.HasOne(s => s.Line).WithMany(l => l.Shares).HasForeignKey(s => s.PlannedLineId).OnDelete(DeleteBehavior.Cascade);
+            share.HasOne(s => s.Plot).WithMany(p => p.Shares).HasForeignKey(s => s.PlotId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<AllotmentRule>(rule =>
+        {
+            rule.Property(r => r.Kind).HasConversion<string>().HasMaxLength(20);
+            rule.Property(r => r.Currency).HasColumnType(CurrencyColumn);
+            rule.Property(r => r.Percentage).HasPrecision(7, 4);
+            rule.HasOne(r => r.Pool).WithMany(p => p.Rules).HasForeignKey(r => r.PoolId).OnDelete(DeleteBehavior.Cascade);
+            rule.HasOne(r => r.Plot).WithMany(p => p.Rules).HasForeignKey(r => r.PlotId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<ExchangeRate>(rate =>
+        {
+            rate.HasKey(r => new { r.Date, r.Currency });
+            rate.Property(r => r.Currency).HasColumnType(CurrencyColumn);
+            rate.Property(r => r.Rate).HasPrecision(18, 8);
+        });
+
+        modelBuilder.Entity<PlanningRate>(rate =>
+        {
+            rate.HasKey(r => new { r.UserId, r.Currency });
+            rate.Property(r => r.Currency).HasColumnType(CurrencyColumn);
+            rate.Property(r => r.Rate).HasPrecision(18, 8);
+            rate.HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

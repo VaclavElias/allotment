@@ -42,6 +42,7 @@ With the .NET 11 SDK and SQL Server LocalDB:
 ```powershell
 sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "CREATE DATABASE Allotment"
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\001-initial.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\002-pools-and-plan.sql
 dotnet run --project src/Allotment.Web --launch-profile http
 ```
 

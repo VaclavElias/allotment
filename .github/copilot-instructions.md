@@ -9,7 +9,7 @@ These repository instructions guide GitHub Copilot, Claude and similar AI assist
 
 Allotment is an open-source app for home, personal and self-employment finances: income is allotted to what it must cover, and a projection shows the months ahead. Sets of money that are kept apart (the home, what is personal, self-employment, a property) are pools, each with its own currency, plots and members; a plot is a purpose inside a pool that income is allotted to. The plan comes first, and the records of what really came in and went out come second. The words (pool, plot, planned line, allotment, share, remainder, projection, account, record) are defined in the [foundation plan](../notes/plans/foundation.md#words); use them as they are defined there.
 
-Milestone M0 is under way: the solution, the first SQL script, authentication with the development sign-in, the shell with the theme, the about and account pages and the demo's mechanism are built. Of milestone M1 the sums are built, as pure code with no table and no page: nothing of money is stored or shown yet. The stack (D3 of the foundation plan) is that of [Mortar](https://github.com/VaclavElias/mortar), the maintainer's sibling project: Allotment starts as a copy of Mortar's foundation, adapted, with no library shared by the two (D2).
+Milestone M0 is under way: the solution, the first SQL script, authentication with the development sign-in, the shell with the theme, the about and account pages and the demo's mechanism are built. Of milestone M1 the sums are built, as pure code, and the tables with their entities and the rules of access; no service and no page uses them yet, so nothing of money is shown. The stack (D3 of the foundation plan) is that of [Mortar](https://github.com/VaclavElias/mortar), the maintainer's sibling project: Allotment starts as a copy of Mortar's foundation, adapted, with no library shared by the two (D2).
 
 - **Runtime:** .NET 11, nullable reference types and implicit usings enabled, set once in `Directory.Build.props`.
 - **UI:** Blazor Web App with interactive server rendering, Bootstrap 6 (alpha); see [Bootstrap 6](#bootstrap-6).
@@ -31,15 +31,15 @@ What exists:
 
 - `Allotment.slnx`: the solution, in four projects and a test project.
 - `src/Allotment.Web`: the Blazor Web App: the composition root (`Program.cs`), authentication (`Authentication/`), the configuration (`Configuration/`, with `DemoBuilder`, and `Seasons/`), the stylesheet's sources (`Styles/`) and the components: `Components/Layout` with the shell, `Components/Pages` with the welcome, overview, account, about, theme, error and not-found pages, `Components/Seasons` with the park and `Components/Shared`.
-- `src/Allotment.Services`: the business and data-access services: so far `UserService`, `UserSettingsService`, `AccountService`, `DemoService`, the signed-in user (`CurrentUser`, `AllotmentPrincipal`) and their registration, `AddAllotmentServices`.
+- `src/Allotment.Services`: the business and data-access services: so far `UserService`, `UserSettingsService`, `AccountService`, `DemoService`, `Access`, `ChangeNotifier`, the signed-in user (`CurrentUser`, `AllotmentPrincipal`) and their registration, `AddAllotmentServices`.
 - `src/Allotment.Infrastructure`: `AllotmentDbContext`, which maps the schema, and, later, the clients for external systems.
-- `src/Allotment.Domain`: the entities and enums, and the sums that need no database: `Month`, `Money`, `Currencies`, `ExchangeRates`, `Schedule` and `Shares`, and in `Planning/` the projection, `Projection.Run`, with the `Plan` it takes and the months it gives. It references nothing and stays free of EF Core.
-- `sql/`: the schema as numbered, hand-written scripts; `001-initial.sql` has the users, their logins, their settings and the Data Protection keys.
+- `src/Allotment.Domain`: the entities (`User`, `Pool` with `PoolMember` and `PoolInvitation`, `Plot`, `PlannedLine` with `PlannedLineShare`, `AllotmentRule`, `ExchangeRate`, `PlanningRate`) and enums, and the sums that need no database: `Month`, `Money`, `Currencies`, `ExchangeRates`, `Schedule` and `Shares`, and in `Planning/` the projection, `Projection.Run`, with the `Plan` it takes and the months it gives. It references nothing and stays free of EF Core.
+- `sql/`: the schema as numbered, hand-written scripts; `001-initial.sql` has the users, their logins, their settings and the Data Protection keys, and `002-pools-and-plan.sql` the pools with their members and invitations, the plots, the planned lines with their shares, the allotment rules and the rates.
 - `tests/Allotment.Tests`: xUnit v3 with AwesomeAssertions, under a `tests/Directory.Build.props` that imports the root one.
 
 What is planned, each part with the step of milestone M0 that brings it (the steps are in [notes/now.md](../notes/now.md#1-roadmap)); until a part is in the tree, its name here is an intention:
 
-- `Access`, sharing, `ChangeNotifier` and `Csv` (planned, each with the milestone that first needs it), and the demo's household (planned, M1).
+- The services and pages of pools, plots, planned lines, rules and rates, and sharing (planned, the steps of [the M1 plan](../notes/plans/m1.md#steps)), `Csv` (planned, M2), and the demo's household (planned, M1).
 - `.github/workflows` (planned, step 4): the check of the compiled stylesheet. The deployment workflow is the maintainer's.
 - `Allotment.ndproj` (planned, step 4): the NDepend project. Its results will go to `NDependOut/`, which `.gitignore` leaves out already.
 
@@ -124,7 +124,7 @@ StateHasChanged();
 
 ## Blazor guidelines
 
-These are Mortar's conventions. `ChangeNotifier` is not in the tree yet: it comes from Mortar with the first data a user owns (M1).
+These are Mortar's conventions.
 
 - Blazor-first: no MVC or Razor Pages. Minimal API endpoints are for what a component cannot do, such as the sign-in and sign-out endpoints that set and clear the cookie.
 - Pages declare their route with `@page` and live in `Components/Pages`; layouts live in `Components/Layout` and reusable components in `Components/Shared`.
@@ -192,19 +192,21 @@ Adapted from Mortar's, under Allotment's name. The sign-in registrations and sec
 
 ## Data access
 
-These rules are Mortar's, with Allotment's names in the place of Mortar's. `Access` and `ChangeNotifier` are planned and come with the first data a user owns (M1); the rules that name them hold from then.
+These rules are Mortar's, with Allotment's names in the place of Mortar's.
 
 - EF Core through `IDbContextFactory<AllotmentDbContext>`, one context per operation. A scoped `DbContext` lives as long as the circuit and goes stale. `AddAllotmentServices` registers the factory from `ConnectionStrings:Allotment`.
 - `await using var context = await contextFactory.CreateDbContextAsync(token);` stands alone, with a blank line before and after it.
 - No repository or unit-of-work layer over EF Core.
 - SQL Server is the only supported database for now, on LocalDB in development. Keep SQL Server-only features behind an interface, so a second provider stays possible.
+- A month is stored as the date of its first day (`MonthConverter`, by convention for every `Month`), a currency as `char(3)`, and an enum by its name. A `decimal` is `decimal(19,4)` by convention; a rate or a share's parts sets its own precision.
+- A share and a rule do not go with their plot in the database, and a pool does not go with its owner: SQL Server allows one cascading path to a table. Before plots are deleted, `UserData.DeleteLinksToPlotsAsync` deletes the rules that give to them and the shares that go out of them, of other pools' lines too, and a commitment left with no share. Whatever deletes a plot or a pool calls it first.
 - No EF Core migrations. A schema change is a new numbered script in `sql/` that the maintainer runs, with the matching change in the context; say in the handoff which script a change needs. Each script ends by recording its number in `SchemaVersions`. Never edit a script that has been committed. A test reads and writes every entity against a database built from the scripts (`SchemaMappingTests`), so extend it with each new table or column.
 - Times are UTC in `datetime2(3)`; the context's convention converts every `DateTime`, so do not configure one per property.
 - Money is `decimal` in the code and `decimal(19,4)` in the database, never a floating-point number; a date of money is a `DateOnly`, with no time and no zone; every amount keeps its own currency and is never converted where it is stored (D9 to D11). An amount with its currency is `Money`, a month is `Month`, and an amount is rounded with `Currencies.Round` and divided with `Shares.Split`, so that the parts add up to the whole.
 - Tests run against LocalDB in a database of their own, built from the same scripts by `DatabaseFixture`, never against the development database. Each test creates its own user, so tests sharing a database do not see each other's rows.
-- A service that reads or changes a user's data takes the user id from the scoped `CurrentUser` and starts every query from `Access`, which says who sees and who changes what, by pool (D12, D13). Do not write `OwnerId == userId` in a query of a service. A change to a row that is missing or not the user's to change does nothing.
+- A service that reads or changes a user's data takes the user id from the scoped `CurrentUser` and starts every query from `Access`, which says who sees and who changes what, by pool (D12, D13): `VisibleTo`, `EditableBy` and `OwnedBy` for pools, the first two for plots, planned lines and rules, `WithMembershipOf` and `SetRoles` to say on a loaded pool what the user may do, and `WithSharesFor` to load of a line only the shares the user sees. A line is changed by the editors of its own pool, and a rule by those of the pool it takes from. Do not write `OwnerId == userId` in a query of a service. A change to a row that is missing or not the user's to change does nothing.
 - A user can be read only, as the demo's is (D18). A query asks `CurrentUser.GetIdAsync()`. A method that changes something starts with `if (await currentUser.GetIdForWritingAsync() is not { } userId) return;`, which does nothing for a read-only user; a method that returns what it creates asks `GetIdForCreatingAsync()`, which throws for one. Every new public method of a service that is not a query (its name does not start with `Get`) needs a call in `ReadOnlyUserTests`, and a test fails until it has one.
-- A user deletes their account on the account page (`Pages/Account.razor`), in its danger zone, asked about with `ConfirmDelete`: `AccountService.DeleteAccountAsync` deletes the user, and the page then loads `/` anew, where the cookie finds no user and the browser is signed out. `UserData` deletes users, for an account and for an old demo alike: a new table that hangs on a user without a cascade is deleted there first, in the order the foreign keys ask for. "Delete all my data", which keeps the account, comes with the first data a user owns (M1).
+- A user deletes their account on the account page (`Pages/Account.razor`), in its danger zone, asked about with `ConfirmDelete`: `AccountService.DeleteAccountAsync` deletes the user, and the page then loads `/` anew, where the cookie finds no user and the browser is signed out. `UserData` deletes users, for an account and for an old demo alike, and their pools before them: a new table that hangs on a user or a plot without a cascade is deleted there first, in the order the foreign keys ask for. `UserData.DeleteAsync` deletes the data and keeps the users; "Delete all my data" on the account page, which calls it, comes with the pools' pages (M1, step 3).
 - What can be worked out without a database is pure code and is tested that way: `Projection.Run` takes a `Plan` (the pools, the plots, the planned lines, the rules and the rates) and gives the months (D16, D32). A service will load the plan and show the result; the sums stay in the domain project, and their tests in `tests/Allotment.Tests/Domain` need no database.
 - Business and data-access logic lives in services, registered through one `IServiceCollection` extension method. Do not copy a query into a second service; move it to the service that owns the entity and depend on that.
 

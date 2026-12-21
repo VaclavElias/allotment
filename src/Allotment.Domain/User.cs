@@ -18,4 +18,9 @@ public class User
     public UserSettings Settings { get; set; } = new();
 
     public List<UserLogin> Logins { get; } = [];
+
+    /// <summary>
+    /// The pools the user owns; those shared with the user are not among them.
+    /// </summary>
+    public List<Pool> Pools { get; } = [];
 }

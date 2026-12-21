@@ -1,0 +1,147 @@
+namespace Allotment.Tests.Services;
+
+/// <summary>
+/// Who sees and who changes what. One pool has an owner, an editor and a viewer; a stranger owns another pool,
+/// and a commitment and a rule of the first reach into a plot of the stranger's.
+/// </summary>
+public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    private static readonly DateTime _now = new(2026, 12, 21, 9, 0, 0, DateTimeKind.Utc);
+    private static readonly Month _january = new(2027, 1);
+
+    [Fact]
+    public async Task APool_IsSeenByItsOwnerAndItsMembers_ChangedByItsOwnerAndItsEditors_AndOwnedByOne()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var household = await CreateHouseholdAsync(token);
+        await using var context = database.CreateContext();
+        var pool = context.Pools.Where(pool => pool.Id == household.PoolId);
+
+        (await pool.VisibleTo(household.OwnerId).AnyAsync(token)).Should().BeTrue();
+        (await pool.VisibleTo(household.EditorId).AnyAsync(token)).Should().BeTrue();
+        (await pool.VisibleTo(household.ViewerId).AnyAsync(token)).Should().BeTrue();
+        (await pool.VisibleTo(household.StrangerId).AnyAsync(token)).Should().BeFalse();
+
+        (await pool.EditableBy(household.OwnerId).AnyAsync(token)).Should().BeTrue();
+        (await pool.EditableBy(household.EditorId).AnyAsync(token)).Should().BeTrue();
+        (await pool.EditableBy(household.ViewerId).AnyAsync(token)).Should().BeFalse();
+        (await pool.EditableBy(household.StrangerId).AnyAsync(token)).Should().BeFalse();
+
+        (await pool.OwnedBy(household.OwnerId).AnyAsync(token)).Should().BeTrue();
+        (await pool.OwnedBy(household.EditorId).AnyAsync(token)).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(0, PoolRole.Owner, true)]
+    [InlineData(1, PoolRole.Editor, true)]
+    [InlineData(2, PoolRole.Viewer, false)]
+    public async Task APoolLoadedForAUser_SaysWhatThatUserMayDo(int who, PoolRole role, bool canEdit)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var household = await CreateHouseholdAsync(token);
+        var userId = new[] { household.OwnerId, household.EditorId, household.ViewerId }[who];
+        await using var context = database.CreateContext();
+
+        var pool = await context.Pools.AsNoTracking().VisibleTo(userId).WithMembershipOf(userId).SingleAsync(pool => pool.Id == household.PoolId, token);
+        Access.SetRoles([pool], userId);
+
+        pool.Role.Should().Be(role);
+        pool.CanEdit.Should().Be(canEdit);
+        pool.Members.Should().OnlyContain(member => member.UserId == userId, "nobody else's membership is loaded");
+    }
+
+    [Fact]
+    public async Task APlot_FollowsItsPool()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var household = await CreateHouseholdAsync(token);
+        await using var context = database.CreateContext();
+        var plot = context.Plots.Where(plot => plot.Id == household.PlotId);
+
+        (await plot.VisibleTo(household.ViewerId).AnyAsync(token)).Should().BeTrue();
+        (await plot.VisibleTo(household.StrangerId).AnyAsync(token)).Should().BeFalse();
+        (await plot.EditableBy(household.EditorId).AnyAsync(token)).Should().BeTrue();
+        (await plot.EditableBy(household.ViewerId).AnyAsync(token)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ACommitmentWithAShareInAnotherPool_IsSeenThere_WithThatShareOnly_AndChangedOnlyInItsOwn()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var household = await CreateHouseholdAsync(token);
+        await using var context = database.CreateContext();
+        var line = context.PlannedLines.AsNoTracking().Where(line => line.Id == household.LineId);
+
+        var forStranger = await line.VisibleTo(household.StrangerId).WithSharesFor(household.StrangerId).SingleAsync(token);
+        var forOwner = await line.VisibleTo(household.OwnerId).WithSharesFor(household.OwnerId).SingleAsync(token);
+
+        forStranger.Shares.Should().ContainSingle().Which.PlotId.Should().Be(household.StrangersPlotId);
+        forOwner.Shares.Should().ContainSingle().Which.PlotId.Should().Be(household.PlotId);
+
+        (await line.EditableBy(household.StrangerId).AnyAsync(token)).Should().BeFalse();
+        (await line.EditableBy(household.EditorId).AnyAsync(token)).Should().BeTrue();
+        (await line.EditableBy(household.ViewerId).AnyAsync(token)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ARule_IsSeenWhereItTakesAndWhereItGives_AndChangedWhereItTakes()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var household = await CreateHouseholdAsync(token);
+        var (outsiderServices, outsider) = await database.CreateServicesForNewUserAsync(token);
+        await outsiderServices.DisposeAsync();
+        await using var context = database.CreateContext();
+        var rule = context.AllotmentRules.Where(rule => rule.Id == household.RuleId);
+
+        (await rule.VisibleTo(household.ViewerId).AnyAsync(token)).Should().BeTrue();
+        (await rule.VisibleTo(household.StrangerId).AnyAsync(token)).Should().BeTrue("it gives to a plot of the stranger's pool");
+        (await rule.VisibleTo(outsider.Id).AnyAsync(token)).Should().BeFalse();
+
+        (await rule.EditableBy(household.EditorId).AnyAsync(token)).Should().BeTrue();
+        (await rule.EditableBy(household.ViewerId).AnyAsync(token)).Should().BeFalse();
+        (await rule.EditableBy(household.StrangerId).AnyAsync(token)).Should().BeFalse();
+    }
+
+    private async Task<Household> CreateHouseholdAsync(CancellationToken token)
+    {
+        var owner = await CreateUserAsync(token);
+        var editor = await CreateUserAsync(token);
+        var viewer = await CreateUserAsync(token);
+        var stranger = await CreateUserAsync(token);
+
+        var plot = new Plot { Name = "Bills", StartsOn = _january, CreatedAt = _now };
+        var pool = new Pool { OwnerId = owner, Name = "The flat", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
+        pool.Plots.Add(plot);
+        pool.Members.Add(new PoolMember { UserId = editor, Role = PoolRole.Editor, AddedAt = _now });
+        pool.Members.Add(new PoolMember { UserId = viewer, Role = PoolRole.Viewer, AddedAt = _now });
+
+        var strangersPlot = new Plot { Name = "Personal", StartsOn = _january, CreatedAt = _now };
+        var strangersPool = new Pool { OwnerId = stranger, Name = "The stranger's", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
+        strangersPool.Plots.Add(strangersPlot);
+
+        var line = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Energy", Amount = 90m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 12), IntervalMonths = 1, CreatedAt = _now };
+        line.Shares.Add(new PlannedLineShare { Plot = plot, Parts = 2 });
+        line.Shares.Add(new PlannedLineShare { Plot = strangersPlot, Parts = 1 });
+        pool.Lines.Add(line);
+
+        var rule = new AllotmentRule { Plot = strangersPlot, Kind = AllotmentRuleKind.Fixed, Amount = 30m, Currency = "GBP", FromMonth = _january };
+        pool.Rules.Add(rule);
+
+        await using var context = database.CreateContext();
+
+        context.AddRange(pool, strangersPool);
+        await context.SaveChangesAsync(token);
+
+        return new Household(owner, editor, viewer, stranger, pool.Id, plot.Id, strangersPlot.Id, line.Id, rule.Id);
+    }
+
+    private async Task<int> CreateUserAsync(CancellationToken token)
+    {
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await services.DisposeAsync();
+
+        return user.Id;
+    }
+
+    private sealed record Household(int OwnerId, int EditorId, int ViewerId, int StrangerId, int PoolId, int PlotId, int StrangersPlotId, int LineId, int RuleId);
+}
