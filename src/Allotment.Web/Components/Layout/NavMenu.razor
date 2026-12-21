@@ -1,8 +1,44 @@
-@* The sidebar: so far the one link every user has. The pools and their plots come under it with M1. *@
+@inherits CancellableComponent
+
 <div class="vstack min-w-0 lg:px-4 lg:py-3">
     <nav class="nav flex-column flex-nowrap" aria-label="Pages">
         <NavLink class="nav-link rounded-pill" href="overview" Match="NavLinkMatch.All">
             <Icon Name="IconName.Cards" /> Overview
         </NavLink>
     </nav>
+
+    @* The button opens a dialog, which the shell shows: on a narrow screen the sidebar is a drawer, which closes. *@
+    <NavSectionHeading Title="Pools" AddLabel="New pool" ClosesDrawer="true" OnAdd="OnNewPool" />
+
+    <nav class="nav flex-column flex-nowrap" aria-label="Pools">
+        @foreach (var pool in _pools)
+        {
+            if (IsOpen(pool.Id, RowAction.Rename))
+            {
+                <NameBox Value="@pool.Name" Label="Pool name" MaxLength="Pool.NameMaxLength" OnSave="name => RenameAsync(pool, name)" OnCancel="CloseRow" @key="@($"rename-{pool.Id}")" />
+            }
+            else if (IsOpen(pool.Id, RowAction.Delete))
+            {
+                <ConfirmDelete IsSmall="true" Class="gap-2 p-3" OnConfirm="() => DeleteAsync(pool)" OnCancel="CloseRow" @key="@($"delete-{pool.Id}")">Delete "@pool.Name" with its plots and everything planned in it?</ConfirmDelete>
+            }
+            else
+            {
+                <div class="nav-row position-relative" @key="pool.Id">
+                    <NavLink class="nav-link rounded-pill" href="@($"pools/{pool.Id}")" Match="NavLinkMatch.All">
+                        <ColourIcon Name="IconName.Folder" Colour="pool.Colour" /> <span class="text-truncate">@pool.Name</span>
+                    </NavLink>
+
+                    <button type="button" class="nav-row-more btn-text theme-secondary btn-icon btn-xs rounded-circle position-absolute top-50 end-0 translate-middle-y me-2" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Settings of @pool.Name">
+                        <Icon Name="IconName.More" />
+                    </button>
+                    <SettingsMenu Name="@pool.Name" Colour="pool.Colour" CanChange="pool.Role == PoolRole.Owner" Note="@SharedNote(pool)" OnColour="colour => SetColourAsync(pool, colour)" OnRename="() => OpenRow(pool.Id, RowAction.Rename)" OnDelete="() => OpenRow(pool.Id, RowAction.Delete)" />
+                </div>
+            }
+        }
+    </nav>
+
+    @if (_isLoaded && _pools.Count == 0)
+    {
+        <p class="d-flex align-items-center gap-4 px-4 mb-0 fs-sm fg-3"><Icon Name="IconName.Folder" /> No pools yet</p>
+    }
 </div>

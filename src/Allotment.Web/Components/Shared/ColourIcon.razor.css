@@ -1,0 +1,4 @@
+/* Bootstrap has no utility that paints text in a theme's colour: a theme class sets the variable, and this uses it. */
+.colour-icon[class*=theme-] {
+    color: var(--bs-theme-bg);
+}

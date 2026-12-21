@@ -1,10 +1,46 @@
 @page "/overview"
+@inherits CancellableComponent
 
-@* Where a signed-in user starts. With M1 it adds up the pools the user sees; until then it says there is nothing yet. *@
+@* Where a signed-in user starts: the pools the user sees, or the way to the first one. It adds the pools up
+   once there is a projection to add up. *@
 <PageTitle>Overview - Allotment</PageTitle>
 
 <PageHeader Title="Overview" />
 
-<EmptyState Icon="IconName.Cards" Title="Nothing is planned yet">
-    <p class="mb-0">Pools, plots and the months ahead will show up here.</p>
-</EmptyState>
+@if (_pools is null)
+{
+    <Loading />
+}
+else if (_pools.Count == 0)
+{
+    <EmptyState Icon="IconName.Folder" Title="Start with a pool">
+        <p class="mb-4">A pool is a set of money kept apart, such as the home or what is personal, with a currency of its own. Its plots are what the income is allotted to.</p>
+        <button type="button" class="btn-solid theme-primary rounded-pill gap-3" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" disabled="@IsReadOnly" @onclick="() => _isAddingPool = true">
+            <Icon Name="IconName.Plus" /> New pool
+        </button>
+    </EmptyState>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var pool in _pools)
+        {
+            <a class="list-group-item list-group-item-action d-flex align-items-center gap-3" href="@($"pools/{pool.Id}")" @key="pool.Id">
+                <ColourIcon Name="IconName.Folder" Colour="pool.Colour" />
+                <span class="fw-semibold min-w-0 text-truncate">@pool.Name</span>
+
+                @if (pool.Role != PoolRole.Owner)
+                {
+                    <span class="fs-sm fg-3 flex-shrink-0">Shared with you</span>
+                }
+
+                <span class="fs-sm fg-2 ms-auto flex-shrink-0">@pool.Currency</span>
+            </a>
+        }
+    </div>
+}
+
+@if (_isAddingPool)
+{
+    <NewPoolDialog OnClosed="() => _isAddingPool = false" />
+}

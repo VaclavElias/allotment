@@ -1,0 +1,111 @@
+@* The top row of the page of something that has a name and a colour, a pool or a plot: its name with its menu,
+   or the box that renames it. The question before a delete goes under the row. The page gives it a key, so a
+   box left open does not follow to another pool or plot. *@
+@if (_isRenaming)
+{
+    <PageHeader>
+        <form class="d-flex flex-fill gap-3" @onsubmit="RenameAsync">
+            <input type="text" class="form-control" aria-label="@NameLabel" maxlength="@MaxLength" @bind="_newName" @bind:event="oninput" />
+            <button type="submit" class="btn-solid theme-primary" disabled="@string.IsNullOrWhiteSpace(_newName)">Save</button>
+            <button type="button" class="btn-text theme-secondary" @onclick="() => ShowRename(false)">Cancel</button>
+        </form>
+    </PageHeader>
+}
+else
+{
+    <PageHeader Title="@Title">
+        <ColourIcon Name="Icon" Colour="Colour" />
+        @ChildContent
+
+        <button type="button" class="btn-text theme-secondary btn-icon ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Settings of @Title">
+            <Icon Name="IconName.More" />
+        </button>
+        <SettingsMenu Name="@Title" Colour="Colour" CanChange="CanChange" Note="@Note" OnColour="OnColour" OnRename="() => ShowRename(true)" OnDelete="() => _isConfirmingDelete = true" />
+    </PageHeader>
+}
+
+@if (_isConfirmingDelete)
+{
+    <ConfirmDelete Class="gap-3 mb-4" OnConfirm="DeleteAsync" OnCancel="() => _isConfirmingDelete = false">@DeleteQuestion</ConfirmDelete>
+}
+
+@code {
+    private bool _isRenaming;
+    private bool _isConfirmingDelete;
+    private string _newName = "";
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>
+    /// What the box that renames is called, as in "Pool name".
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string NameLabel { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public int MaxLength { get; set; }
+
+    /// <summary>
+    /// The icon beside the name, which takes the colour.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public IconName Icon { get; set; }
+
+    [Parameter]
+    public Colour? Colour { get; set; }
+
+    /// <summary>
+    /// Says whether the signed-in user may rename, colour and delete it.
+    /// </summary>
+    [Parameter]
+    public bool CanChange { get; set; }
+
+    /// <summary>
+    /// What somebody who may not change it reads in the menu.
+    /// </summary>
+    [Parameter]
+    public string? Note { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnRename { get; set; }
+
+    [Parameter]
+    public EventCallback<Colour?> OnColour { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    /// <summary>
+    /// What is asked before the delete.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? DeleteQuestion { get; set; }
+
+    /// <summary>
+    /// What stands beside the name, before the menu's button.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    // The box starts with the name as it is now.
+    private void ShowRename(bool isOpen)
+    {
+        _newName = Title;
+        _isRenaming = isOpen;
+    }
+
+    private async Task RenameAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newName)) return;
+
+        await OnRename.InvokeAsync(_newName);
+        ShowRename(false);
+    }
+
+    private async Task DeleteAsync()
+    {
+        await OnDelete.InvokeAsync();
+        _isConfirmingDelete = false;
+    }
+}

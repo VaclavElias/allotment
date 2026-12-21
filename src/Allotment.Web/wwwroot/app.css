@@ -114,6 +114,14 @@ h1:focus {
     --bs-card-cap-padding-y: var(--density-card-cap);
 }
 
+[data-density] .app-sidebar .nav-section {
+    margin-top: var(--density-nav-section);
+}
+
+[data-density] .app-sidebar .nav-row-more {
+    --bs-btn-min-height: var(--density-nav-button);
+}
+
 [data-density] .app-sidebar .nav {
     --bs-nav-link-padding-y: var(--density-nav-padding);
     --bs-nav-gap: var(--density-nav-gap);

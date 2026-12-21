@@ -1,0 +1,31 @@
+@* The heading of a sidebar section that can be added to, with its add button beside it, which a read-only user cannot use. *@
+<div class="nav-section d-flex align-items-center ps-4 pe-2 mt-7 mb-2">
+    <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">@Title</h2>
+
+    <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle ms-auto" aria-expanded="@(IsAdding ? "true" : "false")" aria-label="@AddLabel" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : AddLabel)" disabled="@IsReadOnly" data-closes-drawer="@ClosesDrawer" @onclick="OnAdd">
+        <Icon Name="IconName.Plus" />
+    </button>
+</div>
+
+@code {
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string AddLabel { get; set; } = "";
+
+    [Parameter]
+    public bool IsAdding { get; set; }
+
+    /// <summary>
+    /// Closes the drawer the sidebar is on a narrow screen, for a button that opens a dialog: sidebar.js does it.
+    /// </summary>
+    [Parameter]
+    public bool ClosesDrawer { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+}

@@ -95,4 +95,27 @@ internal static class Access
                 : pool.Members.Find(member => member.UserId == userId)?.Role ?? PoolRole.Viewer;
         }
     }
+
+    /// <summary>
+    /// The pool's place among the user's pools: the owner's own, or the member's.
+    /// </summary>
+    internal static int PositionFor(Pool pool, int userId) =>
+        pool.OwnerId == userId ? pool.Position : pool.Members.Find(member => member.UserId == userId)?.Position ?? 0;
+
+    /// <summary>
+    /// The place after the last of the user's pools, the user's own and those shared with the user alike,
+    /// for a pool that is new to the user.
+    /// </summary>
+    internal static async Task<int> NextPositionAsync(AllotmentDbContext context, int userId, CancellationToken token)
+    {
+        var lastOwn = await context.Pools
+            .OwnedBy(userId)
+            .MaxAsync(pool => (int?)pool.Position, token) ?? 0;
+
+        var lastShared = await context.PoolMembers
+            .Where(member => member.UserId == userId)
+            .MaxAsync(member => (int?)member.Position, token) ?? 0;
+
+        return Math.Max(lastOwn, lastShared) + 1;
+    }
 }

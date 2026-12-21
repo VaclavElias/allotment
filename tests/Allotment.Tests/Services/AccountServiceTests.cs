@@ -90,6 +90,50 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
     }
 
     [Fact]
+    public async Task DeletingAllData_TakesThePoolsTheUserOwns_AndKeepsTheAccountItsSettingsAndTheSharedPools()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var now = new DateTime(2026, 12, 21, 9, 0, 0, DateTimeKind.Utc);
+        var january = new Month(2027, 1);
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (friendServices, friend) = await database.CreateServicesForNewUserAsync(token);
+        await using var friendDisposal = friendServices;
+        await services.GetRequiredService<UserSettingsService>().SetPrimaryColourAsync(Colour.Heather, token);
+
+        var usersPool = new Pool { OwnerId = user.Id, Name = "The user's", Currency = "GBP", StartsOn = january, CreatedAt = now };
+        usersPool.Plots.Add(new Plot { Name = "Bills", StartsOn = january, CreatedAt = now });
+        usersPool.Members.Add(new PoolMember { UserId = friend.Id, Role = PoolRole.Viewer, AddedAt = now });
+
+        var friendsPool = new Pool { OwnerId = friend.Id, Name = "The friend's", Currency = "GBP", StartsOn = january, CreatedAt = now };
+        friendsPool.Members.Add(new PoolMember { UserId = user.Id, Role = PoolRole.Editor, AddedAt = now });
+
+        await using (var context = database.CreateContext())
+        {
+            context.AddRange(usersPool, friendsPool);
+            context.Add(new PlanningRate { UserId = user.Id, Currency = "EUR", Rate = 1.2m });
+            await context.SaveChangesAsync(token);
+        }
+
+        var changes = 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Pools ? 1 : 0;
+
+        await services.GetRequiredService<AccountService>().DeleteDataAsync(token);
+
+        changes.Should().Be(1);
+        (await services.GetRequiredService<UserService>().ExistsAsync(user.Id, token)).Should().BeTrue();
+        (await services.GetRequiredService<UserSettingsService>().GetAsync(token)).PrimaryColour.Should().Be(Colour.Heather);
+        (await services.GetRequiredService<PoolService>().GetPoolsAsync(token)).Should().ContainSingle().Which.Id.Should().Be(friendsPool.Id);
+        (await friendServices.GetRequiredService<PoolService>().GetPoolsAsync(token)).Should().ContainSingle().Which.Id.Should().Be(friendsPool.Id);
+
+        await using (var context = database.CreateContext())
+        {
+            (await context.PlanningRates.AnyAsync(rate => rate.UserId == user.Id, token)).Should().BeFalse();
+            (await context.UserLogins.AnyAsync(login => login.UserId == user.Id, token)).Should().BeTrue();
+        }
+    }
+
+    [Fact]
     public async Task AReadOnlyUser_KeepsTheAccount()
     {
         var token = TestContext.Current.CancellationToken;

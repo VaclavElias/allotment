@@ -32,7 +32,7 @@
                     </div>
 
                     <div class="drawer-body">
-                        <NavMenu />
+                        <NavMenu OnNewPool="() => _isAddingPool = true" />
                     </div>
                 </dialog>
             </aside>
@@ -49,6 +49,12 @@
             <AppFooter />
         </footer>
     </div>
+
+    @* Asked for by the sidebar's button, and shown here: on a narrow screen the sidebar is a drawer, which closes. *@
+    @if (_isAddingPool)
+    {
+        <NewPoolDialog OnClosed="() => _isAddingPool = false" />
+    }
 </CascadingValue>
 
 @* Blazor shows this strip when something failed in the page, and wires up the two controls by their classes.
@@ -63,6 +69,7 @@
 
 @code {
     private bool _isReadOnly;
+    private bool _isAddingPool;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }

@@ -1,0 +1,45 @@
+@* What can be done with something that has a name and a colour, a pool or a plot. The menu follows its toggle
+   button, so place this right after one. Renaming and deleting need room of their own, so it hands those to
+   whoever shows it. Somebody who may not change the thing reads why instead. *@
+<div class="menu">
+    @if (CanChange)
+    {
+        <div class="menu-header">Colour</div>
+        <div class="menu-text pt-0">
+            <ColourPicker Value="Colour" ValueChanged="OnColour" AllowNone="true" Label="@($"Colour of {Name}")" />
+        </div>
+        <hr class="menu-divider" />
+        <button type="button" class="menu-item" @onclick="OnRename"><Icon Name="IconName.Pencil" /> Rename</button>
+        <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
+    }
+    else
+    {
+        <div class="menu-text fs-sm fg-3">@Note</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    [Parameter]
+    public Colour? Colour { get; set; }
+
+    [Parameter]
+    public bool CanChange { get; set; }
+
+    /// <summary>
+    /// What somebody who may not change the thing reads in place of the choices.
+    /// </summary>
+    [Parameter]
+    public string? Note { get; set; }
+
+    [Parameter]
+    public EventCallback<Colour?> OnColour { get; set; }
+
+    [Parameter]
+    public EventCallback OnRename { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+}

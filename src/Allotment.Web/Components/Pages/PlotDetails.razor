@@ -1,0 +1,79 @@
+@page "/plots/{PlotId:int}"
+@inherits CancellableComponent
+
+@if (_isMissing)
+{
+    <NotFoundState Title="This plot does not exist any more" />
+}
+else if (_plot?.Pool is { } pool)
+{
+    <PageTitle>@_plot.Name - Allotment</PageTitle>
+
+    <TitleHeader Title="@_plot.Name" Icon="IconName.Leaf" NameLabel="Plot name" MaxLength="Plot.NameMaxLength" Colour="_plot.Colour" CanChange="pool.CanEdit" Note="Shared with you to look at" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_plot.Id}")">
+        <DeleteQuestion>Delete this plot? The allotments that give to it go with it, and so does a commitment that is paid from it alone. This cannot be undone.</DeleteQuestion>
+        <ChildContent>
+            <a class="d-flex align-items-center gap-2 fs-sm fg-2 flex-shrink-0" href="@($"pools/{pool.Id}")"><ColourIcon Name="IconName.Folder" Colour="pool.Colour" /> @pool.Name</a>
+        </ChildContent>
+    </TitleHeader>
+
+    <div class="vstack gap-9">
+        <section>
+            <h2 class="fs-lg fw-semibold mb-3">Start</h2>
+
+            @if (_isChangingOpening)
+            {
+                <MonthAmountBox Month="_plot.StartsOn" Amount="_plot.OpeningBalance" Currency="@pool.Currency" MonthLabel="First month" AmountLabel="Balance at the start of it" OnSave="SetOpeningAsync" OnCancel="() => _isChangingOpening = false" />
+            }
+            else
+            {
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <p class="mb-0">The plot starts in @_plot.StartsOn.Name with @(new Money(_plot.OpeningBalance, pool.Currency)).</p>
+
+                    @if (pool.CanEdit)
+                    {
+                        <button type="button" class="btn-outline theme-secondary btn-sm" @onclick="() => _isChangingOpening = true">Change</button>
+                    }
+                </div>
+            }
+        </section>
+
+        <section>
+            <h2 class="fs-lg fw-semibold mb-3">Target</h2>
+
+            @if (_isChangingTarget)
+            {
+                <MonthAmountBox Month="_plot.TargetMonth ?? _plot.StartsOn.AddMonths(12)" Amount="_plot.Target ?? 0" Currency="@pool.Currency" MonthLabel="To hold it by" AmountLabel="Amount to save" MustBePositive="true" OnSave="SetTargetAsync" OnCancel="() => _isChangingTarget = false" />
+            }
+            else
+            {
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    @if (_plot is { Target: { } target, TargetMonth: { } targetMonth })
+                    {
+                        <p class="mb-0">The plot saves towards @(new Money(target, pool.Currency)) by @targetMonth.Name.</p>
+                    }
+                    else
+                    {
+                        <p class="fg-2 mb-0">The plot saves towards nothing in particular.</p>
+                    }
+
+                    @if (pool.CanEdit)
+                    {
+                        <button type="button" class="btn-outline theme-secondary btn-sm" @onclick="() => _isChangingTarget = true">@(_plot.Target is null ? "Set a target" : "Change")</button>
+
+                        @if (_plot.Target is not null)
+                        {
+                            <button type="button" class="btn-text theme-secondary btn-sm" @onclick="RemoveTargetAsync">Remove</button>
+                        }
+                    }
+                </div>
+            }
+        </section>
+    </div>
+}
+else
+{
+    @* The plot is not known yet: the row keeps its height, so nothing moves when the name comes. *@
+    <PageHeader />
+
+    <Loading />
+}

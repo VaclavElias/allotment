@@ -4,17 +4,25 @@ using Allotment.Web.Components.Shared;
 namespace Allotment.Web.Components.Pages;
 
 /// <summary>
-/// The signed-in user's account: who they are signed in as, and the danger zone, where they delete the account.
-/// The deletion is asked about first.
+/// The signed-in user's account: who they are signed in as, and the danger zone, where they delete their data
+/// or the account with it. Each deletion is asked about first.
 /// </summary>
 public partial class Account(AccountService accountService, NavigationManager navigation) : CancellableComponent
 {
     private const string CannotDelete = "The demo is read only: nothing can be deleted";
 
     private bool _isAsking;
+    private bool _isAskingData;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
+
+    // The sidebar hears of it and shows no pools.
+    private async Task DeleteDataAsync()
+    {
+        await accountService.DeleteDataAsync(DisposalToken);
+        _isAskingData = false;
+    }
 
     private async Task DeleteAccountAsync()
     {

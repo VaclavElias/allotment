@@ -30,6 +30,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ChangeNotifier>();
         services.AddScoped<CurrentUser>();
         services.AddScoped<DemoService>();
+        services.AddScoped<PlotService>();
+        services.AddScoped<PoolService>();
         services.AddScoped<UserService>();
         services.AddScoped<UserSettingsService>();
 

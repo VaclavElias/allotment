@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Allotment.Domain;
 
 /// <summary>
@@ -26,6 +28,11 @@ public readonly record struct Month : IComparable<Month>
     public DateOnly FirstDay => new(Year, Number, 1);
 
     public int Days => DateTime.DaysInMonth(Year, Number);
+
+    /// <summary>
+    /// The month as a person reads it, as in "March 2027".
+    /// </summary>
+    public string Name => FirstDay.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 
     public static Month Of(DateOnly date) => new(date.Year, date.Month);
 

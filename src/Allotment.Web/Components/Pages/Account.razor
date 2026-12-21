@@ -21,6 +21,23 @@
 
         @* What is asked about takes the place of its row, as a delete does in a list. A row's button stands beside its words, and under them on a narrow screen. *@
         <ul class="list-group">
+            @if (_isAskingData)
+            {
+                <li class="list-group-item" @key="@("ask-data")">
+                    <ConfirmDelete Class="gap-3 mb-0" ConfirmText="Delete all my data" OnConfirm="DeleteDataAsync" OnCancel="() => _isAskingData = false">Delete every pool you own, with its plots and everything planned in it? Your account stays. This cannot be undone.</ConfirmDelete>
+                </li>
+            }
+            else
+            {
+                <li class="list-group-item d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3" @key="@("data")">
+                    <div class="flex-fill min-w-0">
+                        <div class="fw-semibold">Delete all my data</div>
+                        <div class="fs-sm fg-2">Every pool you own goes, with its plots and everything planned in it, for those you shared it with too. Your account, what you chose for yourself and the pools others share with you stay.</div>
+                    </div>
+                    <button type="button" class="btn-outline theme-danger flex-shrink-0" disabled="@IsReadOnly" title="@(IsReadOnly ? CannotDelete : null)" @onclick="() => _isAskingData = true">Delete all my data</button>
+                </li>
+            }
+
             @if (_isAsking)
             {
                 <li class="list-group-item" @key="@("ask-account")">
@@ -32,7 +49,7 @@
                 <li class="list-group-item d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3" @key="@("account")">
                     <div class="flex-fill min-w-0">
                         <div class="fw-semibold">Delete my account</div>
-                        <div class="fs-sm fg-2">Your account goes, and with it your name, your email address and what you chose for yourself.</div>
+                        <div class="fs-sm fg-2">Your account goes, and with it your name, your email address, what you chose for yourself and all your data.</div>
                     </div>
                     <button type="button" class="btn-outline theme-danger flex-shrink-0" disabled="@IsReadOnly" title="@(IsReadOnly ? CannotDelete : null)" @onclick="() => _isAsking = true">Delete my account</button>
                 </li>

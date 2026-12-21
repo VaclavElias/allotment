@@ -1,0 +1,75 @@
+@* A box that asks for a month and an amount in one currency: what a pool or a plot opens with, or a target.
+   Enter saves. *@
+<form class="d-flex flex-wrap align-items-end gap-3 @Class" @onsubmit="SaveAsync">
+    <label class="d-flex flex-column gap-1 fs-sm fg-2">
+        @MonthLabel
+        <input type="month" class="form-control" required @bind="_month" />
+    </label>
+
+    <label class="d-flex flex-column gap-1 fs-sm fg-2">
+        @AmountLabel (@Currency)
+        <input type="number" class="form-control" step="@Step" min="@(MustBePositive ? Step : null)" required @bind="_amount" />
+    </label>
+
+    <button type="submit" class="btn-solid theme-primary">Save</button>
+    <button type="button" class="btn-text theme-secondary" @onclick="OnCancel">Cancel</button>
+</form>
+
+@code {
+    private DateOnly _month;
+    private decimal _amount;
+
+    /// <summary>
+    /// The month the box starts with.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Month Month { get; set; }
+
+    /// <summary>
+    /// The amount the box starts with.
+    /// </summary>
+    [Parameter]
+    public decimal Amount { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Currency { get; set; } = Currencies.Euro;
+
+    [Parameter, EditorRequired]
+    public string MonthLabel { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string AmountLabel { get; set; } = "";
+
+    /// <summary>
+    /// Takes no amount of zero or below, as a target does not.
+    /// </summary>
+    [Parameter]
+    public bool MustBePositive { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public EventCallback<(Month Month, decimal Amount)> OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    // The smallest step of the currency: 0.01 for most, 1 for one without decimals.
+    private string Step => Currencies.DecimalsOf(Currency) == 0 ? "1" : "0.01";
+
+    // The values are taken once, so a parent that renders again does not undo what is being typed. The amount
+    // comes with the four decimals of the database and is shown with the currency's own.
+    protected override void OnInitialized()
+    {
+        _month = Month.FirstDay;
+        _amount = Currencies.Round(Amount, Currency);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (MustBePositive && _amount <= 0) return;
+
+        await OnSave.InvokeAsync((Domain.Month.Of(_month), _amount));
+    }
+}

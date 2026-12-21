@@ -1,0 +1,34 @@
+@* A new pool from any page: its name and its currency, which every balance in it is kept in. Enter creates
+   the pool and opens its page. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+@inherits CancellableComponent
+<ModalDialog Label="New pool" OnClosed="OnClosed" @ref="_dialog">
+    @* The form is around the dialog's three parts and has no box of its own, so they stay the dialog's rows. *@
+    <form class="d-contents" @onsubmit="AddAsync">
+        <div class="dialog-header gap-3">
+            <input type="text" class="form-control w-auto flex-fill min-w-0 fw-semibold" placeholder="New pool" aria-label="Pool name" maxlength="@Pool.NameMaxLength" autofocus @bind="_name" @bind:event="oninput" />
+
+            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+                <Icon Name="IconName.Close" />
+            </button>
+        </div>
+
+        <div class="dialog-body d-flex flex-column gap-3">
+            <p class="fs-sm fg-2 mb-0">A pool is a set of money kept apart: the home, what is personal, self-employment, a property.</p>
+
+            <label class="d-flex flex-column gap-1 fs-sm fg-2">
+                Currency
+                <select class="form-control" @bind="_currency">
+                    @foreach (var currency in Currencies.Codes)
+                    {
+                        <option value="@currency" @key="currency">@currency</option>
+                    }
+                </select>
+            </label>
+        </div>
+
+        <div class="dialog-footer">
+            <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_isAdding || string.IsNullOrWhiteSpace(_name))">Create</button>
+        </div>
+    </form>
+</ModalDialog>
