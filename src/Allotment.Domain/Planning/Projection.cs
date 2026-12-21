@@ -1,0 +1,312 @@
+namespace Allotment.Domain.Planning;
+
+/// <summary>
+/// The plan run forward, month by month. In each month the incomes come into their pools, the rules give the
+/// plots their part out of the pools' remainders, the commitments go out of the plots, and what a plot holds
+/// and what a pool has left are carried into the next month. It is pure: the same plan gives the same months.
+/// </summary>
+public static class Projection
+{
+    /// <summary>
+    /// The months the plan asks for, each with the pools that have started by then and their plots.
+    /// </summary>
+    public static IReadOnlyList<ProjectedMonth> Run(Plan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentOutOfRangeException.ThrowIfNegative(plan.Months, nameof(plan));
+
+        if (plan.Months == 0) return [];
+
+        return new Ledger(plan).Run();
+    }
+
+    // The state of one run: what every pool and plot holds, carried from month to month.
+    private sealed class Ledger
+    {
+        private readonly Plan _plan;
+        private readonly List<PoolState> _pools;
+        private readonly Dictionary<int, PoolState> _poolsById;
+        private readonly List<PlotState> _plots;
+        private readonly Dictionary<int, PlotState> _plotsById;
+        private readonly List<PlanLine> _incomes;
+        private readonly List<Commitment> _commitments;
+        private readonly List<PlanRule> _rules;
+
+        public Ledger(Plan plan)
+        {
+            _plan = plan;
+            _pools = [.. plan.Pools.Select(pool => new PoolState(pool))];
+            _poolsById = _pools.ToDictionary(pool => pool.Pool.Id);
+            _plots = [.. plan.Plots.Where(plot => _poolsById.ContainsKey(plot.PoolId)).Select(plot => new PlotState(plot, _poolsById[plot.PoolId]))];
+            _plotsById = _plots.ToDictionary(plot => plot.Plot.Id);
+            _incomes = [.. plan.Lines.Where(line => line.Kind == PlannedLineKind.Income && _poolsById.ContainsKey(line.PoolId))];
+
+            _commitments = [.. plan.Lines
+                .Where(line => line.Kind == PlannedLineKind.Commitment && line.Shares.Count > 0)
+                .Select(line => new Commitment(line, Shares.Split(line.Amount.Amount, [.. line.Shares.Select(share => share.Parts)], line.Amount.Currency)))];
+
+            _rules = [.. plan.Rules
+                .Where(rule => _poolsById.ContainsKey(rule.PoolId) && _plotsById.ContainsKey(rule.PlotId))
+                .OrderBy(rule => rule.Position)
+                .ThenBy(rule => rule.Id)];
+        }
+
+        public IReadOnlyList<ProjectedMonth> Run()
+        {
+            var months = new List<ProjectedMonth>(_plan.Months);
+            var last = _plan.FirstMonth.AddMonths(_plan.Months - 1);
+            var month = _plan.FirstMonth;
+
+            // The months before the first one asked for are worked out too: they give the balances it starts from.
+            if (_pools.Count > 0 && _pools.Min(pool => pool.Pool.StartsOn) is var earliest && earliest < month)
+            {
+                month = earliest;
+            }
+
+            for (; month <= last; month = month.AddMonths(1))
+            {
+                Open(month);
+                TakeIncomes(month);
+                ApplyRules(month);
+                PayCommitments(month);
+
+                if (month >= _plan.FirstMonth)
+                {
+                    months.Add(Result(month));
+                }
+            }
+
+            return months;
+        }
+
+        // Starts the pools and plots whose first month this is, and clears what the month before listed.
+        private void Open(Month month)
+        {
+            foreach (var pool in _pools)
+            {
+                if (!pool.IsOpen && month >= pool.Pool.StartsOn)
+                {
+                    pool.IsOpen = true;
+                    pool.Remainder = pool.Pool.OpeningRemainder;
+                }
+
+                pool.Income = 0;
+                pool.Incomes = [];
+                pool.Allotments = [];
+            }
+
+            foreach (var plot in _plots)
+            {
+                if (!plot.IsOpen && month >= plot.StartsOn)
+                {
+                    plot.IsOpen = true;
+                    plot.Balance = plot.Plot.OpeningBalance;
+                }
+
+                plot.Allotments = [];
+                plot.Commitments = [];
+            }
+        }
+
+        private void TakeIncomes(Month month)
+        {
+            foreach (var line in _incomes)
+            {
+                var pool = _poolsById[line.PoolId];
+
+                if (!pool.IsOpen || line.Schedule.DateIn(month) is not { } date) continue;
+
+                var amount = _plan.Rates.Convert(line.Amount.Amount, line.Amount.Currency, pool.Pool.Currency);
+                pool.Income += amount;
+                pool.Remainder += amount;
+                pool.Incomes.Add(new ProjectedLine(line.Id, date, amount));
+            }
+        }
+
+        private void ApplyRules(Month month)
+        {
+            foreach (var rule in _rules)
+            {
+                var pool = _poolsById[rule.PoolId];
+                var plot = _plotsById[rule.PlotId];
+
+                if (!pool.IsOpen || !plot.IsOpen || month < rule.From || (rule.Until is { } until && month > until)) continue;
+
+                var (taken, given) = AmountsOf(rule, pool, plot, month);
+
+                if (taken == 0 && given == 0) continue;
+
+                pool.Remainder -= taken;
+                plot.Balance += given;
+
+                var allotment = new ProjectedAllotment(rule.Id, pool.Pool.Id, plot.Plot.Id, taken, given);
+                pool.Allotments.Add(allotment);
+                plot.Allotments.Add(allotment);
+            }
+        }
+
+        // What the rule takes from its pool and what it gives its plot, each in its own pool's currency.
+        private (decimal Taken, decimal Given) AmountsOf(PlanRule rule, PoolState pool, PlotState plot, Month month)
+        {
+            var from = pool.Pool.Currency;
+            var to = plot.Pool.Pool.Currency;
+
+            switch (rule.Kind)
+            {
+                case AllotmentRuleKind.Fixed when rule.Amount is { } amount:
+                    return (_plan.Rates.Convert(amount.Amount, amount.Currency, from), _plan.Rates.Convert(amount.Amount, amount.Currency, to));
+
+                case AllotmentRuleKind.Percentage when rule.Percentage is { } percentage:
+                    var part = Currencies.Round(pool.Income * percentage / 100, from);
+
+                    return (part, _plan.Rates.Convert(part, from, to));
+
+                case AllotmentRuleKind.Needs:
+                    var need = NeedOf(plot, rule, month);
+
+                    return (_plan.Rates.Convert(need, to, from), need);
+
+                case AllotmentRuleKind.Target:
+                    var step = TargetStepOf(plot, month);
+
+                    return (_plan.Rates.Convert(step, to, from), step);
+
+                default:
+                    return (0, 0);
+            }
+        }
+
+        // What the plot's commitments need this month: each time a commitment falls is put by in equal steps
+        // over the months of its interval that end with it, and one that falls once over the months from the
+        // rule's start to its own.
+        private decimal NeedOf(PlotState plot, PlanRule rule, Month month)
+        {
+            var need = 0m;
+
+            foreach (var commitment in _commitments)
+            {
+                var schedule = commitment.Line.Schedule;
+
+                if (schedule.NextFrom(month) is not { } next) continue;
+
+                var monthsAway = month.MonthsUntil(Month.Of(next));
+                int step, steps;
+
+                if (schedule.IsOnce)
+                {
+                    var start = rule.From > plot.StartsOn ? rule.From : plot.StartsOn;
+                    steps = start.MonthsUntil(Month.Of(next)) + 1;
+                    step = steps - monthsAway;
+                }
+                else
+                {
+                    steps = schedule.IntervalMonths;
+                    step = steps - monthsAway;
+                }
+
+                // Before the first step, the commitment is too far ahead to put anything by yet.
+                if (step < 1) continue;
+
+                for (var index = 0; index < commitment.Line.Shares.Count; index++)
+                {
+                    if (commitment.Line.Shares[index].PlotId != plot.Plot.Id) continue;
+
+                    var currency = commitment.Line.Amount.Currency;
+                    need += _plan.Rates.Convert(Shares.Step(commitment.Amounts[index], step, steps, currency), currency, plot.Pool.Pool.Currency);
+                }
+            }
+
+            return need;
+        }
+
+        // The gap to the target divided by the months left, this one included; all of it once the month has passed.
+        private static decimal TargetStepOf(PlotState plot, Month month)
+        {
+            if (plot.Plot.Target is not { } target || plot.Plot.TargetMonth is not { } targetMonth) return 0;
+
+            var gap = target - plot.Balance;
+
+            if (gap <= 0) return 0;
+
+            var monthsLeft = Math.Max(1, month.MonthsUntil(targetMonth) + 1);
+
+            return Currencies.Round(gap / monthsLeft, plot.Pool.Pool.Currency);
+        }
+
+        private void PayCommitments(Month month)
+        {
+            foreach (var commitment in _commitments)
+            {
+                var line = commitment.Line;
+
+                // A line of a pool the plan holds waits for that pool to start; one of a pool it does not hold falls as it says.
+                if (_poolsById.TryGetValue(line.PoolId, out var pool) && !pool.IsOpen) continue;
+
+                if (line.Schedule.DateIn(month) is not { } date) continue;
+
+                for (var index = 0; index < line.Shares.Count; index++)
+                {
+                    if (!_plotsById.TryGetValue(line.Shares[index].PlotId, out var plot) || !plot.IsOpen) continue;
+
+                    var amount = _plan.Rates.Convert(commitment.Amounts[index], line.Amount.Currency, plot.Pool.Pool.Currency);
+                    plot.Balance -= amount;
+                    plot.Commitments.Add(new ProjectedLine(line.Id, date, amount));
+                }
+            }
+        }
+
+        private ProjectedMonth Result(Month month) =>
+            new(month, [.. _pools.Where(pool => pool.IsOpen).Select(pool => new ProjectedPool(
+                pool.Pool.Id,
+                pool.Income,
+                pool.Allotments.Sum(allotment => allotment.Taken),
+                pool.Remainder,
+                pool.Incomes,
+                pool.Allotments,
+                [.. _plots.Where(plot => plot.IsOpen && plot.Pool == pool).Select(plot => new ProjectedPlot(
+                    plot.Plot.Id,
+                    plot.Allotments.Sum(allotment => allotment.Given),
+                    plot.Commitments.Sum(commitment => commitment.Amount),
+                    plot.Balance,
+                    plot.Allotments,
+                    plot.Commitments))]))]);
+    }
+
+    private sealed class PoolState(PlanPool pool)
+    {
+        public PlanPool Pool { get; } = pool;
+
+        public bool IsOpen { get; set; }
+
+        public decimal Remainder { get; set; }
+
+        public decimal Income { get; set; }
+
+        public List<ProjectedLine> Incomes { get; set; } = [];
+
+        public List<ProjectedAllotment> Allotments { get; set; } = [];
+    }
+
+    private sealed class PlotState(PlanPlot plot, PoolState pool)
+    {
+        public PlanPlot Plot { get; } = plot;
+
+        public PoolState Pool { get; } = pool;
+
+        /// <summary>
+        /// The plot's first month, which is never before its pool's.
+        /// </summary>
+        public Month StartsOn { get; } = plot.StartsOn > pool.Pool.StartsOn ? plot.StartsOn : pool.Pool.StartsOn;
+
+        public bool IsOpen { get; set; }
+
+        public decimal Balance { get; set; }
+
+        public List<ProjectedAllotment> Allotments { get; set; } = [];
+
+        public List<ProjectedLine> Commitments { get; set; } = [];
+    }
+
+    // A commitment with what each of its shares comes to, in the line's currency and in the order of the shares.
+    private sealed record Commitment(PlanLine Line, decimal[] Amounts);
+}

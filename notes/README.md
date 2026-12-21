@@ -13,6 +13,7 @@ The folder is public. No real figures, no real bank statement and no secret go i
 | [`now.md`](now.md) | **Open this first.** What waits on the maintainer, the roadmap by milestone, and what is done | Ongoing |
 | [`plans/`](plans) | One document per piece of planned work, settled before building | Reduced to what is open when the work lands |
 | [`plans/foundation.md`](plans/foundation.md) | The concept, the words, the domain model, the numbered decisions, what comes from Mortar and the open questions | Until the first milestones are built |
+| [`plans/m1.md`](plans/m1.md) | Milestone M1, the plan: the foundation's questions settled, the decisions D22 to D37, the model, how a month is worked out, the pages, the steps and the questions Q11 to Q18 | Until M1 is built |
 
 ## How to use them
 

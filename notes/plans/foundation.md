@@ -41,7 +41,7 @@ The projection is this, repeated for as many months as asked. From M2 the record
 
 ## Domain model
 
-A sketch; the M1 plan settles the exact shape.
+A sketch; [the M1 plan](m1.md#the-model) settles the exact shape, and differs from it where it says so: a plot has no kind there.
 
 ```text
 User ─< UserLogin                          (Provider, ProviderKey)
@@ -97,7 +97,7 @@ Mortar is checked out beside this repository (`../mortar`). Read it as it is on 
 
 ## Open questions
 
-Each has a proposal; where the maintainer says nothing, the proposal stands when the M1 plan is written.
+Each has a proposal; where the maintainer says nothing, the proposal stands when the M1 plan is written. [The M1 plan](m1.md#the-foundations-questions-settled) says how each was settled.
 
 | # | Question | Proposal |
 |---|---|---|
