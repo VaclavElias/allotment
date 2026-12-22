@@ -1,6 +1,6 @@
 @* An icon in the colour a user gave to something, a pool or a plot: filled when it has one, and an outline
    in the colour of the text around it when it has none. *@
-<span class="colour-icon d-flex @(Colour?.ThemeClass())"><Icon Name="Name" IsFilled="Colour is not null" /></span>
+<span class="colour-icon d-flex @(Colour?.ThemeClass())"><Icon Name="Name" Size="Size" IsFilled="Colour is not null" /></span>
 
 @code {
     [Parameter, EditorRequired]
@@ -8,4 +8,10 @@
 
     [Parameter]
     public Colour? Colour { get; set; }
+
+    /// <summary>
+    /// The icon's width and height: smaller for one that stands in a line of small text.
+    /// </summary>
+    [Parameter]
+    public int Size { get; set; } = 16;
 }

@@ -1,9 +1,35 @@
-@* One planned line in a list: its name, when it falls and, for a commitment, the plots it goes out of, with
-   its amount at the end and, for whoever may change it, its menu. On a plot's page the amount is the plot's share. *@
+@* One planned line in a list: its name, when it falls and, for a commitment, the plots it goes out of, each with
+   its leaf in its colour as in the list of plots, with its amount at the end and, for whoever may change it, its
+   menu. On a plot's page the amount is the plot's share. *@
 <div class="list-group-item d-flex align-items-center gap-3">
     <div class="flex-fill min-w-0">
         <div class="text-truncate">@Line.Name</div>
-        <div class="fs-sm fg-2">@ScheduleText.Of(Line)@SharesText()</div>
+        <div class="d-flex flex-wrap align-items-center column-gap-2 fs-sm fg-2">
+            <span>@ScheduleText.Of(Line)</span>
+
+            @if (Origin is not null)
+            {
+                <span>· @Origin</span>
+            }
+            else if (PlotId is null && Line.Shares.Count > 0)
+            {
+                <span>· from</span>
+
+                @for (var index = 0; index < Line.Shares.Count; index++)
+                {
+                    var share = Line.Shares[index];
+
+                    <span class="d-inline-flex align-items-center gap-1" @key="share.PlotId">
+                        <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @ShareText(index)
+                    </span>
+                }
+
+                @if (!IsWhole)
+                {
+                    <span>and plots of another pool</span>
+                }
+            }
+        </div>
     </div>
 
     <div class="flex-shrink-0 text-end">
@@ -59,18 +85,15 @@
 
     private decimal Amount => PlotId is { } plotId && Line.Shares.Find(share => share.PlotId == plotId) is { } share ? share.Amount : Line.Amount;
 
-    // The shares the user sees; one that takes the whole line is named without its amount.
-    private string SharesText()
+    // False when a share goes out of a plot the user does not see, of another pool.
+    private bool IsWhole => Line.Shares.Sum(share => share.Amount) == Line.Amount;
+
+    // A share the user sees: its plot, with its amount unless it takes the whole line, and a comma before the next.
+    private string ShareText(int index)
     {
-        if (Origin is not null) return $" · {Origin}";
+        var share = Line.Shares[index];
+        var text = share.Amount == Line.Amount ? share.Plot?.Name : $"{share.Plot?.Name} {new Money(share.Amount, Line.Currency)}";
 
-        if (PlotId is not null || Line.Shares.Count == 0) return "";
-
-        if (Line.Shares is [{ } only] && only.Amount == Line.Amount) return $" · from {only.Plot?.Name}";
-
-        var shares = string.Join(", ", Line.Shares.Select(share => $"{share.Plot?.Name} {new Money(share.Amount, Line.Currency)}"));
-        var isWhole = Line.Shares.Sum(share => share.Amount) == Line.Amount;
-
-        return $" · from {shares}{(isWhole ? "" : " and plots of another pool")}";
+        return index < Line.Shares.Count - 1 ? $"{text}," : text ?? "";
     }
 }
