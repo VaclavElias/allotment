@@ -40,6 +40,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PlannedLineService>();
         services.AddScoped<PlotService>();
         services.AddScoped<PoolService>();
+        services.AddScoped<ProjectionService>();
         services.AddScoped<RateService>();
         services.AddScoped<UserService>();
         services.AddScoped<UserSettingsService>();

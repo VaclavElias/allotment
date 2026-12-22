@@ -1,0 +1,7 @@
+@* What stands in the place of the months when a sum needs the rate of a currency that has none. *@
+<div class="alert theme-warning mb-0" role="alert">The months cannot be worked out: there is no rate for @Currency. Set a planning rate for it on <a class="alert-link" href="rates">the rates page</a>.</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Currency { get; set; } = "";
+}

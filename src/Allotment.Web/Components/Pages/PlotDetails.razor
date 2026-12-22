@@ -17,6 +17,54 @@ else if (_plot?.Pool is { } pool)
     </TitleHeader>
 
     <div class="vstack gap-9">
+        @if (_projection is not null)
+        {
+            <section>
+                <h2 class="fs-lg fw-semibold mb-3">Months ahead</h2>
+
+                @if (_projection.MissingRate is { } missingRate)
+                {
+                    <MissingRateNote Currency="@missingRate" />
+                }
+                else
+                {
+                    <BalanceChart Label="Balance" Months="[.. _projection.Months.Select(month => month.Month)]" Values="[.. _projection.Months.Select(month => month.Sums.Balance)]" Currency="@pool.Currency" Colour="_plot.Colour" Target="_plot.Target" />
+
+                    @* The chart's numbers: what a screen reader reads in its place, and what anybody opens to see them. *@
+                    <details class="mt-5">
+                        <summary class="fs-sm fg-2">Month by month</summary>
+
+                        <div class="table-responsive overflow-y-hidden mt-3">
+                            <table class="table text-nowrap font-tabular-nums w-auto mb-0">
+                                <caption class="visually-hidden">What the plot is allotted, what goes out of it and what it holds at the end of each month, in @pool.Currency</caption>
+
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="fs-sm fw-normal fg-2">@pool.Currency</th>
+                                        <th scope="col" class="text-end">Comes in</th>
+                                        <th scope="col" class="text-end">Goes out</th>
+                                        <th scope="col" class="text-end">Balance</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @foreach (var month in _projection.Months)
+                                    {
+                                        <tr @key="month.Month">
+                                            <th scope="row" class="fw-normal">@month.Month.Name</th>
+                                            <td class="text-end">@(new Money(month.Sums.Received, pool.Currency).AmountText)</td>
+                                            <td class="text-end">@(new Money(month.Sums.Spent, pool.Currency).AmountText)</td>
+                                            <td class="text-end fw-semibold @(month.Sums.Balance < 0 ? "fg-danger" : null)">@(new Money(month.Sums.Balance, pool.Currency).AmountText)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                }
+            </section>
+        }
+
         <section>
             <h2 class="fs-lg fw-semibold mb-3">Start</h2>
 
@@ -74,7 +122,7 @@ else if (_plot?.Pool is { } pool)
 
             @if (_rules.Count == 0)
             {
-                <p class="fg-2 mb-0">Nothing is allotted to this plot yet. Allotments are added on <a href="@($"pools/{pool.Id}")">the pool's page</a>.</p>
+                <p class="fg-2 mb-0">Nothing is allotted to this plot yet. Allotments are added on <a href="@($"pools/{pool.Id}?tab=allotments")">the pool's page</a>.</p>
             }
             else
             {
@@ -92,7 +140,7 @@ else if (_plot?.Pool is { } pool)
 
             @if (_lines.Count == 0)
             {
-                <p class="fg-2 mb-0">No commitment goes out of this plot yet. Commitments are added on <a href="@($"pools/{pool.Id}")">the pool's page</a>.</p>
+                <p class="fg-2 mb-0">No commitment goes out of this plot yet. Commitments are added on <a href="@($"pools/{pool.Id}?tab=lines")">the pool's page</a>.</p>
             }
             else
             {

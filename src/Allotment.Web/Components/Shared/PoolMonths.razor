@@ -1,0 +1,127 @@
+@* The months ahead of a pool, as the plan says they go: the months across and the plots down, each cell what
+   the plot holds at the month's end with what came in and what went out under it, and what is not allotted as
+   the last row. Above it, how many months to show, "Start again from this month" and the line of what is not
+   allotted. Below md the table shows one month at a time. *@
+<div class="vstack gap-7">
+    @if (Projection.MissingRate is { } missingRate)
+    {
+        <MissingRateNote Currency="@missingRate" />
+    }
+    else if (IsEmpty)
+    {
+        <EmptyState Icon="IconName.Leaf" Title="Nothing is planned yet">
+            <p class="mb-0">Add the pool's <a href="@($"pools/{Pool.Id}?tab=plots")">plots</a>, what comes in and what must go out under <a href="@($"pools/{Pool.Id}?tab=lines")">Lines</a>, and what each plot is given under <a href="@($"pools/{Pool.Id}?tab=allotments")">Allotments</a>. The months ahead are then worked out here.</p>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <label class="d-flex align-items-center gap-3 fs-sm fg-2">
+                Show
+                <select class="form-control form-control-sm w-auto" aria-label="How many months to show" @onchange="ChangeLengthAsync">
+                    @foreach (var length in _lengths)
+                    {
+                        <option value="@length.Months" selected="@(length.Months == Months)" @key="length.Months">@length.Text</option>
+                    }
+                </select>
+            </label>
+
+            @if (CanStartAgain)
+            {
+                <button type="button" class="btn-outline theme-secondary btn-sm ms-auto" @onclick="() => _isStartingAgain = true">Start again from this month</button>
+            }
+        </div>
+
+        @if (FirstShortMonth is { } shortMonth)
+        {
+            <p class="fg-danger mb-0" role="note">The plan allots more than comes in: at the end of @shortMonth.Month.Name the pool is @(new Money(-shortMonth.Sums.Remainder, Pool.Currency)) short.</p>
+        }
+
+        <BalanceChart Label="Not allotted" Months="[.. Projection.Months.Select(month => month.Month)]" Values="[.. Projection.Months.Select(month => month.Sums.Remainder)]" Currency="@Pool.Currency" Colour="Pool.Colour" />
+
+        <div>
+            @* Below md one month is shown, and these step through them. *@
+            <div class="d-flex md:d-none align-items-center justify-content-between gap-3 mb-3">
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" disabled="@(_shown == 0)" @onclick="() => _shown--">
+                    <Icon Name="IconName.ArrowLeft" />
+                </button>
+
+                <span class="fw-semibold">@Projection.Months[_shown].Month.Name</span>
+
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" disabled="@(_shown >= Projection.Months.Count - 1)" @onclick="() => _shown++">
+                    <Icon Name="IconName.ArrowRight" />
+                </button>
+            </div>
+
+            @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
+            <div class="table-responsive overflow-y-hidden">
+                <table class="pool-months table table-sm align-middle text-nowrap font-tabular-nums mb-0">
+                    <caption class="visually-hidden">What each plot holds at the end of each month, in @Pool.Currency</caption>
+
+                    <thead>
+                        <tr>
+                            <th scope="col" class="position-sticky start-0 fs-sm fw-normal fg-2">@Pool.Currency</th>
+
+                            @for (var index = 0; index < Projection.Months.Count; index++)
+                            {
+                                var month = Projection.Months[index];
+
+                                <th scope="col" class="text-end fw-semibold @Narrow(index)" @key="month.Month">@month.Month.ShortName</th>
+                            }
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var plot in Pool.Plots)
+                        {
+                            <tr @key="plot.Id">
+                                <th scope="row" class="position-sticky start-0 fw-normal">
+                                    <a class="d-flex align-items-center gap-3" href="@($"plots/{plot.Id}")">
+                                        <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
+                                        <span class="min-w-0 text-truncate">@plot.Name</span>
+                                    </a>
+                                </th>
+
+                                @for (var index = 0; index < Projection.Months.Count; index++)
+                                {
+                                    var month = Projection.Months[index];
+
+                                    <td class="text-end @Narrow(index)" @key="month.Month">
+                                        @if (month.Of(plot.Id) is { } sums)
+                                        {
+                                            <div class="@(sums.Balance < 0 ? "fg-danger" : null)">@Amount(sums.Balance)</div>
+                                            <div class="fs-xs fg-2">@Flow(sums.Received, sums.Spent)</div>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+
+                    <tfoot>
+                        <tr>
+                            <th scope="row" class="position-sticky start-0 fw-semibold">Not allotted</th>
+
+                            @for (var index = 0; index < Projection.Months.Count; index++)
+                            {
+                                var month = Projection.Months[index];
+
+                                <td class="text-end @Narrow(index)" @key="month.Month">
+                                    <div class="fw-semibold @(month.Sums.Remainder < 0 ? "fg-danger" : null)">@Amount(month.Sums.Remainder)</div>
+                                    <div class="fs-xs fg-2">@Flow(month.Sums.Income, month.Sums.Allotted)</div>
+                                </td>
+                            }
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <p class="fs-sm fg-2 mt-4 mb-0">An amount is what is held at the end of the month. Under it stand what came in during the month, with a plus, and what went out, with a minus: for a plot what it was allotted and what its commitments took, and for what is not allotted the income and what the allotments took.</p>
+        </div>
+    }
+</div>
+
+@if (_isStartingAgain)
+{
+    <StartAgainDialog Pool="Pool" OnClosed="() => _isStartingAgain = false" />
+}

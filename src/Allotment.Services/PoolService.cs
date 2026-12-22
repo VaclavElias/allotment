@@ -144,6 +144,40 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     }
 
     /// <summary>
+    /// Starts a pool's plan again from a month, with what is really there at the start of it: what the pool
+    /// has unallotted, and what each plot that is named holds. Its owner and its editors do this. A plot that
+    /// is not named, and one that starts after that month, keeps its start and its balance. A pool that is
+    /// gone or not the user's to change is left alone.
+    /// </summary>
+    public async Task StartAgainAsync(int poolId, Month month, decimal remainder, IReadOnlyDictionary<int, decimal> balances, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(balances);
+
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var pool = await context.Pools.EditableBy(userId).Include(pool => pool.Plots).SingleOrDefaultAsync(pool => pool.Id == poolId, token);
+
+        if (pool is null) return;
+
+        pool.StartsOn = month;
+        pool.OpeningRemainder = Currencies.Round(remainder, pool.Currency);
+
+        foreach (var plot in pool.Plots)
+        {
+            if (plot.StartsOn > month || !balances.TryGetValue(plot.Id, out var balance)) continue;
+
+            plot.StartsOn = month;
+            plot.OpeningBalance = Currencies.Round(balance, pool.Currency);
+        }
+
+        await context.SaveChangesAsync(token);
+
+        changes.Notify(DataChange.Plan);
+    }
+
+    /// <summary>
     /// Deletes a pool with everything in it, which only its owner does: its plots, its planned lines, its rules,
     /// its members, and what of other pools reaches into its plots. A pool that is gone or somebody else's is left alone.
     /// </summary>

@@ -3,12 +3,22 @@ using Allotment.Web.Components.Shared;
 namespace Allotment.Web.Components.Pages;
 
 /// <summary>
-/// One pool: its name, colour and currency, where its plan starts, and its plots. The page changes the pool
-/// through the services and follows what changes there, here or in the sidebar.
+/// One pool: its name, colour and currency, and in tabs its months ahead, its plots with where its plan starts,
+/// its planned lines and its allotments. The page changes the pool through the services and follows what
+/// changes there, here or in the sidebar.
 /// </summary>
-public partial class PoolDetails(PoolService poolService, PlotService plotService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
+public partial class PoolDetails(PoolService poolService, PlotService plotService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
+    private const string MonthsTab = "months";
+    private const string PlotsTab = "plots";
+    private const string LinesTab = "lines";
+    private const string AllotmentsTab = "allotments";
+
+    private static readonly (string Key, string Title)[] _tabs = [(MonthsTab, "Months"), (PlotsTab, "Plots"), (LinesTab, "Lines"), (AllotmentsTab, "Allotments")];
+
     private Pool? _pool;
+    private PoolProjection? _projection;
+    private int _months = ProjectionService.DefaultMonths;
     private DeletionCounts _counts;
     private bool _isMissing;
     private bool _isChangingOpening;
@@ -19,6 +29,17 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
 
     [Parameter]
     public int PoolId { get; set; }
+
+    /// <summary>
+    /// The tab the address asks for, as in "pools/4?tab=lines"; the months when it asks for none.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "tab")]
+    private string? Tab { get; set; }
+
+    private string ShownTab => Array.Exists(_tabs, tab => tab.Key == Tab) ? Tab ?? MonthsTab : MonthsTab;
+
+    // "Start again from this month" is for a plan that has started: one that starts later has its start on the Plots tab.
+    private bool CanStartAgain => _pool is { CanEdit: true } && _pool.StartsOn <= projectionService.CurrentMonth;
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
@@ -33,6 +54,7 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
         _pool = await poolService.GetAsync(PoolId, DisposalToken);
         _isMissing = _pool is null;
         _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
+        _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
     }
 
     protected override void Dispose(bool isDisposing)
@@ -57,8 +79,16 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
 
     private Task AddPlotAsync(string name) => plotService.CreateAsync(PoolId, name, DisposalToken);
 
-    // The pool or a plot of it changed, here or in the sidebar: the event comes from that code, so go back
-    // through the renderer.
+    private string TabAddress(string tab) => tab == MonthsTab ? $"pools/{PoolId}" : $"pools/{PoolId}?tab={tab}";
+
+    private async Task SetMonthsAsync(int months)
+    {
+        _months = Math.Clamp(months, 1, ProjectionService.MaxMonths);
+        _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
+    }
+
+    // The pool, a plot of it or the plan changed, here or in the sidebar: the event comes from that code, so go
+    // back through the renderer.
     private void OnChanged(DataChange change)
     {
         if (change is DataChange.Pools or DataChange.Plots or DataChange.Plan) _ = InvokeAsync(FollowAsync);
@@ -78,6 +108,7 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
         _pool = pool;
         _isMissing = pool is null;
         _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
+        _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
 
         StateHasChanged();
     }

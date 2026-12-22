@@ -1,5 +1,6 @@
 @* The allotments of a pool: the rules that take from it, and the rules of other pools that give to one of its
-   plots. Whoever may change the pool adds a rule and changes one in a dialog. *@
+   plots, each with what it comes to in the month in hand. Whoever may change the pool adds a rule and changes
+   one in a dialog. *@
 @inherits CancellableComponent
 
 <section>
@@ -37,10 +38,15 @@
                 }
                 else
                 {
-                    <RuleRow Rule="rule" PoolId="Pool.Id" CanEdit="Pool.CanEdit" OnEdit="() => _editing = rule" OnDelete="() => _deletingId = rule.Id" @key="@($"rule-{rule.Id}")" />
+                    <RuleRow Rule="rule" PoolId="Pool.Id" Gives="Gives(rule)" CanEdit="Pool.CanEdit" OnEdit="() => _editing = rule" OnDelete="() => _deletingId = rule.Id" @key="@($"rule-{rule.Id}")" />
                 }
             }
         </div>
+
+        @if (MonthInHand is { } month)
+        {
+            <p class="fs-sm fg-2 mt-3 mb-0">The amounts are what each takes in @month.Month.Name: @(new Money(month.Sums.Allotted, Pool.Currency)) in all, which leaves @(new Money(month.Sums.Remainder, Pool.Currency)) not allotted at the month's end.</p>
+        }
     }
 </section>
 
@@ -53,7 +59,7 @@
         <div class="list-group">
             @foreach (var rule in otherRules)
             {
-                <RuleRow Rule="rule" PoolId="Pool.Id" @key="@($"other-{rule.Id}")" />
+                <RuleRow Rule="rule" PoolId="Pool.Id" Gives="Gives(rule)" @key="@($"other-{rule.Id}")" />
             }
         </div>
     </section>

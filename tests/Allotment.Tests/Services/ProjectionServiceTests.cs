@@ -1,0 +1,241 @@
+namespace Allotment.Tests.Services;
+
+public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    private static readonly DateTime _now = new(2026, 12, 21, 9, 0, 0, DateTimeKind.Utc);
+    private static readonly Month _january = new(2027, 1);
+    private static readonly Month _march = new(2027, 3);
+
+    [Fact]
+    public async Task APoolsMonths_SayWhatComesIn_WhatEachPlotGetsAndHolds_AndWhatRemains()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (pool, rent, savings) = await SaveHouseholdAsync(user, token);
+        var projections = services.GetRequiredService<ProjectionService>();
+
+        var projection = await projections.GetPoolAsync(pool.Id, 3, _january, token);
+
+        projection.Should().NotBeNull();
+        projection.MissingRate.Should().BeNull();
+        projection.Pool.Role.Should().Be(PoolRole.Owner);
+        projection.Pool.Plots.Select(plot => plot.Name).Should().Equal("Rent", "Savings");
+        projection.Months.Select(month => month.Month).Should().Equal(_january, new Month(2027, 2), _march);
+        projection.Months.Select(month => (month.Sums.Income, month.Sums.Allotted, month.Sums.Remainder)).Should().Equal((2400m, 1100m, 1800m), (2400m, 1100m, 3100m), (2400m, 1100m, 4400m));
+
+        var ofRent = projection.Months[0].Of(rent.Id);
+        ofRent.Should().NotBeNull();
+        (ofRent.Received, ofRent.Spent, ofRent.Balance).Should().Be((900m, 900m, 0m));
+        projection.Months.Select(month => month.Of(savings.Id)?.Balance).Should().Equal(200m, 400m, 600m);
+    }
+
+    [Fact]
+    public async Task TheMonthsBeforeTheFirst_AreWorkedOutAndLeftOut_AndAPoolIsNotShownBeforeItStarts()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (pool, _, savings) = await SaveHouseholdAsync(user, token);
+        var projections = services.GetRequiredService<ProjectionService>();
+
+        var fromMarch = await projections.GetPoolAsync(pool.Id, 2, _march, token);
+
+        fromMarch.Should().NotBeNull();
+        fromMarch.Months.Select(month => month.Month).Should().Equal(_march, new Month(2027, 4));
+        fromMarch.Months[0].Sums.Remainder.Should().Be(4400m);
+        (fromMarch.Months[0].Of(savings.Id)?.Balance).Should().Be(600m);
+
+        var fromBeforeItsStart = await projections.GetPoolAsync(pool.Id, 2, new Month(2026, 11), token);
+
+        fromBeforeItsStart.Should().NotBeNull();
+        fromBeforeItsStart.Months.Select(month => month.Month).Should().Equal(_january, new Month(2027, 2));
+    }
+
+    [Fact]
+    public async Task MoneyBetweenPools_IsConvertedAtTheUsersOwnRate_AndBothPoolsShowIt()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var roof = NewPlot("Roof");
+        var house = NewPool(user, "House", "EUR");
+        house.Plots.Add(roof);
+        var home = NewPool(user, "Home", "GBP");
+        home.Lines.Add(Income("Salary", 1000m, "GBP"));
+        home.Rules.Add(new AllotmentRule { Plot = roof, Kind = AllotmentRuleKind.Fixed, Amount = 90m, Currency = "GBP", FromMonth = _january });
+        await SaveAsync(token, house, home);
+        await services.GetRequiredService<RateService>().SetPlanningRateAsync("GBP", 0.9m, token);
+        var projections = services.GetRequiredService<ProjectionService>();
+
+        var ofHome = await projections.GetPoolAsync(home.Id, 1, _january, token);
+        var ofHouse = await projections.GetPoolAsync(house.Id, 1, _january, token);
+        var ofRoof = await projections.GetPlotAsync(roof.Id, 2, _january, token);
+
+        ofHome.Should().NotBeNull();
+        ofHome.Rates.PlannedCurrencies.Should().Contain("GBP");
+        (ofHome.Months[0].Sums.Allotted, ofHome.Months[0].Sums.Remainder).Should().Be((90m, 910m));
+
+        ofHouse.Should().NotBeNull();
+        (ofHouse.Months[0].Of(roof.Id)?.Received).Should().Be(100m);
+
+        ofRoof.Should().NotBeNull();
+        (ofRoof.Plot.Pool?.Name).Should().Be("House");
+        ofRoof.Months.Select(month => month.Sums.Balance).Should().Equal(100m, 200m);
+        ofRoof.Months[0].Sums.Allotments.Should().ContainSingle().Which.FromPoolId.Should().Be(home.Id);
+    }
+
+    [Fact]
+    public async Task ACurrencyWithNoRate_GivesNoMonths_AndIsNamed()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var plot = NewPlot("Bills");
+        var pool = NewPool(user, "Home", "EUR");
+        pool.Plots.Add(plot);
+
+        // No test stores a reference rate for the Norwegian krone, and this user has no planning rate for it.
+        pool.Lines.Add(Income("An invoice", 1000m, "NOK"));
+        await SaveAsync(token, pool);
+        var projections = services.GetRequiredService<ProjectionService>();
+
+        var ofThePool = await projections.GetPoolAsync(pool.Id, 3, _january, token);
+        var ofThePlot = await projections.GetPlotAsync(plot.Id, 3, _january, token);
+
+        ofThePool.Should().NotBeNull();
+        ofThePool.MissingRate.Should().Be("NOK");
+        ofThePool.Months.Should().BeEmpty();
+        ofThePlot.Should().NotBeNull();
+        ofThePlot.MissingRate.Should().Be("NOK");
+        ofThePlot.Months.Should().BeEmpty();
+
+        // The standing falls back on what the plan opens with.
+        var standing = await projections.GetStandingAsync(pool.Id, _march, token);
+
+        standing.Should().NotBeNull();
+        (standing.MissingRate, standing.Remainder).Should().Be(("NOK", 0m));
+        standing.Balances.Should().BeEquivalentTo(new Dictionary<int, decimal> { [plot.Id] = 0m });
+    }
+
+    [Fact]
+    public async Task APlotsMonths_BeginWithThePlot_AndFollowItsTarget()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var holiday = new Plot { Name = "Holiday", StartsOn = _march, OpeningBalance = 300m, Target = 1200m, TargetMonth = new Month(2027, 8), CreatedAt = _now };
+        var pool = NewPool(user, "Home", "GBP");
+        pool.Plots.Add(holiday);
+        pool.Lines.Add(Income("Salary", 2000m, "GBP"));
+        pool.Rules.Add(new AllotmentRule { Plot = holiday, Kind = AllotmentRuleKind.Target, FromMonth = _january });
+        await SaveAsync(token, pool);
+
+        var projection = await services.GetRequiredService<ProjectionService>().GetPlotAsync(holiday.Id, 3, _january, token);
+
+        // 900 are missing in March and six months are left, August included.
+        projection.Should().NotBeNull();
+        projection.Months.Select(month => month.Month).Should().Equal(_march, new Month(2027, 4), new Month(2027, 5));
+        projection.Months.Select(month => (month.Sums.Received, month.Sums.Balance)).Should().Equal((150m, 450m), (150m, 600m), (150m, 750m));
+    }
+
+    [Fact]
+    public async Task SomebodyElsesPoolAndPlot_GiveNothing()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (pool, rent, _) = await SaveHouseholdAsync(user, token);
+        await using var strangers = await database.SignInNewUserAsync(token);
+        var projections = strangers.GetRequiredService<ProjectionService>();
+
+        (await projections.GetPoolAsync(pool.Id, 3, _january, token)).Should().BeNull();
+        (await projections.GetPlotAsync(rent.Id, 3, _january, token)).Should().BeNull();
+        (await projections.GetStandingAsync(pool.Id, _march, token)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TheStanding_IsWhatTheMonthBeforeLeft_AndStartingAgain_PutsWhatIsTypedInItsPlace()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (pool, rent, savings) = await SaveHouseholdAsync(user, token);
+        var later = new Plot { PoolId = pool.Id, Name = "Later", StartsOn = new Month(2027, 6), OpeningBalance = 50m, CreatedAt = _now };
+        await SaveAsync(token, later);
+        var projections = services.GetRequiredService<ProjectionService>();
+        var pools = services.GetRequiredService<PoolService>();
+        var changes = 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Plan ? 1 : 0;
+
+        var atItsStart = await projections.GetStandingAsync(pool.Id, _january, token);
+        var inMarch = await projections.GetStandingAsync(pool.Id, _march, token);
+
+        atItsStart.Should().NotBeNull();
+        atItsStart.Remainder.Should().Be(500m);
+        atItsStart.Balances.Should().BeEquivalentTo(new Dictionary<int, decimal> { [rent.Id] = 0m, [savings.Id] = 0m });
+        inMarch.Should().NotBeNull();
+        (inMarch.Month, inMarch.Remainder).Should().Be((_march, 3100m));
+        inMarch.Balances.Should().BeEquivalentTo(new Dictionary<int, decimal> { [rent.Id] = 0m, [savings.Id] = 400m });
+
+        // A stranger starts nothing again.
+        await using var strangers = await database.SignInNewUserAsync(token);
+        await strangers.GetRequiredService<PoolService>().StartAgainAsync(pool.Id, _march, 1m, new Dictionary<int, decimal> { [savings.Id] = 1m }, token);
+        (await projections.GetStandingAsync(pool.Id, _march, token))!.Remainder.Should().Be(3100m);
+
+        await pools.StartAgainAsync(pool.Id, _march, 4000.004m, new Dictionary<int, decimal> { [savings.Id] = 350m, [later.Id] = 999m }, token);
+
+        changes.Should().Be(1);
+
+        var stored = await pools.GetAsync(pool.Id, token);
+        stored.Should().NotBeNull();
+        (stored.StartsOn, stored.OpeningRemainder).Should().Be((_march, 4000m));
+
+        // The plot that was named starts again; one that was not, and one that starts later, are as they were.
+        stored.Plots.Select(plot => (plot.Name, plot.StartsOn, plot.OpeningBalance)).Should().Equal(("Rent", _january, 0m), ("Savings", _march, 350m), ("Later", new Month(2027, 6), 50m));
+
+        var afterwards = await projections.GetPoolAsync(pool.Id, 1, _march, token);
+        afterwards.Should().NotBeNull();
+        afterwards.Months[0].Sums.Remainder.Should().Be(5300m);
+        (afterwards.Months[0].Of(savings.Id)?.Balance).Should().Be(550m);
+    }
+
+    // A pool in pounds that starts in January 2027 with 500 unallotted: a salary of 2,400 on the 25th, a rent
+    // of 900 on the 1st that its plot is given what it needs for, and 200 a month to savings.
+    private async Task<(Pool Pool, Plot Rent, Plot Savings)> SaveHouseholdAsync(User user, CancellationToken token)
+    {
+        var rent = NewPlot("Rent");
+        var savings = NewPlot("Savings");
+        var pool = NewPool(user, "Home", "GBP", 500m);
+        pool.Plots.Add(rent);
+        pool.Plots.Add(savings);
+        pool.Lines.Add(Income("Salary", 2400m, "GBP"));
+
+        var theRent = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Rent", Amount = 900m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 1), IntervalMonths = 1, CreatedAt = _now };
+        theRent.Shares.Add(new PlannedLineShare { Plot = rent });
+        pool.Lines.Add(theRent);
+
+        pool.Rules.Add(new AllotmentRule { Plot = rent, Kind = AllotmentRuleKind.Needs, FromMonth = _january });
+        pool.Rules.Add(new AllotmentRule { Plot = savings, Kind = AllotmentRuleKind.Fixed, Amount = 200m, Currency = "GBP", FromMonth = _january });
+
+        await SaveAsync(token, pool);
+
+        return (pool, rent, savings);
+    }
+
+    private async Task SaveAsync(CancellationToken token, params object[] entities)
+    {
+        await using var context = database.CreateContext();
+
+        context.AddRange(entities);
+        await context.SaveChangesAsync(token);
+    }
+
+    private static Pool NewPool(User user, string name, string currency, decimal openingRemainder = 0) =>
+        new() { OwnerId = user.Id, Name = name, Currency = currency, StartsOn = _january, OpeningRemainder = openingRemainder, CreatedAt = _now };
+
+    private static Plot NewPlot(string name) => new() { Name = name, StartsOn = _january, CreatedAt = _now };
+
+    private static PlannedLine Income(string name, decimal amount, string currency) =>
+        new() { Kind = PlannedLineKind.Income, Name = name, Amount = amount, Currency = currency, StartsOn = new DateOnly(2027, 1, 25), IntervalMonths = 1, CreatedAt = _now };
+}

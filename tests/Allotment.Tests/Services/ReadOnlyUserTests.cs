@@ -9,7 +9,7 @@ namespace Allotment.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(UserSettingsService), typeof(AccountService)];
+    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(ProjectionService), typeof(UserSettingsService), typeof(AccountService)];
 
     // One call per changing method, each of which changes something for an ordinary user.
     private static readonly Dictionary<string, Func<Seed, IServiceProvider, CancellationToken, Task>> _calls = new()
@@ -18,6 +18,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["PoolService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PoolService>().RenameAsync(seed.PoolId, "Changed", token),
         ["PoolService.SetColourAsync(Int32, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PoolService>().SetColourAsync(seed.PoolId, Colour.Sky, token),
         ["PoolService.SetOpeningAsync(Int32, Month, Decimal, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PoolService>().SetOpeningAsync(seed.PoolId, new Month(2027, 3), 400m, token),
+        ["PoolService.StartAgainAsync(Int32, Month, Decimal, IReadOnlyDictionary`2, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PoolService>().StartAgainAsync(seed.PoolId, new Month(2027, 4), 250m, new Dictionary<int, decimal> { [seed.PlotId] = 60m }, token),
         ["PoolService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PoolService>().DeleteAsync(seed.PoolId, token),
         ["PlotService.CreateAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlotService>().CreateAsync(seed.PoolId, "New", token),
         ["PlotService.RenameAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlotService>().RenameAsync(seed.PlotId, "Changed", token),

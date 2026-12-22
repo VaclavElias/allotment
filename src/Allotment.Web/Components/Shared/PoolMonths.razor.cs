@@ -1,0 +1,74 @@
+namespace Allotment.Web.Components.Shared;
+
+/// <summary>
+/// The months ahead of a pool, on its page. The page loads the projection and hands it over, anew after every
+/// change, and is told when another length is picked.
+/// </summary>
+public partial class PoolMonths
+{
+    private static readonly (int Months, string Text)[] _lengths = [(6, "6 months"), (12, "12 months"), (24, "2 years"), (36, "3 years"), (60, "5 years")];
+
+    private int _shown;
+    private bool _isStartingAgain;
+
+    [Parameter, EditorRequired]
+    public required PoolProjection Projection { get; set; }
+
+    /// <summary>
+    /// How many months were asked for, which the box that picks the length shows.
+    /// </summary>
+    [Parameter]
+    public int Months { get; set; } = ProjectionService.DefaultMonths;
+
+    [Parameter]
+    public EventCallback<int> OnMonths { get; set; }
+
+    /// <summary>
+    /// The user may change the pool, and its plan has started: there is something to start again.
+    /// </summary>
+    [Parameter]
+    public bool CanStartAgain { get; set; }
+
+    private Pool Pool => Projection.Pool;
+
+    // A pool with no plot and nothing coming in has no months worth a table.
+    private bool IsEmpty => Pool.Plots.Count == 0 && Projection.Months.All(month => month.Sums.Income == 0);
+
+    // The first month that ends with more allotted than there is.
+    private PoolMonth? FirstShortMonth => Projection.Months.FirstOrDefault(month => month.Sums.Remainder < 0);
+
+    // A shorter length can leave the month that was shown behind.
+    protected override void OnParametersSet() => _shown = Math.Clamp(_shown, 0, Math.Max(0, Projection.Months.Count - 1));
+
+    private async Task ChangeLengthAsync(ChangeEventArgs change)
+    {
+        if (!int.TryParse(change.Value?.ToString(), out var months)) return;
+
+        await OnMonths.InvokeAsync(months);
+    }
+
+    // Below md every month but the one shown is left out.
+    private string? Narrow(int index) => index == _shown ? null : "d-none md:d-table-cell";
+
+    private string Amount(decimal amount) => new Money(amount, Pool.Currency).AmountText;
+
+    // What came in and what went out in a month; a month in which nothing moved keeps the line's height.
+    private string Flow(decimal cameIn, decimal wentOut)
+    {
+        if (cameIn == 0 && wentOut == 0) return "\u00A0";
+
+        var parts = new List<string>(2);
+
+        if (cameIn != 0)
+        {
+            parts.Add($"+{Amount(cameIn)}");
+        }
+
+        if (wentOut != 0)
+        {
+            parts.Add($"-{Amount(wentOut)}");
+        }
+
+        return string.Join(' ', parts);
+    }
+}

@@ -1,0 +1,6 @@
+/* Bootstrap has no utility for a width in rems: the boxes of the amounts stand in one column, each as wide as
+   an amount needs, and the names take the rest. */
+.start-again-amount {
+    flex: none;
+    width: 9rem;
+}

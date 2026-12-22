@@ -3,6 +3,14 @@ namespace Allotment.Tests.Domain;
 public class MonthTests
 {
     [Fact]
+    public void AMonth_IsNamedWhole_AndInThreeLetters()
+    {
+        var march = new Month(2027, 3);
+
+        (march.Name, march.ShortName, march.Abbreviation).Should().Be(("March 2027", "Mar 2027", "Mar"));
+    }
+
+    [Fact]
     public void AddingMonths_CrossesTheYear()
     {
         new Month(2027, 11).AddMonths(3).Should().Be(new Month(2028, 2));

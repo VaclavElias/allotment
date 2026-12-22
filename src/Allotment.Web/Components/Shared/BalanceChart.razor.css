@@ -1,0 +1,170 @@
+/* Bootstrap has no chart: the sizes of the frame and of the marks are the chart's own. Every colour is one of
+   Bootstrap's variables, and the line takes the colour of the theme the figure is given, so both modes work. */
+.balance-chart-frame {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.375rem 0.5rem;
+    font-size: var(--bs-font-size-xs);
+    color: var(--bs-fg-2);
+}
+
+/* The marks of the scale stand at even steps, and a mark has no height, so its middle is on its line. */
+.balance-chart-scale {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: space-between;
+    align-items: flex-end;
+    height: 11rem;
+    line-height: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.balance-chart-plot {
+    position: relative;
+    height: 11rem;
+}
+
+.balance-chart-plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* The drawing is stretched to the frame, and a stroke keeps its width whatever the stretch. */
+.balance-chart-plot line,
+.balance-chart-plot polyline {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+}
+
+.balance-chart-grid {
+    stroke: var(--bs-border-color);
+}
+
+.balance-chart-zero {
+    stroke: var(--bs-fg-3);
+}
+
+.balance-chart-target {
+    stroke: var(--bs-fg-2);
+    stroke-dasharray: 4 4;
+}
+
+.balance-chart-line {
+    stroke: var(--bs-theme-bg);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.balance-chart-target-label {
+    position: absolute;
+    left: 0.25rem;
+    padding-inline: 0.25rem;
+    transform: translateY(-100%);
+    background: var(--bs-bg-body);
+    line-height: 1.5;
+}
+
+/* A target at the top of the frame is named under its line. */
+.balance-chart-target-label.is-below {
+    transform: none;
+}
+
+/* One column for each month, over the drawing: what the pointer is over. */
+.balance-chart-columns {
+    position: absolute;
+    inset: 0;
+    display: flex;
+}
+
+.balance-chart-column {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.balance-chart-column:hover::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: 1px solid var(--bs-fg-3);
+}
+
+/* A dot has a ring in the colour of the page, which keeps it apart from the line it stands on. */
+.balance-chart-dot {
+    position: absolute;
+    left: 50%;
+    display: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: -0.25rem 0 0 -0.25rem;
+    border-radius: 50%;
+    background: var(--bs-theme-bg);
+    box-shadow: 0 0 0 2px var(--bs-bg-body);
+}
+
+.has-dots .balance-chart-dot,
+.balance-chart-column:hover .balance-chart-dot {
+    display: block;
+}
+
+/* The amount of the month under the pointer, beside its dot: after it in the first half of the frame and
+   before it in the second, so it stays inside. */
+.balance-chart-tip {
+    position: absolute;
+    left: calc(50% + 0.75rem);
+    z-index: 1;
+    display: none;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.375rem 0.5rem;
+    transform: translateY(-50%);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-radius-3);
+    background: var(--bs-bg-body);
+    box-shadow: var(--bs-box-shadow-sm);
+    line-height: 1.25;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.balance-chart-tip.is-before {
+    right: calc(50% + 0.75rem);
+    left: auto;
+}
+
+.balance-chart-tip strong {
+    font-size: var(--bs-font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--bs-fg-body);
+}
+
+.balance-chart-column:hover .balance-chart-tip {
+    display: flex;
+}
+
+/* The months under the frame, each in the middle of its column, also where its name is wider than that. */
+.balance-chart-months {
+    grid-column: 2;
+    display: flex;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.balance-chart-months div {
+    display: flex;
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+}
+
+.balance-chart-months span {
+    flex: none;
+    white-space: nowrap;
+}

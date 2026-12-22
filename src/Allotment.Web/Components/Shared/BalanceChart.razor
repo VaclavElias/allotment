@@ -1,0 +1,216 @@
+@* A line of amounts by month, a pool's remainder or a plot's balance. The line is inline SVG stretched to the
+   width it is given, and the labels are text laid over it, so they keep their size on a narrow screen. The
+   caption says in words what the line shows, and the numbers stand in a table beside every chart, so the
+   drawing itself is hidden from a screen reader. The pointer over a month shows its amount. *@
+@using System.Globalization
+@if (Months.Count > 0 && Months.Count == Values.Count)
+{
+    <figure class="balance-chart mb-0 @(Colour?.ThemeClass() ?? "theme-primary")">
+        <figcaption class="fs-sm fg-2 mb-5">@Summary</figcaption>
+
+        <div class="balance-chart-frame" aria-hidden="true">
+            <div class="balance-chart-scale">
+                @foreach (var tick in _ticks)
+                {
+                    <span @key="tick">@TickText(tick)</span>
+                }
+            </div>
+
+            <div class="balance-chart-plot @(Months.Count <= MostDots ? "has-dots" : null)">
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                    @foreach (var tick in _ticks)
+                    {
+                        <line class="@(tick == 0 ? "balance-chart-zero" : "balance-chart-grid")" x1="0" x2="100" y1="@Number(Y(tick))" y2="@Number(Y(tick))" @key="tick" />
+                    }
+
+                    @if (Target is { } target)
+                    {
+                        <line class="balance-chart-target" x1="0" x2="100" y1="@Number(Y(target))" y2="@Number(Y(target))" />
+                    }
+
+                    <polyline class="balance-chart-line" points="@Points" />
+                </svg>
+
+                @if (Target is { } labelled)
+                {
+                    <span class="balance-chart-target-label @(Y(labelled) < 12 ? "is-below" : null)" style="top: @Number(Y(labelled))%">Target @(new Money(labelled, Currency))</span>
+                }
+
+                <div class="balance-chart-columns">
+                    @for (var index = 0; index < Months.Count; index++)
+                    {
+                        var month = Months[index];
+                        var value = Values[index];
+
+                        <div class="balance-chart-column" @key="month">
+                            <span class="balance-chart-dot" style="top: @Number(Y(value))%"></span>
+                            <span class="balance-chart-tip @(index * 2 >= Months.Count ? "is-before" : null)" style="top: @Number(Y(value))%">
+                                <strong>@(new Money(value, Currency))</strong>
+                                <span>@month.Name</span>
+                            </span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="balance-chart-months">
+                @for (var index = 0; index < Months.Count; index++)
+                {
+                    var month = Months[index];
+
+                    <div @key="month">
+                        @if (IsLabelled(month))
+                        {
+                            <span>
+                                @month.Abbreviation
+                                @if (month.Number == 1 || index == _firstLabel)
+                                {
+                                    <br />@month.Year
+                                }
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </figure>
+}
+
+@code {
+    // More months than this are drawn as the line alone, and a month's dot comes with the pointer.
+    private const int MostDots = 24;
+
+    private readonly List<decimal> _ticks = [];
+    private decimal _low;
+    private decimal _high = 1;
+    private decimal _step = 1;
+    private int _firstLabel;
+
+    /// <summary>
+    /// What the amounts are, as the caption starts: "Not allotted", "Balance".
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Month> Months { get; set; } = [];
+
+    /// <summary>
+    /// The amount at the end of each month, one for each of <see cref="Months"/>.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<decimal> Values { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public string Currency { get; set; } = Currencies.Euro;
+
+    /// <summary>
+    /// The colour a user gave to what the line shows; the interface's own when there is none.
+    /// </summary>
+    [Parameter]
+    public Colour? Colour { get; set; }
+
+    /// <summary>
+    /// An amount to reach, drawn as a line across.
+    /// </summary>
+    [Parameter]
+    public decimal? Target { get; set; }
+
+    private string Points => string.Join(' ', Values.Select((value, index) => $"{Number((index + 0.5m) / Values.Count * 100)},{Number(Y(value))}"));
+
+    private string Summary
+    {
+        get
+        {
+            var summary = Values.Count == 1
+                ? $"{Label} at the end of {Months[0].Name}: {new Money(Values[0], Currency)}."
+                : $"{Label} at the end of each month: from {new Money(Values[0], Currency)} in {Months[0].Name} to {new Money(Values[^1], Currency)} in {Months[^1].Name}.";
+
+            var below = Values.Count(value => value < 0);
+
+            if (below == 0) return summary;
+
+            var first = Months[Values.TakeWhile(value => value >= 0).Count()].Name;
+
+            return below == 1 ? $"{summary} Below zero in {first}." : $"{summary} Below zero in {below} of these months, first in {first}.";
+        }
+    }
+
+    // Every label has room for three letters: fewer months are named as there are more of them, always
+    // those that a year divides into, so that January is one of them.
+    private int LabelStep => Months.Count switch
+    {
+        <= 6 => 1,
+        <= 12 => 2,
+        <= 24 => 3,
+        <= 36 => 6,
+        <= 72 => 12,
+        _ => 24
+    };
+
+    // The scale runs over all the amounts, the target and zero, in round steps.
+    protected override void OnParametersSet()
+    {
+        _ticks.Clear();
+
+        if (Months.Count == 0 || Months.Count != Values.Count) return;
+
+        var low = Math.Min(0, Values.Min());
+        var high = Math.Max(Math.Max(0, Values.Max()), Target ?? 0);
+
+        // Nothing but zeros still gets a scale.
+        if (high == low)
+        {
+            high = 100;
+        }
+
+        _step = RoundStep(high - low);
+        _low = Math.Floor(low / _step) * _step;
+        _high = Math.Ceiling(high / _step) * _step;
+
+        for (var tick = _low; tick <= _high; tick += _step)
+        {
+            _ticks.Add(tick);
+        }
+
+        _firstLabel = Enumerable.Range(0, Months.Count).FirstOrDefault(index => IsLabelled(Months[index]));
+    }
+
+    private bool IsLabelled(Month month) => (month.Year * 12 + month.Number - 1) % LabelStep == 0;
+
+    // How far down the frame an amount stands, in hundredths of its height.
+    private decimal Y(decimal value) => (_high - value) / (_high - _low) * 100;
+
+    // A step of 1, 2, 2.5 or 5 times a power of ten that gives about four steps over the span.
+    private static decimal RoundStep(decimal span)
+    {
+        var rough = (double)span / 4;
+        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(rough)));
+
+        var multiple = (rough / magnitude) switch
+        {
+            <= 1 => 1,
+            <= 2 => 2,
+            <= 2.5 => 2.5,
+            <= 5 => 5,
+            _ => 10
+        };
+
+        return (decimal)(multiple * magnitude);
+    }
+
+    // A mark of the scale: whole below ten thousand, and in thousands or millions on a scale that reaches it.
+    private string TickText(decimal tick)
+    {
+        var reach = Math.Max(Math.Abs(_low), Math.Abs(_high));
+
+        if (tick == 0 || reach < 10_000) return tick.ToString(_step < 1 ? "N2" : "N0", CultureInfo.InvariantCulture);
+
+        return reach >= 10_000_000
+            ? $"{Number(tick / 1_000_000)}M"
+            : $"{Number(tick / 1_000)}K";
+    }
+
+    // A number for the drawing: the browser reads a point as the decimal sign, whatever the server's language.
+    private static string Number(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+}

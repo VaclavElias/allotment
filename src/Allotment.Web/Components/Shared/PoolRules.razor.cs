@@ -18,6 +18,12 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
     [Parameter, EditorRequired]
     public required Pool Pool { get; set; }
 
+    /// <summary>
+    /// The first of the pool's months ahead, which says what each rule comes to; null when it is not known.
+    /// </summary>
+    [Parameter]
+    public PoolMonth? MonthInHand { get; set; }
+
     private List<AllotmentRule> OwnRules => _rules?.FindAll(rule => rule.PoolId == Pool.Id) ?? [];
 
     private List<AllotmentRule> OtherRules => _rules?.FindAll(rule => rule.PoolId != Pool.Id) ?? [];
@@ -39,6 +45,19 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
         if (isDisposing) changes.Changed -= OnChanged;
 
         base.Dispose(isDisposing);
+    }
+
+    // What a rule takes from this pool in the month in hand, or what a rule of another pool gives to a plot of
+    // this one, in this pool's currency. A rule that does not hold in that month comes to nothing.
+    private Money? Gives(AllotmentRule rule)
+    {
+        if (MonthInHand is null) return null;
+
+        var amount = rule.PoolId == Pool.Id
+            ? MonthInHand.Sums.Allotments.Where(allotment => allotment.RuleId == rule.Id).Sum(allotment => allotment.Taken)
+            : MonthInHand.Sums.Plots.SelectMany(plot => plot.Allotments).Where(allotment => allotment.RuleId == rule.Id).Sum(allotment => allotment.Given);
+
+        return new Money(amount, Pool.Currency);
     }
 
     private async Task DeleteAsync(AllotmentRule rule)

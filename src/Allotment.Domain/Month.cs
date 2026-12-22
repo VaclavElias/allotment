@@ -34,6 +34,16 @@ public readonly record struct Month : IComparable<Month>
     /// </summary>
     public string Name => FirstDay.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// The month in three letters with its year, as in "Mar 2027", for where the whole name has no room.
+    /// </summary>
+    public string ShortName => $"{Abbreviation} {Year}";
+
+    /// <summary>
+    /// The month in three letters, as in "Mar", for where the year stands beside it.
+    /// </summary>
+    public string Abbreviation => FirstDay.ToString("MMM", CultureInfo.InvariantCulture);
+
     public static Month Of(DateOnly date) => new(date.Year, date.Month);
 
     /// <summary>

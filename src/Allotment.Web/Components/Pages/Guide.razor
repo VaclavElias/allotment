@@ -38,10 +38,12 @@
             <li>What a plot has left, and what no allotment took, is carried into the next month.</li>
         </ol>
 
-        <p class="fg-2 mb-0">The months ahead are not on a page yet. What you enter is kept, and this page says what each thing does to the sums once they are shown.</p>
+        <p class="mb-0">A pool's page shows the result under <strong>Months</strong>: see <a href="guide#@_months.Id">@_months.Title</a>.</p>
     </GuideSection>
 
     <GuideSection Id="@_where.Id" Title="@_where.Title" When="@_where.When">
+        <p class="mb-3">A pool's page has four tabs: <strong>Months</strong>, <strong>Plots</strong>, <strong>Lines</strong> and <strong>Allotments</strong>. The lines are what is planned: the list of <strong>Incomes</strong> and the list of <strong>Commitments</strong>.</p>
+
         <ul class="list-group">
             @foreach (var place in _places)
             {
@@ -56,29 +58,44 @@
     <GuideSection Id="@_household.Id" Title="@_household.Title" When="@_household.When">
         <ol class="vstack gap-2 ps-6 mb-3">
             <li>In the sidebar, press <strong>+</strong> beside <strong>Pools</strong>. Name the pool "Home", pick its currency, EUR here, and press <strong>Create</strong>. Its page opens.</li>
-            <li>Under <strong>Plots</strong>, press <strong>+</strong> and type "Rent", then Enter. The box stays open, so go on with "Bills", "Food" and "Holiday".</li>
-            <li>Under <strong>Incomes</strong>, press <strong>+</strong>: name "Salary", amount 2,400, first date the 25th of this month, <strong>Falls</strong>: Every month. Press <strong>Add</strong>.</li>
-            <li>Under <strong>Commitments</strong>, press <strong>+</strong>: name "Rent", amount 900, first date the 1st of next month, Every month, and under <strong>Goes out of</strong> choose Rent.</li>
+            <li>Open its <strong>Plots</strong> tab. Beside <strong>Plots</strong>, press <strong>+</strong> and type "Rent", then Enter. The box stays open, so go on with "Bills", "Food" and "Holiday".</li>
+            <li>Open the <strong>Lines</strong> tab. Beside <strong>Incomes</strong>, press <strong>+</strong>: name "Salary", amount 2,400, first date the 25th of this month, <strong>Falls</strong>: Every month. Press <strong>Add</strong>.</li>
+            <li>Beside <strong>Commitments</strong>, press <strong>+</strong>: name "Rent", amount 900, first date the 1st of next month, Every month, and under <strong>Goes out of</strong> choose Rent.</li>
             <li>Do the same for what the month costs in each plot: "Food" of 400 out of Food, "Internet" of 35 out of Bills. Food need not be one bill: the commitment is what you mean to spend in a month.</li>
-            <li>Under <strong>Allotments</strong>, press <strong>+</strong>, pick the plot Rent and leave <strong>What its commitments need</strong> chosen. Add one for Bills and one for Food as well.</li>
+            <li>Open the <strong>Allotments</strong> tab. Beside <strong>Allotments</strong>, press <strong>+</strong>, pick the plot Rent and leave <strong>What its commitments need</strong> chosen. Add one for Bills and one for Food as well.</li>
+            <li>Open the <strong>Months</strong> tab to see where it leads.</li>
         </ol>
 
         <p class="mb-0"><strong>What it does:</strong> in each month the salary comes in, each of the three plots takes exactly what its commitments ask for in that month, and they are paid out of it. From the first month in which all three fall, 900, 400 and 35 are taken of the 2,400, and 1,065 stays in the pool as its remainder. It is carried from month to month and adds up, until an allotment gives it a purpose, such as <a href="guide#@_target.Id">the holiday</a>.</p>
     </GuideSection>
 
+    <GuideSection Id="@_months.Id" Title="@_months.Title" When="@_months.When">
+        <ul class="vstack gap-2 ps-6 mb-3">
+            <li><strong>The table:</strong> on the pool's <strong>Months</strong> tab the months stand across and the plots down, from this month on. The amount in a cell is what the plot holds at the end of that month. Under it stand what the plot was allotted in the month, with a plus, and what its commitments took, with a minus.</li>
+            <li><strong>Not allotted:</strong> the last row is the pool's remainder at the end of each month, with the income of the month and what the allotments took under it. The line above the table draws it, and the pointer over a month shows its amount.</li>
+            <li><strong>How far:</strong> <strong>Show</strong> picks from 6 months to 5 years. On a narrow screen the table shows one month, and the arrows above it step through them.</li>
+            <li><strong>One plot:</strong> its own page draws its balance under <strong>Months ahead</strong>, with its target as a line across, and lists the months under <strong>Month by month</strong>.</li>
+            <li><strong>One month's allotments:</strong> on the <strong>Allotments</strong> tab each allotment has, at the end of its row, what it takes in the first of these months.</li>
+        </ul>
+
+        <p class="mb-3"><strong>What it does:</strong> in the household above, a month in which all three bills fall reads 0.00 for Rent with +900.00 -900.00 under it, and Not allotted grows by 1,065.00, with +2,400.00 -1,335.00 under it.</p>
+        <p class="mb-3"><strong>In red</strong> is an amount below zero. A plot below zero pays out more than it was given: give it an allotment, or a balance to start with. When Not allotted is below zero the plan allots more than comes in, and the page says by how much the pool is short. Nothing is cut back for you: change an allotment, or what comes in.</p>
+        <p class="mb-0"><strong>The months past:</strong> a plan that started before this month is worked out from its first month, so a month starts with what the plan says the months before it left, not with what is in your account. When the two have drifted apart, <a href="guide#@_start.Id">start again</a>. And when a line is in a currency that has no rate, the months cannot be worked out, and the page names the currency.</p>
+    </GuideSection>
+
     <GuideSection Id="@_start.Id" Title="@_start.Title" When="@_start.When">
         <ol class="vstack gap-2 ps-6 mb-3">
-            <li>On the pool's page, under <strong>Start</strong>, press <strong>Change</strong>. <strong>First month of the plan</strong> is the month the sums begin with, and <strong>Not allotted yet</strong> is the money that is there at its start and belongs to no plot: 500, say.</li>
+            <li>On the pool's <strong>Plots</strong> tab, under <strong>Start</strong>, press <strong>Change</strong>. <strong>First month of the plan</strong> is the month the sums begin with, and <strong>Not allotted yet</strong> is the money that is there at its start and belongs to no plot: 500, say.</li>
             <li>Open a plot, from the pool's list of plots. Under <strong>Start</strong>, press <strong>Change</strong> and type what the plot holds already as <strong>Balance at the start of it</strong>: 300 that is saved for the holiday.</li>
         </ol>
 
         <p class="mb-3"><strong>What it does:</strong> the sums run from the first month with these amounts, so the plan starts from where you are and not from nothing.</p>
-        <p class="mb-0"><strong>When the plan has drifted</strong> from what is really in the account, start again: set the first month to this month, in the pool and in its plots, and type what is there now.</p>
+        <p class="mb-0"><strong>When the plan has drifted</strong> from what is really in the account, open the pool's <strong>Months</strong> tab and press <strong>Start again from this month</strong>. The boxes hold what the plan says is there at the start of the month, for what is not allotted and for each plot. Type what really is, check the total under them against your accounts, and press <strong>Start again</strong>. The pool and those plots then start in this month with these amounts, and the months before it are not worked out any more. A plot that starts later keeps its own start.</p>
     </GuideSection>
 
     <GuideSection Id="@_yearlyBill.Id" Title="@_yearlyBill.Title" When="@_yearlyBill.When">
         <ol class="vstack gap-2 ps-6 mb-3">
-            <li>Under <strong>Commitments</strong>, press <strong>+</strong>: name "Home insurance", amount 360, first date 15 March 2027, <strong>Falls</strong>: Every year, out of Bills.</li>
+            <li>On the pool's <strong>Lines</strong> tab, beside <strong>Commitments</strong>, press <strong>+</strong>: name "Home insurance", amount 360, first date 15 March 2027, <strong>Falls</strong>: Every year, out of Bills.</li>
             <li>For another rhythm pick Every 3 months or Every 6 months, or <strong>Every so many months</strong> and type the number: 2 for a bill every other month.</li>
             <li>Make sure the plot has the allotment <strong>What its commitments need</strong>. One is enough for all the commitments of a plot.</li>
         </ol>
@@ -99,7 +116,7 @@
 
     <GuideSection Id="@_change.Id" Title="@_change.Title" When="@_change.When">
         <ol class="vstack gap-2 ps-6 mb-3">
-            <li>On the pool's page, open the menu at the end of the line's row and choose <strong>Change from a date</strong>.</li>
+            <li>On the pool's <strong>Lines</strong> tab, open the menu at the end of the line's row and choose <strong>Change from a date</strong>.</li>
             <li>Type the date under <strong>From</strong>, 1 July 2027, and the <strong>New amount</strong>, 950. Press <strong>Change</strong>.</li>
         </ol>
 
@@ -110,7 +127,7 @@
     <GuideSection Id="@_target.Id" Title="@_target.Title" When="@_target.When">
         <ol class="vstack gap-2 ps-6 mb-3">
             <li>Open the plot, Holiday. Under <strong>Target</strong>, press <strong>Set a target</strong>: <strong>Amount to save</strong> 1,200, <strong>To hold it by</strong> July 2027.</li>
-            <li>Go back to the pool. Under <strong>Allotments</strong>, press <strong>+</strong>, pick Holiday and choose <strong>What reaches its target</strong>.</li>
+            <li>Go back to the pool. On its <strong>Allotments</strong> tab, press <strong>+</strong>, pick Holiday and choose <strong>What reaches its target</strong>.</li>
         </ol>
 
         <p class="mb-3"><strong>What it does:</strong> each month the plot takes what is still missing, divided by the months left. From December to July that is eight months, so 150 a month. It is counted again every month: a plot that already holds 300 takes less, and one that has reached its target takes nothing.</p>
@@ -121,7 +138,7 @@
         <ol class="vstack gap-2 ps-6 mb-3">
             <li>Make a pool of its own, "Freelance", with the plots "Tax" and "Pension".</li>
             <li>Add each invoice under <strong>Incomes</strong> with <strong>Falls</strong>: Once and the date you expect it: 1,800 on 14 January, 2,600 on 20 February. Work that pays every month is one income that falls every month.</li>
-            <li>Under <strong>Allotments</strong>, press <strong>+</strong>, pick Tax, choose <strong>A part of the income</strong> and type 25 as the per cent. Add another of 10 for Pension.</li>
+            <li>On the <strong>Allotments</strong> tab, press <strong>+</strong>, pick Tax, choose <strong>A part of the income</strong> and type 25 as the per cent. Add another of 10 for Pension.</li>
             <li>Add the tax bill itself as a commitment out of Tax: 3,000 on 31 January, every year.</li>
         </ol>
 
@@ -139,7 +156,7 @@
 
     <GuideSection Id="@_betweenPools.Id" Title="@_betweenPools.Title" When="@_betweenPools.When">
         <ul class="vstack gap-2 ps-6 mb-3">
-            <li><strong>One pool pays into another:</strong> in the pool the money comes from, Freelance, press <strong>+</strong> under <strong>Allotments</strong>. The list of plots has the plots of your other pools too, as "Home: Food". Pick one and choose <strong>An amount each month</strong>, 400.</li>
+            <li><strong>One pool pays into another:</strong> in the pool the money comes from, Freelance, press <strong>+</strong> on the <strong>Allotments</strong> tab. The list of plots has the plots of your other pools too, as "Home: Food". Pick one and choose <strong>An amount each month</strong>, 400.</li>
             <li><strong>One pool covers a plot of another whatever it costs:</strong> the same, with <strong>What its commitments need</strong>. A plot takes one such rule, so Home then has none of its own for that plot.</li>
             <li><strong>One bill out of two pools:</strong> in the commitment's dialog, <strong>Goes out of</strong> offers the plots of your other pools as well. Choose "Bills" and "Freelance: Office", and type the parts.</li>
         </ul>
@@ -172,7 +189,6 @@
 
     <GuideSection Id="@_notYet.Id" Title="@_notYet.Title" When="@_notYet.When">
         <ul class="vstack gap-2 ps-6 mb-0">
-            <li><strong>The months ahead:</strong> each pool's months with what comes in, what each plot gets and holds, and the remainder, with a chart.</li>
             <li><strong>Totals on the overview:</strong> every pool in one currency you pick, with the rates used.</li>
             <li><strong>Sharing:</strong> a pool shared with somebody else, to look at or to change.</li>
             <li><strong>Records:</strong> what really came in and went out, from a bank's statement, beside the plan.</li>
@@ -184,6 +200,7 @@
     private static readonly Topic _words = new("the-words", "The words, and how a month is worked out", "Six words carry the whole plan.");
     private static readonly Topic _where = new("where", "Where to add what", "Every button that adds something, in one list.");
     private static readonly Topic _household = new("a-household", "A household: a salary, the rent, bills and food", "The place to begin: one pool, a few plots, and what each needs.");
+    private static readonly Topic _months = new("the-months", "The months ahead", "The plan is entered, and you want to see where it leads.");
     private static readonly Topic _start = new("the-start", "Start from what is really there", "You have money already, in the account or put by for something.");
     private static readonly Topic _yearlyBill = new("a-yearly-bill", "A bill that comes once a year, or every few months", "Insurance, a licence, a quarterly water bill: paid seldom, saved for every month.");
     private static readonly Topic _sharedBill = new("a-shared-bill", "One bill, several plots", "An energy bill that is partly the home's and partly the office's.");
@@ -196,17 +213,18 @@
     private static readonly Topic _tidy = new("tidying-up", "Renaming, recolouring and deleting", "A name was wrong, or something is not needed any more.");
     private static readonly Topic _notYet = new("not-yet", "What is not here yet", "Planned, and not built.");
 
-    private static readonly Topic[] _topics = [_words, _where, _household, _start, _yearlyBill, _sharedBill, _change, _target, _part, _once, _betweenPools, _currency, _tidy, _notYet];
+    private static readonly Topic[] _topics = [_words, _where, _household, _months, _start, _yearlyBill, _sharedBill, _change, _target, _part, _once, _betweenPools, _currency, _tidy, _notYet];
 
     private static readonly Place[] _places =
     [
         new("A pool", "The sidebar: + beside Pools."),
-        new("A plot", "The pool's page: + beside Plots."),
-        new("An income", "The pool's page: + beside Incomes."),
-        new("A commitment", "The pool's page: + beside Commitments. It needs a plot to go out of."),
-        new("An allotment", "The pool's page: + beside Allotments. It needs a plot to give to."),
-        new("What a pool starts with", "The pool's page: Change, under Start."),
+        new("A plot", "The pool's page, Plots tab: + beside Plots."),
+        new("An income", "The pool's page, Lines tab: + beside Incomes."),
+        new("A commitment", "The pool's page, Lines tab: + beside Commitments. It needs a plot to go out of."),
+        new("An allotment", "The pool's page, Allotments tab: + beside Allotments. It needs a plot to give to."),
+        new("What a pool starts with", "The pool's page, Plots tab: Change, under Start."),
         new("What a plot starts with", "The plot's page: Change, under Start."),
+        new("A new start from what is really there", "The pool's page, Months tab: Start again from this month."),
         new("A target", "The plot's page: Set a target, under Target."),
         new("A rate of your own", "Rates, in the sidebar: Set a planning rate.")
     ];

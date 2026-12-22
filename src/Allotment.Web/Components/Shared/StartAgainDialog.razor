@@ -1,0 +1,123 @@
+@* Starts a pool's plan again from the current month: the boxes hold what the plan says is there at the start of
+   it, the user types what really is, and the pool and its plots then start in that month with those amounts.
+   The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+@inherits CancellableComponent
+@inject ProjectionService Projections
+@inject PoolService Pools
+<ModalDialog Label="Start again from this month" OnClosed="OnClosed" @ref="_dialog">
+    <DemoRefusal />
+
+    <form class="d-contents" @onsubmit="SaveAsync">
+        <div class="dialog-header gap-3">
+            <h2 class="fs-lg fw-semibold mb-0 flex-fill min-w-0 text-truncate">Start again from @(_standing?.Month.Name ?? "this month")</h2>
+
+            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+                <Icon Name="IconName.Close" />
+            </button>
+        </div>
+
+        <div class="dialog-body d-flex flex-column gap-4">
+            @if (_standing is null)
+            {
+                <Loading />
+            }
+            else
+            {
+                <p class="fs-sm fg-2 mb-0">The boxes hold what the plan says is there at the start of @_standing.Month.Name, in @Pool.Currency. Type what really is. The plan then starts in that month, and the months before it are not worked out any more.</p>
+
+                @if (_standing.MissingRate is { } missingRate)
+                {
+                    <p class="fs-sm fg-2 mb-0">There is no rate for @missingRate, so the boxes hold what the plan opens with.</p>
+                }
+
+                <label class="d-flex align-items-center gap-3">
+                    <span class="flex-fill min-w-0 fw-semibold">Not allotted</span>
+                    <input type="number" class="form-control text-end start-again-amount" step="@Step" required aria-label="Not allotted" @bind="_remainder" @bind:event="oninput" />
+                </label>
+
+                @foreach (var plot in StartedPlots)
+                {
+                    <label class="d-flex align-items-center gap-3" @key="plot.Id">
+                        <span class="d-flex align-items-center gap-3 flex-fill min-w-0">
+                            <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
+                            <span class="min-w-0 text-truncate">@plot.Name</span>
+                        </span>
+                        <input type="number" class="form-control text-end start-again-amount" step="@Step" required aria-label="@plot.Name" @bind="_balances[plot.Id]" @bind:event="oninput" />
+                    </label>
+                }
+
+                <div class="d-flex align-items-center gap-3 border-top pt-4">
+                    <span class="flex-fill fg-2">Together, what the pool's accounts hold</span>
+                    <span class="fw-semibold flex-shrink-0">@(new Money(Total, Pool.Currency))</span>
+                </div>
+            }
+        </div>
+
+        <div class="dialog-footer">
+            <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || !IsComplete)">Start again</button>
+        </div>
+    </form>
+</ModalDialog>
+
+@code {
+    private readonly Dictionary<int, decimal?> _balances = [];
+    private ModalDialog? _dialog;
+    private PoolStanding? _standing;
+    private decimal? _remainder;
+    private bool _isSaving;
+
+    /// <summary>
+    /// The pool, with its plots.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required Pool Pool { get; set; }
+
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    // The plots that have started by the month: one that starts later keeps its own start.
+    private IEnumerable<Plot> StartedPlots => Pool.Plots.Where(plot => _balances.ContainsKey(plot.Id));
+
+    private bool IsComplete => _standing is not null && _remainder is not null && _balances.Values.All(balance => balance is not null);
+
+    private decimal Total => (_remainder ?? 0) + _balances.Values.Sum(balance => balance ?? 0);
+
+    // The smallest step of the currency: 0.01 for most, 1 for one without decimals.
+    private string Step => Currencies.DecimalsOf(Pool.Currency) == 0 ? "1" : "0.01";
+
+    // The amounts are taken once, so a page that renders again does not undo what is being typed. They come
+    // with the sums' own decimals and are shown with the currency's.
+    protected override async Task OnInitializedAsync()
+    {
+        var standing = await Projections.GetStandingAsync(Pool.Id, token: DisposalToken);
+
+        if (standing is null)
+        {
+            await CloseAsync();
+            return;
+        }
+
+        _remainder = Currencies.Round(standing.Remainder, Pool.Currency);
+
+        foreach (var (plotId, balance) in standing.Balances)
+        {
+            _balances[plotId] = Currencies.Round(balance, Pool.Currency);
+        }
+
+        _standing = standing;
+    }
+
+    // A second Enter while the first is being stored changes nothing more.
+    private async Task SaveAsync()
+    {
+        if (_isSaving || _standing is null || _remainder is not { } remainder || !IsComplete) return;
+
+        _isSaving = true;
+
+        await Pools.StartAgainAsync(Pool.Id, _standing.Month, remainder, _balances.ToDictionary(balance => balance.Key, balance => balance.Value ?? 0), DisposalToken);
+        await CloseAsync();
+    }
+
+    private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;
+}
