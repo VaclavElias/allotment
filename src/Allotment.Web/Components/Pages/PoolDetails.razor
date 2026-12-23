@@ -102,6 +102,13 @@ else if (_pool is not null)
             <PoolRules Pool="_pool" MonthInHand="_projection?.Months.FirstOrDefault()" @key="@($"rules-{_pool.Id}")" />
         </div>
     }
+    else if (ShownTab == FlowTab)
+    {
+        @if (_projection is not null)
+        {
+            <PoolFlow Projection="_projection" @key="@($"flow-{_pool.Id}")" />
+        }
+    }
     else if (_projection is not null)
     {
         <PoolMonths Projection="_projection" Months="_months" OnMonths="SetMonthsAsync" CanStartAgain="CanStartAgain" @key="@($"months-{_pool.Id}")" />

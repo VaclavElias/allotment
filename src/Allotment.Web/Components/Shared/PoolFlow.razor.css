@@ -1,0 +1,56 @@
+/* Bootstrap has no drawing of bands: the three columns, the bars and the places of the names are the drawing's
+   own. A name's column is as wide as it has room for, and the bands take the rest, at least a little. Every
+   colour is one of Bootstrap's variables, so both modes work. */
+.pool-flow-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(4rem, 1fr) minmax(0, 14rem);
+    column-gap: 0.75rem;
+}
+
+/* The drawing is stretched to its column. A bar is a stroke, which keeps its width whatever the stretch, and
+   half of it stands outside the drawing's edge. */
+.pool-flow-columns svg {
+    width: 100%;
+    overflow: visible;
+}
+
+/* A band has the colour of the theme it is given, a plot's or a pool's, and a plain one otherwise. */
+.pool-flow-band {
+    --pool-flow-colour: var(--bs-fg-3);
+}
+
+.pool-flow-band[class*=theme-] {
+    --pool-flow-colour: var(--bs-theme-bg);
+}
+
+.pool-flow-band path {
+    fill: var(--pool-flow-colour);
+    opacity: 0.3;
+}
+
+.pool-flow-band line {
+    stroke: var(--pool-flow-colour);
+    stroke-width: 8;
+    vector-effect: non-scaling-stroke;
+}
+
+/* The pool's bar has no colour of its own unless the pool has one. */
+.pool-flow-band.is-pool:not([class*=theme-]) {
+    --pool-flow-colour: var(--bs-fg-2);
+}
+
+/* A name stands at the middle of its band's own bar, whatever the bar's height. */
+.pool-flow-names {
+    position: relative;
+}
+
+.pool-flow-names li {
+    position: absolute;
+    inset-inline: 0;
+    transform: translateY(-50%);
+    line-height: 1.25;
+}
+
+.pool-flow-names.is-before li {
+    text-align: end;
+}

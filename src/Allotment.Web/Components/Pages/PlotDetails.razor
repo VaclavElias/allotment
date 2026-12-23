@@ -129,9 +129,14 @@ else if (_plot?.Pool is { } pool)
                 <div class="list-group">
                     @foreach (var rule in _rules)
                     {
-                        <RuleRow Rule="rule" @key="@($"rule-{rule.Id}")" />
+                        <RuleRow Rule="rule" Moved="MovedBy(rule)" @key="@($"rule-{rule.Id}")" />
                     }
                 </div>
+
+                @if (MonthInHand is { } month)
+                {
+                    <p class="fs-sm fg-2 mt-3 mb-0">The amounts are what each gives in @month.Month.Name: @(new Money(month.Sums.Received, pool.Currency)) in all.@(_rules.Exists(rule => MovedBy(rule) is { IsInTwoCurrencies: true }) ? " An amount in brackets is what the other pool takes for it, in its currency." : null)</p>
+                }
             }
         </section>
 

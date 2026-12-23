@@ -21,6 +21,9 @@ public partial class PlotDetails(PlotService plotService, PlannedLineService lin
     [Parameter]
     public int PlotId { get; set; }
 
+    // The first of the plot's months ahead, which says what each rule gives; null when it is not known.
+    private PlotMonth? MonthInHand => _projection?.Months.FirstOrDefault();
+
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
     // The page instance is reused when the address changes from one plot to another.
@@ -43,6 +46,9 @@ public partial class PlotDetails(PlotService plotService, PlannedLineService lin
 
         base.Dispose(isDisposing);
     }
+
+    // What a rule gives the plot in the month in hand, and what its pool takes for it.
+    private MovedAmounts? MovedBy(AllotmentRule rule) => MonthInHand is { } month ? MovedAmounts.Of(rule, month.Sums.Allotments) : null;
 
     private Task RenameAsync(string name) => plotService.RenameAsync(PlotId, name, DisposalToken);
 

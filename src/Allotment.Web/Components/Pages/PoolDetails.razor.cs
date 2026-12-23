@@ -3,18 +3,19 @@ using Allotment.Web.Components.Shared;
 namespace Allotment.Web.Components.Pages;
 
 /// <summary>
-/// One pool: its name, colour and currency, and in tabs its months ahead, its plots with where its plan starts,
-/// its planned lines and its allotments. The page changes the pool through the services and follows what
+/// One pool: its name, colour and currency, and in tabs its months ahead, where a month's money goes, its plots
+/// with where its plan starts, its planned lines and its allotments. The page changes the pool through the services and follows what
 /// changes there, here or in the sidebar.
 /// </summary>
 public partial class PoolDetails(PoolService poolService, PlotService plotService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     private const string MonthsTab = "months";
+    private const string FlowTab = "flow";
     private const string PlotsTab = "plots";
     private const string LinesTab = "lines";
     private const string AllotmentsTab = "allotments";
 
-    private static readonly (string Key, string Title)[] _tabs = [(MonthsTab, "Months"), (PlotsTab, "Plots"), (LinesTab, "Lines"), (AllotmentsTab, "Allotments")];
+    private static readonly (string Key, string Title)[] _tabs = [(MonthsTab, "Months"), (FlowTab, "Flow"), (PlotsTab, "Plots"), (LinesTab, "Lines"), (AllotmentsTab, "Allotments")];
 
     private Pool? _pool;
     private PoolProjection? _projection;

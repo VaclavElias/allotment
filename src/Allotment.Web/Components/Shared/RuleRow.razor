@@ -1,6 +1,6 @@
 @* One allotment rule in a list: the plot it gives to, or on a plot's page the pool it takes from, what it gives
-   and in which months, what that comes to in the month in hand where the list knows it, with the amount in the
-   other pool's currency in brackets under it, and, for whoever may change it, its menu. *@
+   and in which months, what that comes to in the month in hand where the list knows it, with the same money in
+   the other pool's currency in brackets under it, and, for whoever may change it, its menu. *@
 <div class="list-group-item d-flex align-items-center gap-3">
     @if (ShowsPool)
     {
@@ -16,14 +16,14 @@
         <div class="fs-sm fg-2">@RuleText.Of(Rule)</div>
     </div>
 
-    @if (Gives is { } gives)
+    @if (Moved is { } moved)
     {
         <div class="fs-sm font-tabular-nums text-end flex-shrink-0">
-            <div>@gives</div>
+            <div>@(TakesHere ? moved.Taken : moved.Given)</div>
 
-            @if (OtherSide is { } otherSide)
+            @if (moved.IsInTwoCurrencies)
             {
-                <div class="fg-2">(@otherSide)</div>
+                <div class="fg-2">(@(TakesHere ? moved.Given : moved.Taken))</div>
             }
         </div>
     }
@@ -52,16 +52,11 @@
     public int? PoolId { get; set; }
 
     /// <summary>
-    /// What the rule comes to in the month the list is about, in the currency of the pool whose page it is on.
+    /// What the rule moved in the month the list is about. The row shows the end that is in the currency of
+    /// the page it is on, and the other end in brackets where the two currencies differ.
     /// </summary>
     [Parameter]
-    public Money? Gives { get; set; }
-
-    /// <summary>
-    /// The same amount in the currency of the pool at the rule's other end, where the two currencies differ.
-    /// </summary>
-    [Parameter]
-    public Money? OtherSide { get; set; }
+    public MovedAmounts? Moved { get; set; }
 
     [Parameter]
     public bool CanEdit { get; set; }
@@ -74,6 +69,10 @@
 
     // A rule of another pool is shown by where it comes from, on the page of the pool it gives to as well.
     private bool ShowsPool => PoolId != Rule.PoolId;
+
+    // On the page of the pool the rule takes from, the amount is what it takes; on the page of the plot or of
+    // the plot's pool, what it gives.
+    private bool TakesHere => PoolId == Rule.PoolId;
 
     private string Name
     {

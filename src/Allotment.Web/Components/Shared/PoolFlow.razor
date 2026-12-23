@@ -1,0 +1,121 @@
+@* One month of a pool as a drawing of where its money goes: what comes in on the left, the pool in the middle
+   and where it goes on the right, each band as wide as its amount. The bands are inline SVG stretched to the
+   width they are given, and the names and amounts are text beside them, which is what a screen reader reads.
+   The arrows above step through the months, and the caption says the month's sums in words. *@
+@inherits CancellableComponent
+
+@if (Projection.MissingRate is { } missingRate)
+{
+    <MissingRateNote Currency="@missingRate" />
+}
+else if (Projection.Months.Count == 0)
+{
+    <EmptyState Icon="IconName.Leaf" Title="Nothing is planned yet">
+        <p class="mb-0">Add what comes in under <a href="@($"pools/{Pool.Id}?tab=lines")">Lines</a> and what each plot is given under <a href="@($"pools/{Pool.Id}?tab=allotments")">Allotments</a>. Where the money goes is then drawn here.</p>
+    </EmptyState>
+}
+else if (_lines is null || _rules is null)
+{
+    <Loading />
+}
+else
+{
+    var month = Projection.Months[_shown];
+    var drawing = Draw(month);
+
+    <figure class="mb-0">
+        <div class="d-flex align-items-center justify-content-center gap-5 mb-3">
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" disabled="@(_shown == 0)" @onclick="() => _shown--">
+                <Icon Name="IconName.ArrowLeft" />
+            </button>
+
+            <span class="fw-semibold">@month.Month.Name</span>
+
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" disabled="@(_shown >= Projection.Months.Count - 1)" @onclick="() => _shown++">
+                <Icon Name="IconName.ArrowRight" />
+            </button>
+        </div>
+
+        <figcaption class="fs-sm fg-2 text-center mb-5">@Summary(month)</figcaption>
+
+        @if (drawing is null)
+        {
+            <p class="fg-2 text-center mb-0">Nothing comes in and nothing is allotted in this month.</p>
+        }
+        else
+        {
+            <div class="pool-flow-columns fs-sm fg-2 mb-3" aria-hidden="true">
+                <span class="text-end">Comes in</span>
+                <span class="text-center text-truncate">@Pool.Name, @Pool.Currency</span>
+                <span>Goes to</span>
+            </div>
+
+            <div class="pool-flow-columns" style="height: @(Number(drawing.Height))px">
+                <ul class="pool-flow-names is-before list-unstyled mb-0" aria-label="Comes in">
+                    @foreach (var placed in drawing.ComesIn)
+                    {
+                        <li style="top: @(Number(placed.Middle))px" title="@placed.Band.Name" @key="placed.Band.Key">
+                            <span class="d-flex align-items-center justify-content-end gap-2">
+                                <span class="min-w-0 text-truncate">@placed.Band.Name</span>
+
+                                @if (placed.Band.Icon is { } icon)
+                                {
+                                    <ColourIcon Name="icon" Colour="placed.Band.Colour" Size="14" />
+                                }
+                            </span>
+                            <span class="d-block fs-xs fg-2 font-tabular-nums text-truncate">@AmountText(placed.Band)</span>
+                        </li>
+                    }
+                </ul>
+
+                <svg viewBox="0 0 100 @Number(drawing.Height)" height="@Number(drawing.Height)" preserveAspectRatio="none" aria-hidden="true">
+                    @foreach (var placed in drawing.ComesIn)
+                    {
+                        <g class="pool-flow-band @ThemeOf(placed.Band)" @key="@($"in-{placed.Band.Key}")">
+                            <path d="@Ribbon(placed, 0, 50)" />
+                            <line x1="0" x2="0" y1="@Number(placed.Top)" y2="@Number(placed.Top + placed.Height)" />
+                        </g>
+                    }
+
+                    @foreach (var placed in drawing.GoesTo)
+                    {
+                        <g class="pool-flow-band @ThemeOf(placed.Band)" @key="@($"out-{placed.Band.Key}")">
+                            <path d="@Ribbon(placed, 100, 50)" />
+                            <line x1="100" x2="100" y1="@Number(placed.Top)" y2="@Number(placed.Top + placed.Height)" />
+                        </g>
+                    }
+
+                    <g class="pool-flow-band is-pool @(Pool.Colour?.ThemeClass())">
+                        <line x1="50" x2="50" y1="@Number(drawing.BarTop)" y2="@Number(drawing.BarTop + BarHeight)" />
+                    </g>
+                </svg>
+
+                <ul class="pool-flow-names list-unstyled mb-0" aria-label="Goes to">
+                    @foreach (var placed in drawing.GoesTo)
+                    {
+                        <li style="top: @(Number(placed.Middle))px" title="@placed.Band.Name" @key="placed.Band.Key">
+                            <span class="d-flex align-items-center gap-2">
+                                @if (placed.Band.Icon is { } icon)
+                                {
+                                    <ColourIcon Name="icon" Colour="placed.Band.Colour" Size="14" />
+                                }
+
+                                @if (placed.Band.Address is { } address)
+                                {
+                                    <a class="min-w-0 text-truncate" href="@address">@placed.Band.Name</a>
+                                }
+                                else
+                                {
+                                    <span class="min-w-0 text-truncate">@placed.Band.Name</span>
+                                }
+                            </span>
+                            <span class="d-block fs-xs fg-2 font-tabular-nums text-truncate">@AmountText(placed.Band)</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+
+            <p class="fs-sm fg-2 mt-5 mb-0">A band is as wide as its amount, in @Pool.Currency.@(drawing.HasOtherCurrency ? " An amount in brackets is the same money in the other pool's currency." : null) The months are those of the <a href="@($"pools/{Pool.Id}")">Months</a> tab, which has the numbers as a table.</p>
+        }
+    </figure>
+}
