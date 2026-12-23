@@ -1,0 +1,106 @@
+@* The statements of an account at a bank: a file of the bank is chosen and what it would add is shown before
+   anything is stored (D43), then its new rows are added; under it what was read before, each to take back.
+   The file is not kept. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+@inherits CancellableComponent
+<ModalDialog Label="@Title" OnClosed="OnClosed" @ref="_dialog">
+    <DemoRefusal />
+
+    <div class="dialog-header gap-3">
+        <h2 class="fs-lg fw-semibold mb-0 flex-fill min-w-0 text-truncate">@Title</h2>
+
+        <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+            <Icon Name="IconName.Close" />
+        </button>
+    </div>
+
+    <div class="dialog-body d-flex flex-column gap-4">
+        <div class="d-flex flex-column gap-2">
+            <label class="d-flex flex-column gap-1 fs-sm fg-2">
+                The file of transactions your bank gave you
+                <InputFile class="form-control" accept=".csv,text/csv" disabled="@(IsReadOnly || _isAdding)" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" OnChange="ReadAsync" />
+            </label>
+
+            <p class="fs-sm fg-2 mb-0">What is read: @(string.Join("; ", importService.ReadFiles)). The file is read here and is not kept: only its rows are, and of the account's number its last four digits.</p>
+        </div>
+
+        @if (_isReading)
+        {
+            <p class="fs-sm fg-2 mb-0" role="status">Reading the file...</p>
+        }
+
+        @if (_error is not null)
+        {
+            <div class="alert theme-danger mb-0" role="alert">@_error</div>
+        }
+
+        @if (_preview is { } preview)
+        {
+            <div class="d-flex flex-column gap-2">
+                <p class="mb-0">@FileText(preview) @NewText(preview)</p>
+
+                @if (preview.NewRows.Count > 0)
+                {
+                    <div class="list-group fs-sm">
+                        @foreach (var (row, index) in preview.NewRows.Take(RowsShown).Select((row, index) => (row, index)))
+                        {
+                            <div class="list-group-item d-flex align-items-center gap-3" @key="@($"row-{index}")">
+                                <span class="fg-2 flex-shrink-0">@RecordText.Day(row.Date)</span>
+                                <span class="flex-fill min-w-0 text-truncate">@row.Description</span>
+                                <span class="flex-shrink-0 text-end">@(new Money(row.Amount, Account.Currency))</span>
+                            </div>
+                        }
+                    </div>
+
+                    @if (preview.NewRows.Count > RowsShown)
+                    {
+                        <p class="fs-sm fg-2 mb-0">And @Plural.Of(preview.NewRows.Count - RowsShown, "more row", "more rows").</p>
+                    }
+
+                    @if (preview.Typed > 0)
+                    {
+                        <p class="fs-sm fg-2 mb-0">@TypedText(preview)</p>
+                    }
+
+                    <p class="fs-sm fg-2 mb-0">@HoldsText(preview)</p>
+                }
+            </div>
+        }
+
+        @if (_imports is { Count: > 0 })
+        {
+            <div class="d-flex flex-column gap-2">
+                <h3 class="fs-sm fw-semibold mb-0">Read before</h3>
+
+                <div class="list-group fs-sm">
+                    @foreach (var standing in _imports)
+                    {
+                        var import = standing.Import;
+
+                        if (_takingBackId == import.Id)
+                        {
+                            <div class="list-group-item" @key="@($"take-back-{import.Id}")">
+                                <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" ConfirmText="Take back" OnConfirm="() => TakeBackAsync(import.Id)" OnCancel="() => _takingBackId = null">Take this statement back, with @Plural.Of(standing.Records, "record", "records")? What was said of them goes with them.</ConfirmDelete>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="list-group-item d-flex align-items-center gap-3" @key="@($"import-{import.Id}")">
+                                <div class="flex-fill min-w-0">
+                                    <div class="text-truncate">@DaysText(import)</div>
+                                    <div class="fg-2 text-truncate">@import.Reader · @Plural.Of(standing.Records, "record", "records") · read on @ScheduleText.Date(DateOnly.FromDateTime(import.ImportedAt.ToLocalTime()))</div>
+                                </div>
+
+                                <button type="button" class="btn-text theme-secondary btn-xs flex-shrink-0" @onclick="() => _takingBackId = import.Id">Take back</button>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="dialog-footer">
+        <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">@(_preview is null ? "Close" : "Cancel")</button>
+        <button type="button" class="btn-solid theme-primary" disabled="@(!CanAdd)" @onclick="AddAsync">@AddText</button>
+    </div>
+</ModalDialog>

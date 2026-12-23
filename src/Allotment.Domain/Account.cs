@@ -30,9 +30,16 @@ public class Account
     public string? NumberEnd { get; set; }
 
     /// <summary>
-    /// What the account held before the first of its records: what it holds now is that and the sum of its records.
+    /// What the account held at the end of <see cref="StatedOn"/>, as the user or a statement said: what it
+    /// holds now is that and the records of the days after.
     /// </summary>
-    public decimal OpeningBalance { get; set; }
+    public decimal StatedBalance { get; set; }
+
+    /// <summary>
+    /// The day <see cref="StatedBalance"/> is said for. A record of that day or of one before it is in it
+    /// already, whenever it is typed in or read.
+    /// </summary>
+    public DateOnly StatedOn { get; set; }
 
     /// <summary>
     /// The account's place among its pool's accounts, lowest first.

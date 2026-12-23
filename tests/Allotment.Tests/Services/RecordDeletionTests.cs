@@ -165,7 +165,7 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
         energy.Shares.Add(new PlannedLineShare { Plot = bills });
         home.Lines.Add(energy);
 
-        var current = new Account { Name = "Current", Currency = "GBP", NumberEnd = "5678", OpeningBalance = 100m, CreatedAt = _now };
+        var current = new Account { Name = "Current", Currency = "GBP", NumberEnd = "5678", StatedBalance = 100m, CreatedAt = _now };
         var import = new StatementImport { UserId = user.Id, Reader = "Lloyds Bank", RowsRead = 4, RowsNew = 4, FirstDate = _day, LastDate = _day, ImportedAt = _now };
         current.Imports.Add(import);
         current.Records.AddRange([

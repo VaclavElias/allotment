@@ -34,6 +34,19 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     [Parameter]
     public DateOnly Day { get; set; }
 
+    /// <summary>
+    /// The account a new record starts in, the one the last record went into; the first of the accounts
+    /// where it is null or gone.
+    /// </summary>
+    [Parameter]
+    public int? AccountId { get; set; }
+
+    /// <summary>
+    /// Raised with the account's id when a record was added to it, so the next one starts there.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnAdded { get; set; }
+
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
@@ -52,7 +65,7 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     protected override void OnInitialized()
     {
         _date = Day;
-        _accountId = Accounts.Count > 0 ? Accounts[0].Account.Id : 0;
+        _accountId = Accounts.FirstOrDefault(standing => standing.Account.Id == AccountId)?.Account.Id ?? (Accounts.Count > 0 ? Accounts[0].Account.Id : 0);
 
         if (Record is not { } record) return;
 
@@ -89,6 +102,7 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
                 else
                 {
                     await recordService.CreateAsync(_accountId, input, DisposalToken);
+                    await OnAdded.InvokeAsync(_accountId);
                 }
             }
         }

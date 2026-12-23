@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text;
 
 namespace Allotment.Tests.Services;
 
@@ -9,7 +10,13 @@ namespace Allotment.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(ProjectionService), typeof(UserSettingsService), typeof(AccountService), typeof(BankAccountService), typeof(RecordService)];
+    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(ProjectionService), typeof(UserSettingsService), typeof(AccountService), typeof(BankAccountService), typeof(RecordService), typeof(StatementImportService)];
+
+    // A made-up statement in the shape of Lloyds Bank's export, with one row the seed's account does not have.
+    private static readonly byte[] _statement = Encoding.UTF8.GetBytes("""
+        Transaction Date,Transaction Type,Sort Code,Account Number,Transaction Description,Debit Amount,Credit Amount,Balance
+        20/01/2027,DEB,'12-34-56,12345678,RIVER CAFE,17.00,,483.00
+        """);
 
     // One call per changing method, each of which changes something for an ordinary user.
     private static readonly Dictionary<string, Func<Seed, IServiceProvider, CancellationToken, Task>> _calls = new()
@@ -47,7 +54,9 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["RecordService.CreateAsync(Int32, RecordInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().CreateAsync(seed.AccountId, RecordInput("New", -12m), token),
         ["RecordService.UpdateAsync(Int32, RecordInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().UpdateAsync(seed.RecordId, RecordInput("Changed", -7m), token),
         ["RecordService.SetNoteAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().SetNoteAsync(seed.RecordId, "A note", token),
-        ["RecordService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().DeleteAsync(seed.RecordId, token)
+        ["RecordService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().DeleteAsync(seed.RecordId, token),
+        ["StatementImportService.CreateAsync(Int32, Byte[], CancellationToken)"] = (seed, services, token) => services.GetRequiredService<StatementImportService>().CreateAsync(seed.AccountId, _statement, token),
+        ["StatementImportService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<StatementImportService>().DeleteAsync(seed.ImportId, token)
     };
 
     public static TheoryData<string> Calls => [.. _calls.Keys];
@@ -150,8 +159,8 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
     private static RecordInput RecordInput(string description, decimal amount) => new() { Date = new DateOnly(2027, 1, 12), Description = description, Amount = amount };
 
-    // A user with a pool, a plot in it, an income, an allotment, an account with a record and a planning rate,
-    // for the calls to change.
+    // A user with a pool, a plot in it, an income, an allotment, an account with a record typed by hand and one
+    // read from a statement, and a planning rate, for the calls to change.
     private async Task<Seed> SeedAsync(CancellationToken token)
     {
         var user = await NewUserAsync(token);
@@ -168,8 +177,11 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         pool.Rules.Add(rule);
 
         var record = new Record { Date = new DateOnly(2027, 1, 12), Description = "Corner Grocer", Amount = -41.20m, CreatedAt = now };
-        var account = new Account { Name = "Current", Currency = "GBP", OpeningBalance = 500m, CreatedAt = now };
+        var account = new Account { Name = "Current", Currency = "GBP", StatedBalance = 500m, StatedOn = new DateOnly(2026, 12, 31), CreatedAt = now };
+        var import = new StatementImport { UserId = user.Id, Reader = "Made-up Bank", RowsRead = 1, RowsNew = 1, FirstDate = new DateOnly(2027, 1, 14), LastDate = new DateOnly(2027, 1, 14), ImportedAt = now };
         account.Records.Add(record);
+        account.Records.Add(new Record { Import = import, Date = new DateOnly(2027, 1, 14), Description = "WATER CO", Amount = -18m, RowKey = new string('b', 64), CreatedAt = now });
+        account.Imports.Add(import);
         pool.Accounts.Add(account);
 
         await using var context = database.CreateContext();
@@ -178,7 +190,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         context.Add(new PlanningRate { UserId = user.Id, Currency = "USD", Rate = 1.2m });
         await context.SaveChangesAsync(token);
 
-        return new Seed(user, pool.Id, plot.Id, line.Id, rule.Id, account.Id, record.Id);
+        return new Seed(user, pool.Id, plot.Id, line.Id, rule.Id, account.Id, record.Id, import.Id);
     }
 
     // Everything the user owns, as text: two snapshots are equal only when nothing of theirs differs.
@@ -206,7 +218,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
             .Select(plot => $"plot {plot.Name} {plot.Colour} {plot.StartsOn} {plot.OpeningBalance} {plot.Target} {plot.TargetMonth}")
             .Concat(pool.Lines.OrderBy(line => line.Id).Select(line => $"line {line.Name} {line.Amount} {line.Currency} {line.StartsOn} {line.IntervalMonths} {line.EndsOn}"))
             .Concat(pool.Rules.OrderBy(rule => rule.Id).Select(rule => $"rule {rule.PlotId} {rule.Kind} {rule.Amount} {rule.Currency} {rule.Percentage} {rule.FromMonth} {rule.UntilMonth}"))
-            .Concat(pool.Accounts.OrderBy(account => account.Id).Select(account => $"account {account.Name} {account.Currency} {account.NumberEnd} {account.OpeningBalance}"))
+            .Concat(pool.Accounts.OrderBy(account => account.Id).Select(account => $"account {account.Name} {account.Currency} {account.NumberEnd} {account.StatedBalance} {account.StatedOn}"))
             .Concat(pool.Accounts.SelectMany(account => account.Records).OrderBy(record => record.Id).Select(record => $"record {record.Date} {record.Description} {record.Amount} {record.Note} {record.Explanation}"))
             .Prepend($"pool {pool.Name} {pool.Currency} {pool.Colour} {pool.StartsOn} {pool.OpeningRemainder}"));
 
@@ -219,5 +231,5 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         return string.Join('\n', lines.Concat(rates).Prepend($"settings {user.Settings.PrimaryColour} {user.Settings.Density} {user.Settings.SummaryCurrency} {user.Settings.Season} {user.Settings.ReduceMotion}"));
     }
 
-    private sealed record Seed(User User, int PoolId, int PlotId, int LineId, int RuleId, int AccountId, int RecordId);
+    private sealed record Seed(User User, int PoolId, int PlotId, int LineId, int RuleId, int AccountId, int RecordId, int ImportId);
 }

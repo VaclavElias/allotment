@@ -16,6 +16,11 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     private readonly string _databaseName = $"Allotment_Test_{Guid.NewGuid():N}";
 
+    /// <summary>
+    /// The server the tests' databases are on, with no database named: for a test that builds one of its own.
+    /// </summary>
+    public static string Server => _server;
+
     public string ConnectionString => $"{_server};Database={_databaseName}";
 
     public AllotmentDbContext CreateContext()

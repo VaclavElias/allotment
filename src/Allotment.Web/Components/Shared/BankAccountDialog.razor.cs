@@ -4,11 +4,12 @@ namespace Allotment.Web.Components.Shared;
 /// A dialog that adds an account at a bank to a pool, or changes one. Whoever shows it takes it away when
 /// <see cref="OnClosed"/> is raised; the change reaches the pages as <see cref="DataChange.Records"/>.
 /// </summary>
-public partial class BankAccountDialog(BankAccountService accountService) : CancellableComponent
+public partial class BankAccountDialog(BankAccountService accountService, TimeProvider timeProvider) : CancellableComponent
 {
     private ModalDialog? _dialog;
     private string _name = "";
     private decimal? _balance;
+    private DateOnly _balanceDate;
     private string _currency = Currencies.Euro;
     private string _numberEnd = "";
     private string? _error;
@@ -34,8 +35,8 @@ public partial class BankAccountDialog(BankAccountService accountService) : Canc
     private bool HasRecords => Standing is { Records: > 0 };
 
     private string BalanceNote => HasRecords
-        ? "What the bank says it holds today. Its records stay as they are: what it held before the first of them is worked out again."
-        : "What the bank says it holds today. An account that is owed on, as a credit card is, holds less than nothing: type a minus before it.";
+        ? "What the bank says it holds, and the day it says so for. Its records stay as they are: those of later days are added to it, and those of that day and before are in it already."
+        : "What the bank says it holds, and the day it says so for. A record of a later day is added to it; one of that day or before is in it already. An account that is owed on, as a credit card is, holds less than nothing: type a minus before it.";
 
     // An empty box of what it holds is nothing held.
     private bool IsComplete => !string.IsNullOrWhiteSpace(_name) && (_numberEnd.Trim().Length == 0 || IsFourDigits(_numberEnd.Trim()));
@@ -44,6 +45,7 @@ public partial class BankAccountDialog(BankAccountService accountService) : Canc
     protected override void OnInitialized()
     {
         _currency = Pool.Currency;
+        _balanceDate = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
 
         if (Standing is not { } standing) return;
 
@@ -51,6 +53,9 @@ public partial class BankAccountDialog(BankAccountService accountService) : Canc
         _currency = standing.Account.Currency;
         _balance = Currencies.Round(standing.Balance, _currency);
         _numberEnd = standing.Account.NumberEnd ?? "";
+
+        // What it holds is after every record it has, so it is said for the day of the last one where that is to come.
+        if (standing.LastDate > _balanceDate) _balanceDate = standing.LastDate.Value;
     }
 
     private static bool IsFourDigits(string text) => text.Length == Account.NumberEndLength && text.All(char.IsAsciiDigit);
@@ -63,7 +68,7 @@ public partial class BankAccountDialog(BankAccountService accountService) : Canc
         _isSaving = true;
         _error = null;
 
-        var input = new AccountInput { Name = _name, Currency = _currency, NumberEnd = _numberEnd, Balance = _balance ?? 0m };
+        var input = new AccountInput { Name = _name, Currency = _currency, NumberEnd = _numberEnd, Balance = _balance ?? 0m, BalanceDate = _balanceDate };
 
         try
         {

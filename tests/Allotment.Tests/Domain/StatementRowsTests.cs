@@ -76,4 +76,42 @@ public class StatementRowsTests
 
         held[_cafe.Key].Should().Be(1);
     }
+
+    [Theory]
+    [InlineData(8, 1)]
+    [InlineData(12, 1)]
+    [InlineData(16, 1)]
+    [InlineData(7, null)]
+    [InlineData(17, null)]
+    public void ARecordTypedByHand_IsTheRowsPayment_WhenItsAmountIsTheSameAndItsDayIsNear(int day, int? expected)
+    {
+        var typed = new TypedRecord(1, new DateOnly(2027, 1, day), -17.00m);
+
+        StatementRows.TypedAmong([_cafe], [typed]).Should().Equal(expected);
+    }
+
+    [Fact]
+    public void ARecordOfAnotherAmount_OrOfTheOtherDirection_IsNotTheRowsPayment()
+    {
+        TypedRecord[] typed = [new(1, _cafe.Date, -17.01m), new(2, _cafe.Date, 17.00m)];
+
+        StatementRows.TypedAmong([_cafe], typed).Should().Equal(new int?[] { null });
+    }
+
+    [Fact]
+    public void OfTypedRecordsThatAreNear_TheNearestDayIsTaken_AndOfTwoAsNearTheEarlier()
+    {
+        TypedRecord[] typed = [new(1, new DateOnly(2027, 1, 9), -17.00m), new(2, new DateOnly(2027, 1, 13), -17.00m), new(3, new DateOnly(2027, 1, 11), -17.00m)];
+
+        StatementRows.TypedAmong([_cafe], typed).Should().Equal(3);
+        StatementRows.TypedAmong([_cafe], typed[..2]).Should().Equal(2);
+    }
+
+    [Fact]
+    public void ATypedRecord_IsOneRowsOnly_SoRowsThatAreAlikeTakeOneEach()
+    {
+        TypedRecord[] typed = [new(1, _coffee.Date, -3.20m), new(2, _coffee.Date, -3.20m)];
+
+        StatementRows.TypedAmong([_coffee, _grocer, _coffee, _coffee], typed).Should().Equal(1, null, 2, null);
+    }
 }

@@ -17,6 +17,10 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     private bool _isAddingRecord;
     private Record? _editingRecord;
     private int? _deletingRecordId;
+    private AccountStanding? _readingInto;
+
+    // The account the last record was typed into, which the next one starts in: kept while the tab is shown.
+    private int? _lastAccountId;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
@@ -98,6 +102,9 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         _deletingRecordId = null;
         _records = await recordService.GetPoolRecordsAsync(Pool.Id, _month, DisposalToken);
     }
+
+    // What was read is shown: the month of the statement's last row.
+    private Task ShowImportedAsync(StatementImport import) => import.LastDate is { } lastDate ? ShowAsync(Month.Of(lastDate)) : Task.CompletedTask;
 
     private async Task DeleteAccountAsync(int accountId)
     {

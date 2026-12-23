@@ -19,8 +19,13 @@ public sealed record AccountInput
     public string? NumberEnd { get; init; }
 
     /// <summary>
-    /// What the account holds now, after every record it has, in <see cref="Currency"/>. What it held before
-    /// its first record is worked out from it.
+    /// What the account held at the end of <see cref="BalanceDate"/>, in <see cref="Currency"/>.
     /// </summary>
     public decimal Balance { get; init; }
+
+    /// <summary>
+    /// The day <see cref="Balance"/> is said for, or null for today. The records of later days are added to
+    /// it, and those of that day and of the days before are in it already.
+    /// </summary>
+    public DateOnly? BalanceDate { get; init; }
 }

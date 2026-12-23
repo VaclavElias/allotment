@@ -111,6 +111,19 @@ internal static class Access
             || record.Account.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
 
     /// <summary>
+    /// The imports of statements into the accounts of the pools the user owns or is a member of.
+    /// </summary>
+    internal static IQueryable<StatementImport> VisibleTo(this IQueryable<StatementImport> imports, int userId) =>
+        imports.Where(import => import.Account!.Pool!.OwnerId == userId || import.Account.Pool.Members.Any(member => member.UserId == userId));
+
+    /// <summary>
+    /// The imports of statements into the accounts of the pools the user owns or is an editor of.
+    /// </summary>
+    internal static IQueryable<StatementImport> EditableBy(this IQueryable<StatementImport> imports, int userId) =>
+        imports.Where(import => import.Account!.Pool!.OwnerId == userId
+            || import.Account.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+
+    /// <summary>
     /// Loads a record's shares as the user sees them: those in plots of pools the user has access to.
     /// </summary>
     internal static IQueryable<Record> WithSharesFor(this IQueryable<Record> records, int userId) =>

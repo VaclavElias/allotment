@@ -197,18 +197,28 @@
         <p class="mb-3">Two more words. An <strong>account</strong> is where a pool's money really is: a current account, a savings account, a credit card, cash. <span class="fg-2">In finance: a bank account, or a ledger.</span> A <strong>record</strong> is what really came in or went out of an account on a day. <span class="fg-2">In finance: a transaction.</span></p>
 
         <ol class="vstack gap-2 ps-6 mb-3">
-            <li>On the pool's <strong>Records</strong> tab, press <strong>+</strong> beside <strong>Accounts</strong>. Name it "Current" and type under <strong>Holds now</strong> what the bank says it holds today, 1,250.40. The last four digits of its number tell two accounts apart, if you like; no more of the number is kept.</li>
-            <li>Press <strong>+</strong> beside <strong>Records</strong>. Type what it was, "Corner Grocer", leave <strong>Money out</strong> chosen, and give the <strong>Amount</strong>, 41.20, and the <strong>Day</strong>. Press <strong>Add</strong>.</li>
-            <li>Add the salary the same way with <strong>Money in</strong>: 2,400.</li>
+            <li>On the pool's <strong>Records</strong> tab, press <strong>+</strong> beside <strong>Accounts</strong>. Name it "Current" and type under <strong>Holds</strong> what the bank says it holds, 1,250.40; <strong>At the end of</strong> is the day the bank says so for, and starts as today. The last four digits of its number tell two accounts apart, if you like; no more of the number is kept.</li>
+            <li>Press <strong>+</strong> beside <strong>Records</strong>. Type what it was, "Corner Grocer", leave <strong>Money out</strong> chosen, and give the <strong>Amount</strong>, 41.20, and the <strong>Day</strong>, tomorrow's. Press <strong>Add</strong>.</li>
+            <li>Add the salary the same way with <strong>Money in</strong>: 2,400, the day after.</li>
         </ol>
 
-        <p class="mb-3"><strong>What it does:</strong> the account now holds 3,609.20: what you typed and the two records. The list shows one month, the newest record first, with arrows to the months before and after and <strong>This month</strong> to come back, and above it what came in and what went out. Money in is counted as the pool's <strong>Income</strong>. Money out says <strong>Not explained yet</strong>: saying which commitment it paid or which plot it belongs to is not built yet.</p>
+        <p class="mb-3"><strong>What it does:</strong> the account holds 3,609.20: what the bank said, and the two records of the days after. A record of the day the bank said so for, or of a day before it, is in that amount already and moves nothing, so the records of last month can be typed in, or last year's statement read, and the account goes on holding what the bank says. The list shows one month, the newest record first, with arrows to the months before and after and <strong>This month</strong> to come back, and above it what came in and what went out. Money in is counted as the pool's <strong>Income</strong>. Money out says <strong>Not explained yet</strong>: saying which commitment it paid or which plot it belongs to is not built yet.</p>
 
         <ul class="vstack gap-2 ps-6 mb-3">
-            <li><strong>The bank says something else:</strong> the menu at the end of the account's row has <strong>Edit</strong>. Type under <strong>Holds now</strong> what the bank says, and the records stay as they are.</li>
+            <li><strong>The bank says something else:</strong> the menu at the end of the account's row has <strong>Edit</strong>. Type under <strong>Holds</strong> what the bank says and under <strong>At the end of</strong> the day it says so for, and the records stay as they are.</li>
             <li><strong>A credit card</strong> is an account that holds less than nothing: type what is owed with a minus before it, -320. What is bought with it is money out of the card.</li>
             <li><strong>Another currency:</strong> an account can keep another currency than its pool, and its records are amounts in it. It keeps that currency once it has a record.</li>
             <li><strong>A mistake:</strong> the menu at the end of a record's row has <strong>Edit</strong> and <strong>Delete</strong>. Deleting an account deletes its records with it.</li>
+        </ul>
+
+        <p class="mb-3"><strong>From the bank's file:</strong> nobody types a year of records. The menu at the end of an account's row has <strong>Statements</strong>: choose the file of transactions the bank gave you. Two are read so far, Lloyds Bank's "Export transactions" as CSV, and Slovenská sporiteľňa's export of transactions as CSV, with double quotes around its values. Before anything is stored the dialog says how many rows the file has, how many of them are new, the days it covers and the first few, and its button adds them.</p>
+
+        <ul class="vstack gap-2 ps-6 mb-3">
+            <li><strong>Read twice:</strong> a row that was read before is passed over, so two statements that overlap add nothing twice, and two coffees of one day stay two.</li>
+            <li><strong>Typed first:</strong> a record you typed that has a row's amount, within 4 days of it, takes the bank's words and its day, and what you typed stays as its note.</li>
+            <li><strong>What the account holds:</strong> where the file says what the account held after each row, as Lloyds Bank's does, the account holds what the last row says. Where it does not, the account holds what you said, and the rows of later days are added to it.</li>
+            <li><strong>The wrong account:</strong> a file whose number ends in other digits than the account's is refused, and so is one in another currency. Under <strong>Read before</strong>, <strong>Take back</strong> deletes what a file added.</li>
+            <li><strong>The file is not kept:</strong> only its rows are, and of the account's number its last four digits.</li>
         </ul>
 
         <p class="fg-2 mb-0">The plan does not change with the records: the months ahead stay what the lines and the allotments say. To bring the plan back to what is really there, see <a href="guide#@_start.Id">@_start.Title</a>.</p>
@@ -228,7 +238,7 @@
     <GuideSection Id="@_notYet.Id" Title="@_notYet.Title" When="@_notYet.When">
         <ul class="vstack gap-2 ps-6 mb-0">
             <li><strong>Sharing:</strong> a pool shared with somebody else, to look at or to change.</li>
-            <li><strong>Reading a bank's statement:</strong> the records of an account read from the file the bank gives, instead of typed in.</li>
+            <li><strong>Other banks and a credit card:</strong> a statement is read from the two files the guide names, and from no other yet.</li>
             <li><strong>Explaining a record:</strong> the commitment a record paid or the plots it belongs to, and the plan set against what really happened.</li>
         </ul>
     </GuideSection>
@@ -264,6 +274,7 @@
         new("An allotment", "The pool's page, Allotments tab: + beside Allotments. It needs a plot to give to."),
         new("An account at a bank", "The pool's page, Records tab: + beside Accounts."),
         new("A record", "The pool's page, Records tab: + beside Records. It needs an account to be in."),
+        new("A bank's statement", "The pool's page, Records tab: Statements in the menu of an account's row."),
         new("What a pool starts with", "The pool's page, Plots tab: Change, under Start."),
         new("What a plot starts with", "The plot's page: Change, under Start."),
         new("A new start from what is really there", "The pool's page, Months tab: Start again from this month."),

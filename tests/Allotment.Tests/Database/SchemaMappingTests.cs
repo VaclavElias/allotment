@@ -16,7 +16,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(3);
+        version.Should().Be(4);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             insurance.Shares.Add(new PlannedLineShare { Plot = bills });
             pool.Lines.Add(insurance);
 
-            var account = new Account { Name = "Current", Currency = "GBP", NumberEnd = "5678", OpeningBalance = 1500.25m, Position = 2, CreatedAt = _now };
+            var account = new Account { Name = "Current", Currency = "GBP", NumberEnd = "5678", StatedBalance = 1500.25m, StatedOn = new DateOnly(2027, 1, 11), Position = 2, CreatedAt = _now };
             var import = new StatementImport { User = owner, Reader = "Lloyds Bank", RowsRead = 12, RowsNew = 9, FirstDate = new DateOnly(2027, 1, 2), LastDate = new DateOnly(2027, 1, 14), ImportedAt = _now };
             account.Imports.Add(import);
 
@@ -201,7 +201,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             var insurance = pool.Lines.Single();
 
             var account = pool.Accounts.Should().ContainSingle().Subject;
-            account.Should().BeEquivalentTo(new { Name = "Current", Currency = "GBP", NumberEnd = "5678", OpeningBalance = 1500.25m, Position = 2, CreatedAt = _now });
+            account.Should().BeEquivalentTo(new { Name = "Current", Currency = "GBP", NumberEnd = "5678", StatedBalance = 1500.25m, StatedOn = new DateOnly(2027, 1, 11), Position = 2, CreatedAt = _now });
 
             var import = account.Imports.Should().ContainSingle().Subject;
             import.Should().BeEquivalentTo(new { UserId = ownerId, Reader = "Lloyds Bank", RowsRead = 12, RowsNew = 9, FirstDate = new DateOnly(2027, 1, 2), LastDate = new DateOnly(2027, 1, 14), ImportedAt = _now });

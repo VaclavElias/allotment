@@ -1,5 +1,6 @@
 @* The accounts at a bank of a pool, each with what it holds, and under them the records of one month, the newest
-   first, with arrows through the months. Whoever may change the pool adds an account and types a record in. *@
+   first, with arrows through the months. Whoever may change the pool adds an account, reads a statement file of
+   the bank into it and types a record in. *@
 @inherits CancellableComponent
 
 <section>
@@ -14,7 +15,7 @@
         }
     </div>
 
-    <p class="fs-sm fg-2 mb-3">Where the pool's money really is: a current account, a savings account, a credit card, cash. In finance: a bank account, or a ledger.</p>
+    <p class="fs-sm fg-2 mb-3">Where the pool's money really is: a current account, a savings account, a credit card, cash. An account's menu reads a statement file of the bank into it. In finance: a bank account, or a ledger.</p>
 
     @if (_accounts is null)
     {
@@ -59,6 +60,7 @@
                             </button>
                             <div class="menu">
                                 <button type="button" class="menu-item" @onclick="() => _editingAccount = standing"><Icon Name="IconName.Pencil" /> Edit</button>
+                                <button type="button" class="menu-item" @onclick="() => _readingInto = standing"><Icon Name="IconName.Inbox" /> Statements</button>
                                 <button type="button" class="menu-item theme-danger" @onclick="() => _deletingAccountId = account.Id"><Icon Name="IconName.Trash" /> Delete</button>
                             </div>
                         }
@@ -81,7 +83,7 @@
         }
     </div>
 
-    <p class="fs-sm fg-2 mb-3">What really came in and went out of an account, each on its day. The plan stays as it is: the records are set beside it. In finance: transactions.</p>
+    <p class="fs-sm fg-2 mb-3">What really came in and went out of an account, each on its day, read from the bank's statement or typed in. The plan stays as it is: the records are set beside it. In finance: transactions.</p>
 
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
         <div class="d-flex align-items-center gap-3 mx-auto">
@@ -141,10 +143,15 @@
 
 @if (_isAddingRecord && _accounts is not null)
 {
-    <RecordDialog Accounts="_accounts" Day="NewRecordDay" OnClosed="() => _isAddingRecord = false" />
+    <RecordDialog Accounts="_accounts" Day="NewRecordDay" AccountId="_lastAccountId" OnAdded="accountId => _lastAccountId = accountId" OnClosed="() => _isAddingRecord = false" />
 }
 
 @if (_editingRecord is { } editingRecord && _accounts is not null)
 {
     <RecordDialog Accounts="_accounts" Record="editingRecord" OnClosed="() => _editingRecord = null" />
+}
+
+@if (_readingInto is { } readingInto)
+{
+    <StatementDialog Standing="readingInto" OnAdded="ShowImportedAsync" OnClosed="() => _readingInto = null" />
 }

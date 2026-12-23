@@ -5,6 +5,9 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
     private static readonly DateTime _now = new(2026, 12, 21, 9, 0, 0, DateTimeKind.Utc);
     private static readonly Month _january = new(2027, 1);
 
+    // The day an account's balance is said for where a test says nothing else: before every record of the tests.
+    private static readonly DateOnly _yearEnd = new(2026, 12, 31);
+
     [Fact]
     public async Task ACreatedAccount_HasItsNameTrimmed_IsLastInItsPool_AndHoldsWhatWasSaid()
     {
@@ -20,7 +23,8 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
 
         current.Name.Should().Be("Current");
         current.NumberEnd.Should().Be("5678");
-        current.OpeningBalance.Should().Be(1250.46m);
+        current.StatedBalance.Should().Be(1250.46m);
+        current.StatedOn.Should().Be(_yearEnd);
         savings.NumberEnd.Should().BeNull();
         savings.Currency.Should().Be("EUR", "an account need not be in its pool's currency");
         savings.Position.Should().BeGreaterThan(current.Position);
@@ -55,29 +59,51 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
     }
 
     [Fact]
-    public async Task AnAccount_HoldsWhatItOpenedWithAndItsRecords_AndWhatItHoldsNowCanBeSaidAgain()
+    public async Task AnAccount_HoldsWhatWasSaidForADay_AndTheRecordsOfTheDaysAfter()
     {
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var accountService = services.GetRequiredService<BankAccountService>();
         var recordService = services.GetRequiredService<RecordService>();
-        var account = (await accountService.CreateAsync(pool.Id, Input("Current", balance: 500m), token))!;
+        var account = (await accountService.CreateAsync(pool.Id, Input("Current", balance: 3000m, balanceDate: new DateOnly(2027, 1, 26)), token))!;
 
+        // The salary and the coffee are of the day the balance was said for or before it: they are in it already.
         await recordService.CreateAsync(account.Id, RecordInput(new DateOnly(2027, 1, 25), "Salary", 2400m), token);
+        await recordService.CreateAsync(account.Id, RecordInput(new DateOnly(2027, 1, 26), "River Cafe", -17m), token);
         await recordService.CreateAsync(account.Id, RecordInput(new DateOnly(2027, 2, 3), "Corner Grocer", -41.20m), token);
         await recordService.CreateAsync(account.Id, RecordInput(new DateOnly(2027, 1, 28), "Rent", -900m), token);
 
         var standing = (await accountService.GetPoolAccountsAsync(pool.Id, token)).Single();
-        standing.Should().BeEquivalentTo(new { Balance = 1958.80m, Records = 3, LastDate = (DateOnly?)new DateOnly(2027, 2, 3) });
+        standing.Should().BeEquivalentTo(new { Balance = 2058.80m, Records = 4, LastDate = (DateOnly?)new DateOnly(2027, 2, 3) });
 
-        // The bank says 2,000.00: what the account opened with is moved, and the records stay as they are.
-        await accountService.UpdateAsync(account.Id, Input("Current account", balance: 2000m, numberEnd: "0042"), token);
+        // The bank says 2,000.00 at the end of 3 February: the records stay as they are, and all of them are in it.
+        await accountService.UpdateAsync(account.Id, Input("Current account", balance: 2000m, numberEnd: "0042", balanceDate: new DateOnly(2027, 2, 3)), token);
 
         var corrected = (await accountService.GetPoolAccountsAsync(pool.Id, token)).Single();
         corrected.Balance.Should().Be(2000m);
-        corrected.Records.Should().Be(3);
-        corrected.Account.Should().BeEquivalentTo(new { Name = "Current account", NumberEnd = "0042", OpeningBalance = 541.20m });
+        corrected.Records.Should().Be(4);
+        corrected.Account.Should().BeEquivalentTo(new { Name = "Current account", NumberEnd = "0042", StatedBalance = 2000m, StatedOn = new DateOnly(2027, 2, 3) });
+
+        // A record of an earlier day that is typed in late moves nothing, and one of a later day does.
+        await recordService.CreateAsync(account.Id, RecordInput(new DateOnly(2027, 2, 1), "Forgotten", -5m), token);
+        (await accountService.GetPoolAccountsAsync(pool.Id, token)).Single().Balance.Should().Be(2000m);
+
+        await recordService.CreateAsync(account.Id, RecordInput(new DateOnly(2027, 2, 4), "Refund", 7m), token);
+        (await accountService.GetPoolAccountsAsync(pool.Id, token)).Single().Balance.Should().Be(2007m);
+    }
+
+    [Fact]
+    public async Task ABalanceWithNoDay_IsSaidForToday()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
+        var before = DateOnly.FromDateTime(DateTime.Now);
+
+        var account = (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new AccountInput { Name = "Current", Currency = "GBP", Balance = 10m }, token))!;
+
+        account.StatedOn.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateOnly.FromDateTime(DateTime.Now));
     }
 
     [Fact]
@@ -150,7 +176,7 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         await using var viewerDisposal = viewerServices;
         await using var strangerServices = await database.SignInNewUserAsync(token);
 
-        var account = new Account { Name = "Current", Currency = "GBP", OpeningBalance = 100m, CreatedAt = _now };
+        var account = new Account { Name = "Current", Currency = "GBP", StatedBalance = 100m, CreatedAt = _now };
         var pool = new Pool { OwnerId = owner.Id, Name = "Shared", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         pool.Accounts.Add(account);
         pool.Members.Add(new PoolMember { UserId = editor.Id, Role = PoolRole.Editor, AddedAt = _now });
@@ -183,8 +209,8 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         forViewer[0].Balance.Should().Be(150m);
     }
 
-    private static AccountInput Input(string name, decimal balance = 0m, string currency = "GBP", string? numberEnd = null) =>
-        new() { Name = name, Currency = currency, NumberEnd = numberEnd, Balance = balance };
+    private static AccountInput Input(string name, decimal balance = 0m, string currency = "GBP", string? numberEnd = null, DateOnly? balanceDate = null) =>
+        new() { Name = name, Currency = currency, NumberEnd = numberEnd, Balance = balance, BalanceDate = balanceDate ?? _yearEnd };
 
     private static RecordInput RecordInput(DateOnly date, string description, decimal amount) =>
         new() { Date = date, Description = description, Amount = amount };

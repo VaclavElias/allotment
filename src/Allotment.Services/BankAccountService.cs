@@ -9,7 +9,8 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 {
     /// <summary>
     /// Returns the accounts of a pool the user has access to, in their order, each with what it holds, how
-    /// many records it has and the day of the last one.
+    /// many records it has and the day of the last one. What an account holds is what was said for a day and
+    /// the records of the days after it.
     /// </summary>
     public async Task<List<AccountStanding>> GetPoolAccountsAsync(int poolId, CancellationToken token = default)
     {
@@ -25,18 +26,18 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
             .Select(account => new
             {
                 Account = account,
-                Sum = account.Records.Sum(record => record.Amount),
+                Since = account.Records.Where(record => record.Date > account.StatedOn).Sum(record => record.Amount),
                 Count = account.Records.Count,
                 LastDate = account.Records.Max(record => (DateOnly?)record.Date)
             })
             .ToListAsync(token);
 
-        return [.. accounts.Select(row => new AccountStanding(row.Account, row.Account.OpeningBalance + row.Sum, row.Count, row.LastDate))];
+        return [.. accounts.Select(row => new AccountStanding(row.Account, row.Account.StatedBalance + row.Since, row.Count, row.LastDate))];
     }
 
     /// <summary>
-    /// Creates an account, last in its pool, that holds what the user says. Returns null when the pool is
-    /// gone or not the user's to change.
+    /// Creates an account, last in its pool, that holds what the user says, on the day the user says it for.
+    /// Returns null when the pool is gone or not the user's to change.
     /// </summary>
     public async Task<Account?> CreateAsync(int poolId, AccountInput input, CancellationToken token = default)
     {
@@ -55,7 +56,8 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
             Name = said.Name,
             Currency = said.Currency,
             NumberEnd = said.NumberEnd,
-            OpeningBalance = said.Balance,
+            StatedBalance = said.Balance,
+            StatedOn = said.BalanceDate ?? Today,
             Position = lastPosition + 1,
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime
         };
@@ -69,9 +71,9 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
     }
 
     /// <summary>
-    /// Changes an account's name, the end of its number and what it holds now. Its currency is changed only
-    /// while it has no record: a record is an amount in it. An account that is gone or not the user's to
-    /// change is left alone.
+    /// Changes an account's name, the end of its number and what it holds, with the day that is said for.
+    /// Its currency is changed only while it has no record: a record is an amount in it. An account that is
+    /// gone or not the user's to change is left alone.
     /// </summary>
     public async Task UpdateAsync(int accountId, AccountInput input, CancellationToken token = default)
     {
@@ -85,9 +87,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 
         if (account is null) return;
 
-        var records = context.Records.Where(record => record.AccountId == accountId);
-
-        if (account.Currency != said.Currency && await records.AnyAsync(token))
+        if (account.Currency != said.Currency && await context.Records.AnyAsync(record => record.AccountId == accountId, token))
         {
             throw new ArgumentException($"An account with records keeps its currency: its records are amounts in {account.Currency}.", nameof(input));
         }
@@ -95,7 +95,8 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
         account.Name = said.Name;
         account.Currency = said.Currency;
         account.NumberEnd = said.NumberEnd;
-        account.OpeningBalance = said.Balance - await records.SumAsync(record => record.Amount, token);
+        account.StatedBalance = said.Balance;
+        account.StatedOn = said.BalanceDate ?? Today;
         await context.SaveChangesAsync(token);
 
         changes.Notify(DataChange.Records);
@@ -122,6 +123,8 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 
         changes.Notify(DataChange.Records);
     }
+
+    private DateOnly Today => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
 
     // What the user said, with the name trimmed, the balance rounded to the currency and an empty end of the
     // number as none; it throws when something of it cannot be stored.

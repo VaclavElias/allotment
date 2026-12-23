@@ -1,5 +1,5 @@
-@* An account at a bank, new or changed: its name, what it holds now in a currency, and the last four digits of
-   its number. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+@* An account at a bank, new or changed: its name, what it holds in a currency with the day that is said for, and
+   the last four digits of its number. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
 @inherits CancellableComponent
 <ModalDialog Label="@Title" OnClosed="OnClosed" @ref="_dialog">
     <DemoRefusal />
@@ -18,8 +18,13 @@
             <div class="d-flex flex-column gap-2">
                 <div class="d-flex flex-wrap gap-3">
                     <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
-                        Holds now
+                        Holds
                         <input type="number" class="form-control" step="any" placeholder="0" @bind="_balance" @bind:event="oninput" />
+                    </label>
+
+                    <label class="d-flex flex-column gap-1 fs-sm fg-2">
+                        At the end of
+                        <input type="date" class="form-control" required @bind="_balanceDate" />
                     </label>
 
                     <label class="d-flex flex-column gap-1 fs-sm fg-2">

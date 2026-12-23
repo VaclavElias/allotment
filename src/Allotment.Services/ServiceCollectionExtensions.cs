@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Allotment.Infrastructure.Rates;
+using Allotment.Infrastructure.Statements;
 
 namespace Allotment.Services;
 
@@ -31,6 +32,11 @@ public static class ServiceCollectionExtensions
         // The one client for an external system so far: a request that hangs gives up after half a minute.
         services.AddHttpClient<IExchangeRateSource, EcbExchangeRateSource>(client => client.Timeout = TimeSpan.FromSeconds(30));
 
+        // The readers of statement files hold nothing, so one of each serves everybody.
+        services.AddSingleton<IStatementReader, LloydsStatementReader>();
+        services.AddSingleton<IStatementReader, SlovenskaSporitelnaStatementReader>();
+        services.AddSingleton<StatementReaders>();
+
         services.AddScoped<AccountService>();
         services.AddScoped<AllotmentRuleService>();
         services.AddScoped<BankAccountService>();
@@ -44,6 +50,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ProjectionService>();
         services.AddScoped<RateService>();
         services.AddScoped<RecordService>();
+        services.AddScoped<StatementImportService>();
         services.AddScoped<UserService>();
         services.AddScoped<UserSettingsService>();
 
