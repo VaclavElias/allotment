@@ -5,3 +5,8 @@
     max-width: min(14rem, 45vw);
     box-shadow: inset -1px 0 0 var(--bs-border-color);
 }
+
+/* The total stays in place at the other end, with the same line before it. */
+.pool-months :is(th, td):last-child {
+    box-shadow: inset 1px 0 0 var(--bs-border-color);
+}

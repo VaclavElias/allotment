@@ -52,6 +52,25 @@ public partial class PoolMonths
 
     private string Amount(decimal amount) => new Money(amount, Pool.Currency).AmountText;
 
+    // An amount that came in, with a plus, or went out, with a minus; nothing keeps the line's height.
+    private string Signed(char sign, decimal amount) => amount == 0 ? "\u00A0" : $"{sign}{Amount(amount)}";
+
+    // What a plot was allotted and what went out of it over the months shown, those before it starts left out.
+    private (decimal CameIn, decimal WentOut) TotalOf(int plotId)
+    {
+        decimal cameIn = 0, wentOut = 0;
+
+        foreach (var month in Projection.Months)
+        {
+            if (month.Of(plotId) is not { } sums) continue;
+
+            cameIn += sums.Received;
+            wentOut += sums.Spent;
+        }
+
+        return (cameIn, wentOut);
+    }
+
     // What came in and what went out in a month; a month in which nothing moved keeps the line's height.
     private string Flow(decimal cameIn, decimal wentOut)
     {
@@ -61,12 +80,12 @@ public partial class PoolMonths
 
         if (cameIn != 0)
         {
-            parts.Add($"+{Amount(cameIn)}");
+            parts.Add(Signed('+', cameIn));
         }
 
         if (wentOut != 0)
         {
-            parts.Add($"-{Amount(wentOut)}");
+            parts.Add(Signed('-', wentOut));
         }
 
         return string.Join(' ', parts);

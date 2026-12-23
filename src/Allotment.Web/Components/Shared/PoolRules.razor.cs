@@ -53,11 +53,39 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
     {
         if (MonthInHand is null) return null;
 
-        var amount = rule.PoolId == Pool.Id
-            ? MonthInHand.Sums.Allotments.Where(allotment => allotment.RuleId == rule.Id).Sum(allotment => allotment.Taken)
-            : MonthInHand.Sums.Plots.SelectMany(plot => plot.Allotments).Where(allotment => allotment.RuleId == rule.Id).Sum(allotment => allotment.Given);
+        var (taken, given) = MovedBy(rule, MonthInHand);
 
-        return new Money(amount, Pool.Currency);
+        return new Money(rule.PoolId == Pool.Id ? taken : given, Pool.Currency);
+    }
+
+    // The same amount at the other end of a rule between two pools whose currencies differ: what the plot's
+    // pool is given by a rule of this pool, or what the other pool takes for a rule of its own. Null for a
+    // rule within one currency.
+    private Money? OtherSide(AllotmentRule rule)
+    {
+        if (MonthInHand is null || rule.Pool is not { } from || rule.Plot?.Pool is not { } to || from.Currency == to.Currency) return null;
+
+        var (taken, given) = MovedBy(rule, MonthInHand);
+
+        return rule.PoolId == Pool.Id ? new Money(given, to.Currency) : new Money(taken, from.Currency);
+    }
+
+    // What a rule took from its pool and gave to its plot in a month, each in the currency of its own pool.
+    private (decimal Taken, decimal Given) MovedBy(AllotmentRule rule, PoolMonth month)
+    {
+        var allotments = rule.PoolId == Pool.Id
+            ? month.Sums.Allotments.Where(allotment => allotment.RuleId == rule.Id)
+            : month.Sums.Plots.SelectMany(plot => plot.Allotments).Where(allotment => allotment.RuleId == rule.Id);
+
+        decimal taken = 0, given = 0;
+
+        foreach (var allotment in allotments)
+        {
+            taken += allotment.Taken;
+            given += allotment.Given;
+        }
+
+        return (taken, given);
     }
 
     private async Task DeleteAsync(AllotmentRule rule)

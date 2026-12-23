@@ -1,6 +1,6 @@
 @* The allotments of a pool: the rules that take from it, and the rules of other pools that give to one of its
-   plots, each with what it comes to in the month in hand. Whoever may change the pool adds a rule and changes
-   one in a dialog. *@
+   plots, each with what it comes to in the month in hand, and in brackets what that is in the other pool's
+   currency where the two differ. Whoever may change the pool adds a rule and changes one in a dialog. *@
 @inherits CancellableComponent
 
 <section>
@@ -38,14 +38,14 @@
                 }
                 else
                 {
-                    <RuleRow Rule="rule" PoolId="Pool.Id" Gives="Gives(rule)" CanEdit="Pool.CanEdit" OnEdit="() => _editing = rule" OnDelete="() => _deletingId = rule.Id" @key="@($"rule-{rule.Id}")" />
+                    <RuleRow Rule="rule" PoolId="Pool.Id" Gives="Gives(rule)" OtherSide="OtherSide(rule)" CanEdit="Pool.CanEdit" OnEdit="() => _editing = rule" OnDelete="() => _deletingId = rule.Id" @key="@($"rule-{rule.Id}")" />
                 }
             }
         </div>
 
         @if (MonthInHand is { } month)
         {
-            <p class="fs-sm fg-2 mt-3 mb-0">The amounts are what each takes in @month.Month.Name: @(new Money(month.Sums.Allotted, Pool.Currency)) in all, which leaves @(new Money(month.Sums.Remainder, Pool.Currency)) not allotted at the month's end.</p>
+            <p class="fs-sm fg-2 mt-3 mb-0">The amounts are what each takes in @month.Month.Name: @(new Money(month.Sums.Allotted, Pool.Currency)) in all, which leaves @(new Money(month.Sums.Remainder, Pool.Currency)) not allotted at the month's end.@(OwnRules.Exists(rule => OtherSide(rule) is not null) ? " An amount in brackets is what the plot's own pool is given, in its currency." : null)</p>
         }
     }
 </section>
@@ -54,12 +54,12 @@
 {
     <section>
         <h2 class="fs-lg fw-semibold mb-1">Allotted from other pools</h2>
-        <p class="fs-sm fg-2 mb-3">What other pools give to a plot of this one. Each is changed in its own pool.</p>
+        <p class="fs-sm fg-2 mb-3">What other pools give to a plot of this one. Each is changed in its own pool.@(otherRules.Exists(rule => OtherSide(rule) is not null) ? " An amount in brackets is what the other pool takes for it, in its currency." : null)</p>
 
         <div class="list-group">
             @foreach (var rule in otherRules)
             {
-                <RuleRow Rule="rule" PoolId="Pool.Id" Gives="Gives(rule)" @key="@($"other-{rule.Id}")" />
+                <RuleRow Rule="rule" PoolId="Pool.Id" Gives="Gives(rule)" OtherSide="OtherSide(rule)" @key="@($"other-{rule.Id}")" />
             }
         </div>
     </section>

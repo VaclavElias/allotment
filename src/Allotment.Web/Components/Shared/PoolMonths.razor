@@ -1,7 +1,8 @@
 @* The months ahead of a pool, as the plan says they go: the months across and the plots down, each cell what
    the plot holds at the month's end with what came in and what went out under it, and what is not allotted as
-   the last row. Above it, how many months to show, "Start again from this month" and the line of what is not
-   allotted. Below md the table shows one month at a time. *@
+   the last row, and as the last column what came in and what went out over all the months shown. Above it, how
+   many months to show, "Start again from this month" and the line of what is not allotted. Below md the table
+   shows one month at a time, beside the total. *@
 <div class="vstack gap-7">
     @if (Projection.MissingRate is { } missingRate)
     {
@@ -68,12 +69,16 @@
 
                                 <th scope="col" class="text-end fw-semibold @Narrow(index)" @key="month.Month">@month.Month.ShortName</th>
                             }
+
+                            <th scope="col" class="position-sticky end-0 text-end fw-semibold">Total</th>
                         </tr>
                     </thead>
 
                     <tbody>
                         @foreach (var plot in Pool.Plots)
                         {
+                            var total = TotalOf(plot.Id);
+
                             <tr @key="plot.Id">
                                 <th scope="row" class="position-sticky start-0 fw-normal">
                                     <a class="d-flex align-items-center gap-3" href="@($"plots/{plot.Id}")">
@@ -94,6 +99,11 @@
                                         }
                                     </td>
                                 }
+
+                                <td class="position-sticky end-0 text-end fs-sm">
+                                    <div>@Signed('+', total.CameIn)</div>
+                                    <div>@Signed('-', total.WentOut)</div>
+                                </td>
                             </tr>
                         }
                     </tbody>
@@ -111,12 +121,17 @@
                                     <div class="fs-xs fg-2">@Flow(month.Sums.Income, month.Sums.Allotted)</div>
                                 </td>
                             }
+
+                            <td class="position-sticky end-0 text-end fs-sm">
+                                <div>@Signed('+', Projection.Months.Sum(month => month.Sums.Income))</div>
+                                <div>@Signed('-', Projection.Months.Sum(month => month.Sums.Allotted))</div>
+                            </td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
 
-            <p class="fs-sm fg-2 mt-4 mb-0">An amount is what is held at the end of the month. Under it stand what came in during the month, with a plus, and what went out, with a minus: for a plot what it was allotted and what its commitments took, and for what is not allotted the income and what the allotments took.</p>
+            <p class="fs-sm fg-2 mt-4 mb-0">An amount is what is held at the end of the month. Under it stand what came in during the month, with a plus, and what went out, with a minus: for a plot what it was allotted and what its commitments took, and for what is not allotted the income and what the allotments took. The last column, Total, adds the two up over the months shown.</p>
         </div>
     }
 </div>
