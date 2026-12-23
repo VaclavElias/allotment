@@ -167,7 +167,8 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
 
     /// <summary>
     /// Deletes a plot with the rules that give to it and the shares that go out of it; a commitment left with
-    /// no share goes too. A plot that is gone or not the user's to change is left alone.
+    /// no share goes too, and a record left with none is unexplained again. A plot that is gone or not the
+    /// user's to change is left alone.
     /// </summary>
     public async Task DeleteAsync(int plotId, CancellationToken token = default)
     {

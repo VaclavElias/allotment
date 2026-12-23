@@ -179,7 +179,8 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
 
     /// <summary>
     /// Deletes a pool with everything in it, which only its owner does: its plots, its planned lines, its rules,
-    /// its members, and what of other pools reaches into its plots. A pool that is gone or somebody else's is left alone.
+    /// its accounts with their records, its members, and what of other pools reaches into its plots and its
+    /// lines. A pool that is gone or somebody else's is left alone.
     /// </summary>
     public async Task DeleteAsync(int poolId, CancellationToken token = default)
     {
@@ -191,7 +192,7 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
 
-        await UserData.DeleteLinksToPlotsAsync(context, context.Plots.Where(plot => plot.PoolId == poolId), token);
+        await UserData.DeleteLinksToPoolsAsync(context, context.Pools.Where(pool => pool.Id == poolId), token);
         await context.Pools.Where(pool => pool.Id == poolId).ExecuteDeleteAsync(token);
         await transaction.CommitAsync(token);
 

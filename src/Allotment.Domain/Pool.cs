@@ -63,4 +63,11 @@ public class Pool
     /// The rules that take from this pool; the plot of one can be another pool's.
     /// </summary>
     public List<AllotmentRule> Rules { get; } = [];
+
+    public List<Account> Accounts { get; } = [];
+
+    /// <summary>
+    /// The pool's memory of where a description goes.
+    /// </summary>
+    public List<RecordRule> RecordRules { get; } = [];
 }

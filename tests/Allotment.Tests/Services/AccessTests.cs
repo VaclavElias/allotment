@@ -2,7 +2,7 @@ namespace Allotment.Tests.Services;
 
 /// <summary>
 /// Who sees and who changes what. One pool has an owner, an editor and a viewer; a stranger owns another pool,
-/// and a commitment and a rule of the first reach into a plot of the stranger's.
+/// and a commitment, a rule and a record of the first reach into a plot of the stranger's.
 /// </summary>
 public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
@@ -102,6 +102,42 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         (await rule.EditableBy(household.StrangerId).AnyAsync(token)).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task AnAccount_FollowsItsPool()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var household = await CreateHouseholdAsync(token);
+        await using var context = database.CreateContext();
+        var account = context.Accounts.Where(account => account.Id == household.AccountId);
+
+        (await account.VisibleTo(household.ViewerId).AnyAsync(token)).Should().BeTrue();
+        (await account.VisibleTo(household.StrangerId).AnyAsync(token)).Should().BeFalse();
+        (await account.EditableBy(household.OwnerId).AnyAsync(token)).Should().BeTrue();
+        (await account.EditableBy(household.EditorId).AnyAsync(token)).Should().BeTrue();
+        (await account.EditableBy(household.ViewerId).AnyAsync(token)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ARecordWithAShareInAnotherPool_IsNotSeenThere_AndShowsOfItsSharesThoseTheUserSees()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var household = await CreateHouseholdAsync(token);
+        await using var context = database.CreateContext();
+        var record = context.Records.AsNoTracking().Where(record => record.Id == household.RecordId);
+
+        (await record.VisibleTo(household.ViewerId).AnyAsync(token)).Should().BeTrue();
+        (await record.VisibleTo(household.StrangerId).AnyAsync(token)).Should().BeFalse("a share in a plot of the stranger's does not show the account's record");
+        (await record.EditableBy(household.EditorId).AnyAsync(token)).Should().BeTrue();
+        (await record.EditableBy(household.ViewerId).AnyAsync(token)).Should().BeFalse();
+        (await record.EditableBy(household.StrangerId).AnyAsync(token)).Should().BeFalse();
+
+        var forOwner = await record.VisibleTo(household.OwnerId).WithSharesFor(household.OwnerId).SingleAsync(token);
+        var unfiltered = await record.Include(record => record.Shares).SingleAsync(token);
+
+        forOwner.Shares.Should().ContainSingle().Which.PlotId.Should().Be(household.PlotId);
+        unfiltered.Shares.Should().HaveCount(2);
+    }
+
     private async Task<Household> CreateHouseholdAsync(CancellationToken token)
     {
         var owner = await CreateUserAsync(token);
@@ -127,12 +163,20 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         var rule = new AllotmentRule { Plot = strangersPlot, Kind = AllotmentRuleKind.Fixed, Amount = 30m, Currency = "GBP", FromMonth = _january };
         pool.Rules.Add(rule);
 
+        var record = new Record { Date = new DateOnly(2027, 1, 13), Description = "ENERGY CO", Amount = -90m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
+        record.Shares.Add(new RecordShare { Plot = plot, Parts = 2 });
+        record.Shares.Add(new RecordShare { Plot = strangersPlot, Parts = 1 });
+
+        var account = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        account.Records.Add(record);
+        pool.Accounts.Add(account);
+
         await using var context = database.CreateContext();
 
         context.AddRange(pool, strangersPool);
         await context.SaveChangesAsync(token);
 
-        return new Household(owner, editor, viewer, stranger, pool.Id, plot.Id, strangersPlot.Id, line.Id, rule.Id);
+        return new Household(owner, editor, viewer, stranger, pool.Id, plot.Id, strangersPlot.Id, line.Id, rule.Id, account.Id, record.Id);
     }
 
     private async Task<int> CreateUserAsync(CancellationToken token)
@@ -143,5 +187,5 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         return user.Id;
     }
 
-    private sealed record Household(int OwnerId, int EditorId, int ViewerId, int StrangerId, int PoolId, int PlotId, int StrangersPlotId, int LineId, int RuleId);
+    private sealed record Household(int OwnerId, int EditorId, int ViewerId, int StrangerId, int PoolId, int PlotId, int StrangersPlotId, int LineId, int RuleId, int AccountId, int RecordId);
 }

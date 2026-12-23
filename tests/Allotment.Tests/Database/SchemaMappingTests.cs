@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
+using Allotment.Domain.Records;
 
 namespace Allotment.Tests.Database;
 
@@ -14,7 +16,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(2);
+        version.Should().Be(3);
     }
 
     [Fact]
@@ -139,6 +141,146 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     }
 
     [Fact]
+    public async Task EveryEntityOfTheRecords_IsWrittenAndReadBack()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var january = new Month(2027, 1);
+        var key = new StatementRow(new DateOnly(2027, 1, 12), "DD", "A MADE-UP INSURER", -310.5m, 1189.75m).Key;
+        int ownerId, poolId;
+
+        await using (var context = database.CreateContext())
+        {
+            var owner = new User { DisplayName = "records owner", Email = "records-owner@example.com", CreatedAt = _now };
+            var pool = new Pool { Owner = owner, Name = "The flat", Currency = "GBP", StartsOn = january, CreatedAt = _now };
+
+            var bills = new Plot { Name = "Bills", StartsOn = january, CreatedAt = _now };
+            var upkeep = new Plot { Name = "Upkeep", StartsOn = january, CreatedAt = _now };
+            pool.Plots.AddRange([bills, upkeep]);
+
+            var insurance = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Insurance", Amount = 310.5m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 12), IntervalMonths = 12, CreatedAt = _now };
+            insurance.Shares.Add(new PlannedLineShare { Plot = bills });
+            pool.Lines.Add(insurance);
+
+            var account = new Account { Name = "Current", Currency = "GBP", NumberEnd = "5678", OpeningBalance = 1500.25m, Position = 2, CreatedAt = _now };
+            var import = new StatementImport { User = owner, Reader = "Lloyds Bank", RowsRead = 12, RowsNew = 9, FirstDate = new DateOnly(2027, 1, 2), LastDate = new DateOnly(2027, 1, 14), ImportedAt = _now };
+            account.Imports.Add(import);
+
+            var shared = new Record { Import = import, Date = new DateOnly(2027, 1, 13), Description = "CORNER GROCER", Amount = -41.2345m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
+            shared.Shares.Add(new RecordShare { Plot = bills, Parts = 2 });
+            shared.Shares.Add(new RecordShare { Plot = upkeep, Parts = 0.5m });
+
+            account.Records.AddRange([
+                new Record { Import = import, Date = new DateOnly(2027, 1, 12), Description = "A MADE-UP INSURER", BankType = "DD", Amount = -310.5m, Balance = 1189.75m, Note = "The yearly one", RowKey = key, Explanation = RecordExplanation.Line, Line = insurance, CreatedAt = _now },
+                shared,
+                new Record { Date = new DateOnly(2027, 1, 14), Description = "Typed by hand", Amount = 250m, CreatedAt = _now }]);
+            pool.Accounts.Add(account);
+
+            pool.RecordRules.Add(new RecordRule { Contains = "INSURER", Direction = RecordDirection.Out, Explanation = RecordExplanation.Line, Line = insurance });
+            pool.RecordRules.Add(new RecordRule { Contains = "GROCER", Explanation = RecordExplanation.Plots, Plot = bills, Position = 1 });
+            pool.RecordRules.Add(new RecordRule { Contains = "SAVINGS", Direction = RecordDirection.In, Explanation = RecordExplanation.Transfer, Position = 2 });
+
+            context.Add(pool);
+            await context.SaveChangesAsync(token);
+
+            (ownerId, poolId) = (owner.Id, pool.Id);
+        }
+
+        await using (var context = database.CreateContext())
+        {
+            var pool = await context.Pools
+                .Include(p => p.Plots)
+                .Include(p => p.Lines)
+                .Include(p => p.Accounts).ThenInclude(a => a.Imports)
+                .Include(p => p.Accounts).ThenInclude(a => a.Records).ThenInclude(r => r.Shares)
+                .Include(p => p.RecordRules)
+                .AsSplitQuery()
+                .SingleAsync(p => p.Id == poolId, token);
+
+            var bills = pool.Plots.Single(p => p.Name == "Bills");
+            var upkeep = pool.Plots.Single(p => p.Name == "Upkeep");
+            var insurance = pool.Lines.Single();
+
+            var account = pool.Accounts.Should().ContainSingle().Subject;
+            account.Should().BeEquivalentTo(new { Name = "Current", Currency = "GBP", NumberEnd = "5678", OpeningBalance = 1500.25m, Position = 2, CreatedAt = _now });
+
+            var import = account.Imports.Should().ContainSingle().Subject;
+            import.Should().BeEquivalentTo(new { UserId = ownerId, Reader = "Lloyds Bank", RowsRead = 12, RowsNew = 9, FirstDate = new DateOnly(2027, 1, 2), LastDate = new DateOnly(2027, 1, 14), ImportedAt = _now });
+
+            account.Records.Single(r => r.Description == "A MADE-UP INSURER").Should().BeEquivalentTo(
+                new { ImportId = import.Id, Date = new DateOnly(2027, 1, 12), BankType = "DD", Amount = -310.5m, Balance = 1189.75m, Note = "The yearly one", RowKey = key, Explanation = RecordExplanation.Line, PlannedLineId = insurance.Id, CreatedAt = _now });
+
+            var shared = account.Records.Single(r => r.Description == "CORNER GROCER");
+            shared.Should().BeEquivalentTo(new { ImportId = import.Id, Amount = -41.2345m, Balance = (decimal?)null, RowKey = (string?)null, Explanation = RecordExplanation.Plots, PlannedLineId = (int?)null });
+            shared.Shares.Select(s => (s.PlotId, s.Parts)).Should().BeEquivalentTo([(bills.Id, 2m), (upkeep.Id, 0.5m)]);
+
+            account.Records.Single(r => r.Description == "Typed by hand").Should().BeEquivalentTo(
+                new { ImportId = (int?)null, BankType = (string?)null, Amount = 250m, Note = (string?)null, Explanation = RecordExplanation.None });
+
+            pool.RecordRules.OrderBy(r => r.Position).Select(r => (r.Contains, r.Direction, r.Explanation, r.PlannedLineId, r.PlotId)).Should().Equal(
+                ("INSURER", RecordDirection.Out, RecordExplanation.Line, insurance.Id, null),
+                ("GROCER", RecordDirection.Any, RecordExplanation.Plots, null, bills.Id),
+                ("SAVINGS", RecordDirection.In, RecordExplanation.Transfer, null, null));
+            pool.RecordRules.Single(r => r.Contains == "INSURER").Pattern.Matches("a made-up insurer", -310.5m).Should().BeTrue();
+        }
+    }
+
+    [Theory]
+    [InlineData(RecordExplanation.Line, false)]
+    [InlineData(RecordExplanation.Income, true)]
+    [InlineData(RecordExplanation.None, true)]
+    public async Task ARecord_HasAPlannedLine_WhenItPaysOne_AndOnlyThen(RecordExplanation explanation, bool hasLine)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var context = database.CreateContext();
+
+        var (pool, account) = PoolWithAnAccount("line or none");
+        var line = new PlannedLine { Kind = PlannedLineKind.Income, Name = "Rent", Amount = 650m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 5), IntervalMonths = 1, CreatedAt = _now };
+        pool.Lines.Add(line);
+        account.Records.Add(new Record { Date = new DateOnly(2027, 1, 5), Description = "RENT", Amount = 650m, Explanation = explanation, Line = hasLine ? line : null, CreatedAt = _now });
+        context.Add(pool);
+
+        var save = () => context.SaveChangesAsync(token);
+
+        (await save.Should().ThrowAsync<DbUpdateException>()).WithInnerException<SqlException>().WithMessage("*CK_Records_PlannedLineId*");
+    }
+
+    [Theory]
+    [InlineData(RecordExplanation.Plots, false)]
+    [InlineData(RecordExplanation.Line, true)]
+    [InlineData(RecordExplanation.Transfer, true)]
+    [InlineData(RecordExplanation.None, false)]
+    public async Task ARecordRule_LeadsWhereItsExplanationSays_AndNeverToNothing(RecordExplanation explanation, bool hasPlot)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var context = database.CreateContext();
+
+        var (pool, _) = PoolWithAnAccount("rule");
+        var plot = new Plot { Name = "Bills", StartsOn = new Month(2027, 1), CreatedAt = _now };
+        pool.Plots.Add(plot);
+        pool.RecordRules.Add(new RecordRule { Contains = "GROCER", Explanation = explanation, Plot = hasPlot ? plot : null });
+        context.Add(pool);
+
+        var save = () => context.SaveChangesAsync(token);
+
+        (await save.Should().ThrowAsync<DbUpdateException>()).WithInnerException<SqlException>().WithMessage("*CK_RecordRules_*");
+    }
+
+    [Fact]
+    public async Task OfAnAccountsNumber_OnlyFourDigitsAreStored()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var context = database.CreateContext();
+
+        var (pool, account) = PoolWithAnAccount("number");
+        account.NumberEnd = "56a8";
+        context.Add(pool);
+
+        var save = () => context.SaveChangesAsync(token);
+
+        (await save.Should().ThrowAsync<DbUpdateException>()).WithInnerException<SqlException>().WithMessage("*CK_Accounts_NumberEnd*");
+    }
+
+    [Fact]
     public async Task APlot_HasOneNeedsRuleAtMost()
     {
         var token = TestContext.Current.CancellationToken;
@@ -155,6 +297,16 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
         var save = () => context.SaveChangesAsync(token);
 
         await save.Should().ThrowAsync<DbUpdateException>();
+    }
+
+    private static (Pool Pool, Account Account) PoolWithAnAccount(string name)
+    {
+        var owner = new User { DisplayName = name, Email = "records@example.com", CreatedAt = _now };
+        var pool = new Pool { Owner = owner, Name = "Personal", Currency = "GBP", StartsOn = new Month(2027, 1), CreatedAt = _now };
+        var account = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        pool.Accounts.Add(account);
+
+        return (pool, account);
     }
 
     [Fact]

@@ -197,7 +197,8 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     }
 
     /// <summary>
-    /// Deletes a line with its shares. One that is gone or not the user's to change is left alone.
+    /// Deletes a line with its shares and the record rules that lead to it; the records that paid it are
+    /// unexplained again. One that is gone or not the user's to change is left alone.
     /// </summary>
     public async Task DeleteAsync(int lineId, CancellationToken token = default)
     {
@@ -205,7 +206,13 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var deleted = await context.PlannedLines.EditableBy(userId).Where(line => line.Id == lineId).ExecuteDeleteAsync(token);
+        var lines = context.PlannedLines.EditableBy(userId).Where(line => line.Id == lineId);
+
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+
+        await UserData.DeleteLinksToLinesAsync(context, lines, token);
+        var deleted = await lines.ExecuteDeleteAsync(token);
+        await transaction.CommitAsync(token);
 
         if (deleted > 0) changes.Notify(DataChange.Plan);
     }

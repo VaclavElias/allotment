@@ -30,6 +30,16 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
 
     public DbSet<AllotmentRule> AllotmentRules => Set<AllotmentRule>();
 
+    public DbSet<Account> Accounts => Set<Account>();
+
+    public DbSet<StatementImport> StatementImports => Set<StatementImport>();
+
+    public DbSet<Record> Records => Set<Record>();
+
+    public DbSet<RecordShare> RecordShares => Set<RecordShare>();
+
+    public DbSet<RecordRule> RecordRules => Set<RecordRule>();
+
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
 
     public DbSet<PlanningRate> PlanningRates => Set<PlanningRate>();
@@ -132,6 +142,56 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             rule.Property(r => r.Percentage).HasPrecision(7, 4);
             rule.HasOne(r => r.Pool).WithMany(p => p.Rules).HasForeignKey(r => r.PoolId).OnDelete(DeleteBehavior.Cascade);
             rule.HasOne(r => r.Plot).WithMany(p => p.Rules).HasForeignKey(r => r.PlotId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<Account>(account =>
+        {
+            account.Property(a => a.Name).HasMaxLength(Account.NameMaxLength);
+            account.Property(a => a.Currency).HasColumnType(CurrencyColumn);
+            account.Property(a => a.NumberEnd).HasColumnType("char(4)");
+            account.HasOne(a => a.Pool).WithMany(p => p.Accounts).HasForeignKey(a => a.PoolId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // An import stays when the user who read it goes.
+        modelBuilder.Entity<StatementImport>(import =>
+        {
+            import.Property(i => i.Reader).HasMaxLength(StatementImport.ReaderMaxLength);
+            import.HasOne(i => i.Account).WithMany(a => a.Imports).HasForeignKey(i => i.AccountId).OnDelete(DeleteBehavior.Cascade);
+            import.HasOne(i => i.User).WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // A record goes with its account, and not with its import or its planned line: the database allows one
+        // cascading path from an account and from a pool, so the code sees to the other two.
+        modelBuilder.Entity<Record>(record =>
+        {
+            record.Property(r => r.Description).HasMaxLength(Record.DescriptionMaxLength);
+            record.Property(r => r.BankType).HasMaxLength(Record.BankTypeMaxLength);
+            record.Property(r => r.Note).HasMaxLength(Record.NoteMaxLength);
+            record.Property(r => r.RowKey).HasColumnType("char(64)");
+            record.Property(r => r.Explanation).HasConversion<string>().HasMaxLength(20);
+            record.HasOne(r => r.Account).WithMany(a => a.Records).HasForeignKey(r => r.AccountId).OnDelete(DeleteBehavior.Cascade);
+            record.HasOne(r => r.Import).WithMany(i => i.Records).HasForeignKey(r => r.ImportId).OnDelete(DeleteBehavior.NoAction);
+            record.HasOne(r => r.Line).WithMany().HasForeignKey(r => r.PlannedLineId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        // As a planned line's share: with its record, and deleted by the code before its plot.
+        modelBuilder.Entity<RecordShare>(share =>
+        {
+            share.HasKey(s => new { s.RecordId, s.PlotId });
+            share.Property(s => s.Parts).HasPrecision(9, 4);
+            share.Ignore(s => s.Amount);
+            share.HasOne(s => s.Record).WithMany(r => r.Shares).HasForeignKey(s => s.RecordId).OnDelete(DeleteBehavior.Cascade);
+            share.HasOne(s => s.Plot).WithMany().HasForeignKey(s => s.PlotId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<RecordRule>(rule =>
+        {
+            rule.Property(r => r.Contains).HasMaxLength(RecordRule.ContainsMaxLength);
+            rule.Property(r => r.Direction).HasConversion<string>().HasMaxLength(20);
+            rule.Property(r => r.Explanation).HasConversion<string>().HasMaxLength(20);
+            rule.HasOne(r => r.Pool).WithMany(p => p.RecordRules).HasForeignKey(r => r.PoolId).OnDelete(DeleteBehavior.Cascade);
+            rule.HasOne(r => r.Line).WithMany().HasForeignKey(r => r.PlannedLineId).OnDelete(DeleteBehavior.NoAction);
+            rule.HasOne(r => r.Plot).WithMany().HasForeignKey(r => r.PlotId).OnDelete(DeleteBehavior.NoAction);
         });
 
         modelBuilder.Entity<ExchangeRate>(rate =>

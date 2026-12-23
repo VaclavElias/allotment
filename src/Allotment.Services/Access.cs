@@ -2,8 +2,8 @@ namespace Allotment.Services;
 
 /// <summary>
 /// Who may see and who may change what, in one place: a pool is its owner's and its members', and a plot,
-/// a planned line and a rule are seen and changed through their pool. Every query of a service starts from
-/// one of these, so none reaches a row the signed-in user has no access to.
+/// a planned line, a rule, an account and a record are seen and changed through their pool. Every query of
+/// a service starts from one of these, so none reaches a row the signed-in user has no access to.
 /// </summary>
 internal static class Access
 {
@@ -82,6 +82,39 @@ internal static class Access
     internal static IQueryable<AllotmentRule> EditableBy(this IQueryable<AllotmentRule> rules, int userId) =>
         rules.Where(rule => rule.Pool!.OwnerId == userId
             || rule.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+
+    /// <summary>
+    /// The accounts of the pools the user owns or is a member of.
+    /// </summary>
+    internal static IQueryable<Account> VisibleTo(this IQueryable<Account> accounts, int userId) =>
+        accounts.Where(account => account.Pool!.OwnerId == userId || account.Pool.Members.Any(member => member.UserId == userId));
+
+    /// <summary>
+    /// The accounts of the pools the user owns or is an editor of.
+    /// </summary>
+    internal static IQueryable<Account> EditableBy(this IQueryable<Account> accounts, int userId) =>
+        accounts.Where(account => account.Pool!.OwnerId == userId
+            || account.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+
+    /// <summary>
+    /// The records of the accounts of the pools the user owns or is a member of. A share in a plot of the
+    /// user's does not show a record of another pool's account.
+    /// </summary>
+    internal static IQueryable<Record> VisibleTo(this IQueryable<Record> records, int userId) =>
+        records.Where(record => record.Account!.Pool!.OwnerId == userId || record.Account.Pool.Members.Any(member => member.UserId == userId));
+
+    /// <summary>
+    /// The records of the accounts of the pools the user owns or is an editor of.
+    /// </summary>
+    internal static IQueryable<Record> EditableBy(this IQueryable<Record> records, int userId) =>
+        records.Where(record => record.Account!.Pool!.OwnerId == userId
+            || record.Account.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+
+    /// <summary>
+    /// Loads a record's shares as the user sees them: those in plots of pools the user has access to.
+    /// </summary>
+    internal static IQueryable<Record> WithSharesFor(this IQueryable<Record> records, int userId) =>
+        records.Include(record => record.Shares.Where(share => share.Plot!.Pool!.OwnerId == userId || share.Plot.Pool.Members.Any(member => member.UserId == userId)));
 
     /// <summary>
     /// Says on each pool what the user may do in it. The pools must have been loaded with the user's own membership.
