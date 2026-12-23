@@ -49,7 +49,7 @@ else if (_pool is not null)
             </section>
 
             <section>
-                <div class="d-flex align-items-center gap-3 mb-3">
+                <div class="d-flex align-items-center gap-3 mb-1">
                     <h2 class="fs-lg fw-semibold mb-0">Plots</h2>
 
                     @if (_pool.CanEdit)
@@ -60,6 +60,8 @@ else if (_pool is not null)
                     }
                 </div>
 
+                <p class="fs-sm fg-2 mb-3">A plot is a purpose that income is allotted to: a bill, the food, a saving, a repair. In finance: a budget category, an envelope or a pot.</p>
+
                 @* The box comes anew after each plot, empty and with the focus, so several are added in a row. *@
                 @if (_isAddingPlot)
                 {
@@ -69,7 +71,7 @@ else if (_pool is not null)
                 @if (_pool.Plots.Count == 0)
                 {
                     <EmptyState Icon="IconName.Leaf" Title="No plots yet">
-                        <p class="mb-0">A plot is a purpose that income is allotted to: the rent, the food, a holiday, the tax.</p>
+                        <p class="mb-0">Add one for each thing the money must cover.</p>
                     </EmptyState>
                 }
                 else

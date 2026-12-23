@@ -8,7 +8,7 @@
     var isIncome = kind == PlannedLineKind.Income;
 
     <section @key="kind">
-        <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="d-flex align-items-center gap-3 mb-1">
             <h2 class="fs-lg fw-semibold mb-0">@(isIncome ? "Incomes" : "Commitments")</h2>
 
             @if (Pool.CanEdit)
@@ -19,13 +19,22 @@
             }
         </div>
 
+        @if (isIncome)
+        {
+            <p class="fs-sm fg-2 mb-3">Money in: what comes into the pool on a schedule, such as a salary, an invoice or a rent. In finance: income, or receipts.</p>
+        }
+        else
+        {
+            <p class="fs-sm fg-2 mb-3">Money out: what the pool pays on a schedule, such as the rent, a bill or a subscription, each out of the plot that holds the money for it. In finance: expenses, or outgoings.</p>
+        }
+
         @if (_lines is null)
         {
             <Loading />
         }
         else if (lines.Count == 0)
         {
-            <p class="fg-2 mb-0">@(isIncome ? "Nothing comes in yet: a salary, an invoice, a rent." : "Nothing goes out yet: the rent, a bill, the food of a month.")</p>
+            <p class="fg-2 mb-0">@(isIncome ? "Nothing comes in yet." : "Nothing goes out yet.")</p>
         }
         else
         {
