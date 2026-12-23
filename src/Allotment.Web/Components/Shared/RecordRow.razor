@@ -1,12 +1,42 @@
-@* One record in a list of a month: its day, its description and under it on one line what it is, the account it
-   is in where the pool has several, and its note, with its amount at the end and, for whoever may change it,
-   its menu. Money out has a minus before it. *@
+@* One record in a list: a tick for whoever may change it, its day, its description and under it on one line what
+   it is, the account it is in where the pool has several, and its note, with its amount at the end and its
+   menu. A record nobody explained has "Explain" where the others say what they are. Money out has a minus
+   before it. *@
 <div class="list-group-item d-flex align-items-center gap-3">
-    <div class="record-day fs-sm fg-2 flex-shrink-0">@RecordText.Day(Record.Date)</div>
+    @if (CanEdit)
+    {
+        <input type="checkbox" class="check flex-shrink-0" aria-label="Choose @Record.Description" checked="@IsChosen" @onchange="OnChoose" />
+    }
+
+    <div class="@(ShowYear ? "record-date" : "record-day") fs-sm fg-2 flex-shrink-0">@(ShowYear ? RecordText.DayAndYear(Record.Date) : RecordText.Day(Record.Date))</div>
 
     <div class="flex-fill min-w-0">
         <div class="text-truncate">@Record.Description</div>
-        <div class="fs-sm fg-2 text-truncate" title="@Record.Note">@Detail</div>
+
+        <div class="d-flex align-items-center column-gap-2 fs-sm fg-2">
+            @if (Record.Explanation == RecordExplanation.None && CanEdit)
+            {
+                <button type="button" class="btn-link fs-sm p-0 border-0 flex-shrink-0" @onclick="OnExplain">Explain</button>
+            }
+            else if (Record.Explanation == RecordExplanation.Plots && Record.Shares.Count > 0)
+            {
+                @foreach (var share in Record.Shares)
+                {
+                    <span class="d-inline-flex align-items-center gap-1 flex-shrink-0" @key="share.PlotId">
+                        <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @PlotName(share)
+                    </span>
+                }
+            }
+            else
+            {
+                <span class="flex-shrink-0">@RecordText.Of(Record)</span>
+            }
+
+            @if (Rest.Length > 0)
+            {
+                <span class="text-truncate" title="@Record.Note">· @Rest</span>
+            }
+        </div>
     </div>
 
     <div class="flex-shrink-0 text-end">@(new Money(Record.Amount, Record.Account?.Currency ?? Currencies.Euro))</div>
@@ -18,6 +48,7 @@
             <Icon Name="IconName.More" />
         </button>
         <div class="menu">
+            <button type="button" class="menu-item" @onclick="OnExplain"><Icon Name="IconName.Tag" /> Explain</button>
             <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> @(Record.RowKey is null ? "Edit" : "Note")</button>
             <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
         </div>
@@ -26,7 +57,7 @@
 
 @code {
     /// <summary>
-    /// The record, loaded with its account.
+    /// The record, loaded with its account, its line and its shares with their plots.
     /// </summary>
     [Parameter, EditorRequired]
     public required Record Record { get; set; }
@@ -37,8 +68,26 @@
     [Parameter]
     public bool ShowAccount { get; set; }
 
+    /// <summary>
+    /// True in a list of more than one month, where a day needs its year.
+    /// </summary>
+    [Parameter]
+    public bool ShowYear { get; set; }
+
     [Parameter]
     public bool CanEdit { get; set; }
+
+    /// <summary>
+    /// Whether the row is ticked, to be explained with the others that are.
+    /// </summary>
+    [Parameter]
+    public bool IsChosen { get; set; }
+
+    [Parameter]
+    public EventCallback OnChoose { get; set; }
+
+    [Parameter]
+    public EventCallback OnExplain { get; set; }
 
     [Parameter]
     public EventCallback OnEdit { get; set; }
@@ -47,5 +96,10 @@
     public EventCallback OnDelete { get; set; }
 
     // A long note is cut where the row ends: the whole of it is in the row's title and in its dialog.
-    private string Detail => string.Join(" · ", new[] { RecordText.Of(Record), ShowAccount ? Record.Account?.Name : null, Record.Note }.Where(part => part is not null));
+    private string Rest => string.Join(" · ", new[] { ShowAccount ? Record.Account?.Name : null, Record.Note }.Where(part => part is not null));
+
+    // A plot of another pool than the record's has its pool's name before its own.
+    private string PlotName(RecordShare share) => share.Plot is not { } plot
+        ? "A plot"
+        : plot.PoolId == Record.Account?.PoolId ? plot.Name : $"{plot.Pool?.Name}: {plot.Name}";
 }

@@ -1,14 +1,24 @@
+using Allotment.Domain.Records;
+
 namespace Allotment.Services;
 
 /// <summary>
-/// Reads the records of the accounts of the pools the signed-in user has access to, and creates, changes and
-/// deletes those typed by hand. A record is changed by the owner and the editors of its account's pool.
+/// Reads the records of the accounts of the pools the signed-in user has access to, creates, changes and
+/// deletes those typed by hand, and says what a record is (D44). A record is changed by the owner and the
+/// editors of its account's pool.
 /// </summary>
 public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
     /// <summary>
+    /// How many of a pool's unexplained records are given at once: the newest, and the rest follow as these
+    /// are explained.
+    /// </summary>
+    public const int UnexplainedShown = 200;
+
+    /// <summary>
     /// Returns the records of a month of every account of a pool the user has access to, the newest first,
-    /// each with its account and the planned line it pays.
+    /// each with its account, the planned line it pays and the shares the user sees, each with its plot and
+    /// its <see cref="RecordShare.Amount"/>.
     /// </summary>
     public async Task<List<Record>> GetPoolRecordsAsync(int poolId, Month month, CancellationToken token = default)
     {
@@ -18,14 +28,59 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        return await context.Records.AsNoTracking()
+        return await LoadAsync(context, userId, records => records.Where(record => record.Account!.PoolId == poolId && record.Date >= firstDay && record.Date < nextMonth), null, token);
+    }
+
+    /// <summary>
+    /// Returns the records of a pool's accounts that are not explained yet, of every month, the newest
+    /// first and <see cref="UnexplainedShown"/> at most.
+    /// </summary>
+    public async Task<List<Record>> GetPoolUnexplainedAsync(int poolId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        return await LoadAsync(context, userId, records => records.Where(record => record.Account!.PoolId == poolId && record.Explanation == RecordExplanation.None), UnexplainedShown, token);
+    }
+
+    /// <summary>
+    /// Returns how many records of a pool's accounts are not explained yet; 0 for a pool the user has no
+    /// access to.
+    /// </summary>
+    public async Task<int> GetUnexplainedCountAsync(int poolId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        return await context.Records.VisibleTo(userId).CountAsync(record => record.Account!.PoolId == poolId && record.Explanation == RecordExplanation.None, token);
+    }
+
+    /// <summary>
+    /// Returns the records of a pool's accounts that look like the payment of one of the pool's planned
+    /// lines (D49), the newest first, each with the line. Only a record nobody said anything of is offered
+    /// one, and nothing is changed here: <see cref="ExplainByLinesAsync"/> accepts what the user picks.
+    /// </summary>
+    public async Task<List<RecordOffer>> GetLineOffersAsync(int poolId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var lines = await context.PlannedLines.AsNoTracking().VisibleTo(userId).Where(line => line.PoolId == poolId).ToListAsync(token);
+
+        if (lines.Count == 0) return [];
+
+        var open = await context.Records.AsNoTracking()
             .VisibleTo(userId)
-            .Where(record => record.Account!.PoolId == poolId && record.Date >= firstDay && record.Date < nextMonth)
+            .Where(record => record.Account!.PoolId == poolId && (record.Explanation == RecordExplanation.None || (record.Explanation == RecordExplanation.Income && record.Amount > 0)))
             .Include(record => record.Account)
-            .Include(record => record.Line)
             .OrderByDescending(record => record.Date)
             .ThenByDescending(record => record.Id)
             .ToListAsync(token);
+
+        return [.. LineOffers.Among(open, lines).Select(found => new RecordOffer(found.Record, found.Offer.Line, found.Offer.IsSure))];
     }
 
     /// <summary>
@@ -55,7 +110,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
             Description = description,
             Amount = amount,
             Note = note,
-            Explanation = WhenNothingIsSaid(amount),
+            Explanation = RecordExplaining.StartsAs(amount),
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime
         };
 
@@ -98,7 +153,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
         // Money out that became money in, or the other way round, starts again where nothing was said of it.
         if (hasTurned && record.Explanation is RecordExplanation.None or RecordExplanation.Income)
         {
-            record.Explanation = WhenNothingIsSaid(amount);
+            record.Explanation = RecordExplaining.StartsAs(amount);
         }
 
         await context.SaveChangesAsync(token);
@@ -129,6 +184,101 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     }
 
     /// <summary>
+    /// Says what records are, all in the same way (D44): they pay a planned line of their pool or are one,
+    /// they are given to plots by parts, they are the pool's income, they are a transfer between the user's
+    /// own accounts, or, with <see cref="RecordExplanation.None"/>, nothing is said of them any more. A
+    /// record the explanation does not fit is left as it is: money out is no income, and a commitment is not
+    /// the line of money in. Nothing is changed when a plot is not the user's to change, and a record that
+    /// is gone or not the user's to change is left alone.
+    /// </summary>
+    public async Task ExplainAsync(IReadOnlyCollection<int> recordIds, ExplanationInput said, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(recordIds);
+        ArgumentNullException.ThrowIfNull(said);
+        said.Check();
+
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var records = await context.Records
+            .EditableBy(userId)
+            .Where(record => recordIds.Contains(record.Id))
+            .Include(record => record.Account)
+            .Include(record => record.Shares)
+            .ToListAsync(token);
+
+        var line = said.PlannedLineId is { } lineId
+            ? await context.PlannedLines.AsNoTracking().EditableBy(userId).SingleOrDefaultAsync(line => line.Id == lineId, token)
+            : null;
+
+        if (said.Explanation == RecordExplanation.Line && line is null) return;
+
+        var plotIds = said.Shares.Select(share => share.PlotId).ToList();
+        var editablePlots = await context.Plots.EditableBy(userId).CountAsync(plot => plotIds.Contains(plot.Id), token);
+
+        if (editablePlots != plotIds.Count) return;
+
+        var fitting = records
+            .Where(record => RecordExplaining.Fits(said.Explanation, record.Amount, line?.Kind) && (line is null || line.PoolId == record.Account?.PoolId))
+            .ToList();
+
+        if (fitting.Count == 0) return;
+
+        foreach (var record in fitting)
+        {
+            Set(record, said.Explanation, line?.Id, said.Shares);
+        }
+
+        await context.SaveChangesAsync(token);
+
+        changes.Notify(DataChange.Records);
+    }
+
+    /// <summary>
+    /// Says of each record the planned line it pays or is, by the record's id: the offers of
+    /// <see cref="GetLineOffersAsync"/> that the user accepted, in one go. A record and a line that are not
+    /// of one pool, or do not go the same way, are left alone, and so is what is not the user's to change.
+    /// </summary>
+    public async Task ExplainByLinesAsync(IReadOnlyDictionary<int, int> lineOfRecord, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(lineOfRecord);
+
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var recordIds = lineOfRecord.Keys.ToList();
+        var lineIds = lineOfRecord.Values.Distinct().ToList();
+
+        var records = await context.Records
+            .EditableBy(userId)
+            .Where(record => recordIds.Contains(record.Id))
+            .Include(record => record.Account)
+            .Include(record => record.Shares)
+            .ToListAsync(token);
+
+        var lines = await context.PlannedLines.AsNoTracking().EditableBy(userId).Where(line => lineIds.Contains(line.Id)).ToDictionaryAsync(line => line.Id, token);
+        var explained = 0;
+
+        foreach (var record in records)
+        {
+            if (!lines.TryGetValue(lineOfRecord[record.Id], out var line)) continue;
+
+            if (line.PoolId != record.Account?.PoolId || !RecordExplaining.Fits(RecordExplanation.Line, record.Amount, line.Kind)) continue;
+
+            Set(record, RecordExplanation.Line, line.Id, []);
+            explained++;
+        }
+
+        if (explained == 0) return;
+
+        await context.SaveChangesAsync(token);
+
+        changes.Notify(DataChange.Records);
+    }
+
+    /// <summary>
     /// Deletes a record with its shares. One that is gone or not the user's to change is left alone.
     /// </summary>
     public async Task DeleteAsync(int recordId, CancellationToken token = default)
@@ -144,8 +294,66 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
         changes.Notify(DataChange.Records);
     }
 
-    // Q21 of the M2 plan: money in is income until something else is said, and only money out waits to be explained.
-    private static RecordExplanation WhenNothingIsSaid(decimal amount) => amount > 0 ? RecordExplanation.Income : RecordExplanation.None;
+    // The records a filter picks, the newest first, each with its account, its line and its shares. A share's
+    // amount is worked out from all the parts of its record, in the order of the plots' ids, and only then
+    // are the shares the user does not see left out.
+    private static async Task<List<Record>> LoadAsync(AllotmentDbContext context, int userId, Func<IQueryable<Record>, IQueryable<Record>> filter, int? atMost, CancellationToken token)
+    {
+        var visiblePoolIds = await context.Pools.VisibleTo(userId).Select(pool => pool.Id).ToListAsync(token);
+
+        var wanted = filter(context.Records.AsNoTracking().VisibleTo(userId))
+            .Include(record => record.Account)
+            .Include(record => record.Line)
+            .Include(record => record.Shares.OrderBy(share => share.PlotId))
+            .ThenInclude(share => share.Plot!)
+            .ThenInclude(plot => plot.Pool)
+            .OrderByDescending(record => record.Date)
+            .ThenByDescending(record => record.Id)
+            .AsQueryable();
+
+        if (atMost is { } count)
+        {
+            wanted = wanted.Take(count);
+        }
+
+        var records = await wanted.AsSplitQuery().ToListAsync(token);
+
+        foreach (var record in records.Where(record => record.Shares.Count > 0))
+        {
+            var amounts = Shares.Split(record.Amount, [.. record.Shares.Select(share => share.Parts)], record.Account?.Currency ?? Currencies.Euro);
+
+            for (var index = 0; index < record.Shares.Count; index++)
+            {
+                record.Shares[index].Amount = amounts[index];
+            }
+
+            record.Shares.RemoveAll(share => !visiblePoolIds.Contains(share.Plot!.PoolId));
+        }
+
+        return records;
+    }
+
+    // What is said of a record is put in the place of what was said before: the line, and the shares, of
+    // which those that stay keep their rows.
+    private static void Set(Record record, RecordExplanation explanation, int? lineId, IReadOnlyList<RecordShareInput> shares)
+    {
+        record.Explanation = explanation == RecordExplanation.None ? RecordExplaining.StartsAs(record.Amount) : explanation;
+        record.PlannedLineId = lineId;
+
+        record.Shares.RemoveAll(share => !shares.Any(wanted => wanted.PlotId == share.PlotId));
+
+        foreach (var wanted in shares)
+        {
+            if (record.Shares.Find(share => share.PlotId == wanted.PlotId) is { } share)
+            {
+                share.Parts = wanted.Parts;
+            }
+            else
+            {
+                record.Shares.Add(new RecordShare { PlotId = wanted.PlotId, Parts = wanted.Parts });
+            }
+        }
+    }
 
     // The amount rounded to the account's currency; a record of nothing is refused, also when rounding leaves nothing.
     private static decimal AmountOf(decimal amount, string currency)

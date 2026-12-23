@@ -1,0 +1,94 @@
+@* The plots something is given to, as chips, and the parts of each once there are two: 2 and 1 are two thirds and
+   one third. The parts are kept by whoever shows it, by the plot's id, and changed in place. *@
+<div class="d-flex flex-wrap gap-2">
+    @foreach (var plot in Plots)
+    {
+        <ChoiceChip ThemeClass="@(plot.Colour?.ThemeClass() ?? "theme-secondary")" IsChosen="Parts.ContainsKey(plot.Id)" OnClick="() => ToggleAsync(plot)" @key="plot.Id">@PlotName(plot)</ChoiceChip>
+    }
+</div>
+
+@* The parts are asked only when the amount is shared: one plot takes it whole. *@
+@if (Parts.Count > 1)
+{
+    var amounts = ShareAmounts();
+
+    <p class="fs-sm fg-2 mb-0">Shared by parts: 2 and 1 are two thirds and one third.</p>
+
+    @foreach (var plot in Plots.Where(plot => Parts.ContainsKey(plot.Id)))
+    {
+        <label class="d-flex align-items-center gap-3" @key="@($"parts-{plot.Id}")">
+            <span class="flex-fill min-w-0 text-truncate">@PlotName(plot)</span>
+            <input type="number" class="form-control form-control-sm plot-parts" step="any" min="0" aria-label="Parts of @plot.Name" value="@PartsText(plot)" @onchange="change => SetPartsAsync(plot, change)" />
+            <span class="plot-share fs-sm fg-2 text-end">@(amounts.TryGetValue(plot.Id, out var amount) ? new Money(amount, Currency) : "")</span>
+        </label>
+    }
+}
+
+@code {
+    /// <summary>
+    /// The plots to choose among, loaded with their pools.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Plot> Plots { get; set; }
+
+    /// <summary>
+    /// The parts of the chosen plots, by the plot's id: changed here, in place.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required Dictionary<int, decimal> Parts { get; set; }
+
+    /// <summary>
+    /// The pool whose plots are named alone; a plot of another pool has its pool's name before its own.
+    /// </summary>
+    [Parameter]
+    public int PoolId { get; set; }
+
+    /// <summary>
+    /// The amount that is shared, where each plot's share is to be shown beside its parts.
+    /// </summary>
+    [Parameter]
+    public decimal? Amount { get; set; }
+
+    [Parameter]
+    public string Currency { get; set; } = Currencies.Euro;
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private string PlotName(Plot plot) => plot.PoolId == PoolId ? plot.Name : $"{plot.Pool?.Name}: {plot.Name}";
+
+    // The parts come with the four decimals of the database and are shown without the zeros.
+    private string PartsText(Plot plot) => Parts[plot.Id].ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+
+    private Task ToggleAsync(Plot plot)
+    {
+        if (!Parts.Remove(plot.Id))
+        {
+            Parts[plot.Id] = 1;
+        }
+
+        return OnChanged.InvokeAsync();
+    }
+
+    // A box that is emptied or holds no number keeps the parts it had.
+    private Task SetPartsAsync(Plot plot, ChangeEventArgs change)
+    {
+        if (decimal.TryParse(change.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var parts) && parts > 0)
+        {
+            Parts[plot.Id] = parts;
+        }
+
+        return OnChanged.InvokeAsync();
+    }
+
+    // What each chosen plot takes, in the order a service works the shares out in, by the plots' ids.
+    private Dictionary<int, decimal> ShareAmounts()
+    {
+        if (Amount is not { } amount || amount == 0 || Parts.Count == 0) return [];
+
+        var plotIds = Parts.Keys.Order().ToList();
+        var amounts = Shares.Split(amount, [.. plotIds.Select(plotId => Parts[plotId])], Currency);
+
+        return plotIds.Zip(amounts).ToDictionary(pair => pair.First, pair => pair.Second);
+    }
+}

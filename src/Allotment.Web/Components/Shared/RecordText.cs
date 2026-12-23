@@ -28,4 +28,9 @@ internal static class RecordText
     /// The day in a list of one month's records, as in "12 Jan".
     /// </summary>
     internal static string Day(DateOnly date) => date.ToString("d MMM", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// The day in a list of more than one month, as in "12 Jan 27".
+    /// </summary>
+    internal static string DayAndYear(DateOnly date) => date.ToString("d MMM yy", CultureInfo.InvariantCulture);
 }

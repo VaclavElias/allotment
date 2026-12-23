@@ -140,7 +140,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
                     Date = row.Date,
                     Description = Cut(row.Description, Record.DescriptionMaxLength),
                     Amount = row.Amount,
-                    Explanation = row.Amount > 0 ? RecordExplanation.Income : RecordExplanation.None,
+                    Explanation = RecordExplaining.StartsAs(row.Amount),
                     CreatedAt = now
                 };
 
@@ -151,6 +151,9 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
             record.Balance = row.Balance;
             record.RowKey = row.Key;
         }
+
+        // D45: the pool's rules explain what they find among the new rows, and a typed record nobody explained.
+        await RecordRuleService.ExplainAsync(context, account.PoolId, [.. import.Records, .. typed.Values], token);
 
         // D39: the digits a statement shows are the account's where nobody gave them.
         account.NumberEnd ??= reading.Statement.AccountNumberEnd;

@@ -2,3 +2,8 @@
 .record-day {
     width: 3.25rem;
 }
+
+/* The same for a day with its year, in a list of more than one month. */
+.record-date {
+    width: 4.75rem;
+}

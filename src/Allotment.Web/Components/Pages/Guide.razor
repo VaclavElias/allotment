@@ -202,7 +202,7 @@
             <li>Add the salary the same way with <strong>Money in</strong>: 2,400, the day after.</li>
         </ol>
 
-        <p class="mb-3"><strong>What it does:</strong> the account holds 3,609.20: what the bank said, and the two records of the days after. A record of the day the bank said so for, or of a day before it, is in that amount already and moves nothing, so the records of last month can be typed in, or last year's statement read, and the account goes on holding what the bank says. The list shows one month, the newest record first, with arrows to the months before and after and <strong>This month</strong> to come back, and above it what came in and what went out. Money in is counted as the pool's <strong>Income</strong>. Money out says <strong>Not explained yet</strong>: saying which commitment it paid or which plot it belongs to is not built yet.</p>
+        <p class="mb-3"><strong>What it does:</strong> the account holds 3,609.20: what the bank said, and the two records of the days after. A record of the day the bank said so for, or of a day before it, is in that amount already and moves nothing, so the records of last month can be typed in, or last year's statement read, and the account goes on holding what the bank says. The list shows one month, the newest record first, with arrows to the months before and after and <strong>This month</strong> to come back, and above it what came in and what went out. Money in is counted as the pool's <strong>Income</strong> until you say otherwise. Money out has <strong>Explain</strong> under it until you say what it paid: see <a href="guide#@_explain.Id">@_explain.Title</a>.</p>
 
         <ul class="vstack gap-2 ps-6 mb-3">
             <li><strong>The bank says something else:</strong> the menu at the end of the account's row has <strong>Edit</strong>. Type under <strong>Holds</strong> what the bank says and under <strong>At the end of</strong> the day it says so for, and the records stay as they are.</li>
@@ -224,6 +224,29 @@
         <p class="fg-2 mb-0">The plan does not change with the records: the months ahead stay what the lines and the allotments say. To bring the plan back to what is really there, see <a href="guide#@_start.Id">@_start.Title</a>.</p>
     </GuideSection>
 
+    <GuideSection Id="@_explain.Id" Title="@_explain.Title" When="@_explain.When">
+        <p class="mb-3">A record is <strong>explained</strong> once it says what it was. Money out pays a commitment, goes out of plots, or is a transfer; money in is the pool's income until you say it is a planned income, money back into a plot, or a transfer. <span class="fg-2">In finance: categorising, or reconciling, a transaction.</span></p>
+
+        <ol class="vstack gap-2 ps-6 mb-3">
+            <li>On the pool's <strong>Records</strong> tab, press <strong>Explain</strong> under "Corner Grocer", 41.20 out. Choose <strong>Plots</strong> and then "Food".</li>
+            <li>Tick <strong>Do the same for every record with</strong>, and leave "Corner Grocer" in the box. Press <strong>Save</strong>.</li>
+            <li>Press <strong>Explain</strong> under the water company's 31.50, choose <strong>A planned line</strong>, and pick "Water" under <strong>The commitment it pays</strong>.</li>
+        </ol>
+
+        <p class="mb-3"><strong>What it does:</strong> the record has "Food" under it, with the plot's leaf, and so has every other record of the pool with "corner grocer" in its description that nobody explained, in whatever case. The pool keeps that as a rule, under <strong>Rules</strong> at the foot of the tab, and the next statement that is read comes in with its grocer's rows explained. The water record has "Water" under it, and goes where the line goes: out of the line's plots.</p>
+
+        <ul class="vstack gap-2 ps-6 mb-3">
+            <li><strong>The four ways:</strong> <strong>A planned line</strong>, an income of the pool for money in and a commitment for money out, the nearest in amount first; <strong>Plots</strong>, one or several by parts, as a commitment is shared; <strong>Income</strong>, money in that no line expected; and <strong>A transfer</strong>. <strong>Not explained</strong> takes back what was said.</li>
+            <li><strong>A transfer</strong> is money moved between your own accounts: 200.00 into savings, the bill of a credit card paid from the current account, money sent to another pool's account. It is nobody's income and nobody's spending, so the sums above the list leave it out and say how many they left out. Its other end is a record of the other account, and is marked a transfer there too.</li>
+            <li><strong>What is left:</strong> the switch above the list has <strong>Not explained</strong>, with a count that the Records tab carries too. It lists what is left of every month, the newest first.</li>
+            <li><strong>Several at once:</strong> tick the records, or press <strong>Tick all</strong>, and then <strong>Explain</strong> above the list. What is chosen is said of each record it fits: income is not said of money out.</li>
+            <li><strong>Offered by itself:</strong> a record whose amount is a planned line's, or within a tenth of it, around a day the line falls on, is offered that line: "3 records look like the payment of a planned line", with <strong>Show</strong>. The ones with the same amount are ticked; look through them, and <strong>Accept</strong> says it of the ticked ones. Nothing is explained until you accept it. Two lines of the same amount on the same day cannot be told apart, and neither is offered.</li>
+            <li><strong>Rules:</strong> a rule leads to one line, one plot or a transfer, for money out or for money in. It takes only a record nobody explained, the rule with the most words wins, and the same words again change the rule. Shorten the words to what stays the same from one record to the next: "Corner Grocer", not "Corner Grocer 0412". <strong>Delete</strong> on its row stops it, and the records it explained stay as they are.</li>
+        </ul>
+
+        <p class="fg-2 mb-0">The plan does not change when a record is explained. Setting what was planned against what the records say, by plot and by month, is not built yet.</p>
+    </GuideSection>
+
     <GuideSection Id="@_tidy.Id" Title="@_tidy.Title" When="@_tidy.When">
         <ul class="vstack gap-2 ps-6 mb-3">
             <li><strong>A pool or a plot:</strong> the menu beside its name, on its page, has the colour, <strong>Rename</strong> and <strong>Delete</strong>. A pool has the same menu in the sidebar.</li>
@@ -239,7 +262,8 @@
         <ul class="vstack gap-2 ps-6 mb-0">
             <li><strong>Sharing:</strong> a pool shared with somebody else, to look at or to change.</li>
             <li><strong>Other banks and a credit card:</strong> a statement is read from the two files the guide names, and from no other yet.</li>
-            <li><strong>Explaining a record:</strong> the commitment a record paid or the plots it belongs to, and the plan set against what really happened.</li>
+            <li><strong>The plan against the records:</strong> what was planned set against what really happened, by plot and by month, and a commitment offered for what repeats with no line.</li>
+            <li><strong>The two ends of a transfer:</strong> each end is marked by itself, and nothing ties the record of one account to the record of the other.</li>
         </ul>
     </GuideSection>
 </div>
@@ -260,10 +284,11 @@
     private static readonly Topic _currency = new("another-currency", "Another currency", "A flat abroad, or an invoice in dollars.");
     private static readonly Topic _overview = new("everything-together", "Everything together, in one currency", "Two pools in two currencies, and you want one total.");
     private static readonly Topic _records = new("the-records", "What really came in and went out", "The plan is entered, and you want to keep beside it what the bank says.");
+    private static readonly Topic _explain = new("explaining", "Saying what a record paid", "A statement is read, and you want to know where the money went.");
     private static readonly Topic _tidy = new("tidying-up", "Renaming, recolouring and deleting", "A name was wrong, or something is not needed any more.");
     private static readonly Topic _notYet = new("not-yet", "What is not here yet", "Planned, and not built.");
 
-    private static readonly Topic[] _topics = [_words, _where, _household, _months, _start, _yearlyBill, _sharedBill, _change, _target, _part, _once, _betweenPools, _currency, _overview, _records, _tidy, _notYet];
+    private static readonly Topic[] _topics = [_words, _where, _household, _months, _start, _yearlyBill, _sharedBill, _change, _target, _part, _once, _betweenPools, _currency, _overview, _records, _explain, _tidy, _notYet];
 
     private static readonly Place[] _places =
     [
@@ -275,6 +300,8 @@
         new("An account at a bank", "The pool's page, Records tab: + beside Accounts."),
         new("A record", "The pool's page, Records tab: + beside Records. It needs an account to be in."),
         new("A bank's statement", "The pool's page, Records tab: Statements in the menu of an account's row."),
+        new("What a record paid", "The pool's page, Records tab: Explain under a record, or in the menu of its row."),
+        new("A rule for records", "The Explain dialog of one record: the tick Do the same for every record with."),
         new("What a pool starts with", "The pool's page, Plots tab: Change, under Start."),
         new("What a plot starts with", "The plot's page: Change, under Start."),
         new("A new start from what is really there", "The pool's page, Months tab: Start again from this month."),

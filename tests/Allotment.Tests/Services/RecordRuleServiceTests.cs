@@ -1,0 +1,227 @@
+using System.Text;
+using Allotment.Domain.Records;
+
+namespace Allotment.Tests.Services;
+
+public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    private static readonly DateTime _now = new(2026, 12, 21, 9, 0, 0, DateTimeKind.Utc);
+    private static readonly Month _january = new(2027, 1);
+
+    // A made-up statement in the shape of Lloyds Bank's export of transactions.
+    private static readonly byte[] _statement = Encoding.UTF8.GetBytes("""
+        Transaction Date,Transaction Type,Sort Code,Account Number,Transaction Description,Debit Amount,Credit Amount,Balance
+        14/01/2027,BP,'12-34-56,12345678,ROUND UP 0001,.66,,301.59
+        13/01/2027,DEB,'12-34-56,12345678,CORNER GROCER,4.34,,302.25
+        13/01/2027,BGC,'12-34-56,12345678,"A MADE-UP INSURER, REFUND",,10.62,306.59
+        12/01/2027,DEB,'12-34-56,12345678,THE OTHER GROCER,17.00,,295.97
+        """);
+
+    [Fact]
+    public async Task ARule_ExplainsWhatNobodyExplained_WhenItIsMade()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var ruleService = services.GetRequiredService<RecordRuleService>();
+        var first = await NewRecordAsync(home.AccountId, new DateOnly(2026, 11, 12), "CORNER GROCER CD 0001", -4.34m, RecordExplanation.None, token);
+        var second = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "Corner  Grocer", -9.10m, RecordExplanation.None, token);
+        var saidBefore = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 13), "CORNER GROCER", -2m, RecordExplanation.Transfer, token);
+        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "RIVER CAFE", -17m, RecordExplanation.None, token);
+        var refund = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 15), "CORNER GROCER REFUND", 4.34m, RecordExplanation.Income, token);
+        var changes = 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Records ? 1 : 0;
+
+        var rule = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "  corner grocer ", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token))!;
+
+        rule.Should().BeEquivalentTo(new { Contains = "corner grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = (int?)home.FoodId });
+        (await SharesAsync(first, token)).Should().Be((RecordExplanation.Plots, home.FoodId));
+        (await SharesAsync(second, token)).Should().Be((RecordExplanation.Plots, home.FoodId));
+        (await SharesAsync(saidBefore, token)).Should().Be((RecordExplanation.Transfer, null), "a rule never changes a record that is explained");
+        (await SharesAsync(cafe, token)).Should().Be((RecordExplanation.None, null));
+        (await SharesAsync(refund, token)).Should().Be((RecordExplanation.Income, null), "the rule is about money out");
+        changes.Should().Be(1);
+
+        // Money in that is still the income it started as is a rule's to take, as a transfer here.
+        await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "refund", Direction = RecordDirection.In, Explanation = RecordExplanation.Transfer }, token);
+
+        (await SharesAsync(refund, token)).Should().Be((RecordExplanation.Transfer, null));
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Select(found => (found.Contains, found.Plot?.Name)).Should().Equal(("corner grocer", "Food"), ("refund", null));
+    }
+
+    [Fact]
+    public async Task TheSameWordsAgain_ChangeTheRuleThatIsThere()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var ruleService = services.GetRequiredService<RecordRuleService>();
+
+        var first = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "A made-up network", Direction = RecordDirection.Out, Explanation = RecordExplanation.Transfer }, token))!;
+        var again = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "a MADE-UP network", Direction = RecordDirection.Out, Explanation = RecordExplanation.Line, PlannedLineId = home.InternetId }, token))!;
+        var otherWay = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "a made-up network", Direction = RecordDirection.In, Explanation = RecordExplanation.Transfer }, token))!;
+
+        again.Id.Should().Be(first.Id);
+        otherWay.Id.Should().NotBe(first.Id);
+
+        var rules = await ruleService.GetPoolRulesAsync(home.PoolId, token);
+
+        rules.Should().HaveCount(2);
+        rules.Single(rule => rule.Id == first.Id).Should().BeEquivalentTo(new { Contains = "A made-up network", Explanation = RecordExplanation.Line, PlannedLineId = (int?)home.InternetId, PlotId = (int?)null });
+        rules.Single(rule => rule.Id == first.Id).Line!.Name.Should().Be("Internet");
+        rules.Select(rule => rule.Position).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task AStatement_IsExplainedAsItIsRead_ByTheRuleWithTheMostWords()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var ruleService = services.GetRequiredService<RecordRuleService>();
+        var typed = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "Spare change", -0.66m, RecordExplanation.None, token);
+
+        await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token);
+        await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "corner grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.BillsId }, token);
+        await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "ROUND UP", Explanation = RecordExplanation.Transfer }, token);
+        await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "insurer", Direction = RecordDirection.In, Explanation = RecordExplanation.Plots, PlotId = home.BillsId }, token);
+
+        (await SharesAsync(typed, token)).Should().Be((RecordExplanation.None, null), "what was typed has other words than the bank's");
+
+        await services.GetRequiredService<StatementImportService>().CreateAsync(home.AccountId, _statement, token);
+
+        var records = await services.GetRequiredService<RecordService>().GetPoolRecordsAsync(home.PoolId, _january, token);
+
+        records.Select(record => (record.Description, record.Explanation, record.Shares.SingleOrDefault()?.Plot?.Name)).Should().BeEquivalentTo(
+        [
+            ("ROUND UP 0001", RecordExplanation.Transfer, null),
+            ("CORNER GROCER", RecordExplanation.Plots, "Bills"),
+            ("A MADE-UP INSURER, REFUND", RecordExplanation.Plots, "Bills"),
+            ("THE OTHER GROCER", RecordExplanation.Plots, (string?)"Food")
+        ]);
+        records.Single(record => record.Description == "ROUND UP 0001").Id.Should().Be(typed, "the typed record took its row, and the rule found the bank's words");
+    }
+
+    [Fact]
+    public async Task ARuleThatLeadsNowhere_IsRefused_AndOneThatLeadsOutOfReach_IsNotMade()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (otherServices, other) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherServices;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var elsewhere = await NewHouseholdAsync(user.Id, token);
+        var notMine = await NewHouseholdAsync(other.Id, token);
+        var ruleService = services.GetRequiredService<RecordRuleService>();
+
+        RecordRuleInput[] refused =
+        [
+            new() { Contains = "grocer", Explanation = RecordExplanation.None },
+            new() { Contains = "grocer", Explanation = RecordExplanation.Line },
+            new() { Contains = "grocer", Explanation = RecordExplanation.Plots },
+            new() { Contains = "grocer", Explanation = RecordExplanation.Transfer, PlotId = home.FoodId },
+            new() { Contains = "grocer", Explanation = RecordExplanation.Line, PlannedLineId = home.InternetId, PlotId = home.FoodId },
+            new() { Contains = "   ", Explanation = RecordExplanation.Transfer },
+            new() { Contains = new string('g', RecordRule.ContainsMaxLength + 1), Explanation = RecordExplanation.Transfer }
+        ];
+
+        foreach (var input in refused)
+        {
+            var create = () => ruleService.CreateAsync(home.PoolId, input, token);
+
+            await create.Should().ThrowAsync<ArgumentException>();
+        }
+
+        (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Line, PlannedLineId = elsewhere.InternetId }, token)).Should().BeNull("a rule leads to a line of its own pool");
+        (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Plots, PlotId = notMine.FoodId }, token)).Should().BeNull();
+        (await ruleService.CreateAsync(notMine.PoolId, new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Transfer }, token)).Should().BeNull();
+        (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Plots, PlotId = elsewhere.FoodId }, token)).Should().NotBeNull("a plot of another pool of the user's is within reach");
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Should().ContainSingle().Which.Plot!.Pool.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task ARule_IsMadeAndDeletedByThePoolsEditors_AndDeletingItLeavesItsRecords()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (ownerServices, owner) = await database.CreateServicesForNewUserAsync(token);
+        await using var ownerDisposal = ownerServices;
+        var (editorServices, editor) = await database.CreateServicesForNewUserAsync(token);
+        await using var editorDisposal = editorServices;
+        var (viewerServices, viewer) = await database.CreateServicesForNewUserAsync(token);
+        await using var viewerDisposal = viewerServices;
+        await using var strangerServices = await database.SignInNewUserAsync(token);
+
+        var shared = await NewHouseholdAsync(owner.Id, token, (editor.Id, PoolRole.Editor), (viewer.Id, PoolRole.Viewer));
+        var shop = await NewRecordAsync(shared.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, RecordExplanation.None, token);
+        var input = new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Transfer };
+
+        (await viewerServices.GetRequiredService<RecordRuleService>().CreateAsync(shared.PoolId, input, token)).Should().BeNull();
+        (await strangerServices.GetRequiredService<RecordRuleService>().CreateAsync(shared.PoolId, input, token)).Should().BeNull();
+        (await SharesAsync(shop, token)).Should().Be((RecordExplanation.None, null));
+
+        var rule = (await editorServices.GetRequiredService<RecordRuleService>().CreateAsync(shared.PoolId, input, token))!;
+
+        (await SharesAsync(shop, token)).Should().Be((RecordExplanation.Transfer, null));
+        (await viewerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Should().ContainSingle();
+        (await strangerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Should().BeEmpty();
+
+        await viewerServices.GetRequiredService<RecordRuleService>().DeleteAsync(rule.Id, token);
+        await strangerServices.GetRequiredService<RecordRuleService>().DeleteAsync(rule.Id, token);
+        (await ownerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Should().ContainSingle();
+
+        await ownerServices.GetRequiredService<RecordRuleService>().DeleteAsync(rule.Id, token);
+
+        (await ownerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Should().BeEmpty();
+        (await SharesAsync(shop, token)).Should().Be((RecordExplanation.Transfer, null), "what a rule explained stays explained");
+    }
+
+    // A pool in pounds with two plots, a commitment for the internet out of Bills, and an account.
+    private async Task<Household> NewHouseholdAsync(int ownerId, CancellationToken token, params (int UserId, PoolRole Role)[] members)
+    {
+        var food = new Plot { Name = "Food", StartsOn = _january, CreatedAt = _now };
+        var bills = new Plot { Name = "Bills", StartsOn = _january, CreatedAt = _now };
+        var internet = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Internet", Amount = 32m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 22), IntervalMonths = 1, CreatedAt = _now };
+        internet.Shares.Add(new PlannedLineShare { Plot = bills });
+        var account = new Account { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
+        var pool = new Pool { OwnerId = ownerId, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
+        pool.Plots.AddRange([food, bills]);
+        pool.Lines.Add(internet);
+        pool.Accounts.Add(account);
+        pool.Members.AddRange(members.Select(member => new PoolMember { UserId = member.UserId, Role = member.Role, AddedAt = _now }));
+
+        await using var context = database.CreateContext();
+
+        context.Add(pool);
+        await context.SaveChangesAsync(token);
+
+        return new Household(pool.Id, account.Id, food.Id, bills.Id, internet.Id);
+    }
+
+    private async Task<int> NewRecordAsync(int accountId, DateOnly date, string description, decimal amount, RecordExplanation explanation, CancellationToken token)
+    {
+        var record = new Record { AccountId = accountId, Date = date, Description = description, Amount = amount, Explanation = explanation, CreatedAt = _now };
+
+        await using var context = database.CreateContext();
+
+        context.Add(record);
+        await context.SaveChangesAsync(token);
+
+        return record.Id;
+    }
+
+    // What a record is, and the plot it is given to where it is given to one.
+    private async Task<(RecordExplanation Explanation, int? PlotId)> SharesAsync(int recordId, CancellationToken token)
+    {
+        await using var context = database.CreateContext();
+
+        var record = await context.Records.AsNoTracking().Include(record => record.Shares).SingleAsync(record => record.Id == recordId, token);
+
+        return (record.Explanation, record.Shares.SingleOrDefault()?.PlotId);
+    }
+
+    private sealed record Household(int PoolId, int AccountId, int FoodId, int BillsId, int InternetId);
+}

@@ -32,7 +32,15 @@ else if (_pool is not null)
     <nav class="nav nav-underline mb-7" aria-label="Parts of the pool">
         @foreach (var tab in _tabs)
         {
-            <a class="nav-link @(tab.Key == ShownTab ? "active" : null)" href="@TabAddress(tab.Key)" aria-current="@(tab.Key == ShownTab ? "page" : null)" @key="tab.Key">@tab.Title</a>
+            <a class="nav-link @(tab.Key == ShownTab ? "active" : null)" href="@TabAddress(tab.Key)" aria-current="@(tab.Key == ShownTab ? "page" : null)" @key="tab.Key">
+                @tab.Title
+
+                @* The records that are not explained yet, where there are any. *@
+                @if (tab.Key == RecordsTab && _unexplained > 0)
+                {
+                    <span class="badge theme-secondary ms-2" title="@Plural.Of(_unexplained, "record is", "records are") not explained yet">@_unexplained</span>
+                }
+            </a>
         }
     </nav>
 

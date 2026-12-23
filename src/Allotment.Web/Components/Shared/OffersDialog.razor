@@ -1,0 +1,49 @@
+@* The records that look like the payment of a planned line, each with the line it is offered: those whose
+   amount is the line's are ticked, the others are not, and the button accepts what is ticked. Nothing is
+   explained until then. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+@inherits CancellableComponent
+<ModalDialog Label="Records that look like a planned line" Class="dialog-scrollable" OnClosed="OnClosed" @ref="_dialog">
+    <DemoRefusal />
+
+    <div class="dialog-header gap-3">
+        <h2 class="fs-lg fw-semibold mb-0 flex-fill min-w-0">Records that look like a planned line</h2>
+
+        <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+            <Icon Name="IconName.Close" />
+        </button>
+    </div>
+
+    <div class="dialog-body d-flex flex-column gap-4">
+        <p class="fs-sm fg-2 mb-0">A record is offered the income or the commitment of this pool with the same amount, or one within a tenth of it. Where the amount is the same and no other record of the month looks like the line, it is ticked. Look through them: a shop can cost what a bill costs.</p>
+
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <span class="fs-sm fg-2 flex-fill">@Plural.Of(_ticked.Count, "record", "records") ticked of @Offers.Count</span>
+            <button type="button" class="btn-outline theme-secondary btn-sm" @onclick="TickAll">Tick all</button>
+            <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_ticked.Count == 0)" @onclick="() => _ticked.Clear()">Untick all</button>
+        </div>
+
+        <div class="list-group">
+            @foreach (var offer in Offers)
+            {
+                var record = offer.Record;
+                var currency = record.Account?.Currency ?? offer.Line.Currency;
+
+                <label class="list-group-item d-flex align-items-center gap-3" @key="record.Id">
+                    <input type="checkbox" class="check flex-shrink-0" checked="@_ticked.Contains(record.Id)" @onchange="() => Toggle(record.Id)" />
+
+                    <span class="flex-fill min-w-0">
+                        <span class="d-block text-truncate">@record.Description</span>
+                        <span class="d-block fs-sm fg-2 text-truncate">@ScheduleText.Date(record.Date) · @offer.Line.Name@(offer.Line.Amount == Math.Abs(record.Amount) ? null : $", planned as {new Money(offer.Line.Amount, offer.Line.Currency)}")</span>
+                    </span>
+
+                    <span class="flex-shrink-0 text-end">@(new Money(record.Amount, currency))</span>
+                </label>
+            }
+        </div>
+    </div>
+
+    <div class="dialog-footer">
+        <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
+        <button type="button" class="btn-solid theme-primary" disabled="@(_isSaving || _ticked.Count == 0)" @onclick="AcceptAsync">Accept @Plural.Of(_ticked.Count, "record", "records")</button>
+    </div>
+</ModalDialog>

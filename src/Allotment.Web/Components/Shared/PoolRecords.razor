@@ -1,6 +1,7 @@
-@* The accounts at a bank of a pool, each with what it holds, and under them the records of one month, the newest
-   first, with arrows through the months. Whoever may change the pool adds an account, reads a statement file of
-   the bank into it and types a record in. *@
+@* The accounts at a bank of a pool, each with what it holds, under them the records of one month, the newest
+   first, with arrows through the months, or the records of every month that are not explained yet, and last
+   the rules that explain a record by its words. Whoever may change the pool adds an account, reads a statement
+   file of the bank into it, types a record in and says what a record is, of one or of several at once. *@
 @inherits CancellableComponent
 
 <section>
@@ -83,23 +84,39 @@
         }
     </div>
 
-    <p class="fs-sm fg-2 mb-3">What really came in and went out of an account, each on its day, read from the bank's statement or typed in. The plan stays as it is: the records are set beside it. In finance: transactions.</p>
+    <p class="fs-sm fg-2 mb-3">What really came in and went out of an account, each on its day, read from the bank's statement or typed in. Money out is explained: it pays a commitment, goes out of plots, or is a transfer between your own accounts. The plan stays as it is: the records are set beside it. In finance: transactions.</p>
 
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-        <div class="d-flex align-items-center gap-3 mx-auto">
-            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" @onclick="() => StepAsync(-1)">
-                <Icon Name="IconName.ArrowLeft" />
-            </button>
-
-            <span class="fw-semibold">@_month.Name</span>
-
-            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" @onclick="() => StepAsync(1)">
-                <Icon Name="IconName.ArrowRight" />
-            </button>
+        <div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="Which records are shown">
+            <button type="button" class="btn-outline theme-secondary @(_showsUnexplained ? null : "active")" aria-pressed="@(_showsUnexplained ? "false" : "true")" @onclick="() => ShowUnexplainedAsync(false)">By month</button>
+            <button type="button" class="btn-outline theme-secondary @(_showsUnexplained ? "active" : null)" aria-pressed="@(_showsUnexplained ? "true" : "false")" @onclick="() => ShowUnexplainedAsync(true)">Not explained@(_unexplained > 0 ? $" ({_unexplained})" : null)</button>
         </div>
 
-        <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_month == ThisMonth)" @onclick="() => ShowAsync(ThisMonth)">This month</button>
+        @if (!_showsUnexplained)
+        {
+            <div class="d-flex align-items-center gap-3 mx-auto">
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" @onclick="() => StepAsync(-1)">
+                    <Icon Name="IconName.ArrowLeft" />
+                </button>
+
+                <span class="fw-semibold">@_month.Name</span>
+
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" @onclick="() => StepAsync(1)">
+                    <Icon Name="IconName.ArrowRight" />
+                </button>
+            </div>
+
+            <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_month == ThisMonth)" @onclick="() => ShowAsync(ThisMonth)">This month</button>
+        }
     </div>
+
+    @if (Pool.CanEdit && _offers.Count > 0)
+    {
+        <div class="alert theme-secondary d-flex flex-wrap align-items-center gap-3 mb-3" role="status">
+            <span class="flex-fill">@OffersText</span>
+            <button type="button" class="btn-outline theme-secondary btn-sm" @onclick="() => _isShowingOffers = true">Show</button>
+        </div>
+    }
 
     @if (_records is null)
     {
@@ -107,11 +124,21 @@
     }
     else if (_records.Count == 0)
     {
-        <p class="fg-2 text-center mb-0">@(HasAccounts ? $"No records in {_month.Name}." : "A record is in an account: add an account first.")</p>
+        <p class="fg-2 text-center mb-0">@(!HasAccounts ? "A record is in an account: add an account first." : _showsUnexplained ? "Every record is explained." : $"No records in {_month.Name}.")</p>
     }
     else
     {
         <p class="fs-sm fg-2 text-center mb-3">@Summary</p>
+
+        @if (Pool.CanEdit)
+        {
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                <span class="fs-sm fg-2 flex-fill">@(_chosen.Count == 0 ? "Tick records to explain several at once." : $"{Plural.Of(_chosen.Count, "record", "records")} ticked")</span>
+                <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_chosen.Count == _records.Count)" @onclick="ChooseAll">Tick all</button>
+                <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_chosen.Count == 0)" @onclick="() => _chosen.Clear()">Untick all</button>
+                <button type="button" class="btn-solid theme-primary btn-sm" disabled="@(_chosen.Count == 0)" @onclick="ExplainChosen">Explain</button>
+            </div>
+        }
 
         <div class="list-group">
             @foreach (var record in _records)
@@ -124,12 +151,71 @@
                 }
                 else
                 {
-                    <RecordRow Record="record" ShowAccount="_accounts is { Count: > 1 }" CanEdit="Pool.CanEdit" OnEdit="() => _editingRecord = record" OnDelete="() => _deletingRecordId = record.Id" @key="@($"record-{record.Id}")" />
+                    <RecordRow Record="record" ShowAccount="_accounts is { Count: > 1 }" ShowYear="_showsUnexplained" CanEdit="Pool.CanEdit" IsChosen="_chosen.Contains(record.Id)" OnChoose="() => Choose(record.Id)" OnExplain="() => _explaining = [record]" OnEdit="() => _editingRecord = record" OnDelete="() => _deletingRecordId = record.Id" @key="@($"record-{record.Id}")" />
                 }
             }
         </div>
     }
 </section>
+
+<section>
+    <h2 class="fs-lg fw-semibold mb-1">Rules</h2>
+
+    <p class="fs-sm fg-2 mb-3">What the pool remembers: a record whose description has a rule's words is explained as the rule says, when a statement is read and when the rule is made. The rule with the most words wins. A rule is made where a record is explained, with the tick "Do the same for every record with".</p>
+
+    @if (_rules is null)
+    {
+        <Loading />
+    }
+    else if (_rules.Count == 0)
+    {
+        <p class="fg-2 text-center mb-0">No rules yet.</p>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var rule in _rules)
+            {
+                if (_deletingRuleId == rule.Id)
+                {
+                    <div class="list-group-item" @key="@($"delete-rule-{rule.Id}")">
+                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteRuleAsync(rule.Id)" OnCancel="() => _deletingRuleId = null">Delete the rule for "@rule.Contains"? The records it explained stay as they are.</ConfirmDelete>
+                    </div>
+                }
+                else
+                {
+                    <div class="list-group-item d-flex align-items-center gap-3" @key="@($"rule-{rule.Id}")">
+                        <span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Tag" /></span>
+
+                        <div class="flex-fill min-w-0">
+                            <div class="text-truncate">@rule.Contains</div>
+                            <div class="fs-sm fg-2 text-truncate">@RecordRuleText.Direction(rule)</div>
+                        </div>
+
+                        <div class="flex-shrink-0 text-end">@RecordRuleText.LeadsTo(rule)</div>
+
+                        @if (Pool.CanEdit)
+                        {
+                            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Delete the rule for @rule.Contains" title="Delete" @onclick="() => _deletingRuleId = rule.Id">
+                                <Icon Name="IconName.Trash" />
+                            </button>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+</section>
+
+@if (_explaining is { } explaining)
+{
+    <ExplainDialog Pool="Pool" Records="explaining" OnClosed="StopExplaining" />
+}
+
+@if (_isShowingOffers)
+{
+    <OffersDialog Offers="_offers" OnClosed="() => _isShowingOffers = false" />
+}
 
 @if (_isAddingAccount)
 {

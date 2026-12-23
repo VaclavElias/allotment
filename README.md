@@ -5,7 +5,7 @@ Allotment is an open-source app for home, personal and self-employment finances:
 Money is rarely one budget. There is the home, what is personal, self-employment, perhaps a second property in another country and another currency, perhaps a partner or friends who share some of it. Allotment keeps each of these apart as a pool of its own, and still answers the two questions that span them: where does this month's income go, and what is left in six, twelve or twenty-four months if it keeps going there?
 
 > [!NOTE]
-> Allotment is at its very start. The app builds, signs in, keeps pools and their plots, planned incomes and commitments, the allotments and exchange rates, shows the months ahead of a pool, of a plot and of all pools together in a currency you pick, and keeps accounts with records typed in by hand or read from a bank's statement file, so far Lloyds Bank's and Slovenská sporiteľňa's; explaining a record and sharing are not built yet, and this page describes what is planned.
+> Allotment is at its very start. The app builds, signs in, keeps pools and their plots, planned incomes and commitments, the allotments and exchange rates, shows the months ahead of a pool, of a plot and of all pools together in a currency you pick, and keeps accounts with records typed in by hand or read from a bank's statement file, so far Lloyds Bank's and Slovenská sporiteľňa's, each record explained by the line it pays, by plots, as income or as a transfer, with rules that remember it; setting the plan against the records and sharing are not built yet, and this page describes what is planned.
 
 ## The idea
 

@@ -111,6 +111,19 @@ internal static class Access
             || record.Account.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
 
     /// <summary>
+    /// The record rules of the pools the user owns or is a member of.
+    /// </summary>
+    internal static IQueryable<RecordRule> VisibleTo(this IQueryable<RecordRule> rules, int userId) =>
+        rules.Where(rule => rule.Pool!.OwnerId == userId || rule.Pool.Members.Any(member => member.UserId == userId));
+
+    /// <summary>
+    /// The record rules of the pools the user owns or is an editor of.
+    /// </summary>
+    internal static IQueryable<RecordRule> EditableBy(this IQueryable<RecordRule> rules, int userId) =>
+        rules.Where(rule => rule.Pool!.OwnerId == userId
+            || rule.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+
+    /// <summary>
     /// The imports of statements into the accounts of the pools the user owns or is a member of.
     /// </summary>
     internal static IQueryable<StatementImport> VisibleTo(this IQueryable<StatementImport> imports, int userId) =>

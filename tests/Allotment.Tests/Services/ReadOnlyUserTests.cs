@@ -10,7 +10,7 @@ namespace Allotment.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(ProjectionService), typeof(UserSettingsService), typeof(AccountService), typeof(BankAccountService), typeof(RecordService), typeof(StatementImportService)];
+    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(ProjectionService), typeof(UserSettingsService), typeof(AccountService), typeof(BankAccountService), typeof(RecordService), typeof(RecordRuleService), typeof(StatementImportService)];
 
     // A made-up statement in the shape of Lloyds Bank's export, with one row the seed's account does not have.
     private static readonly byte[] _statement = Encoding.UTF8.GetBytes("""
@@ -55,6 +55,10 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["RecordService.UpdateAsync(Int32, RecordInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().UpdateAsync(seed.RecordId, RecordInput("Changed", -7m), token),
         ["RecordService.SetNoteAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().SetNoteAsync(seed.RecordId, "A note", token),
         ["RecordService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().DeleteAsync(seed.RecordId, token),
+        ["RecordService.ExplainAsync(IReadOnlyCollection`1, ExplanationInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().ExplainAsync([seed.RecordId], ExplanationInput.Plots(new RecordShareInput(seed.PlotId)), token),
+        ["RecordService.ExplainByLinesAsync(IReadOnlyDictionary`2, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().ExplainByLinesAsync(new Dictionary<int, int> { [seed.PayId] = seed.LineId }, token),
+        ["RecordRuleService.CreateAsync(Int32, RecordRuleInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordRuleService>().CreateAsync(seed.PoolId, new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Transfer }, token),
+        ["RecordRuleService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordRuleService>().DeleteAsync(seed.RecordRuleId, token),
         ["StatementImportService.CreateAsync(Int32, Byte[], CancellationToken)"] = (seed, services, token) => services.GetRequiredService<StatementImportService>().CreateAsync(seed.AccountId, _statement, token),
         ["StatementImportService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<StatementImportService>().DeleteAsync(seed.ImportId, token)
     };
@@ -159,8 +163,9 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
     private static RecordInput RecordInput(string description, decimal amount) => new() { Date = new DateOnly(2027, 1, 12), Description = description, Amount = amount };
 
-    // A user with a pool, a plot in it, an income, an allotment, an account with a record typed by hand and one
-    // read from a statement, and a planning rate, for the calls to change.
+    // A user with a pool, a plot in it, an income, an allotment, an account with two records typed by hand,
+    // money out and money in, and one read from a statement, a record rule that finds none of them, and a
+    // planning rate, for the calls to change.
     private async Task<Seed> SeedAsync(CancellationToken token)
     {
         var user = await NewUserAsync(token);
@@ -179,7 +184,11 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         var record = new Record { Date = new DateOnly(2027, 1, 12), Description = "Corner Grocer", Amount = -41.20m, CreatedAt = now };
         var account = new Account { Name = "Current", Currency = "GBP", StatedBalance = 500m, StatedOn = new DateOnly(2026, 12, 31), CreatedAt = now };
         var import = new StatementImport { UserId = user.Id, Reader = "Made-up Bank", RowsRead = 1, RowsNew = 1, FirstDate = new DateOnly(2027, 1, 14), LastDate = new DateOnly(2027, 1, 14), ImportedAt = now };
+        var pay = new Record { Date = new DateOnly(2027, 1, 25), Description = "A MADE-UP EMPLOYER", Amount = 2400m, Explanation = RecordExplanation.Income, CreatedAt = now };
+        var recordRule = new RecordRule { Contains = "no record has these words", Explanation = RecordExplanation.Transfer };
         account.Records.Add(record);
+        account.Records.Add(pay);
+        pool.RecordRules.Add(recordRule);
         account.Records.Add(new Record { Import = import, Date = new DateOnly(2027, 1, 14), Description = "WATER CO", Amount = -18m, RowKey = new string('b', 64), CreatedAt = now });
         account.Imports.Add(import);
         pool.Accounts.Add(account);
@@ -190,7 +199,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         context.Add(new PlanningRate { UserId = user.Id, Currency = "USD", Rate = 1.2m });
         await context.SaveChangesAsync(token);
 
-        return new Seed(user, pool.Id, plot.Id, line.Id, rule.Id, account.Id, record.Id, import.Id);
+        return new Seed(user, pool.Id, plot.Id, line.Id, rule.Id, account.Id, record.Id, import.Id, pay.Id, recordRule.Id);
     }
 
     // Everything the user owns, as text: two snapshots are equal only when nothing of theirs differs.
@@ -207,8 +216,10 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
             .Include(pool => pool.Plots)
             .Include(pool => pool.Lines)
             .Include(pool => pool.Rules)
+            .Include(pool => pool.RecordRules)
             .Include(pool => pool.Accounts)
             .ThenInclude(account => account.Records)
+            .ThenInclude(record => record.Shares)
             .AsSplitQuery()
             .OrderBy(pool => pool.Id)
             .ToListAsync(token);
@@ -219,7 +230,8 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
             .Concat(pool.Lines.OrderBy(line => line.Id).Select(line => $"line {line.Name} {line.Amount} {line.Currency} {line.StartsOn} {line.IntervalMonths} {line.EndsOn}"))
             .Concat(pool.Rules.OrderBy(rule => rule.Id).Select(rule => $"rule {rule.PlotId} {rule.Kind} {rule.Amount} {rule.Currency} {rule.Percentage} {rule.FromMonth} {rule.UntilMonth}"))
             .Concat(pool.Accounts.OrderBy(account => account.Id).Select(account => $"account {account.Name} {account.Currency} {account.NumberEnd} {account.StatedBalance} {account.StatedOn}"))
-            .Concat(pool.Accounts.SelectMany(account => account.Records).OrderBy(record => record.Id).Select(record => $"record {record.Date} {record.Description} {record.Amount} {record.Note} {record.Explanation}"))
+            .Concat(pool.Accounts.SelectMany(account => account.Records).OrderBy(record => record.Id).Select(record => $"record {record.Date} {record.Description} {record.Amount} {record.Note} {record.Explanation} {record.PlannedLineId} {string.Join(',', record.Shares.Select(share => share.PlotId))}"))
+            .Concat(pool.RecordRules.OrderBy(rule => rule.Id).Select(rule => $"record rule {rule.Contains} {rule.Direction} {rule.Explanation} {rule.PlannedLineId} {rule.PlotId}"))
             .Prepend($"pool {pool.Name} {pool.Currency} {pool.Colour} {pool.StartsOn} {pool.OpeningRemainder}"));
 
         var rates = await context.PlanningRates.AsNoTracking()
@@ -231,5 +243,5 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         return string.Join('\n', lines.Concat(rates).Prepend($"settings {user.Settings.PrimaryColour} {user.Settings.Density} {user.Settings.SummaryCurrency} {user.Settings.Season} {user.Settings.ReduceMotion}"));
     }
 
-    private sealed record Seed(User User, int PoolId, int PlotId, int LineId, int RuleId, int AccountId, int RecordId, int ImportId);
+    private sealed record Seed(User User, int PoolId, int PlotId, int LineId, int RuleId, int AccountId, int RecordId, int ImportId, int PayId, int RecordRuleId);
 }
