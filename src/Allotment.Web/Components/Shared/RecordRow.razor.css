@@ -1,0 +1,4 @@
+/* Bootstrap has no width for a column of days that line up from row to row: it is fixed here. */
+.record-day {
+    width: 3.25rem;
+}

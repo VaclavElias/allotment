@@ -64,8 +64,10 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
         var plots = await context.Plots.CountAsync(plot => plot.PoolId == poolId, token);
         var lines = await context.PlannedLines.CountAsync(line => line.PoolId == poolId || (line.Shares.Any() && line.Shares.All(share => share.Plot!.PoolId == poolId)), token);
         var rules = await context.AllotmentRules.CountAsync(rule => rule.PoolId == poolId || rule.Plot!.PoolId == poolId, token);
+        var accounts = await context.Accounts.CountAsync(account => account.PoolId == poolId, token);
+        var records = await context.Records.CountAsync(record => record.Account!.PoolId == poolId, token);
 
-        return new DeletionCounts(plots, lines, rules);
+        return new DeletionCounts(plots, lines, rules, accounts, records);
     }
 
     /// <summary>

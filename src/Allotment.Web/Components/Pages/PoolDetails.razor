@@ -11,7 +11,7 @@ else if (_pool is not null)
 
     @* Keys of siblings must differ, and the rows below have ids as their own. *@
     <TitleHeader Title="@_pool.Name" Icon="IconName.Folder" NameLabel="Pool name" MaxLength="Pool.NameMaxLength" Colour="_pool.Colour" CanChange="_pool.Role == PoolRole.Owner" Note="@NavMenu.SharedNote(_pool)" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_pool.Id}")">
-        <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")? This cannot be undone.</DeleteQuestion>
+        <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")@(_counts.Accounts > 0 ? $", and with {Plural.Of(_counts.Accounts, "account", "accounts")} and {Plural.Of(_counts.Records, "record", "records")}" : null)? This cannot be undone.</DeleteQuestion>
         <ChildContent>
             @if (OtherCurrency is { } other && IsShownTabConvertible)
             {
@@ -116,6 +116,12 @@ else if (_pool is not null)
     {
         <div class="vstack gap-9">
             <PoolRules Pool="_pool" MonthInHand="_projection?.Months.FirstOrDefault()" @key="@($"rules-{_pool.Id}")" />
+        </div>
+    }
+    else if (ShownTab == RecordsTab)
+    {
+        <div class="vstack gap-9">
+            <PoolRecords Pool="_pool" @key="@($"records-{_pool.Id}")" />
         </div>
     }
     else if (ShownTab == FlowTab)

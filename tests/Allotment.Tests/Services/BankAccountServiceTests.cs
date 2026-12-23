@@ -1,0 +1,191 @@
+namespace Allotment.Tests.Services;
+
+public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    private static readonly DateTime _now = new(2026, 12, 21, 9, 0, 0, DateTimeKind.Utc);
+    private static readonly Month _january = new(2027, 1);
+
+    [Fact]
+    public async Task ACreatedAccount_HasItsNameTrimmed_IsLastInItsPool_AndHoldsWhatWasSaid()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
+        var accountService = services.GetRequiredService<BankAccountService>();
+        var changes = 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Records ? 1 : 0;
+
+        var current = (await accountService.CreateAsync(pool.Id, Input("  Current  ", balance: 1250.456m, numberEnd: " 5678 "), token))!;
+        var savings = (await accountService.CreateAsync(pool.Id, Input("Savings", currency: "EUR", numberEnd: "  "), token))!;
+
+        current.Name.Should().Be("Current");
+        current.NumberEnd.Should().Be("5678");
+        current.OpeningBalance.Should().Be(1250.46m);
+        savings.NumberEnd.Should().BeNull();
+        savings.Currency.Should().Be("EUR", "an account need not be in its pool's currency");
+        savings.Position.Should().BeGreaterThan(current.Position);
+        changes.Should().Be(2);
+
+        var accounts = await accountService.GetPoolAccountsAsync(pool.Id, token);
+        accounts.Select(standing => standing.Account.Name).Should().Equal("Current", "Savings");
+        accounts[0].Should().BeEquivalentTo(new { Balance = 1250.46m, Records = 0, LastDate = (DateOnly?)null });
+    }
+
+    [Theory]
+    [InlineData("", "GBP", null)]
+    [InlineData("   ", "GBP", null)]
+    [InlineData("Current", "XXX", null)]
+    [InlineData("Current", "GBP", "123")]
+    [InlineData("Current", "GBP", "12345")]
+    [InlineData("Current", "GBP", "12a4")]
+    public async Task WhatCannotBeStored_IsRefused(string name, string currency, string? numberEnd)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
+        var accountService = services.GetRequiredService<BankAccountService>();
+        var existing = (await accountService.CreateAsync(pool.Id, Input("Existing"), token))!;
+
+        var create = () => accountService.CreateAsync(pool.Id, Input(name, currency: currency, numberEnd: numberEnd), token);
+        var update = () => accountService.UpdateAsync(existing.Id, Input(name, currency: currency, numberEnd: numberEnd), token);
+
+        await create.Should().ThrowAsync<ArgumentException>();
+        await update.Should().ThrowAsync<ArgumentException>();
+        (await accountService.GetPoolAccountsAsync(pool.Id, token)).Should().ContainSingle().Which.Account.Name.Should().Be("Existing");
+    }
+
+    [Fact]
+    public async Task AnAccount_HoldsWhatItOpenedWithAndItsRecords_AndWhatItHoldsNowCanBeSaidAgain()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
+        var accountService = services.GetRequiredService<BankAccountService>();
+        var recordService = services.GetRequiredService<RecordService>();
+        var account = (await accountService.CreateAsync(pool.Id, Input("Current", balance: 500m), token))!;
+
+        await recordService.CreateAsync(account.Id, RecordInput(new DateOnly(2027, 1, 25), "Salary", 2400m), token);
+        await recordService.CreateAsync(account.Id, RecordInput(new DateOnly(2027, 2, 3), "Corner Grocer", -41.20m), token);
+        await recordService.CreateAsync(account.Id, RecordInput(new DateOnly(2027, 1, 28), "Rent", -900m), token);
+
+        var standing = (await accountService.GetPoolAccountsAsync(pool.Id, token)).Single();
+        standing.Should().BeEquivalentTo(new { Balance = 1958.80m, Records = 3, LastDate = (DateOnly?)new DateOnly(2027, 2, 3) });
+
+        // The bank says 2,000.00: what the account opened with is moved, and the records stay as they are.
+        await accountService.UpdateAsync(account.Id, Input("Current account", balance: 2000m, numberEnd: "0042"), token);
+
+        var corrected = (await accountService.GetPoolAccountsAsync(pool.Id, token)).Single();
+        corrected.Balance.Should().Be(2000m);
+        corrected.Records.Should().Be(3);
+        corrected.Account.Should().BeEquivalentTo(new { Name = "Current account", NumberEnd = "0042", OpeningBalance = 541.20m });
+    }
+
+    [Fact]
+    public async Task AnAccountsCurrency_IsChangedOnlyWhileItHasNoRecord()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
+        var accountService = services.GetRequiredService<BankAccountService>();
+        var account = (await accountService.CreateAsync(pool.Id, Input("Current"), token))!;
+
+        await accountService.UpdateAsync(account.Id, Input("Current", currency: "EUR"), token);
+        await services.GetRequiredService<RecordService>().CreateAsync(account.Id, RecordInput(new DateOnly(2027, 1, 25), "Salary", 2400m), token);
+
+        var act = () => accountService.UpdateAsync(account.Id, Input("Current", currency: "GBP"), token);
+
+        (await act.Should().ThrowAsync<ArgumentException>()).WithMessage("*keeps its currency*EUR*");
+        (await accountService.GetPoolAccountsAsync(pool.Id, token)).Single().Account.Currency.Should().Be("EUR");
+    }
+
+    [Fact]
+    public async Task ADeletedAccount_TakesItsRecordsAndItsImports_AndLeavesTheOtherAccountAlone()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var pool = new Pool { OwnerId = user.Id, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
+        var plot = new Plot { Name = "Food", StartsOn = _january, CreatedAt = _now };
+        var current = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        var savings = new Account { Name = "Savings", Currency = "GBP", CreatedAt = _now };
+        var import = new StatementImport { UserId = user.Id, Reader = "Made-up Bank", RowsRead = 1, RowsNew = 1, ImportedAt = _now };
+        var read = new Record { Import = import, Date = new DateOnly(2027, 1, 12), Description = "Corner Grocer", Amount = -41.20m, RowKey = new string('a', 64), Explanation = RecordExplanation.Plots, CreatedAt = _now };
+        read.Shares.Add(new RecordShare { Plot = plot });
+        pool.Plots.Add(plot);
+        current.Imports.Add(import);
+        current.Records.Add(read);
+        current.Records.Add(new Record { Date = new DateOnly(2027, 1, 25), Description = "Salary", Amount = 2400m, Explanation = RecordExplanation.Income, CreatedAt = _now });
+        savings.Records.Add(new Record { Date = new DateOnly(2027, 1, 26), Description = "Put by", Amount = 300m, Explanation = RecordExplanation.Transfer, CreatedAt = _now });
+        pool.Accounts.Add(current);
+        pool.Accounts.Add(savings);
+
+        await using (var context = database.CreateContext())
+        {
+            context.Add(pool);
+            await context.SaveChangesAsync(token);
+        }
+
+        (await services.GetRequiredService<PoolService>().GetDeletionCountsAsync(pool.Id, token)).Should().Be(new DeletionCounts(1, 0, 0, 2, 3));
+
+        await services.GetRequiredService<BankAccountService>().DeleteAsync(current.Id, token);
+
+        await using var check = database.CreateContext();
+        (await check.Accounts.Where(account => account.PoolId == pool.Id).Select(account => account.Name).ToListAsync(token)).Should().Equal("Savings");
+        (await check.Records.Where(record => record.Account!.PoolId == pool.Id).Select(record => record.Description).ToListAsync(token)).Should().Equal("Put by");
+        (await check.StatementImports.AnyAsync(row => row.Id == import.Id, token)).Should().BeFalse();
+        (await check.RecordShares.AnyAsync(share => share.PlotId == plot.Id, token)).Should().BeFalse();
+        (await check.Plots.AnyAsync(row => row.Id == plot.Id, token)).Should().BeTrue();
+        (await services.GetRequiredService<PoolService>().GetDeletionCountsAsync(pool.Id, token)).Should().Be(new DeletionCounts(1, 0, 0, 1, 1));
+    }
+
+    [Fact]
+    public async Task AnAccount_IsSeenByThePoolsMembers_ChangedByItsEditors_AndNothingToAStranger()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (ownerServices, owner) = await database.CreateServicesForNewUserAsync(token);
+        await using var ownerDisposal = ownerServices;
+        var (editorServices, editor) = await database.CreateServicesForNewUserAsync(token);
+        await using var editorDisposal = editorServices;
+        var (viewerServices, viewer) = await database.CreateServicesForNewUserAsync(token);
+        await using var viewerDisposal = viewerServices;
+        await using var strangerServices = await database.SignInNewUserAsync(token);
+
+        var account = new Account { Name = "Current", Currency = "GBP", OpeningBalance = 100m, CreatedAt = _now };
+        var pool = new Pool { OwnerId = owner.Id, Name = "Shared", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
+        pool.Accounts.Add(account);
+        pool.Members.Add(new PoolMember { UserId = editor.Id, Role = PoolRole.Editor, AddedAt = _now });
+        pool.Members.Add(new PoolMember { UserId = viewer.Id, Role = PoolRole.Viewer, AddedAt = _now });
+
+        await using (var context = database.CreateContext())
+        {
+            context.Add(pool);
+            await context.SaveChangesAsync(token);
+        }
+
+        var editorAccounts = editorServices.GetRequiredService<BankAccountService>();
+        var viewerAccounts = viewerServices.GetRequiredService<BankAccountService>();
+        var strangerAccounts = strangerServices.GetRequiredService<BankAccountService>();
+
+        await editorAccounts.UpdateAsync(account.Id, Input("The current account", balance: 150m), token);
+        (await editorAccounts.CreateAsync(pool.Id, Input("Savings"), token)).Should().NotBeNull();
+
+        await viewerAccounts.UpdateAsync(account.Id, Input("Viewed", balance: 1m), token);
+        await viewerAccounts.DeleteAsync(account.Id, token);
+        (await viewerAccounts.CreateAsync(pool.Id, Input("A viewer's"), token)).Should().BeNull();
+
+        await strangerAccounts.UpdateAsync(account.Id, Input("A stranger's", balance: 1m), token);
+        await strangerAccounts.DeleteAsync(account.Id, token);
+        (await strangerAccounts.CreateAsync(pool.Id, Input("A stranger's"), token)).Should().BeNull();
+        (await strangerAccounts.GetPoolAccountsAsync(pool.Id, token)).Should().BeEmpty();
+
+        var forViewer = await viewerAccounts.GetPoolAccountsAsync(pool.Id, token);
+        forViewer.Select(standing => standing.Account.Name).Should().Equal("The current account", "Savings");
+        forViewer[0].Balance.Should().Be(150m);
+    }
+
+    private static AccountInput Input(string name, decimal balance = 0m, string currency = "GBP", string? numberEnd = null) =>
+        new() { Name = name, Currency = currency, NumberEnd = numberEnd, Balance = balance };
+
+    private static RecordInput RecordInput(DateOnly date, string description, decimal amount) =>
+        new() { Date = date, Description = description, Amount = amount };
+}

@@ -44,7 +44,7 @@
     </GuideSection>
 
     <GuideSection Id="@_where.Id" Title="@_where.Title" When="@_where.When">
-        <p class="mb-3">A pool's page has five tabs: <strong>Months</strong>, <strong>Flow</strong>, <strong>Plots</strong>, <strong>Lines</strong> and <strong>Allotments</strong>. The lines are what is planned: the list of <strong>Incomes</strong> and the list of <strong>Commitments</strong>.</p>
+        <p class="mb-3">A pool's page has six tabs: <strong>Months</strong>, <strong>Flow</strong>, <strong>Plots</strong>, <strong>Lines</strong>, <strong>Allotments</strong> and <strong>Records</strong>. The lines are what is planned: the list of <strong>Incomes</strong> and the list of <strong>Commitments</strong>. The records are what really happened.</p>
 
         <ul class="list-group">
             @foreach (var place in _places)
@@ -193,11 +193,32 @@
         <p class="mb-0"><strong>Money between pools</strong> is counted once: it leaves what the first pool has not allotted and arrives in a plot of the second, so the total of what is held does not change with it. A pool whose plan starts later has no amounts until it does.</p>
     </GuideSection>
 
+    <GuideSection Id="@_records.Id" Title="@_records.Title" When="@_records.When">
+        <p class="mb-3">Two more words. An <strong>account</strong> is where a pool's money really is: a current account, a savings account, a credit card, cash. <span class="fg-2">In finance: a bank account, or a ledger.</span> A <strong>record</strong> is what really came in or went out of an account on a day. <span class="fg-2">In finance: a transaction.</span></p>
+
+        <ol class="vstack gap-2 ps-6 mb-3">
+            <li>On the pool's <strong>Records</strong> tab, press <strong>+</strong> beside <strong>Accounts</strong>. Name it "Current" and type under <strong>Holds now</strong> what the bank says it holds today, 1,250.40. The last four digits of its number tell two accounts apart, if you like; no more of the number is kept.</li>
+            <li>Press <strong>+</strong> beside <strong>Records</strong>. Type what it was, "Corner Grocer", leave <strong>Money out</strong> chosen, and give the <strong>Amount</strong>, 41.20, and the <strong>Day</strong>. Press <strong>Add</strong>.</li>
+            <li>Add the salary the same way with <strong>Money in</strong>: 2,400.</li>
+        </ol>
+
+        <p class="mb-3"><strong>What it does:</strong> the account now holds 3,609.20: what you typed and the two records. The list shows one month, the newest record first, with arrows to the months before and after and <strong>This month</strong> to come back, and above it what came in and what went out. Money in is counted as the pool's <strong>Income</strong>. Money out says <strong>Not explained yet</strong>: saying which commitment it paid or which plot it belongs to is not built yet.</p>
+
+        <ul class="vstack gap-2 ps-6 mb-3">
+            <li><strong>The bank says something else:</strong> the menu at the end of the account's row has <strong>Edit</strong>. Type under <strong>Holds now</strong> what the bank says, and the records stay as they are.</li>
+            <li><strong>A credit card</strong> is an account that holds less than nothing: type what is owed with a minus before it, -320. What is bought with it is money out of the card.</li>
+            <li><strong>Another currency:</strong> an account can keep another currency than its pool, and its records are amounts in it. It keeps that currency once it has a record.</li>
+            <li><strong>A mistake:</strong> the menu at the end of a record's row has <strong>Edit</strong> and <strong>Delete</strong>. Deleting an account deletes its records with it.</li>
+        </ul>
+
+        <p class="fg-2 mb-0">The plan does not change with the records: the months ahead stay what the lines and the allotments say. To bring the plan back to what is really there, see <a href="guide#@_start.Id">@_start.Title</a>.</p>
+    </GuideSection>
+
     <GuideSection Id="@_tidy.Id" Title="@_tidy.Title" When="@_tidy.When">
         <ul class="vstack gap-2 ps-6 mb-3">
             <li><strong>A pool or a plot:</strong> the menu beside its name, on its page, has the colour, <strong>Rename</strong> and <strong>Delete</strong>. A pool has the same menu in the sidebar.</li>
             <li><strong>A line or an allotment:</strong> the menu at the end of its row has <strong>Edit</strong> and <strong>Delete</strong>.</li>
-            <li><strong>Before a delete</strong> Allotment says what goes with it: "Delete this pool with 2 plots, 3 planned lines and no allotments?" A commitment that is shared with another plot stays, and the plots that remain pay all of it.</li>
+            <li><strong>Before a delete</strong> Allotment says what goes with it: "Delete this pool with 2 plots, 3 planned lines and no allotments?" A pool with accounts names them and their records too. A commitment that is shared with another plot stays, and the plots that remain pay all of it.</li>
             <li><strong>Everything:</strong> under your picture, <strong>Account</strong> has <strong>Delete all my data</strong>, which keeps your account, and <strong>Delete my account</strong>.</li>
         </ul>
 
@@ -207,7 +228,8 @@
     <GuideSection Id="@_notYet.Id" Title="@_notYet.Title" When="@_notYet.When">
         <ul class="vstack gap-2 ps-6 mb-0">
             <li><strong>Sharing:</strong> a pool shared with somebody else, to look at or to change.</li>
-            <li><strong>Records:</strong> what really came in and went out, from a bank's statement, beside the plan.</li>
+            <li><strong>Reading a bank's statement:</strong> the records of an account read from the file the bank gives, instead of typed in.</li>
+            <li><strong>Explaining a record:</strong> the commitment a record paid or the plots it belongs to, and the plan set against what really happened.</li>
         </ul>
     </GuideSection>
 </div>
@@ -227,10 +249,11 @@
     private static readonly Topic _betweenPools = new("between-pools", "Money between pools", "Self-employment pays the household, or one bill belongs to two pools.");
     private static readonly Topic _currency = new("another-currency", "Another currency", "A flat abroad, or an invoice in dollars.");
     private static readonly Topic _overview = new("everything-together", "Everything together, in one currency", "Two pools in two currencies, and you want one total.");
+    private static readonly Topic _records = new("the-records", "What really came in and went out", "The plan is entered, and you want to keep beside it what the bank says.");
     private static readonly Topic _tidy = new("tidying-up", "Renaming, recolouring and deleting", "A name was wrong, or something is not needed any more.");
     private static readonly Topic _notYet = new("not-yet", "What is not here yet", "Planned, and not built.");
 
-    private static readonly Topic[] _topics = [_words, _where, _household, _months, _start, _yearlyBill, _sharedBill, _change, _target, _part, _once, _betweenPools, _currency, _overview, _tidy, _notYet];
+    private static readonly Topic[] _topics = [_words, _where, _household, _months, _start, _yearlyBill, _sharedBill, _change, _target, _part, _once, _betweenPools, _currency, _overview, _records, _tidy, _notYet];
 
     private static readonly Place[] _places =
     [
@@ -239,6 +262,8 @@
         new("An income", "The pool's page, Lines tab: + beside Incomes."),
         new("A commitment", "The pool's page, Lines tab: + beside Commitments. It needs a plot to go out of."),
         new("An allotment", "The pool's page, Allotments tab: + beside Allotments. It needs a plot to give to."),
+        new("An account at a bank", "The pool's page, Records tab: + beside Accounts."),
+        new("A record", "The pool's page, Records tab: + beside Records. It needs an account to be in."),
         new("What a pool starts with", "The pool's page, Plots tab: Change, under Start."),
         new("What a plot starts with", "The plot's page: Change, under Start."),
         new("A new start from what is really there", "The pool's page, Months tab: Start again from this month."),

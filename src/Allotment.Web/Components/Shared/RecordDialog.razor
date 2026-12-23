@@ -1,0 +1,83 @@
+@* A record, typed by hand or changed: its description, whether it is money out or in, its amount, its day, its
+   account and a note. Of a record read from a statement only the note is changed, and the rest is shown as
+   the bank said it. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+@inherits CancellableComponent
+<ModalDialog Label="@Title" OnClosed="OnClosed" @ref="_dialog">
+    <DemoRefusal />
+
+    @* The form is around the dialog's three parts and has no box of its own, so they stay the dialog's rows. *@
+    <form class="d-contents" @onsubmit="SaveAsync">
+        <div class="dialog-header gap-3">
+            @if (IsFromStatement)
+            {
+                <h2 class="fs-lg fw-semibold mb-0 flex-fill min-w-0 text-truncate">@_description</h2>
+            }
+            else
+            {
+                <input type="text" class="form-control w-auto flex-fill min-w-0 fw-semibold" placeholder="What it was, as in Corner shop" aria-label="Description" maxlength="@Record.DescriptionMaxLength" autofocus @bind="_description" @bind:event="oninput" />
+            }
+
+            <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+                <Icon Name="IconName.Close" />
+            </button>
+        </div>
+
+        <div class="dialog-body d-flex flex-column gap-4">
+            @if (IsFromStatement && Record is { } read)
+            {
+                <p class="fs-sm fg-2 mb-0">@(new Money(read.Amount, Currency)) on @ScheduleText.Date(read.Date), in @(read.Account?.Name). It was read from a statement, so it stays as the bank said it.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-2" role="group" aria-label="Money out or money in">
+                    <ChoiceChip IsChosen="!_isIn" OnClick="() => _isIn = false">Money out</ChoiceChip>
+                    <ChoiceChip IsChosen="_isIn" OnClick="() => _isIn = true">Money in</ChoiceChip>
+                </div>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                        Amount (@Currency)
+                        <input type="number" class="form-control" step="any" min="0" required @bind="_amount" @bind:event="oninput" />
+                    </label>
+
+                    <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
+                        Day
+                        <input type="date" class="form-control" required @bind="_date" />
+                    </label>
+                </div>
+
+                @if (Record is null && Accounts.Count > 1)
+                {
+                    <label class="d-flex flex-column gap-1 fs-sm fg-2">
+                        Account
+                        <select class="form-control" @bind="_accountId">
+                            @foreach (var standing in Accounts)
+                            {
+                                <option value="@standing.Account.Id" @key="standing.Account.Id">@standing.Account.Name (@standing.Account.Currency)</option>
+                            }
+                        </select>
+                    </label>
+                }
+                else if (ChosenAccount is { } account)
+                {
+                    <p class="fs-sm fg-2 mb-0">In @account.Name.</p>
+                }
+            }
+
+            <label class="d-flex flex-column gap-1 fs-sm fg-2">
+                Note, if you like
+                <input type="text" class="form-control" maxlength="@Record.NoteMaxLength" @bind="_note" @bind:event="oninput" />
+            </label>
+
+            @if (_error is not null)
+            {
+                <div class="alert theme-danger mb-0" role="alert">@_error</div>
+            }
+        </div>
+
+        <div class="dialog-footer">
+            <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || !IsComplete)">@(Record is null ? "Add" : "Save")</button>
+        </div>
+    </form>
+</ModalDialog>

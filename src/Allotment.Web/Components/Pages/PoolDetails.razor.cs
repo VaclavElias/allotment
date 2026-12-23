@@ -4,9 +4,9 @@ namespace Allotment.Web.Components.Pages;
 
 /// <summary>
 /// One pool: its name, colour and currency, and in tabs its months ahead, where a month's money goes, its plots
-/// with where its plan starts, its planned lines and its allotments. The months and the drawing can be shown
-/// in the summary currency where the pool's own is another. The page changes the pool through the services
-/// and follows what changes there, here or in the sidebar.
+/// with where its plan starts, its planned lines, its allotments and its accounts with their records. The
+/// months and the drawing can be shown in the summary currency where the pool's own is another. The page
+/// changes the pool through the services and follows what changes there, here or in the sidebar.
 /// </summary>
 public partial class PoolDetails(PoolService poolService, PlotService plotService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
@@ -15,8 +15,9 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
     private const string PlotsTab = "plots";
     private const string LinesTab = "lines";
     private const string AllotmentsTab = "allotments";
+    private const string RecordsTab = "records";
 
-    private static readonly (string Key, string Title)[] _tabs = [(MonthsTab, "Months"), (FlowTab, "Flow"), (PlotsTab, "Plots"), (LinesTab, "Lines"), (AllotmentsTab, "Allotments")];
+    private static readonly (string Key, string Title)[] _tabs = [(MonthsTab, "Months"), (FlowTab, "Flow"), (PlotsTab, "Plots"), (LinesTab, "Lines"), (AllotmentsTab, "Allotments"), (RecordsTab, "Records")];
 
     private Pool? _pool;
     private PoolProjection? _projection;
@@ -148,10 +149,23 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
     }
 
     // The pool, a plot of it or the plan changed, here or in the sidebar: the event comes from that code, so go
-    // back through the renderer.
+    // back through the renderer. The records change no month: only what goes with the pool is counted again.
     private void OnChanged(DataChange change)
     {
-        if (change is DataChange.Pools or DataChange.Plots or DataChange.Plan) _ = InvokeAsync(FollowAsync);
+        if (change is DataChange.Pools or DataChange.Plots or DataChange.Plan)
+        {
+            _ = InvokeAsync(FollowAsync);
+        }
+        else if (change is DataChange.Records)
+        {
+            _ = InvokeAsync(CountAsync);
+        }
+    }
+
+    private async Task CountAsync()
+    {
+        _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
+        StateHasChanged();
     }
 
     // A pool that was here and is gone was deleted, and the page leaves for the overview.

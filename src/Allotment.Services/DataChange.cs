@@ -24,5 +24,11 @@ public enum DataChange
     /// <summary>
     /// A planning rate was set or cleared.
     /// </summary>
-    Rates
+    Rates,
+
+    /// <summary>
+    /// An account at a bank or a record of one was created, changed or deleted. The plan does not follow the
+    /// records, so the months are not worked out again.
+    /// </summary>
+    Records
 }

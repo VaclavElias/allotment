@@ -33,6 +33,7 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<AccountService>();
         services.AddScoped<AllotmentRuleService>();
+        services.AddScoped<BankAccountService>();
         services.AddScoped<ChangeNotifier>();
         services.AddScoped<CurrentUser>();
         services.AddScoped<DemoService>();
@@ -42,6 +43,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PoolService>();
         services.AddScoped<ProjectionService>();
         services.AddScoped<RateService>();
+        services.AddScoped<RecordService>();
         services.AddScoped<UserService>();
         services.AddScoped<UserSettingsService>();
 

@@ -1,0 +1,150 @@
+@* The accounts at a bank of a pool, each with what it holds, and under them the records of one month, the newest
+   first, with arrows through the months. Whoever may change the pool adds an account and types a record in. *@
+@inherits CancellableComponent
+
+<section>
+    <div class="d-flex align-items-center gap-3 mb-1">
+        <h2 class="fs-lg fw-semibold mb-0">Accounts</h2>
+
+        @if (Pool.CanEdit)
+        {
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="New account" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New account")" disabled="@IsReadOnly" @onclick="() => _isAddingAccount = true">
+                <Icon Name="IconName.Plus" />
+            </button>
+        }
+    </div>
+
+    <p class="fs-sm fg-2 mb-3">Where the pool's money really is: a current account, a savings account, a credit card, cash. In finance: a bank account, or a ledger.</p>
+
+    @if (_accounts is null)
+    {
+        <Loading />
+    }
+    else if (_accounts.Count == 0)
+    {
+        <EmptyState Icon="IconName.Cards" Title="No accounts yet">
+            <p class="mb-0">Add the account the pool's money is in, with what it holds today.</p>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var standing in _accounts)
+            {
+                var account = standing.Account;
+
+                if (_deletingAccountId == account.Id)
+                {
+                    <div class="list-group-item" @key="@($"delete-account-{account.Id}")">
+                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAccountAsync(account.Id)" OnCancel="() => _deletingAccountId = null">Delete "@account.Name" with @Plural.Of(standing.Records, "record", "records")? This cannot be undone.</ConfirmDelete>
+                    </div>
+                }
+                else
+                {
+                    <div class="list-group-item d-flex align-items-center gap-3" @key="@($"account-{account.Id}")">
+                        <span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Cards" /></span>
+
+                        <div class="flex-fill min-w-0">
+                            <div class="text-truncate">@account.Name</div>
+                            <div class="fs-sm fg-2">@AccountNote(standing)</div>
+                        </div>
+
+                        <div class="flex-shrink-0 text-end">@(new Money(standing.Balance, account.Currency))</div>
+
+                        @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
+                        @if (Pool.CanEdit)
+                        {
+                            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="Settings of @account.Name">
+                                <Icon Name="IconName.More" />
+                            </button>
+                            <div class="menu">
+                                <button type="button" class="menu-item" @onclick="() => _editingAccount = standing"><Icon Name="IconName.Pencil" /> Edit</button>
+                                <button type="button" class="menu-item theme-danger" @onclick="() => _deletingAccountId = account.Id"><Icon Name="IconName.Trash" /> Delete</button>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+</section>
+
+<section>
+    <div class="d-flex align-items-center gap-3 mb-1">
+        <h2 class="fs-lg fw-semibold mb-0">Records</h2>
+
+        @if (Pool.CanEdit)
+        {
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="New record" title="@NewRecordTitle" disabled="@(IsReadOnly || !HasAccounts)" @onclick="() => _isAddingRecord = true">
+                <Icon Name="IconName.Plus" />
+            </button>
+        }
+    </div>
+
+    <p class="fs-sm fg-2 mb-3">What really came in and went out of an account, each on its day. The plan stays as it is: the records are set beside it. In finance: transactions.</p>
+
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <div class="d-flex align-items-center gap-3 mx-auto">
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" @onclick="() => StepAsync(-1)">
+                <Icon Name="IconName.ArrowLeft" />
+            </button>
+
+            <span class="fw-semibold">@_month.Name</span>
+
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" @onclick="() => StepAsync(1)">
+                <Icon Name="IconName.ArrowRight" />
+            </button>
+        </div>
+
+        <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_month == ThisMonth)" @onclick="() => ShowAsync(ThisMonth)">This month</button>
+    </div>
+
+    @if (_records is null)
+    {
+        <Loading />
+    }
+    else if (_records.Count == 0)
+    {
+        <p class="fg-2 text-center mb-0">@(HasAccounts ? $"No records in {_month.Name}." : "A record is in an account: add an account first.")</p>
+    }
+    else
+    {
+        <p class="fs-sm fg-2 text-center mb-3">@Summary</p>
+
+        <div class="list-group">
+            @foreach (var record in _records)
+            {
+                if (_deletingRecordId == record.Id)
+                {
+                    <div class="list-group-item" @key="@($"delete-record-{record.Id}")">
+                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteRecordAsync(record.Id)" OnCancel="() => _deletingRecordId = null">Delete "@record.Description" of @ScheduleText.Date(record.Date)?</ConfirmDelete>
+                    </div>
+                }
+                else
+                {
+                    <RecordRow Record="record" ShowAccount="_accounts is { Count: > 1 }" CanEdit="Pool.CanEdit" OnEdit="() => _editingRecord = record" OnDelete="() => _deletingRecordId = record.Id" @key="@($"record-{record.Id}")" />
+                }
+            }
+        </div>
+    }
+</section>
+
+@if (_isAddingAccount)
+{
+    <BankAccountDialog Pool="Pool" OnClosed="() => _isAddingAccount = false" />
+}
+
+@if (_editingAccount is { } editingAccount)
+{
+    <BankAccountDialog Pool="Pool" Standing="editingAccount" OnClosed="() => _editingAccount = null" />
+}
+
+@if (_isAddingRecord && _accounts is not null)
+{
+    <RecordDialog Accounts="_accounts" Day="NewRecordDay" OnClosed="() => _isAddingRecord = false" />
+}
+
+@if (_editingRecord is { } editingRecord && _accounts is not null)
+{
+    <RecordDialog Accounts="_accounts" Record="editingRecord" OnClosed="() => _editingRecord = null" />
+}

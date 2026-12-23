@@ -1,0 +1,51 @@
+@* One record in a list of a month: its day, its description and under it on one line what it is, the account it
+   is in where the pool has several, and its note, with its amount at the end and, for whoever may change it,
+   its menu. Money out has a minus before it. *@
+<div class="list-group-item d-flex align-items-center gap-3">
+    <div class="record-day fs-sm fg-2 flex-shrink-0">@RecordText.Day(Record.Date)</div>
+
+    <div class="flex-fill min-w-0">
+        <div class="text-truncate">@Record.Description</div>
+        <div class="fs-sm fg-2 text-truncate" title="@Record.Note">@Detail</div>
+    </div>
+
+    <div class="flex-shrink-0 text-end">@(new Money(Record.Amount, Record.Account?.Currency ?? Currencies.Euro))</div>
+
+    @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
+    @if (CanEdit)
+    {
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="Settings of @Record.Description">
+            <Icon Name="IconName.More" />
+        </button>
+        <div class="menu">
+            <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> @(Record.RowKey is null ? "Edit" : "Note")</button>
+            <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>
+    /// The record, loaded with its account.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required Record Record { get; set; }
+
+    /// <summary>
+    /// True where the pool has more than one account, so a row says which it is in.
+    /// </summary>
+    [Parameter]
+    public bool ShowAccount { get; set; }
+
+    [Parameter]
+    public bool CanEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    // A long note is cut where the row ends: the whole of it is in the row's title and in its dialog.
+    private string Detail => string.Join(" · ", new[] { RecordText.Of(Record), ShowAccount ? Record.Account?.Name : null, Record.Note }.Where(part => part is not null));
+}
