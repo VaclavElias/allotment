@@ -3,7 +3,8 @@
 
 @* Where a signed-in user starts: the pools the user sees, each with the current month's sums, and all of them
    added up in the summary currency, which is picked here; then the months ahead of all pools together, as two
-   lines and as a table. A user with no pool is shown the way to the first one. *@
+   lines and as a table. A pool's amount leads to the tab of its page that it comes from. A user with no pool
+   is shown the way to the first one. *@
 <PageTitle>Overview - Allotment</PageTitle>
 
 <PageHeader Title="Overview">
@@ -92,7 +93,9 @@ else
                                     @foreach (var column in _columns)
                                     {
                                         <td class="text-end @Narrow(column)" @key="column.Title">
-                                            <div class="@Danger(column, own)">@Amount(column.Of(own), pool.Pool.Currency)</div>
+                                            <div class="@Danger(column, own)">
+                                                <a class="overview-amount fg-reset" href="@column.AddressIn(pool.Pool)" title="@pool.Pool.Name: @column.LeadsTo">@Amount(column.Of(own), pool.Pool.Currency)</a>
+                                            </div>
 
                                             @if (pool.Pool.Currency != _overview.Currency)
                                             {
@@ -126,7 +129,7 @@ else
             </div>
 
             <p class="fs-sm fg-2 mt-4 mb-0">
-                Comes in is the month's income<span class="d-none md:d-inline">, Allotted what the allotments took of it, and Goes out what the commitments took out of the plots</span>. Not allotted and In plots are what is held at the end of the month.
+                Comes in is the month's income<span class="d-none md:d-inline">, Allotted what the allotments took of it, and Goes out what the commitments took out of the plots</span>. Not allotted and In plots are what is held at the end of the month. A pool's amount leads to where it comes from on the pool's page.
                 @if (HasOtherCurrency && total is not null)
                 {
                     <text> An amount in brackets is the same money in @_overview.Currency, which the total adds up, at @RatesUsed. The <a href="rates">rates</a> page has them.</text>

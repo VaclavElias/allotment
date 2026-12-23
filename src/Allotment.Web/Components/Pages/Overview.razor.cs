@@ -9,15 +9,15 @@ namespace Allotment.Web.Components.Pages;
 /// </summary>
 public partial class Overview(ProjectionService projectionService, UserSettingsService settingsService, ChangeNotifier changes) : CancellableComponent
 {
-    // The sums of a month, in the order of the tables' columns. Below md only those that say where the
-    // plan stands are shown, so the table has room.
+    // The sums of a month, in the order of the tables' columns, each with the tab of a pool's page that its
+    // amount comes from. Below md only those that say where the plan stands are shown, so the table has room.
     private static readonly Column[] _columns =
     [
-        new("Comes in", sums => sums.Income),
-        new("Allotted", sums => sums.Allotted, IsWide: true),
-        new("Goes out", sums => sums.Spent, IsWide: true),
-        new("Not allotted", sums => sums.Remainder, CanBeShort: true),
-        new("In plots", sums => sums.InPlots, CanBeShort: true)
+        new("Comes in", sums => sums.Income, "lines", "its incomes, on the Lines tab"),
+        new("Allotted", sums => sums.Allotted, "allotments", "its allotments", IsWide: true),
+        new("Goes out", sums => sums.Spent, "lines", "its commitments, on the Lines tab", IsWide: true),
+        new("Not allotted", sums => sums.Remainder, null, "its months", CanBeShort: true),
+        new("In plots", sums => sums.InPlots, "plots", "its plots", CanBeShort: true)
     ];
 
     private OverviewProjection? _overview;
@@ -79,5 +79,9 @@ public partial class Overview(ProjectionService projectionService, UserSettingsS
         });
     }
 
-    private sealed record Column(string Title, Func<OverviewSums, decimal> Of, bool IsWide = false, bool CanBeShort = false);
+    private sealed record Column(string Title, Func<OverviewSums, decimal> Of, string? Tab, string LeadsTo, bool IsWide = false, bool CanBeShort = false)
+    {
+        // The months are the page's first tab, which needs no name in the address.
+        public string AddressIn(Pool pool) => Tab is null ? $"pools/{pool.Id}" : $"pools/{pool.Id}?tab={Tab}";
+    }
 }

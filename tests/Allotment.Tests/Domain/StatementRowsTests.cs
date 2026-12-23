@@ -1,0 +1,79 @@
+using Allotment.Domain.Records;
+
+namespace Allotment.Tests.Domain;
+
+public class StatementRowsTests
+{
+    private static readonly StatementRow _cafe = new(new DateOnly(2027, 1, 12), "DEB", "RIVER CAFE", -17.00m, 295.97m);
+    private static readonly StatementRow _grocer = new(new DateOnly(2027, 1, 13), "DEB", "CORNER GROCER", -4.34m, 291.63m);
+
+    // A statement with no balance: two coffees of one day are then alike in every column.
+    private static readonly StatementRow _coffee = new(new DateOnly(2027, 1, 14), null, "COFFEE CART", -3.20m, null);
+
+    [Fact]
+    public void AKey_Is64HexadecimalDigits_AndTheSameWheneverTheRowIsReadAgain()
+    {
+        var again = new StatementRow(new DateOnly(2027, 1, 12), "DEB", "RIVER CAFE", -17m, 295.970m);
+
+        _cafe.Key.Should().MatchRegex("^[0-9A-F]{64}$");
+        again.Key.Should().Be(_cafe.Key);
+    }
+
+    [Fact]
+    public void AKey_ChangesWithEveryColumn()
+    {
+        StatementRow[] others =
+        [
+            _cafe with { Date = new DateOnly(2027, 1, 13) },
+            _cafe with { BankType = "FPO" },
+            _cafe with { BankType = null },
+            _cafe with { Description = "RIVER CAFE 2" },
+            _cafe with { Amount = 17.00m },
+            _cafe with { Balance = 295.98m },
+            _cafe with { Balance = null },
+            _cafe with { BankType = "DEBRIVER", Description = " CAFE" }
+        ];
+
+        others.Select(row => row.Key).Append(_cafe.Key).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public void ForAnAccountWithNoRecords_EveryRowIsNew_InTheOrderGiven()
+    {
+        var added = StatementRows.NewAmong([_cafe, _grocer, _coffee, _coffee], new Dictionary<string, int>());
+
+        added.Should().Equal(_cafe, _grocer, _coffee, _coffee);
+    }
+
+    [Fact]
+    public void ARowTheAccountHolds_IsPassedOver_SoStatementsThatOverlapAreReadOnce()
+    {
+        var held = new Dictionary<string, int> { [_cafe.Key] = 1 };
+
+        var added = StatementRows.NewAmong([_cafe, _grocer], held);
+
+        added.Should().Equal(_grocer);
+    }
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(1, 1)]
+    [InlineData(2, 0)]
+    [InlineData(3, 0)]
+    public void OfRowsThatAreAlike_AsManyAreNewAsTheAccountDoesNotHoldYet(int held, int expected)
+    {
+        var added = StatementRows.NewAmong([_coffee, _grocer, _coffee], new Dictionary<string, int> { [_coffee.Key] = held, [_grocer.Key] = 1 });
+
+        added.Should().HaveCount(expected).And.OnlyContain(row => row == _coffee);
+    }
+
+    [Fact]
+    public void WhatTheAccountHolds_IsLeftAsItWasGiven()
+    {
+        var held = new Dictionary<string, int> { [_cafe.Key] = 1 };
+
+        StatementRows.NewAmong([_cafe, _cafe], held);
+
+        held[_cafe.Key].Should().Be(1);
+    }
+}
