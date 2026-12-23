@@ -63,7 +63,7 @@ else
         {
             <div class="pool-flow-columns fs-sm fg-2 mb-3" aria-hidden="true">
                 <span class="text-end">Comes in</span>
-                <span class="text-center text-truncate">@Pool.Name, @Pool.Currency</span>
+                <span class="text-center text-truncate">@Pool.Name, @Projection.Currency</span>
                 <span>Goes to</span>
             </div>
 
@@ -139,7 +139,7 @@ else
                 </ul>
             </div>
 
-            <p class="fs-sm fg-2 mt-5 mb-0">A band is as wide as its amount, in @Pool.Currency.@(drawing.HasOtherCurrency ? " An amount in brackets is the same money in the other pool's currency." : null) A name leads to where it is kept: an income to the pool's lines, a plot to its page and another pool to its own drawing. The <a href="@($"pools/{Pool.Id}")">Months</a> tab has the numbers as a table.</p>
+            <p class="fs-sm fg-2 mt-5 mb-0">A band is as wide as its amount, in @Projection.Currency.@(drawing.HasOtherCurrency ? " An amount in brackets is the same money in the other pool's currency." : null) A name leads to where it is kept: an income to the pool's lines, a plot to its page and another pool to its own drawing. The <a href="@($"pools/{Pool.Id}{ShownIn('?')}")">Months</a> tab has the numbers as a table.</p>
         }
     </figure>
 }

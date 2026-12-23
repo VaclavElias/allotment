@@ -11,4 +11,36 @@ public sealed record ProjectedPool(
     decimal Remainder,
     IReadOnlyList<ProjectedLine> Incomes,
     IReadOnlyList<ProjectedAllotment> Allotments,
-    IReadOnlyList<ProjectedPlot> Plots);
+    IReadOnlyList<ProjectedPlot> Plots)
+{
+    /// <summary>
+    /// The same month in another currency, to look at and not to plan with: every amount is converted and
+    /// rounded on its own, so a sum of them can differ from the converted sum by the currency's smallest
+    /// unit. An allotment has one amount at both of its ends, that of the end that is in this pool.
+    /// </summary>
+    public ProjectedPool In(ExchangeRates rates, string from, string to)
+    {
+        ArgumentNullException.ThrowIfNull(rates);
+
+        if (from == to) return this;
+
+        decimal Converted(decimal amount) => rates.Convert(amount, from, to);
+
+        ProjectedLine Line(ProjectedLine line) => line with { Amount = Converted(line.Amount) };
+
+        return new ProjectedPool(
+            PoolId,
+            Converted(Income),
+            Converted(Allotted),
+            Converted(Remainder),
+            [.. Incomes.Select(Line)],
+            [.. Allotments.Select(allotment => allotment with { Taken = Converted(allotment.Taken), Given = Converted(allotment.Taken) })],
+            [.. Plots.Select(plot => new ProjectedPlot(
+                plot.PlotId,
+                Converted(plot.Received),
+                Converted(plot.Spent),
+                Converted(plot.Balance),
+                [.. plot.Allotments.Select(allotment => allotment with { Taken = Converted(allotment.Given), Given = Converted(allotment.Given) })],
+                [.. plot.Commitments.Select(Line)]))]);
+    }
+}

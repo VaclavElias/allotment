@@ -35,10 +35,10 @@
 
         @if (FirstShortMonth is { } shortMonth)
         {
-            <p class="fg-danger mb-0" role="note">The plan allots more than comes in: at the end of @shortMonth.Month.Name the pool is @(new Money(-shortMonth.Sums.Remainder, Pool.Currency)) short.</p>
+            <p class="fg-danger mb-0" role="note">The plan allots more than comes in: at the end of @shortMonth.Month.Name the pool is @(new Money(-shortMonth.Sums.Remainder, Projection.Currency)) short.</p>
         }
 
-        <BalanceChart Label="Not allotted" Months="[.. Projection.Months.Select(month => month.Month)]" Values="[.. Projection.Months.Select(month => month.Sums.Remainder)]" Currency="@Pool.Currency" Colour="Pool.Colour" />
+        <BalanceChart Label="Not allotted" Months="[.. Projection.Months.Select(month => month.Month)]" Values="[.. Projection.Months.Select(month => month.Sums.Remainder)]" Currency="@Projection.Currency" Colour="Pool.Colour" />
 
         <div>
             @* Below md one month is shown, and these step through them. *@
@@ -57,11 +57,11 @@
             @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
             <div class="table-responsive overflow-y-hidden">
                 <table class="pool-months table table-sm align-middle text-nowrap font-tabular-nums mb-0">
-                    <caption class="visually-hidden">What each plot holds at the end of each month, in @Pool.Currency</caption>
+                    <caption class="visually-hidden">What each plot holds at the end of each month, in @Projection.Currency</caption>
 
                     <thead>
                         <tr>
-                            <th scope="col" class="position-sticky start-0 fs-sm fw-normal fg-2">@Pool.Currency</th>
+                            <th scope="col" class="position-sticky start-0 fs-sm fw-normal fg-2">@Projection.Currency</th>
 
                             @for (var index = 0; index < Projection.Months.Count; index++)
                             {

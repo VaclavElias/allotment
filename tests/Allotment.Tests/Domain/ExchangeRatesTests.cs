@@ -14,6 +14,20 @@ public class ExchangeRatesTests
     }
 
     [Fact]
+    public void ARate_IsWhatOneUnitBuysOfTheOther_AndIsNotRounded()
+    {
+        _rates.Rate("EUR", "GBP").Should().Be(0.8m);
+        _rates.Rate("GBP", "EUR").Should().Be(1.25m);
+        _rates.Rate("GBP", "USD").Should().Be(1.5m);
+        _rates.Rate("USD", "JPY").Should().BeApproximately(133.3333m, 0.0001m);
+        ExchangeRates.None.Rate("CHF", "CHF").Should().Be(1m);
+
+        var missing = () => _rates.Rate("EUR", "CHF");
+
+        missing.Should().Throw<MissingRateException>().Which.Currency.Should().Be("CHF");
+    }
+
+    [Fact]
     public void TheResult_IsRoundedToTheDecimalsOfTheCurrencyItIsIn()
     {
         _rates.Convert(10.55m, "EUR", "JPY").Should().Be(1688m);

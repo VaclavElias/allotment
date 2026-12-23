@@ -49,6 +49,31 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
     }
 
     [Fact]
+    public async Task TheSummaryCurrency_IsStoredAndClearedAgain_AndOneThatIsNotKnownIsRefused()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var settingsService = services.GetRequiredService<UserSettingsService>();
+
+        (await settingsService.GetAsync(token)).SummaryCurrency.Should().BeNull();
+
+        await settingsService.SetSummaryCurrencyAsync("GBP", token);
+
+        (await settingsService.GetAsync(token)).SummaryCurrency.Should().Be("GBP");
+        (await database.ScalarAsync<string>($"SELECT Settings FROM dbo.Users WHERE Id = {user.Id}")).Should().Contain("\"GBP\"");
+
+        var unknown = () => settingsService.SetSummaryCurrencyAsync("XXX", token);
+
+        await unknown.Should().ThrowAsync<ArgumentException>();
+        (await settingsService.GetAsync(token)).SummaryCurrency.Should().Be("GBP");
+
+        await settingsService.SetSummaryCurrencyAsync(null, token);
+
+        (await settingsService.GetAsync(token)).SummaryCurrency.Should().BeNull();
+    }
+
+    [Fact]
     public async Task TheSeasonAndMotion_ArePersonal_AndTheSeasonIsStoredByName()
     {
         var token = TestContext.Current.CancellationToken;
@@ -108,6 +133,7 @@ public class UserSettingsServiceTests(DatabaseFixture database) : IClassFixture<
 
         settings.PrimaryColour.Should().Be(Colour.Park);
         settings.Density.Should().Be(Density.Comfortable);
+        settings.SummaryCurrency.Should().BeNull();
         settings.Season.Should().Be(Season.Automatic);
         settings.ReduceMotion.Should().BeFalse();
 

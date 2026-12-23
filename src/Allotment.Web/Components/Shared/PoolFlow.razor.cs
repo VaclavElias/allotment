@@ -5,7 +5,8 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// Where a pool's money goes in a month or in a year, as a drawing on its page. The page loads the projection
-/// of the months ahead and hands it over, and a year is asked for here, since it can start before them. The
+/// of the months ahead and hands it over, in the pool's currency or in the one the page shows it in, and a
+/// year is asked for here, in the same currency, since it can start before them. The
 /// names of what comes in and of the plots of other pools come from the lines and the rules, which are loaded
 /// here and again whenever <see cref="ChangeNotifier"/> says the plan or a plot changed.
 /// </summary>
@@ -110,7 +111,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
         var first = Pool.StartsOn > january ? Pool.StartsOn : january;
 
         _yearIsOf = Projection;
-        _yearMonths = first > december ? [] : (await projectionService.GetPoolAsync(Pool.Id, first.MonthsUntil(december) + 1, first, DisposalToken))?.Months ?? [];
+        _yearMonths = first > december ? [] : (await projectionService.GetPoolAsync(Pool.Id, first.MonthsUntil(december) + 1, first, DisposalToken))?.In(Projection.Currency).Months ?? [];
     }
 
     // A year starts as the year of the month that was shown.
@@ -186,9 +187,9 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
         foreach (var given in GivenByOthers(months).GroupBy(allotment => allotment.FromPoolId))
         {
             var from = _rules?.Find(rule => rule.PoolId == given.Key)?.Pool;
-            Money? taken = from is null || from.Currency == Pool.Currency ? null : new Money(given.Sum(allotment => allotment.Taken), from.Currency);
+            Money? taken = from is null || from.Currency == Pool.Currency || Projection.IsConverted ? null : new Money(given.Sum(allotment => allotment.Taken), from.Currency);
 
-            bands.Add(new Band($"pool-{given.Key}", $"From {from?.Name ?? "another pool"}", given.Sum(allotment => allotment.Given), from?.Colour, IconName.Folder, _visiblePools.Contains(given.Key) ? $"pools/{given.Key}?tab=flow" : null, taken));
+            bands.Add(new Band($"pool-{given.Key}", $"From {from?.Name ?? "another pool"}", given.Sum(allotment => allotment.Given), from?.Colour, IconName.Folder, _visiblePools.Contains(given.Key) ? $"pools/{given.Key}?tab=flow{ShownIn('&')}" : null, taken));
         }
 
         var income = months.Sum(month => month.Sums.Income);
@@ -221,7 +222,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
             var plot = _rules?.Find(rule => rule.PlotId == taken.Key)?.Plot;
             var to = plot?.Pool;
             var name = plot is null ? "A plot of another pool" : to is null ? plot.Name : $"{to.Name}: {plot.Name}";
-            Money? given = to is null || to.Currency == Pool.Currency ? null : new Money(taken.Sum(allotment => allotment.Given), to.Currency);
+            Money? given = to is null || to.Currency == Pool.Currency || Projection.IsConverted ? null : new Money(taken.Sum(allotment => allotment.Given), to.Currency);
 
             bands.Add(new Band($"plot-{taken.Key}", name, taken.Sum(allotment => allotment.Taken), plot?.Colour, IconName.Leaf, to is not null && _visiblePools.Contains(to.Id) ? $"plots/{taken.Key}" : null, given));
         }
@@ -326,12 +327,16 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
         return months.Count == 1 ? $"{months[0].Month.Name} alone: {sums}" : $"{months[0].Month.Name} to {months[^1].Month.Name}: {sums}";
     }
 
-    private string Text(decimal amount) => new Money(amount, Pool.Currency).ToString();
+    private string Text(decimal amount) => new Money(amount, Projection.Currency).ToString();
 
-    // A band's amount, in the pool's currency, and after it in brackets the same money in another pool's.
+    // What an address takes so that the page it leads to is shown in the same currency: nothing for the pool's own.
+    private string ShownIn(char separator) => Projection.IsConverted ? $"{separator}in={Projection.Currency}" : "";
+
+    // A band's amount, in the currency that is shown, and after it in brackets the same money in another
+    // pool's; where everything was converted into one currency there is no other.
     private string AmountText(Band band)
     {
-        var amount = new Money(band.Amount, Pool.Currency).AmountText;
+        var amount = new Money(band.Amount, Projection.Currency).AmountText;
 
         return band.Other is { } other ? $"{amount} ({other})" : amount;
     }

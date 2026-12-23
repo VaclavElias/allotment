@@ -30,6 +30,19 @@ public class UserSettingsService(IDbContextFactory<AllotmentDbContext> contextFa
     public Task SetDensityAsync(Density density, CancellationToken token = default) => ChangeAsync(settings => settings.Density = density, token);
 
     /// <summary>
+    /// Sets the currency the totals across pools are in; <c>null</c> goes back to that of the first pool.
+    /// </summary>
+    public Task SetSummaryCurrencyAsync(string? currency, CancellationToken token = default)
+    {
+        if (currency is not null && !Currencies.IsKnown(currency))
+        {
+            throw new ArgumentException($"'{currency}' is not a currency Allotment knows. Use one of Currencies.Codes, or null for the currency of the first pool.", nameof(currency));
+        }
+
+        return ChangeAsync(settings => settings.SummaryCurrency = currency, token);
+    }
+
+    /// <summary>
     /// Remembers the season and whether the artwork should stay still.
     /// </summary>
     public Task SetSeasonAsync(Season season, bool reduceMotion, CancellationToken token = default) => ChangeAsync(settings =>

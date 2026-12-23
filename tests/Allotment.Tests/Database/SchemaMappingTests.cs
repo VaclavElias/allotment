@@ -28,6 +28,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             var user = new User { DisplayName = "mapping", Email = "mapping@example.com", AvatarUrl = "https://example.com/mapping.png", CreatedAt = _now };
             user.Settings.PrimaryColour = Colour.Park;
             user.Settings.Density = Density.Compact;
+            user.Settings.SummaryCurrency = "GBP";
             user.Settings.Season = Season.Summer;
             user.Settings.ReduceMotion = true;
             user.Logins.Add(new UserLogin { Provider = "google", ProviderKey = Guid.NewGuid().ToString("N") });
@@ -49,6 +50,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             user.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
             user.Settings.PrimaryColour.Should().Be(Colour.Park);
             user.Settings.Density.Should().Be(Density.Compact);
+            user.Settings.SummaryCurrency.Should().Be("GBP");
             user.Settings.Season.Should().Be(Season.Summer);
             user.Settings.ReduceMotion.Should().BeTrue();
             user.Logins.Should().ContainSingle(l => l.Provider == "google");

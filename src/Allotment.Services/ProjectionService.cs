@@ -3,11 +3,11 @@ using Allotment.Domain.Planning;
 namespace Allotment.Services;
 
 /// <summary>
-/// Runs the signed-in user's plan forward and gives the months of a pool or of a plot. It loads the plan from
-/// everything the user sees, hands it to <see cref="Projection.Run"/>, which does the sums, and picks out
-/// what was asked for.
+/// Runs the signed-in user's plan forward and gives the months of a pool, of a plot or of all pools together.
+/// It loads the plan from everything the user sees, hands it to <see cref="Projection.Run"/>, which does the
+/// sums, and picks out what was asked for.
 /// </summary>
-public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, RateService rateService, TimeProvider timeProvider)
+public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, RateService rateService, UserSettingsService settingsService, TimeProvider timeProvider)
 {
     /// <summary>
     /// How many months are given when nothing else is asked for: a year.
@@ -140,6 +140,90 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
 
         return new PoolStanding(start, before?.Remainder ?? pool.OpeningRemainder, balances, missingRate);
     }
+
+    /// <summary>
+    /// Returns every pool the user sees with the sums of the first month, the current one unless another is
+    /// asked for, and the months from it of all of them added up in the summary currency. A pool whose plan
+    /// starts later has no sums until it does. A sum that needs the rate of a currency that has none gives the
+    /// pools without sums, and the result names the currency.
+    /// </summary>
+    public async Task<OverviewProjection> GetOverviewAsync(int months = DefaultMonths, Month? from = null, CancellationToken token = default)
+    {
+        CheckLength(months);
+
+        var userId = await currentUser.GetIdAsync();
+        var plan = await LoadAsync(token);
+        var pools = InTheUsersOrder(plan.Pools, userId);
+        var currency = await SummaryCurrencyAsync(pools, token);
+        var rates = plan.Rates.Rates;
+
+        try
+        {
+            var projected = Projection.Run(plan.From(from ?? CurrentMonth, months));
+            var ofAll = new List<OverviewMonth>(projected.Count);
+
+            foreach (var month in projected)
+            {
+                var sums = OverviewSums.None;
+
+                foreach (var pool in pools)
+                {
+                    if (month.Pools.FirstOrDefault(projected => projected.PoolId == pool.Id) is not { } ofThePool) continue;
+
+                    sums += OverviewSums.Of(ofThePool).In(rates, pool.Currency, currency);
+                }
+
+                ofAll.Add(new OverviewMonth(month.Month, sums));
+            }
+
+            var first = projected.Count > 0 ? projected[0] : null;
+
+            return new OverviewProjection(currency, [.. pools.Select(pool =>
+            {
+                if (first?.Pools.FirstOrDefault(projected => projected.PoolId == pool.Id) is not { } ofThePool) return new OverviewPool(pool, null, null);
+
+                var own = OverviewSums.Of(ofThePool);
+
+                return new OverviewPool(pool, own, own.In(rates, pool.Currency, currency));
+            })], ofAll, plan.Rates);
+        }
+        catch (MissingRateException missing)
+        {
+            return new OverviewProjection(currency, [.. pools.Select(pool => new OverviewPool(pool, null, null))], [], plan.Rates, missing.Currency);
+        }
+    }
+
+    /// <summary>
+    /// Returns the currency the totals across pools are in: the one the user picked, and until then that of
+    /// the user's first pool, or the euro for a user with no pool.
+    /// </summary>
+    public async Task<string> GetSummaryCurrencyAsync(CancellationToken token = default)
+    {
+        var settings = await settingsService.GetAsync(token);
+
+        if (settings.SummaryCurrency is { } picked) return picked;
+
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var pools = await context.Pools.AsNoTracking()
+            .VisibleTo(userId)
+            .WithMembershipOf(userId)
+            .ToListAsync(token);
+
+        return InTheUsersOrder(pools, userId).FirstOrDefault()?.Currency ?? Currencies.Euro;
+    }
+
+    private async Task<string> SummaryCurrencyAsync(List<Pool> poolsInOrder, CancellationToken token)
+    {
+        var settings = await settingsService.GetAsync(token);
+
+        return settings.SummaryCurrency ?? poolsInOrder.FirstOrDefault()?.Currency ?? Currencies.Euro;
+    }
+
+    // A shared pool's place is the member's own, so the order is made here and not by the database.
+    private static List<Pool> InTheUsersOrder(List<Pool> pools, int userId) => [.. pools.OrderBy(pool => Access.PositionFor(pool, userId)).ThenBy(pool => pool.Id)];
 
     private static void CheckLength(int months)
     {

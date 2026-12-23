@@ -4,8 +4,9 @@ namespace Allotment.Web.Components.Pages;
 
 /// <summary>
 /// One pool: its name, colour and currency, and in tabs its months ahead, where a month's money goes, its plots
-/// with where its plan starts, its planned lines and its allotments. The page changes the pool through the services and follows what
-/// changes there, here or in the sidebar.
+/// with where its plan starts, its planned lines and its allotments. The months and the drawing can be shown
+/// in the summary currency where the pool's own is another. The page changes the pool through the services
+/// and follows what changes there, here or in the sidebar.
 /// </summary>
 public partial class PoolDetails(PoolService poolService, PlotService plotService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
@@ -19,6 +20,13 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
 
     private Pool? _pool;
     private PoolProjection? _projection;
+
+    // What the Months and Flow tabs show: the projection as it is, or in the summary currency, with what it
+    // was made from, so the same one is handed over until either changes.
+    private PoolProjection? _shown;
+    private PoolProjection? _shownIsOf;
+    private string? _shownIn;
+    private string? _summaryCurrency;
     private int _months = ProjectionService.DefaultMonths;
     private DeletionCounts _counts;
     private bool _isMissing;
@@ -37,7 +45,22 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
     [SupplyParameterFromQuery(Name = "tab")]
     private string? Tab { get; set; }
 
+    /// <summary>
+    /// The currency the address asks the months and the drawing in, as in "pools/4?in=GBP": only the summary
+    /// currency is followed, and anything else leaves the pool's own.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "in")]
+    private string? In { get; set; }
+
     private string ShownTab => Array.Exists(_tabs, tab => tab.Key == Tab) ? Tab ?? MonthsTab : MonthsTab;
+
+    // The tabs that show what the plan works out; the others show what was typed, in the currency it was typed in.
+    private bool IsShownTabConvertible => ShownTab is MonthsTab or FlowTab;
+
+    // The summary currency, where the pool's own is another: what the switch beside the name offers.
+    private string? OtherCurrency => _pool is not null && _summaryCurrency is { } currency && currency != _pool.Currency ? currency : null;
+
+    private bool IsInSummary => OtherCurrency is { } currency && string.Equals(In, currency, StringComparison.OrdinalIgnoreCase);
 
     // "Start again from this month" is for a plan that has started: one that starts later has its start on the Plots tab.
     private bool CanStartAgain => _pool is { CanEdit: true } && _pool.StartsOn <= projectionService.CurrentMonth;
@@ -47,15 +70,19 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
     // The page instance is reused when the address changes from one pool to another.
     protected override async Task OnParametersSetAsync()
     {
-        if (_pool?.Id == PoolId) return;
+        if (_pool?.Id != PoolId)
+        {
+            _isChangingOpening = false;
+            _isAddingPlot = false;
 
-        _isChangingOpening = false;
-        _isAddingPlot = false;
+            _pool = await poolService.GetAsync(PoolId, DisposalToken);
+            _isMissing = _pool is null;
+            _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
+            _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
+            _summaryCurrency = await projectionService.GetSummaryCurrencyAsync(DisposalToken);
+        }
 
-        _pool = await poolService.GetAsync(PoolId, DisposalToken);
-        _isMissing = _pool is null;
-        _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-        _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
+        Show();
     }
 
     protected override void Dispose(bool isDisposing)
@@ -80,12 +107,44 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
 
     private Task AddPlotAsync(string name) => plotService.CreateAsync(PoolId, name, DisposalToken);
 
-    private string TabAddress(string tab) => tab == MonthsTab ? $"pools/{PoolId}" : $"pools/{PoolId}?tab={tab}";
+    // A tab keeps the currency that is shown, so it is still there on the way back to the months.
+    private string TabAddress(string tab) => Address(tab, IsInSummary);
+
+    private string Address(string tab, bool inSummary)
+    {
+        var query = new List<string>(2);
+
+        if (tab != MonthsTab)
+        {
+            query.Add($"tab={tab}");
+        }
+
+        if (inSummary && OtherCurrency is { } currency)
+        {
+            query.Add($"in={currency}");
+        }
+
+        return query.Count == 0 ? $"pools/{PoolId}" : $"pools/{PoolId}?{string.Join('&', query)}";
+    }
+
+    // The Flow tab loads its year anew for a new projection, so one is made only when there is something new.
+    private void Show()
+    {
+        var currency = IsInSummary ? OtherCurrency : null;
+
+        if (ReferenceEquals(_shownIsOf, _projection) && _shownIn == currency) return;
+
+        _shownIsOf = _projection;
+        _shownIn = currency;
+        _shown = currency is null ? _projection : _projection?.In(currency);
+    }
 
     private async Task SetMonthsAsync(int months)
     {
         _months = Math.Clamp(months, 1, ProjectionService.MaxMonths);
         _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
+
+        Show();
     }
 
     // The pool, a plot of it or the plan changed, here or in the sidebar: the event comes from that code, so go
@@ -110,7 +169,9 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
         _isMissing = pool is null;
         _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
         _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
+        _summaryCurrency = await projectionService.GetSummaryCurrencyAsync(DisposalToken);
 
+        Show();
         StateHasChanged();
     }
 }

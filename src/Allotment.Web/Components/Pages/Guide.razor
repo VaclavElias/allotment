@@ -181,6 +181,18 @@
         <p class="mb-0"><strong>What it does:</strong> every amount keeps the currency you typed it in, and is converted only where a sum needs it. A planning rate changes your sums alone, and is the way to plan with a careful rate when the real one moves.</p>
     </GuideSection>
 
+    <GuideSection Id="@_overview.Id" Title="@_overview.Title" When="@_overview.When">
+        <ul class="vstack gap-2 ps-6 mb-3">
+            <li><strong>The pools:</strong> open <strong>Overview</strong> in the sidebar. Every pool has a row with this month's <strong>Comes in</strong>, <strong>Allotted</strong>, <strong>Goes out</strong>, <strong>Not allotted</strong> and <strong>In plots</strong>, in its own currency, and the last row is the <strong>Total</strong>. A narrow screen leaves out Allotted and Goes out.</li>
+            <li><strong>The currency of the total:</strong> pick it under <strong>Totals in</strong>, beside the title. Until you pick one it is the currency of your first pool. A pool in another currency then has the same money in brackets under each amount: "Flat abroad" with 900.00 not allotted shows (1,000.00 EUR) when one euro buys 0.9 pounds.</li>
+            <li><strong>The months ahead:</strong> below the pools, two lines draw what is not allotted and what the plots hold in all pools together, month by month, and a table under them has the numbers.</li>
+            <li><strong>One pool in that currency:</strong> on the page of a pool in another currency, the <strong>Months</strong> and <strong>Flow</strong> tabs have a switch beside the pool's name, <strong>GBP</strong> and <strong>EUR</strong> for the flat abroad. The second shows the months and the drawing in the currency of the totals, and the first goes back.</li>
+        </ul>
+
+        <p class="mb-3"><strong>What it does:</strong> nothing is stored in another currency. The total and the switch convert what the plan works out, at the rates of the <strong>Rates</strong> page, each amount on its own, so a sum of converted amounts can be 0.01 off. A pool's plots, lines and allotments stay in the currency they were typed in.</p>
+        <p class="mb-0"><strong>Money between pools</strong> is counted once: it leaves what the first pool has not allotted and arrives in a plot of the second, so the total of what is held does not change with it. A pool whose plan starts later has no amounts until it does.</p>
+    </GuideSection>
+
     <GuideSection Id="@_tidy.Id" Title="@_tidy.Title" When="@_tidy.When">
         <ul class="vstack gap-2 ps-6 mb-3">
             <li><strong>A pool or a plot:</strong> the menu beside its name, on its page, has the colour, <strong>Rename</strong> and <strong>Delete</strong>. A pool has the same menu in the sidebar.</li>
@@ -194,7 +206,6 @@
 
     <GuideSection Id="@_notYet.Id" Title="@_notYet.Title" When="@_notYet.When">
         <ul class="vstack gap-2 ps-6 mb-0">
-            <li><strong>Totals on the overview:</strong> every pool in one currency you pick, with the rates used.</li>
             <li><strong>Sharing:</strong> a pool shared with somebody else, to look at or to change.</li>
             <li><strong>Records:</strong> what really came in and went out, from a bank's statement, beside the plan.</li>
         </ul>
@@ -215,10 +226,11 @@
     private static readonly Topic _once = new("once", "Something that happens once, or only for a while", "A refund, a repair, a top-up, a loan with an end.");
     private static readonly Topic _betweenPools = new("between-pools", "Money between pools", "Self-employment pays the household, or one bill belongs to two pools.");
     private static readonly Topic _currency = new("another-currency", "Another currency", "A flat abroad, or an invoice in dollars.");
+    private static readonly Topic _overview = new("everything-together", "Everything together, in one currency", "Two pools in two currencies, and you want one total.");
     private static readonly Topic _tidy = new("tidying-up", "Renaming, recolouring and deleting", "A name was wrong, or something is not needed any more.");
     private static readonly Topic _notYet = new("not-yet", "What is not here yet", "Planned, and not built.");
 
-    private static readonly Topic[] _topics = [_words, _where, _household, _months, _start, _yearlyBill, _sharedBill, _change, _target, _part, _once, _betweenPools, _currency, _tidy, _notYet];
+    private static readonly Topic[] _topics = [_words, _where, _household, _months, _start, _yearlyBill, _sharedBill, _change, _target, _part, _once, _betweenPools, _currency, _overview, _tidy, _notYet];
 
     private static readonly Place[] _places =
     [
@@ -231,6 +243,7 @@
         new("What a plot starts with", "The plot's page: Change, under Start."),
         new("A new start from what is really there", "The pool's page, Months tab: Start again from this month."),
         new("A target", "The plot's page: Set a target, under Target."),
+        new("The currency of the totals", "The overview: Totals in, beside the title."),
         new("A rate of your own", "Rates, in the sidebar: Set a planning rate.")
     ];
 

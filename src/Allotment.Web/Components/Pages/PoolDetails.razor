@@ -13,7 +13,18 @@ else if (_pool is not null)
     <TitleHeader Title="@_pool.Name" Icon="IconName.Folder" NameLabel="Pool name" MaxLength="Pool.NameMaxLength" Colour="_pool.Colour" CanChange="_pool.Role == PoolRole.Owner" Note="@NavMenu.SharedNote(_pool)" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_pool.Id}")">
         <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")? This cannot be undone.</DeleteQuestion>
         <ChildContent>
-            <span class="badge theme-secondary flex-shrink-0">@_pool.Currency</span>
+            @if (OtherCurrency is { } other && IsShownTabConvertible)
+            {
+                @* The address holds the choice, as it holds the tab, so each of the two is a link. *@
+                <div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="The currency the amounts are shown in">
+                    <a class="btn-outline theme-secondary @(IsInSummary ? null : "active")" href="@Address(ShownTab, false)" aria-current="@(IsInSummary ? null : "true")" title="The pool's own currency">@_pool.Currency</a>
+                    <a class="btn-outline theme-secondary @(IsInSummary ? "active" : null)" href="@Address(ShownTab, true)" aria-current="@(IsInSummary ? "true" : null)" title="The currency of the overview's totals">@other</a>
+                </div>
+            }
+            else
+            {
+                <span class="badge theme-secondary flex-shrink-0">@_pool.Currency</span>
+            }
         </ChildContent>
     </TitleHeader>
 
@@ -24,6 +35,11 @@ else if (_pool is not null)
             <a class="nav-link @(tab.Key == ShownTab ? "active" : null)" href="@TabAddress(tab.Key)" aria-current="@(tab.Key == ShownTab ? "page" : null)" @key="tab.Key">@tab.Title</a>
         }
     </nav>
+
+    @if (IsShownTabConvertible && _shown is { IsConverted: true } converted)
+    {
+        <p class="fs-sm fg-2 mb-5" role="note">Shown in @converted.Currency to look at, at @RateText.Of(converted.Rates, [_pool.Currency], converted.Currency). The pool keeps its money in @_pool.Currency, and its plots, lines and allotments stay in it. Each amount is converted on its own, so a sum can be 0.01 off.</p>
+    }
 
     @if (ShownTab == PlotsTab)
     {
@@ -104,14 +120,14 @@ else if (_pool is not null)
     }
     else if (ShownTab == FlowTab)
     {
-        @if (_projection is not null)
+        @if (_shown is not null)
         {
-            <PoolFlow Projection="_projection" @key="@($"flow-{_pool.Id}")" />
+            <PoolFlow Projection="_shown" @key="@($"flow-{_pool.Id}")" />
         }
     }
-    else if (_projection is not null)
+    else if (_shown is not null)
     {
-        <PoolMonths Projection="_projection" Months="_months" OnMonths="SetMonthsAsync" CanStartAgain="CanStartAgain" @key="@($"months-{_pool.Id}")" />
+        <PoolMonths Projection="_shown" Months="_months" OnMonths="SetMonthsAsync" CanStartAgain="CanStartAgain && !_shown.IsConverted" @key="@($"months-{_pool.Id}")" />
     }
 }
 else

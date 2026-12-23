@@ -39,6 +39,12 @@ public sealed class ExchangeRates
         return Currencies.Round(amount * RateOf(to) / RateOf(from), to);
     }
 
+    /// <summary>
+    /// How much of the other currency one unit of a currency buys, not rounded: what a page shows beside a
+    /// sum it converted.
+    /// </summary>
+    public decimal Rate(string from, string to) => from == to ? 1 : RateOf(to) / RateOf(from);
+
     private decimal RateOf(string currency)
     {
         if (currency == Currencies.Euro) return 1;

@@ -20,6 +20,11 @@ public class UserSettings
     /// </summary>
     public Density Density { get; set; }
 
+    /// <summary>
+    /// The currency the totals across pools are in; <c>null</c> is the currency of the user's first pool.
+    /// </summary>
+    public string? SummaryCurrency { get; set; }
+
     public Season Season { get; set; }
 
     public bool ReduceMotion { get; set; }

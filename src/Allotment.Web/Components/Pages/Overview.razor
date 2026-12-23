@@ -1,17 +1,41 @@
 @page "/overview"
 @inherits CancellableComponent
 
-@* Where a signed-in user starts: the pools the user sees, or the way to the first one. It adds the pools up
-   once there is a projection to add up. *@
+@* Where a signed-in user starts: the pools the user sees, each with the current month's sums, and all of them
+   added up in the summary currency, which is picked here; then the months ahead of all pools together, as two
+   lines and as a table. A user with no pool is shown the way to the first one. *@
 <PageTitle>Overview - Allotment</PageTitle>
 
-<PageHeader Title="Overview" />
+<PageHeader Title="Overview">
+    @if (_overview is { Pools.Count: > 0 })
+    {
+        @* The box comes anew after each pick, so it shows the currency that is stored and not the one a read-only user asked for. *@
+        <label class="d-flex align-items-center gap-3 fs-sm fg-2 ms-auto flex-shrink-0">
+            Totals in
+            <select class="form-control form-control-sm w-auto" aria-label="The currency of the totals" @onchange="SetCurrencyAsync" @key="@($"currency-{_picks}")">
+                <optgroup label="Your pools">
+                    @foreach (var currency in PoolCurrencies)
+                    {
+                        <option value="@currency" selected="@(currency == _overview.Currency)" @key="currency">@currency</option>
+                    }
+                </optgroup>
 
-@if (_pools is null)
+                <optgroup label="Other currencies">
+                    @foreach (var currency in OtherCurrencies)
+                    {
+                        <option value="@currency" selected="@(currency == _overview.Currency)" @key="currency">@currency</option>
+                    }
+                </optgroup>
+            </select>
+        </label>
+    }
+</PageHeader>
+
+@if (_overview is null)
 {
     <Loading />
 }
-else if (_pools.Count == 0)
+else if (_overview.Pools.Count == 0)
 {
     <EmptyState Icon="IconName.Folder" Title="Start with a pool">
         <p class="mb-4">A pool is a set of money kept apart, such as the home or what is personal, with a currency of its own. Its plots are what the income is allotted to.</p>
@@ -23,20 +47,140 @@ else if (_pools.Count == 0)
 }
 else
 {
-    <div class="list-group">
-        @foreach (var pool in _pools)
+    var total = _overview.Months.Count > 0 ? _overview.Months[0] : null;
+
+    <div class="vstack gap-9">
+        @if (_overview.MissingRate is { } missingRate)
         {
-            <a class="list-group-item list-group-item-action d-flex align-items-center gap-3" href="@($"pools/{pool.Id}")" @key="pool.Id">
-                <ColourIcon Name="IconName.Folder" Colour="pool.Colour" />
-                <span class="fw-semibold min-w-0 text-truncate">@pool.Name</span>
+            <MissingRateNote Currency="@missingRate" />
+        }
 
-                @if (pool.Role != PoolRole.Owner)
+        <section>
+            <h2 class="fs-lg fw-semibold mb-1">@Now.Name</h2>
+            <p class="fs-sm fg-2 mb-3">What the plan says of this month, pool by pool, each in its own currency.</p>
+
+            @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
+            <div class="table-responsive overflow-y-hidden">
+                <table class="table align-middle text-nowrap font-tabular-nums mb-0">
+                    <caption class="visually-hidden">Each pool in @Now.Name, and all of them in @_overview.Currency</caption>
+
+                    <thead>
+                        <tr>
+                            <th scope="col" class="fs-sm fw-normal fg-2">Pool</th>
+
+                            @foreach (var column in _columns)
+                            {
+                                <th scope="col" class="text-end fw-semibold @Narrow(column)" @key="column.Title">@column.Title</th>
+                            }
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var pool in _overview.Pools)
+                        {
+                            <tr @key="pool.Pool.Id">
+                                <th scope="row" class="fw-normal">
+                                    <a class="d-flex align-items-center gap-3" href="@($"pools/{pool.Pool.Id}")">
+                                        <ColourIcon Name="IconName.Folder" Colour="pool.Pool.Colour" />
+                                        <span class="fw-semibold min-w-0 text-truncate">@pool.Pool.Name</span>
+                                    </a>
+                                    <div class="fs-xs fg-2">@pool.Pool.Currency@(pool.Pool.Role != PoolRole.Owner ? ", shared with you" : null)</div>
+                                </th>
+
+                                @if (pool.Own is { } own && pool.InSummary is { } inSummary)
+                                {
+                                    @foreach (var column in _columns)
+                                    {
+                                        <td class="text-end @Narrow(column)" @key="column.Title">
+                                            <div class="@Danger(column, own)">@Amount(column.Of(own), pool.Pool.Currency)</div>
+
+                                            @if (pool.Pool.Currency != _overview.Currency)
+                                            {
+                                                <div class="fs-xs fg-2">(@(new Money(column.Of(inSummary), _overview.Currency)))</div>
+                                            }
+                                        </td>
+                                    }
+                                }
+                                else
+                                {
+                                    <td colspan="@_columns.Length" class="text-end fs-sm fg-2">@(pool.Pool.StartsOn > Now ? $"Its plan starts in {pool.Pool.StartsOn.Name}" : null)</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+
+                    @if (total is not null && (_overview.Pools.Count > 1 || HasOtherCurrency))
+                    {
+                        <tfoot>
+                            <tr>
+                                <th scope="row" class="fw-semibold">Total, @_overview.Currency</th>
+
+                                @foreach (var column in _columns)
+                                {
+                                    <td class="text-end fw-semibold @Narrow(column) @Danger(column, total.Sums)" @key="column.Title">@Amount(column.Of(total.Sums), _overview.Currency)</td>
+                                }
+                            </tr>
+                        </tfoot>
+                    }
+                </table>
+            </div>
+
+            <p class="fs-sm fg-2 mt-4 mb-0">
+                Comes in is the month's income<span class="d-none md:d-inline">, Allotted what the allotments took of it, and Goes out what the commitments took out of the plots</span>. Not allotted and In plots are what is held at the end of the month.
+                @if (HasOtherCurrency && total is not null)
                 {
-                    <span class="fs-sm fg-3 flex-shrink-0">Shared with you</span>
+                    <text> An amount in brackets is the same money in @_overview.Currency, which the total adds up, at @RatesUsed. The <a href="rates">rates</a> page has them.</text>
                 }
+            </p>
+        </section>
 
-                <span class="fs-sm fg-2 ms-auto flex-shrink-0">@pool.Currency</span>
-            </a>
+        @if (_overview.Months.Count > 0)
+        {
+            <section>
+                <h2 class="fs-lg fw-semibold mb-1">The months ahead</h2>
+                <p class="fs-sm fg-2 mb-5">All pools together, in @_overview.Currency: what no plot has been given, and what the plots hold.</p>
+
+                <div class="grid mb-7">
+                    <div class="g-col-12 lg:g-col-6">
+                        <BalanceChart Label="Not allotted in all pools" Months="[.. _overview.Months.Select(month => month.Month)]" Values="[.. _overview.Months.Select(month => month.Sums.Remainder)]" Currency="@_overview.Currency" />
+                    </div>
+
+                    <div class="g-col-12 lg:g-col-6">
+                        <BalanceChart Label="In the plots of all pools" Months="[.. _overview.Months.Select(month => month.Month)]" Values="[.. _overview.Months.Select(month => month.Sums.InPlots)]" Currency="@_overview.Currency" Colour="Colour.Park" />
+                    </div>
+                </div>
+
+                <div class="table-responsive overflow-y-hidden">
+                    <table class="table table-sm align-middle text-nowrap font-tabular-nums mb-0">
+                        <caption class="visually-hidden">All pools together month by month, in @_overview.Currency</caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col" class="fs-sm fw-normal fg-2">@_overview.Currency</th>
+
+                                @foreach (var column in _columns)
+                                {
+                                    <th scope="col" class="text-end fw-semibold @Narrow(column)" @key="column.Title">@column.Title</th>
+                                }
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var month in _overview.Months)
+                            {
+                                <tr @key="month.Month">
+                                    <th scope="row" class="fw-normal">@month.Month.ShortName</th>
+
+                                    @foreach (var column in _columns)
+                                    {
+                                        <td class="text-end @Narrow(column) @Danger(column, month.Sums)" @key="column.Title">@Amount(column.Of(month.Sums), _overview.Currency)</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         }
     </div>
 }

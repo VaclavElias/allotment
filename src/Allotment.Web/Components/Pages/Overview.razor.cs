@@ -3,21 +3,45 @@ using Allotment.Web.Components.Shared;
 namespace Allotment.Web.Components.Pages;
 
 /// <summary>
-/// The overview: the pools the signed-in user sees. A user with none is asked for the first one.
+/// The overview: the pools the signed-in user sees with the current month's sums, their total in the summary
+/// currency, which is picked here, and the months ahead of all of them together. A user with no pool is asked
+/// for the first one. The sums are the projection service's, and are asked for again after every change.
 /// </summary>
-public partial class Overview(PoolService poolService, ChangeNotifier changes) : CancellableComponent
+public partial class Overview(ProjectionService projectionService, UserSettingsService settingsService, ChangeNotifier changes) : CancellableComponent
 {
-    private List<Pool>? _pools;
+    // The sums of a month, in the order of the tables' columns. Below md only those that say where the
+    // plan stands are shown, so the table has room.
+    private static readonly Column[] _columns =
+    [
+        new("Comes in", sums => sums.Income),
+        new("Allotted", sums => sums.Allotted, IsWide: true),
+        new("Goes out", sums => sums.Spent, IsWide: true),
+        new("Not allotted", sums => sums.Remainder, CanBeShort: true),
+        new("In plots", sums => sums.InPlots, CanBeShort: true)
+    ];
+
+    private OverviewProjection? _overview;
+    private int _picks;
     private bool _isAddingPool;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
+    private Month Now => projectionService.CurrentMonth;
+
+    private string[] PoolCurrencies => _overview is null ? [] : [.. _overview.Pools.Select(pool => pool.Pool.Currency).Distinct().Order(StringComparer.Ordinal)];
+
+    private IEnumerable<string> OtherCurrencies => Currencies.Codes.Except(PoolCurrencies);
+
+    private bool HasOtherCurrency => _overview is not null && _overview.Pools.Any(pool => pool.Pool.Currency != _overview.Currency);
+
+    private string RatesUsed => _overview is null ? "" : RateText.Of(_overview.Rates, PoolCurrencies, _overview.Currency);
+
     protected override async Task OnInitializedAsync()
     {
         changes.Changed += OnChanged;
 
-        _pools = await poolService.GetPoolsAsync(DisposalToken);
+        _overview = await projectionService.GetOverviewAsync(token: DisposalToken);
     }
 
     protected override void Dispose(bool isDisposing)
@@ -27,15 +51,33 @@ public partial class Overview(PoolService poolService, ChangeNotifier changes) :
         base.Dispose(isDisposing);
     }
 
-    // A pool changed, in the sidebar or in the dialog: the event comes from that code, so go back through the renderer.
+    private static string Amount(decimal amount, string currency) => new Money(amount, currency).AmountText;
+
+    private static string? Narrow(Column column) => column.IsWide ? "d-none md:d-table-cell" : null;
+
+    // What is held is below zero when the plan allots or spends more than there is.
+    private static string? Danger(Column column, OverviewSums sums) => column.CanBeShort && column.Of(sums) < 0 ? "fg-danger" : null;
+
+    private async Task SetCurrencyAsync(ChangeEventArgs change)
+    {
+        if (change.Value?.ToString() is not { } currency || !Currencies.IsKnown(currency)) return;
+
+        await settingsService.SetSummaryCurrencyAsync(currency, DisposalToken);
+
+        _overview = await projectionService.GetOverviewAsync(token: DisposalToken);
+        _picks++;
+    }
+
+    // A pool, a plot, the plan or a rate changed, in the sidebar or in the dialog: the event comes from that
+    // code, so go back through the renderer.
     private void OnChanged(DataChange change)
     {
-        if (change != DataChange.Pools) return;
-
         _ = InvokeAsync(async () =>
         {
-            _pools = await poolService.GetPoolsAsync(DisposalToken);
+            _overview = await projectionService.GetOverviewAsync(token: DisposalToken);
             StateHasChanged();
         });
     }
+
+    private sealed record Column(string Title, Func<OverviewSums, decimal> Of, bool IsWide = false, bool CanBeShort = false);
 }

@@ -37,6 +37,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["RateService.ClearPlanningRateAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<RateService>().ClearPlanningRateAsync("USD", token),
         ["UserSettingsService.SetPrimaryColourAsync(Nullable`1, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetPrimaryColourAsync(Colour.Park, token),
         ["UserSettingsService.SetDensityAsync(Density, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetDensityAsync(Density.Compact, token),
+        ["UserSettingsService.SetSummaryCurrencyAsync(String, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetSummaryCurrencyAsync("CHF", token),
         ["UserSettingsService.SetSeasonAsync(Season, Boolean, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetSeasonAsync(Season.Spring, true, token),
         ["AccountService.DeleteDataAsync(CancellationToken)"] = (_, services, token) => services.GetRequiredService<AccountService>().DeleteDataAsync(token),
         ["AccountService.DeleteAccountAsync(CancellationToken)"] = (_, services, token) => services.GetRequiredService<AccountService>().DeleteAccountAsync(token)
@@ -194,7 +195,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
             .Select(rate => $"rate {rate.Currency} {rate.Rate}")
             .ToListAsync(token);
 
-        return string.Join('\n', lines.Concat(rates).Prepend($"settings {user.Settings.PrimaryColour} {user.Settings.Density} {user.Settings.Season} {user.Settings.ReduceMotion}"));
+        return string.Join('\n', lines.Concat(rates).Prepend($"settings {user.Settings.PrimaryColour} {user.Settings.Density} {user.Settings.SummaryCurrency} {user.Settings.Season} {user.Settings.ReduceMotion}"));
     }
 
     private sealed record Seed(User User, int PoolId, int PlotId, int LineId, int RuleId);

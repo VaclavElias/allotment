@@ -119,6 +119,128 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
     }
 
     [Fact]
+    public async Task TheOverview_SaysEachPoolsMonthInItsOwnCurrency_AndAddsThemUpInTheSummaryCurrency()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (home, _, _) = await SaveHouseholdAsync(user, token);
+        var roof = NewPlot("Roof");
+        var house = NewPool(user, "House", "EUR");
+        house.Plots.Add(roof);
+        await SaveAsync(token, house, new AllotmentRule { PoolId = home.Id, Plot = roof, Kind = AllotmentRuleKind.Fixed, Amount = 90m, Currency = "GBP", FromMonth = _january });
+        await services.GetRequiredService<RateService>().SetPlanningRateAsync("GBP", 0.9m, token);
+        var projections = services.GetRequiredService<ProjectionService>();
+
+        var overview = await projections.GetOverviewAsync(2, _january, token);
+
+        // Until one is picked, the summary currency is that of the first pool.
+        overview.Currency.Should().Be("GBP");
+        (await projections.GetSummaryCurrencyAsync(token)).Should().Be("GBP");
+        overview.MissingRate.Should().BeNull();
+        overview.Rates.PlannedCurrencies.Should().Contain("GBP");
+        overview.Pools.Select(pool => pool.Pool.Name).Should().Equal("Home", "House");
+
+        // Home takes 90 pounds more than the household's 1,100 for the roof, which House is given as 100 euros.
+        overview.Pools[0].Own.Should().Be(new OverviewSums(2400m, 1190m, 900m, 1710m, 200m));
+        overview.Pools[0].InSummary.Should().Be(overview.Pools[0].Own);
+        overview.Pools[1].Own.Should().Be(new OverviewSums(0m, 0m, 0m, 0m, 100m));
+        overview.Pools[1].InSummary.Should().Be(new OverviewSums(0m, 0m, 0m, 0m, 90m));
+
+        overview.Months.Select(month => month.Month).Should().Equal(_january, new Month(2027, 2));
+        overview.Months[0].Sums.Should().Be(new OverviewSums(2400m, 1190m, 900m, 1710m, 290m));
+        overview.Months[1].Sums.Should().Be(new OverviewSums(2400m, 1190m, 900m, 2920m, 580m));
+
+        await services.GetRequiredService<UserSettingsService>().SetSummaryCurrencyAsync("EUR", token);
+
+        var inEuros = await projections.GetOverviewAsync(1, _january, token);
+
+        inEuros.Currency.Should().Be("EUR");
+        (await projections.GetSummaryCurrencyAsync(token)).Should().Be("EUR");
+        inEuros.Pools[0].Own.Should().Be(new OverviewSums(2400m, 1190m, 900m, 1710m, 200m));
+        inEuros.Pools[0].InSummary.Should().Be(new OverviewSums(2666.67m, 1322.22m, 1000m, 1900m, 222.22m));
+        inEuros.Months[0].Sums.Should().Be(new OverviewSums(2666.67m, 1322.22m, 1000m, 1900m, 322.22m));
+    }
+
+    [Fact]
+    public async Task APoolThatStartsLater_HasNoSumsOnTheOverview_UntilItDoes()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        await SaveHouseholdAsync(user, token);
+        var projections = services.GetRequiredService<ProjectionService>();
+
+        var overview = await projections.GetOverviewAsync(2, new Month(2026, 12), token);
+
+        var pool = overview.Pools.Should().ContainSingle().Subject;
+        (pool.Own, pool.InSummary).Should().Be((null, null));
+        overview.Months.Select(month => month.Sums).Should().Equal(OverviewSums.None, new OverviewSums(2400m, 1100m, 900m, 1800m, 200m));
+
+        // Somebody with no pool has an overview with nothing in it, in euros.
+        await using var strangers = await database.SignInNewUserAsync(token);
+        var ofNothing = await strangers.GetRequiredService<ProjectionService>().GetOverviewAsync(1, _january, token);
+
+        ofNothing.Currency.Should().Be("EUR");
+        ofNothing.Pools.Should().BeEmpty();
+        ofNothing.Months.Should().ContainSingle().Which.Sums.Should().Be(OverviewSums.None);
+    }
+
+    [Fact]
+    public async Task ACurrencyWithNoRate_GivesTheOverviewsPoolsWithoutSums_AndIsNamed()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        await SaveHouseholdAsync(user, token);
+        await services.GetRequiredService<RateService>().SetPlanningRateAsync("GBP", 0.9m, token);
+
+        // No test stores a reference rate for the Norwegian krone, and this user has no planning rate for it.
+        await services.GetRequiredService<UserSettingsService>().SetSummaryCurrencyAsync("NOK", token);
+
+        var overview = await services.GetRequiredService<ProjectionService>().GetOverviewAsync(2, _january, token);
+
+        (overview.Currency, overview.MissingRate).Should().Be(("NOK", "NOK"));
+        overview.Months.Should().BeEmpty();
+
+        var pool = overview.Pools.Should().ContainSingle().Subject;
+        pool.Pool.Name.Should().Be("Home");
+        (pool.Own, pool.InSummary).Should().Be((null, null));
+    }
+
+    [Fact]
+    public async Task APoolsMonths_CanBeGivenInAnotherCurrency_ToLookAt()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (pool, rent, savings) = await SaveHouseholdAsync(user, token);
+        await services.GetRequiredService<RateService>().SetPlanningRateAsync("GBP", 0.9m, token);
+
+        var projection = await services.GetRequiredService<ProjectionService>().GetPoolAsync(pool.Id, 2, _january, token);
+
+        projection.Should().NotBeNull();
+        (projection.Currency, projection.IsConverted).Should().Be(("GBP", false));
+        projection.In("GBP").Should().BeSameAs(projection);
+
+        var inEuros = projection.In("EUR");
+
+        (inEuros.Currency, inEuros.IsConverted, inEuros.MissingRate).Should().Be(("EUR", true, null));
+        inEuros.Pool.Currency.Should().Be("GBP");
+        inEuros.Months.Select(month => (month.Month, month.Sums.Income, month.Sums.Allotted, month.Sums.Remainder)).Should().Equal((_january, 2666.67m, 1222.22m, 2000m), (new Month(2027, 2), 2666.67m, 1222.22m, 3444.44m));
+        (inEuros.Months[0].Of(rent.Id)?.Spent).Should().Be(1000m);
+        (inEuros.Months[1].Of(savings.Id)?.Balance).Should().Be(444.44m);
+
+        // The months that were asked for are as they were.
+        projection.Months[0].Sums.Remainder.Should().Be(1800m);
+
+        var inKroner = projection.In("NOK");
+
+        (inKroner.MissingRate, inKroner.IsConverted).Should().Be(("NOK", false));
+        inKroner.Months.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task APlotsMonths_BeginWithThePlot_AndFollowItsTarget()
     {
         var token = TestContext.Current.CancellationToken;

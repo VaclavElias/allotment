@@ -2,7 +2,7 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// The months ahead of a pool, on its page. The page loads the projection and hands it over, anew after every
-/// change, and is told when another length is picked.
+/// change, in the pool's currency or in the one the page shows it in, and is told when another length is picked.
 /// </summary>
 public partial class PoolMonths
 {
@@ -50,7 +50,7 @@ public partial class PoolMonths
     // Below md every month but the one shown is left out.
     private string? Narrow(int index) => index == _shown ? null : "d-none md:d-table-cell";
 
-    private string Amount(decimal amount) => new Money(amount, Pool.Currency).AmountText;
+    private string Amount(decimal amount) => new Money(amount, Projection.Currency).AmountText;
 
     // An amount that came in, with a plus, or went out, with a minus; nothing keeps the line's height.
     private string Signed(char sign, decimal amount) => amount == 0 ? "\u00A0" : $"{sign}{Amount(amount)}";
