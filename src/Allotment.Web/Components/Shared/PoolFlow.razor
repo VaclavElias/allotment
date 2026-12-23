@@ -1,7 +1,8 @@
-@* One month of a pool as a drawing of where its money goes: what comes in on the left, the pool in the middle
-   and where it goes on the right, each band as wide as its amount. The bands are inline SVG stretched to the
-   width they are given, and the names and amounts are text beside them, which is what a screen reader reads.
-   The arrows above step through the months, and the caption says the month's sums in words. *@
+@* A month or a year of a pool as a drawing of where its money goes: what comes in on the left, the pool in the
+   middle and where it goes on the right, each band as wide as its amount. The bands are inline SVG stretched
+   to the width they are given, and the names and amounts are text beside them, which is what a screen reader
+   reads; a name leads to where the thing is kept. Above it, whether a month or a year is added up, the arrows
+   that step through them and the way back to this month or this year. The caption says the sums in words. *@
 @inherits CancellableComponent
 
 @if (Projection.MissingRate is { } missingRate)
@@ -20,27 +21,43 @@ else if (_lines is null || _rules is null)
 }
 else
 {
-    var month = Projection.Months[_shown];
-    var drawing = Draw(month);
+    var months = Period;
+    var drawing = Draw(months);
+    var span = _isYear ? "year" : "month";
 
     <figure class="mb-0">
-        <div class="d-flex align-items-center justify-content-center gap-5 mb-3">
-            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" disabled="@(_shown == 0)" @onclick="() => _shown--">
-                <Icon Name="IconName.ArrowLeft" />
-            </button>
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+            <label class="d-flex align-items-center gap-3 fs-sm fg-2">
+                Show
+                <select class="form-control form-control-sm w-auto" aria-label="What the drawing adds up" @onchange="SetPeriodAsync">
+                    <option value="month" selected="@(!_isYear)">A month</option>
+                    <option value="year" selected="@_isYear">A year</option>
+                </select>
+            </label>
 
-            <span class="fw-semibold">@month.Month.Name</span>
+            <div class="d-flex align-items-center gap-3 mx-auto">
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The @span before" title="The @span before" disabled="@(!CanStep(-1))" @onclick="() => StepAsync(-1)">
+                    <Icon Name="IconName.ArrowLeft" />
+                </button>
 
-            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" disabled="@(_shown >= Projection.Months.Count - 1)" @onclick="() => _shown++">
-                <Icon Name="IconName.ArrowRight" />
-            </button>
+                <span class="fw-semibold">@(_isYear ? Number(_year) : Projection.Months[_shown].Month.Name)</span>
+
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The @span after" title="The @span after" disabled="@(!CanStep(1))" @onclick="() => StepAsync(1)">
+                    <Icon Name="IconName.ArrowRight" />
+                </button>
+            </div>
+
+            @if (CanGoToNow)
+            {
+                <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@IsAtNow" @onclick="GoToNowAsync">This @span</button>
+            }
         </div>
 
-        <figcaption class="fs-sm fg-2 text-center mb-5">@Summary(month)</figcaption>
+        <figcaption class="fs-sm fg-2 text-center mb-5">@Summary(months)</figcaption>
 
         @if (drawing is null)
         {
-            <p class="fg-2 text-center mb-0">Nothing comes in and nothing is allotted in this month.</p>
+            <p class="fg-2 text-center mb-0">Nothing comes in and nothing is allotted in this @span.</p>
         }
         else
         {
@@ -56,7 +73,14 @@ else
                     {
                         <li style="top: @(Number(placed.Middle))px" title="@placed.Band.Name" @key="placed.Band.Key">
                             <span class="d-flex align-items-center justify-content-end gap-2">
-                                <span class="min-w-0 text-truncate">@placed.Band.Name</span>
+                                @if (placed.Band.Address is { } address)
+                                {
+                                    <a class="min-w-0 text-truncate" href="@address">@placed.Band.Name</a>
+                                }
+                                else
+                                {
+                                    <span class="min-w-0 text-truncate">@placed.Band.Name</span>
+                                }
 
                                 @if (placed.Band.Icon is { } icon)
                                 {
@@ -115,7 +139,7 @@ else
                 </ul>
             </div>
 
-            <p class="fs-sm fg-2 mt-5 mb-0">A band is as wide as its amount, in @Pool.Currency.@(drawing.HasOtherCurrency ? " An amount in brackets is the same money in the other pool's currency." : null) The months are those of the <a href="@($"pools/{Pool.Id}")">Months</a> tab, which has the numbers as a table.</p>
+            <p class="fs-sm fg-2 mt-5 mb-0">A band is as wide as its amount, in @Pool.Currency.@(drawing.HasOtherCurrency ? " An amount in brackets is the same money in the other pool's currency." : null) A name leads to where it is kept: an income to the pool's lines, a plot to its page and another pool to its own drawing. The <a href="@($"pools/{Pool.Id}")">Months</a> tab has the numbers as a table.</p>
         }
     </figure>
 }

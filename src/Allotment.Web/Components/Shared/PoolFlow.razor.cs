@@ -1,13 +1,15 @@
 using System.Globalization;
+using Allotment.Domain.Planning;
 
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// Where a pool's money goes in one month, as a drawing on its page. The page loads the projection and hands it
-/// over; the names of what comes in and of the plots of other pools come from the lines and the rules, which
-/// are loaded here and again whenever <see cref="ChangeNotifier"/> says the plan or a plot changed.
+/// Where a pool's money goes in a month or in a year, as a drawing on its page. The page loads the projection
+/// of the months ahead and hands it over, and a year is asked for here, since it can start before them. The
+/// names of what comes in and of the plots of other pools come from the lines and the rules, which are loaded
+/// here and again whenever <see cref="ChangeNotifier"/> says the plan or a plot changed.
 /// </summary>
-public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleService ruleService, ChangeNotifier changes) : CancellableComponent
+public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleService ruleService, PoolService poolService, ProjectionService projectionService, ChangeNotifier changes) : CancellableComponent
 {
     // The pool's bar is this high, in pixels, and every band is drawn to its scale.
     private const double BarHeight = 240;
@@ -22,13 +24,49 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
 
     private List<PlannedLine>? _lines;
     private List<AllotmentRule>? _rules;
+    private HashSet<int> _visiblePools = [];
     private int _loadedPoolId;
     private int _shown;
+
+    // A year is added up in the place of a month: which one, its months as far as the plan covers them, and
+    // the projection they were worked out beside, so a new one from the page brings them anew.
+    private bool _isYear;
+    private int _year;
+    private IReadOnlyList<PoolMonth> _yearMonths = [];
+    private PoolProjection? _yearIsOf;
 
     [Parameter, EditorRequired]
     public required PoolProjection Projection { get; set; }
 
     private Pool Pool => Projection.Pool;
+
+    private Month Now => projectionService.CurrentMonth;
+
+    // The months the drawing adds up: the one shown, or those of the year shown.
+    private IReadOnlyList<PoolMonth> Period => _isYear ? _yearMonths : [Projection.Months[_shown]];
+
+    // A year can be shown from the one the plan starts in, as far ahead as the months can be asked for.
+    private int FirstYear => Pool.StartsOn.Year;
+
+    private int LastYear => Math.Max(FirstYear, Now.Year + ProjectionService.MaxMonths / 12 - 1);
+
+    // Where "This month" leads among the months ahead; below zero when the plan starts later.
+    private int IndexOfNow
+    {
+        get
+        {
+            for (var index = 0; index < Projection.Months.Count; index++)
+            {
+                if (Projection.Months[index].Month == Now) return index;
+            }
+
+            return -1;
+        }
+    }
+
+    private bool CanGoToNow => _isYear ? FirstYear <= Now.Year : IndexOfNow >= 0;
+
+    private bool IsAtNow => _isYear ? _year == Now.Year : _shown == IndexOfNow;
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
@@ -38,10 +76,16 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     {
         _shown = Math.Clamp(_shown, 0, Math.Max(0, Projection.Months.Count - 1));
 
-        if (_loadedPoolId == Pool.Id) return;
+        if (_loadedPoolId != Pool.Id)
+        {
+            _loadedPoolId = Pool.Id;
+            await LoadAsync();
+        }
 
-        _loadedPoolId = Pool.Id;
-        await LoadAsync();
+        if (_isYear && !ReferenceEquals(_yearIsOf, Projection))
+        {
+            await LoadYearAsync();
+        }
     }
 
     protected override void Dispose(bool isDisposing)
@@ -55,6 +99,63 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     {
         _lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
         _rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
+        _visiblePools = [.. (await poolService.GetPoolsAsync(DisposalToken)).Select(pool => pool.Id)];
+    }
+
+    // The months of the year shown, from January or from where the plan starts when that is later.
+    private async Task LoadYearAsync()
+    {
+        var january = new Month(_year, 1);
+        var december = new Month(_year, 12);
+        var first = Pool.StartsOn > january ? Pool.StartsOn : january;
+
+        _yearIsOf = Projection;
+        _yearMonths = first > december ? [] : (await projectionService.GetPoolAsync(Pool.Id, first.MonthsUntil(december) + 1, first, DisposalToken))?.Months ?? [];
+    }
+
+    // A year starts as the year of the month that was shown.
+    private async Task SetPeriodAsync(ChangeEventArgs change)
+    {
+        _isYear = change.Value?.ToString() == "year";
+
+        if (!_isYear) return;
+
+        _year = Math.Clamp(Projection.Months[_shown].Month.Year, FirstYear, LastYear);
+        await LoadYearAsync();
+    }
+
+    private bool CanStep(int by) => _isYear
+        ? _year + by >= FirstYear && _year + by <= LastYear
+        : _shown + by >= 0 && _shown + by < Projection.Months.Count;
+
+    private async Task StepAsync(int by)
+    {
+        if (!CanStep(by)) return;
+
+        if (_isYear)
+        {
+            _year += by;
+            await LoadYearAsync();
+        }
+        else
+        {
+            _shown += by;
+        }
+    }
+
+    private async Task GoToNowAsync()
+    {
+        if (!CanGoToNow) return;
+
+        if (_isYear)
+        {
+            _year = Now.Year;
+            await LoadYearAsync();
+        }
+        else
+        {
+            _shown = IndexOfNow;
+        }
     }
 
     // A line, a rule or a plot changed: the event comes from that code, so go back through the renderer.
@@ -69,28 +170,33 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
         });
     }
 
-    // What comes into the pool in a month: each income, what other pools give to plots of this one, and, when
-    // the plan allots more than comes in, what is taken from the remainder.
-    private List<Band> ComesIn(PoolMonth month)
+    // What comes into the pool in the months: each income, which leads to the pool's lines, what other pools
+    // give to plots of this one, each leading to its own drawing where the user sees that pool, and, when the
+    // plan allots more than comes in, what is taken from the remainder. An income that was changed from a
+    // date is two lines of one name, and one band.
+    private List<Band> ComesIn(IReadOnlyList<PoolMonth> months)
     {
         var bands = new List<Band>();
 
-        foreach (var income in month.Sums.Incomes.GroupBy(income => income.LineId))
+        foreach (var named in months.SelectMany(month => month.Sums.Incomes).GroupBy(fallen => _lines?.Find(line => line.Id == fallen.LineId)?.Name ?? "Income"))
         {
-            bands.Add(new Band($"line-{income.Key}", _lines?.Find(line => line.Id == income.Key)?.Name ?? "Income", income.Sum(line => line.Amount), Pool.Colour));
+            bands.Add(new Band($"line-{named.Key}", named.Key, named.Sum(fallen => fallen.Amount), Pool.Colour, Address: $"pools/{Pool.Id}?tab=lines"));
         }
 
-        foreach (var given in month.Sums.Plots.SelectMany(plot => plot.Allotments).Where(allotment => allotment.FromPoolId != Pool.Id).GroupBy(allotment => allotment.FromPoolId))
+        foreach (var given in GivenByOthers(months).GroupBy(allotment => allotment.FromPoolId))
         {
             var from = _rules?.Find(rule => rule.PoolId == given.Key)?.Pool;
             Money? taken = from is null || from.Currency == Pool.Currency ? null : new Money(given.Sum(allotment => allotment.Taken), from.Currency);
 
-            bands.Add(new Band($"pool-{given.Key}", $"From {from?.Name ?? "another pool"}", given.Sum(allotment => allotment.Given), from?.Colour, IconName.Folder, Other: taken));
+            bands.Add(new Band($"pool-{given.Key}", $"From {from?.Name ?? "another pool"}", given.Sum(allotment => allotment.Given), from?.Colour, IconName.Folder, _visiblePools.Contains(given.Key) ? $"pools/{given.Key}?tab=flow" : null, taken));
         }
 
-        if (month.Sums.Allotted > month.Sums.Income)
+        var income = months.Sum(month => month.Sums.Income);
+        var allotted = months.Sum(month => month.Sums.Allotted);
+
+        if (allotted > income)
         {
-            bands.Add(new Band("remainder", "From what was not allotted", month.Sums.Allotted - month.Sums.Income, null, IsPlain: true));
+            bands.Add(new Band("remainder", "From what was not allotted", allotted - income, null, IsPlain: true));
         }
 
         bands.RemoveAll(band => band.Amount <= 0);
@@ -99,31 +205,33 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     }
 
     // Where it goes: each plot of the pool with what it was given, by this pool and by others, the plots of
-    // other pools this one gives to, and what no allotment took.
-    private List<Band> GoesTo(PoolMonth month)
+    // other pools this one gives to, and what no allotment took. A plot leads to its page, one of another
+    // pool where the user sees that pool.
+    private List<Band> GoesTo(IReadOnlyList<PoolMonth> months)
     {
         var bands = new List<Band>();
 
         foreach (var plot in Pool.Plots)
         {
-            if (month.Of(plot.Id) is not { } sums) continue;
-
-            bands.Add(new Band($"plot-{plot.Id}", plot.Name, sums.Received, plot.Colour, IconName.Leaf, $"plots/{plot.Id}"));
+            bands.Add(new Band($"plot-{plot.Id}", plot.Name, months.Sum(month => month.Of(plot.Id)?.Received ?? 0), plot.Colour, IconName.Leaf, $"plots/{plot.Id}"));
         }
 
-        foreach (var taken in month.Sums.Allotments.Where(allotment => !Pool.Plots.Exists(plot => plot.Id == allotment.PlotId)).GroupBy(allotment => allotment.PlotId))
+        foreach (var taken in months.SelectMany(month => month.Sums.Allotments).Where(allotment => !Pool.Plots.Exists(plot => plot.Id == allotment.PlotId)).GroupBy(allotment => allotment.PlotId))
         {
             var plot = _rules?.Find(rule => rule.PlotId == taken.Key)?.Plot;
             var to = plot?.Pool;
             var name = plot is null ? "A plot of another pool" : to is null ? plot.Name : $"{to.Name}: {plot.Name}";
             Money? given = to is null || to.Currency == Pool.Currency ? null : new Money(taken.Sum(allotment => allotment.Given), to.Currency);
 
-            bands.Add(new Band($"plot-{taken.Key}", name, taken.Sum(allotment => allotment.Taken), plot?.Colour, IconName.Leaf, Other: given));
+            bands.Add(new Band($"plot-{taken.Key}", name, taken.Sum(allotment => allotment.Taken), plot?.Colour, IconName.Leaf, to is not null && _visiblePools.Contains(to.Id) ? $"plots/{taken.Key}" : null, given));
         }
 
-        if (month.Sums.Income > month.Sums.Allotted)
+        var income = months.Sum(month => month.Sums.Income);
+        var allotted = months.Sum(month => month.Sums.Allotted);
+
+        if (income > allotted)
         {
-            bands.Add(new Band("remainder", "Not allotted", month.Sums.Income - month.Sums.Allotted, null, IsPlain: true));
+            bands.Add(new Band("remainder", "Not allotted", income - allotted, null, IsPlain: true));
         }
 
         bands.RemoveAll(band => band.Amount <= 0);
@@ -131,11 +239,15 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
         return bands;
     }
 
-    // The month's bands with their places; null for a month in which nothing moves.
-    private Drawing? Draw(PoolMonth month)
+    // What other pools gave to plots of this one in the months.
+    private IEnumerable<ProjectedAllotment> GivenByOthers(IReadOnlyList<PoolMonth> months) =>
+        months.SelectMany(month => month.Sums.Plots).SelectMany(plot => plot.Allotments).Where(allotment => allotment.FromPoolId != Pool.Id);
+
+    // The bands of the months with their places; null when nothing moves in them.
+    private Drawing? Draw(IReadOnlyList<PoolMonth> months)
     {
-        var comesIn = ComesIn(month);
-        var goesTo = GoesTo(month);
+        var comesIn = ComesIn(months);
+        var goesTo = GoesTo(months);
         var total = (double)Math.Max(comesIn.Sum(band => band.Amount), goesTo.Sum(band => band.Amount));
 
         if (total <= 0) return null;
@@ -185,25 +297,33 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
         return $"M{edge} {top} C{bend} {top} {bend} {barTop} {middle} {barTop} L{middle} {barBottom} C{bend} {barBottom} {bend} {bottom} {edge} {bottom} Z";
     }
 
-    // The month's sums in words, which is the drawing for whoever does not see it.
-    private string Summary(PoolMonth month)
+    // The sums of the months in words, which is the drawing for whoever does not see it. A year that the plan
+    // covers in part says which of its months these are.
+    private string Summary(IReadOnlyList<PoolMonth> months)
     {
-        var sums = month.Sums;
-        var fromOthers = sums.Plots.SelectMany(plot => plot.Allotments).Where(allotment => allotment.FromPoolId != Pool.Id).Sum(allotment => allotment.Given);
-        var parts = new List<string> { $"{Text(sums.Income)} comes in" };
+        if (months.Count == 0) return $"The plan has no month in {Number(_year)}.";
+
+        var income = months.Sum(month => month.Sums.Income);
+        var allotted = months.Sum(month => month.Sums.Allotted);
+        var fromOthers = GivenByOthers(months).Sum(allotment => allotment.Given);
+        var parts = new List<string> { $"{Text(income)} comes in" };
 
         if (fromOthers > 0)
         {
             parts.Add($"other pools give {Text(fromOthers)}");
         }
 
-        parts.Add($"the pool allots {Text(sums.Allotted)}");
+        parts.Add($"the pool allots {Text(allotted)}");
 
-        var last = sums.Income >= sums.Allotted
-            ? $"{Text(sums.Income - sums.Allotted)} of the month is not allotted"
-            : $"{Text(sums.Allotted - sums.Income)} is taken from what was not allotted";
+        var last = income >= allotted
+            ? $"{Text(income - allotted)} of the {(_isYear ? "year" : "month")} is not allotted"
+            : $"{Text(allotted - income)} is taken from what was not allotted";
 
-        return $"{string.Join(", ", parts)} and {last}.";
+        var sums = $"{string.Join(", ", parts)} and {last}.";
+
+        if (!_isYear || months.Count == 12) return sums;
+
+        return months.Count == 1 ? $"{months[0].Month.Name} alone: {sums}" : $"{months[0].Month.Name} to {months[^1].Month.Name}: {sums}";
     }
 
     private string Text(decimal amount) => new Money(amount, Pool.Currency).ToString();
