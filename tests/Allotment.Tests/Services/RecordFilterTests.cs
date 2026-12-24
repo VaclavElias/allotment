@@ -1,0 +1,208 @@
+namespace Allotment.Tests.Services;
+
+/// <summary>
+/// Which records <see cref="RecordService.GetPoolRecordsAsync(int, RecordFilter, CancellationToken)"/> gives:
+/// a month's, every month's or the unexplained, and of these the ones a search finds.
+/// </summary>
+public class RecordFilterTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+{
+    private static readonly DateTime _now = new(2026, 12, 21, 9, 0, 0, DateTimeKind.Utc);
+    private static readonly Month _january = new(2027, 1);
+
+    [Fact]
+    public async Task AFilter_GivesAMonth_EveryMonth_OrTheUnexplained_TheNewestFirst()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var recordService = services.GetRequiredService<RecordService>();
+        var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
+        var network = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
+        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 2, 3), "RIVER CAFE", -6.50m, token);
+        var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 2, 25), "A MADE-UP EMPLOYER", 2400m, token);
+
+        await recordService.ExplainAsync([network], ExplanationInput.Line(home.InternetId), token);
+
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Month = _january }, token)).Should().Equal(network, grocer);
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter(), token)).Should().Equal(pay, cafe, network, grocer);
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { IsUnexplained = true }, token)).Should().Equal(cafe, grocer);
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Month = _january, IsUnexplained = true }, token)).Should().Equal(grocer);
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Month = new Month(2027, 3) }, token)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ASearch_FindsEachWord_InTheDescription_TheNote_TheLine_OrThePlot_WhateverTheCaseAndTheAccents()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var recordService = services.GetRequiredService<RecordService>();
+        var water = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 10), "Vymyslená vodáreň a.s. - Trvalý príkaz - VS 0001", -30m, token);
+        var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
+        var network = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
+        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 2, 3), "RIVER CAFE", -6.50m, token);
+
+        await recordService.SetNoteAsync(cafe, "With the neighbours", token);
+        await recordService.ExplainAsync([network], ExplanationInput.Line(home.InternetId), token);
+        await recordService.ExplainAsync([grocer], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
+
+        (await FoundAsync(recordService, home.PoolId, "vodaren", token)).Should().Equal(water);
+        (await FoundAsync(recordService, home.PoolId, "PRIKAZ  vymyslena", token)).Should().Equal([water], "each word is looked for by itself");
+        (await FoundAsync(recordService, home.PoolId, "vodaren grocer", token)).Should().BeEmpty("a record has every word");
+        (await FoundAsync(recordService, home.PoolId, "neighbours", token)).Should().Equal(cafe);
+        (await FoundAsync(recordService, home.PoolId, "internet", token)).Should().Equal(network);
+        (await FoundAsync(recordService, home.PoolId, "food", token)).Should().Equal(grocer);
+        (await FoundAsync(recordService, home.PoolId, "made-up", token)).Should().Equal(network);
+        (await FoundAsync(recordService, home.PoolId, "O%R", token)).Should().BeEmpty("a sign that stands for anything in the database is a sign here");
+        (await FoundAsync(recordService, home.PoolId, "   ", token)).Should().Equal(cafe, network, grocer, water);
+
+        // A search looks among what the filter asks for: a month, or the unexplained.
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Month = _january, Search = "r" }, token)).Should().Equal(network, grocer, water);
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { IsUnexplained = true, Search = "r" }, token)).Should().Equal(cafe, water);
+    }
+
+    [Fact]
+    public async Task ASearch_FindsAnAmount_WhicheverWayTheMoneyWent()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var recordService = services.GetRequiredService<RecordService>();
+        var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
+        var refund = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "CORNER GROCER, REFUND", 41.20m, token);
+        var numbered = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK 41", -32m, token);
+
+        (await FoundAsync(recordService, home.PoolId, "41.20", token)).Should().Equal(refund, grocer);
+        (await FoundAsync(recordService, home.PoolId, "41,2", token)).Should().Equal(refund, grocer);
+        (await FoundAsync(recordService, home.PoolId, "-41.20 refund", token)).Should().Equal(refund);
+        (await FoundAsync(recordService, home.PoolId, "32", token)).Should().Equal(numbered);
+        (await FoundAsync(recordService, home.PoolId, "41", token)).Should().Equal([numbered], "41.20 is another amount than 41");
+        (await FoundAsync(recordService, home.PoolId, "99", token)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OfEveryMonth_TheNewestAreGiven_AndASearchFindsAnOlderOne()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var recordService = services.GetRequiredService<RecordService>();
+        var oldest = await NewRecordAsync(home.AccountId, new DateOnly(2026, 1, 2), "HILL BOOKSHOP", -12.99m, token);
+
+        await using (var context = database.CreateContext())
+        {
+            context.AddRange(Enumerable.Range(0, RecordService.MostShown).Select(day => new Record
+            {
+                AccountId = home.AccountId,
+                Date = new DateOnly(2026, 2, 1).AddDays(day),
+                Description = "CORNER GROCER",
+                Amount = -4.34m,
+                Explanation = RecordExplanation.None,
+                CreatedAt = _now
+            }));
+
+            await context.SaveChangesAsync(token);
+        }
+
+        var all = await recordService.GetPoolRecordsAsync(home.PoolId, new RecordFilter(), token);
+        all.Should().HaveCount(RecordService.MostShown);
+        all.Select(record => record.Id).Should().NotContain(oldest);
+        all.Select(record => record.Date).Should().BeInDescendingOrder();
+
+        (await recordService.GetPoolUnexplainedAsync(home.PoolId, token)).Should().HaveCount(RecordService.MostShown);
+        (await FoundAsync(recordService, home.PoolId, "bookshop", token)).Should().Equal(oldest);
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Month = new Month(2026, 1) }, token)).Should().Equal(oldest);
+    }
+
+    [Fact]
+    public async Task ARecord_ComesWithItsLinesPlots_AndNothingOfAPoolTheUserDoesNotSee()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (ownerServices, owner) = await database.CreateServicesForNewUserAsync(token);
+        await using var ownerDisposal = ownerServices;
+        var (viewerServices, viewer) = await database.CreateServicesForNewUserAsync(token);
+        await using var viewerDisposal = viewerServices;
+        await using var strangerServices = await database.SignInNewUserAsync(token);
+
+        var shared = await NewHouseholdAsync(owner.Id, token, (viewer.Id, PoolRole.Viewer));
+        var ownersOwn = await NewHouseholdAsync(owner.Id, token, plotName: "Hidden");
+        var network = await NewRecordAsync(shared.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
+        var grocer = await NewRecordAsync(shared.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
+        var ownerRecords = ownerServices.GetRequiredService<RecordService>();
+        var viewerRecords = viewerServices.GetRequiredService<RecordService>();
+
+        // The line goes out of a plot of the shared pool and of one the viewer does not see.
+        await using (var context = database.CreateContext())
+        {
+            context.Add(new PlannedLineShare { PlannedLineId = shared.InternetId, PlotId = ownersOwn.FoodId });
+            await context.SaveChangesAsync(token);
+        }
+
+        await ownerRecords.ExplainAsync([network], ExplanationInput.Line(shared.InternetId), token);
+        await ownerRecords.ExplainAsync([grocer], ExplanationInput.Plots(new RecordShareInput(shared.FoodId), new RecordShareInput(ownersOwn.FoodId)), token);
+
+        var forOwner = await ownerRecords.GetPoolRecordsAsync(shared.PoolId, new RecordFilter { Search = "network" }, token);
+        forOwner.Should().ContainSingle().Which.Line!.Shares.Select(share => share.Plot!.Name).Should().BeEquivalentTo("Bills", "Hidden");
+
+        var forViewer = await viewerRecords.GetPoolRecordsAsync(shared.PoolId, new RecordFilter { Search = "network" }, token);
+        forViewer.Should().ContainSingle().Which.Line!.Shares.Select(share => share.Plot!.Name).Should().Equal("Bills");
+
+        (await FoundAsync(ownerRecords, shared.PoolId, "hidden", token)).Should().Equal(grocer);
+        (await FoundAsync(viewerRecords, shared.PoolId, "hidden", token)).Should().BeEmpty("a plot the user does not see is not found by its name");
+        (await FoundAsync(viewerRecords, shared.PoolId, "food", token)).Should().Equal(grocer);
+        (await FoundAsync(strangerServices.GetRequiredService<RecordService>(), shared.PoolId, "grocer", token)).Should().BeEmpty();
+        (await IdsAsync(strangerServices.GetRequiredService<RecordService>(), shared.PoolId, new RecordFilter(), token)).Should().BeEmpty();
+    }
+
+    private static async Task<List<int>> IdsAsync(RecordService recordService, int poolId, RecordFilter filter, CancellationToken token) =>
+        [.. (await recordService.GetPoolRecordsAsync(poolId, filter, token)).Select(record => record.Id)];
+
+    private static Task<List<int>> FoundAsync(RecordService recordService, int poolId, string search, CancellationToken token) =>
+        IdsAsync(recordService, poolId, new RecordFilter { Search = search }, token);
+
+    // A pool in pounds with two plots, a salary, a commitment for the internet out of Bills, and an account.
+    private async Task<Household> NewHouseholdAsync(int ownerId, CancellationToken token, (int UserId, PoolRole Role)? member = null, string plotName = "Food")
+    {
+        var food = new Plot { Name = plotName, StartsOn = _january, CreatedAt = _now };
+        var bills = new Plot { Name = "Bills", StartsOn = _january, CreatedAt = _now };
+        var salary = new PlannedLine { Kind = PlannedLineKind.Income, Name = "Salary", Amount = 2400m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 25), IntervalMonths = 1, CreatedAt = _now };
+        var internet = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Internet", Amount = 32m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 22), IntervalMonths = 1, CreatedAt = _now };
+        internet.Shares.Add(new PlannedLineShare { Plot = bills });
+        var account = new Account { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
+        var pool = new Pool { OwnerId = ownerId, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
+        pool.Plots.AddRange([food, bills]);
+        pool.Lines.AddRange([salary, internet]);
+        pool.Accounts.Add(account);
+
+        if (member is { } added)
+        {
+            pool.Members.Add(new PoolMember { UserId = added.UserId, Role = added.Role, AddedAt = _now });
+        }
+
+        await using var context = database.CreateContext();
+
+        context.Add(pool);
+        await context.SaveChangesAsync(token);
+
+        return new Household(pool.Id, account.Id, food.Id, salary.Id, internet.Id);
+    }
+
+    // A record as a statement or a hand leaves it: money in as income, and money out not explained.
+    private async Task<int> NewRecordAsync(int accountId, DateOnly date, string description, decimal amount, CancellationToken token)
+    {
+        var record = new Record { AccountId = accountId, Date = date, Description = description, Amount = amount, Explanation = amount > 0 ? RecordExplanation.Income : RecordExplanation.None, CreatedAt = _now };
+
+        await using var context = database.CreateContext();
+
+        context.Add(record);
+        await context.SaveChangesAsync(token);
+
+        return record.Id;
+    }
+
+    private sealed record Household(int PoolId, int AccountId, int FoodId, int SalaryId, int InternetId);
+}

@@ -10,38 +10,71 @@ namespace Allotment.Services;
 public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
     /// <summary>
-    /// How many of a pool's unexplained records are given at once: the newest, and the rest follow as these
-    /// are explained.
+    /// How many records of more than one month are given at once: the newest. A search finds the older ones,
+    /// and of the unexplained the rest follow as these are explained.
     /// </summary>
-    public const int UnexplainedShown = 200;
+    public const int MostShown = 200;
 
     /// <summary>
     /// Returns the records of a month of every account of a pool the user has access to, the newest first,
     /// each with its account, the planned line it pays and the shares the user sees, each with its plot and
     /// its <see cref="RecordShare.Amount"/>.
     /// </summary>
-    public async Task<List<Record>> GetPoolRecordsAsync(int poolId, Month month, CancellationToken token = default)
-    {
-        var userId = await currentUser.GetIdAsync();
-        var firstDay = month.FirstDay;
-        var nextMonth = month.AddMonths(1).FirstDay;
-
-        await using var context = await contextFactory.CreateDbContextAsync(token);
-
-        return await LoadAsync(context, userId, records => records.Where(record => record.Account!.PoolId == poolId && record.Date >= firstDay && record.Date < nextMonth), null, token);
-    }
+    public Task<List<Record>> GetPoolRecordsAsync(int poolId, Month month, CancellationToken token = default) =>
+        GetPoolRecordsAsync(poolId, new RecordFilter { Month = month }, token);
 
     /// <summary>
     /// Returns the records of a pool's accounts that are not explained yet, of every month, the newest
-    /// first and <see cref="UnexplainedShown"/> at most.
+    /// first and <see cref="MostShown"/> at most.
     /// </summary>
-    public async Task<List<Record>> GetPoolUnexplainedAsync(int poolId, CancellationToken token = default)
+    public Task<List<Record>> GetPoolUnexplainedAsync(int poolId, CancellationToken token = default) =>
+        GetPoolRecordsAsync(poolId, new RecordFilter { IsUnexplained = true }, token);
+
+    /// <summary>
+    /// Returns the records of the accounts of a pool the user has access to that a filter asks for, the
+    /// newest first: those of one month, all of them, or of every month <see cref="MostShown"/> at most; the
+    /// unexplained alone where it says so; and of these the ones its search finds. Each comes with its
+    /// account, the planned line it pays with the line's plots, and the shares the user sees, each with its
+    /// plot and its <see cref="RecordShare.Amount"/>.
+    /// </summary>
+    public async Task<List<Record>> GetPoolRecordsAsync(int poolId, RecordFilter filter, CancellationToken token = default)
     {
+        ArgumentNullException.ThrowIfNull(filter);
+
         var userId = await currentUser.GetIdAsync();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        return await LoadAsync(context, userId, records => records.Where(record => record.Account!.PoolId == poolId && record.Explanation == RecordExplanation.None), UnexplainedShown, token);
+        var visiblePoolIds = await context.Pools.VisibleTo(userId).Select(pool => pool.Id).ToListAsync(token);
+        var wanted = context.Records.AsNoTracking().VisibleTo(userId).Where(record => record.Account!.PoolId == poolId);
+
+        if (filter.Month is { } month)
+        {
+            var firstDay = month.FirstDay;
+            var nextMonth = month.AddMonths(1).FirstDay;
+
+            wanted = wanted.Where(record => record.Date >= firstDay && record.Date < nextMonth);
+        }
+
+        if (filter.IsUnexplained)
+        {
+            wanted = wanted.Where(record => record.Explanation == RecordExplanation.None);
+        }
+
+        foreach (var word in RecordSearch.Words(filter.Search))
+        {
+            // No record's amount is zero, so a word that is no number finds no record by its amount.
+            var amount = RecordSearch.Amount(word) ?? 0;
+
+            wanted = wanted.Where(record => EF.Functions.Collate(record.Description, AllotmentDbContext.SearchCollation).Contains(word)
+                || (record.Note != null && EF.Functions.Collate(record.Note, AllotmentDbContext.SearchCollation).Contains(word))
+                || (record.Line != null && EF.Functions.Collate(record.Line.Name, AllotmentDbContext.SearchCollation).Contains(word))
+                || record.Shares.Any(share => visiblePoolIds.Contains(share.Plot!.PoolId) && EF.Functions.Collate(share.Plot.Name, AllotmentDbContext.SearchCollation).Contains(word))
+                || record.Amount == amount
+                || record.Amount == -amount);
+        }
+
+        return await LoadAsync(wanted, visiblePoolIds, filter.Month is null ? MostShown : null, token);
     }
 
     /// <summary>
@@ -294,22 +327,21 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
         changes.Notify(DataChange.Records);
     }
 
-    // The records a filter picks, the newest first, each with its account, its line and its shares. A share's
-    // amount is worked out from all the parts of its record, in the order of the plots' ids, and only then
-    // are the shares the user does not see left out.
-    private static async Task<List<Record>> LoadAsync(AllotmentDbContext context, int userId, Func<IQueryable<Record>, IQueryable<Record>> filter, int? atMost, CancellationToken token)
+    // The records asked for, the newest first, each with its account, its line with the line's plots, and its
+    // shares. A share's amount is worked out from all the parts of its record, in the order of the plots'
+    // ids, and only then are the shares the user does not see left out, of the record and of its line.
+    private static async Task<List<Record>> LoadAsync(IQueryable<Record> wanted, List<int> visiblePoolIds, int? atMost, CancellationToken token)
     {
-        var visiblePoolIds = await context.Pools.VisibleTo(userId).Select(pool => pool.Id).ToListAsync(token);
-
-        var wanted = filter(context.Records.AsNoTracking().VisibleTo(userId))
+        wanted = wanted
             .Include(record => record.Account)
-            .Include(record => record.Line)
+            .Include(record => record.Line!)
+            .ThenInclude(line => line.Shares.OrderBy(share => share.PlotId))
+            .ThenInclude(share => share.Plot)
             .Include(record => record.Shares.OrderBy(share => share.PlotId))
             .ThenInclude(share => share.Plot!)
             .ThenInclude(plot => plot.Pool)
             .OrderByDescending(record => record.Date)
-            .ThenByDescending(record => record.Id)
-            .AsQueryable();
+            .ThenByDescending(record => record.Id);
 
         if (atMost is { } count)
         {
@@ -317,6 +349,11 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
         }
 
         var records = await wanted.AsSplitQuery().ToListAsync(token);
+
+        foreach (var record in records)
+        {
+            record.Line?.Shares.RemoveAll(share => !visiblePoolIds.Contains(share.Plot!.PoolId));
+        }
 
         foreach (var record in records.Where(record => record.Shares.Count > 0))
         {

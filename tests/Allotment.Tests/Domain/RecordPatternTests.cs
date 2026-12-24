@@ -10,9 +10,11 @@ public class RecordPatternTests
     [InlineData("Corner  Grocer", "THE CORNER    GROCER", true)]
     [InlineData("  grocer ", "CORNER GROCER", true)]
     [InlineData("kaviareň", "KAVIAREŇ POD LIPOU", true)]
+    [InlineData("kaviaren", "Kaviareň pod lipou", true)]
+    [InlineData("Vymyslený Suséd", "VYMYSLENY SÚSED - ODOSLANÁ PLATBA", true)]
     [InlineData("GROCER CORNER", "CORNER GROCER", false)]
     [InlineData("RIVER CAFE", "CORNER GROCER", false)]
-    public void APattern_FindsItsTextInADescription_WhateverTheCaseAndTheSpaces(string contains, string description, bool isFound)
+    public void APattern_FindsItsTextInADescription_WhateverTheCaseTheAccentsAndTheSpaces(string contains, string description, bool isFound)
     {
         new RecordPattern(contains).Matches(description, -4.34m).Should().Be(isFound);
     }

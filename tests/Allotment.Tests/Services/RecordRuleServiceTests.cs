@@ -179,6 +179,63 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         (await SharesAsync(shop, token)).Should().Be((RecordExplanation.Transfer, null), "what a rule explained stays explained");
     }
 
+    [Fact]
+    public async Task ARulesWords_AreChanged_AndTheRuleThenTakesWhatNobodyExplained()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (ownerServices, owner) = await database.CreateServicesForNewUserAsync(token);
+        await using var ownerDisposal = ownerServices;
+        var (viewerServices, viewer) = await database.CreateServicesForNewUserAsync(token);
+        await using var viewerDisposal = viewerServices;
+        await using var strangerServices = await database.SignInNewUserAsync(token);
+
+        var home = await NewHouseholdAsync(owner.Id, token, (viewer.Id, PoolRole.Viewer));
+        var ruleService = ownerServices.GetRequiredService<RecordRuleService>();
+        var newer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 5), "A MADE-UP INSURER - STANDING ORDER - VS 0001", -45m, RecordExplanation.None, token);
+        var older = await NewRecordAsync(home.AccountId, new DateOnly(2026, 12, 5), "A Made-Up Insurér - VS 0001", -45m, RecordExplanation.None, token);
+        var byHand = await NewRecordAsync(home.AccountId, new DateOnly(2026, 11, 5), "A MADE-UP INSURER - VS 0001", -45m, RecordExplanation.Transfer, token);
+
+        var rule = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "A MADE-UP INSURER - STANDING ORDER - VS 0001", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token))!;
+        var cafe = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "river cafe", Direction = RecordDirection.Out, Explanation = RecordExplanation.Transfer }, token))!;
+        var refund = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "refund", Direction = RecordDirection.In, Explanation = RecordExplanation.Transfer }, token))!;
+
+        (await SharesAsync(newer, token)).Should().Be((RecordExplanation.Plots, home.FoodId));
+        (await SharesAsync(older, token)).Should().Be((RecordExplanation.None, null), "the rule's words are those of the newer statement");
+
+        var changes = 0;
+        ownerServices.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Records ? 1 : 0;
+
+        await viewerServices.GetRequiredService<RecordRuleService>().SetTextAsync(rule.Id, "insurer", token);
+        await strangerServices.GetRequiredService<RecordRuleService>().SetTextAsync(rule.Id, "insurer", token);
+        await ruleService.SetTextAsync(int.MaxValue, "insurer", token);
+
+        (await SharesAsync(older, token)).Should().Be((RecordExplanation.None, null));
+        changes.Should().Be(0);
+
+        await ruleService.SetTextAsync(rule.Id, "  made-up insurer ", token);
+
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Select(found => found.Contains).Should().Equal("made-up insurer", "refund", "river cafe");
+        (await SharesAsync(older, token)).Should().Be((RecordExplanation.Plots, home.FoodId), "neither case nor accents matter to a rule");
+        (await SharesAsync(newer, token)).Should().Be((RecordExplanation.Plots, home.FoodId));
+        (await SharesAsync(byHand, token)).Should().Be((RecordExplanation.Transfer, null), "a rule never changes a record that is explained");
+        changes.Should().Be(1);
+
+        await ruleService.SetTextAsync(rule.Id, "made-up insurer", token);
+        changes.Should().Be(1, "the same words change nothing");
+
+        foreach (var words in new[] { "RIVER CAFE", "   ", new string('g', RecordRule.ContainsMaxLength + 1) })
+        {
+            var setText = () => ruleService.SetTextAsync(rule.Id, words, token);
+
+            await setText.Should().ThrowAsync<ArgumentException>();
+        }
+
+        // The same words for the other direction are another rule's to have.
+        await ruleService.SetTextAsync(refund.Id, "Made-Up Insurer", token);
+
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Select(found => (found.Contains, found.Direction)).Should().BeEquivalentTo([("made-up insurer", RecordDirection.Out), ("Made-Up Insurer", RecordDirection.In), (cafe.Contains, RecordDirection.Out)]);
+    }
+
     // A pool in pounds with two plots, a commitment for the internet out of Bills, and an account.
     private async Task<Household> NewHouseholdAsync(int ownerId, CancellationToken token, params (int UserId, PoolRole Role)[] members)
     {

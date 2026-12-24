@@ -3,8 +3,9 @@ using Allotment.Domain.Records;
 namespace Allotment.Services;
 
 /// <summary>
-/// Reads, creates and deletes the record rules of the pools the signed-in user has access to (D45), and runs
-/// them: over the records nobody said anything of when a rule is made, and over the new rows of a statement.
+/// Reads, creates, changes and deletes the record rules of the pools the signed-in user has access to (D45),
+/// and runs them: over the records nobody said anything of when a rule is made or given other words, and over
+/// the new rows of a statement.
 /// A rule is changed by the owner and the editors of its pool.
 /// </summary>
 public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes)
@@ -67,18 +68,43 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
         rule.PlotId = input.PlotId;
 
         await context.SaveChangesAsync(token);
-
-        var open = await context.Records
-            .EditableBy(userId)
-            .Where(record => record.Account!.PoolId == poolId && (record.Explanation == RecordExplanation.None || (record.Explanation == RecordExplanation.Income && record.Amount > 0)))
-            .ToListAsync(token);
-
-        await ExplainAsync(context, poolId, open, token);
-        await context.SaveChangesAsync(token);
+        await RunAsync(context, userId, poolId, token);
 
         changes.Notify(DataChange.Records);
 
         return rule;
+    }
+
+    /// <summary>
+    /// Gives a rule other words to look for, and runs the pool's rules over the records nobody said anything
+    /// of: what the rule explained before stays as it is. Words that another rule of the pool has, for the
+    /// same direction, are refused. A rule that is gone or not the user's to change is left alone.
+    /// </summary>
+    public async Task SetTextAsync(int ruleId, string contains, CancellationToken token = default)
+    {
+        var trimmed = RequiredText.Trim(contains, RecordRule.ContainsMaxLength, "rule's text");
+
+        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var rule = await context.RecordRules.EditableBy(userId).SingleOrDefaultAsync(rule => rule.Id == ruleId, token);
+
+        if (rule is null || rule.Contains == trimmed) return;
+
+        var others = await context.RecordRules.AsNoTracking().Where(other => other.PoolId == rule.PoolId && other.Id != ruleId && other.Direction == rule.Direction).Select(other => other.Contains).ToListAsync(token);
+
+        if (others.Exists(other => string.Equals(other, trimmed, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ArgumentException("The pool has a rule for these words already: delete one of the two.", nameof(contains));
+        }
+
+        rule.Contains = trimmed;
+
+        await context.SaveChangesAsync(token);
+        await RunAsync(context, userId, rule.PoolId, token);
+
+        changes.Notify(DataChange.Records);
     }
 
     /// <summary>
@@ -127,6 +153,18 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
         }
 
         return explained;
+    }
+
+    // Runs a pool's rules, as they are stored, over the records of the pool nobody said anything of.
+    private static async Task RunAsync(AllotmentDbContext context, int userId, int poolId, CancellationToken token)
+    {
+        var open = await context.Records
+            .EditableBy(userId)
+            .Where(record => record.Account!.PoolId == poolId && (record.Explanation == RecordExplanation.None || (record.Explanation == RecordExplanation.Income && record.Amount > 0)))
+            .ToListAsync(token);
+
+        await ExplainAsync(context, poolId, open, token);
+        await context.SaveChangesAsync(token);
     }
 
     // A rule never leaves a record unexplained, and leads to a line, to one plot or to neither, as its kind says.

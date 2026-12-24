@@ -1,7 +1,8 @@
 @* The accounts at a bank of a pool, each with what it holds, under them the records of one month, the newest
-   first, with arrows through the months, or the records of every month that are not explained yet, and last
-   the rules that explain a record by its words. Whoever may change the pool adds an account, reads a statement
-   file of the bank into it, types a record in and says what a record is, of one or of several at once. *@
+   first, with arrows through the months, or the records of every month, all of them or those that are not
+   explained yet, with a box that searches among the ones listed, and last the rules that explain a record by
+   its words. Whoever may change the pool adds an account, reads a statement file of the bank into it, types a
+   record in and says what a record is, of one or of several at once. *@
 @inherits CancellableComponent
 
 <section>
@@ -88,11 +89,12 @@
 
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
         <div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="Which records are shown">
-            <button type="button" class="btn-outline theme-secondary @(_showsUnexplained ? null : "active")" aria-pressed="@(_showsUnexplained ? "false" : "true")" @onclick="() => ShowUnexplainedAsync(false)">By month</button>
-            <button type="button" class="btn-outline theme-secondary @(_showsUnexplained ? "active" : null)" aria-pressed="@(_showsUnexplained ? "true" : "false")" @onclick="() => ShowUnexplainedAsync(true)">Not explained@(_unexplained > 0 ? $" ({_unexplained})" : null)</button>
+            <button type="button" class="btn-outline theme-secondary @(_shown == RecordsShown.Month ? "active" : null)" aria-pressed="@(_shown == RecordsShown.Month ? "true" : "false")" @onclick="() => ShowAsync(RecordsShown.Month)">By month</button>
+            <button type="button" class="btn-outline theme-secondary @(_shown == RecordsShown.All ? "active" : null)" aria-pressed="@(_shown == RecordsShown.All ? "true" : "false")" title="The records of every month" @onclick="() => ShowAsync(RecordsShown.All)">All</button>
+            <button type="button" class="btn-outline theme-secondary @(_shown == RecordsShown.Unexplained ? "active" : null)" aria-pressed="@(_shown == RecordsShown.Unexplained ? "true" : "false")" @onclick="() => ShowAsync(RecordsShown.Unexplained)">Not explained@(_unexplained > 0 ? $" ({_unexplained})" : null)</button>
         </div>
 
-        @if (!_showsUnexplained)
+        @if (_shown == RecordsShown.Month)
         {
             <div class="d-flex align-items-center gap-3 mx-auto">
                 <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" @onclick="() => StepAsync(-1)">
@@ -110,6 +112,14 @@
         }
     </div>
 
+    @if (HasAccounts)
+    {
+        @* The browser's own search box: it has a cross that empties it, and Escape does the same. *@
+        <div class="mb-3" role="search">
+            <input type="search" class="form-control form-control-sm" placeholder="Search by words or an amount" aria-label="Search the records listed" title="Words of a description or a note, the name of a line or a plot, or an amount: every word must be found" maxlength="@Record.DescriptionMaxLength" autocomplete="off" spellcheck="false" @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" />
+        </div>
+    }
+
     @if (Pool.CanEdit && _offers.Count > 0)
     {
         <div class="alert theme-secondary d-flex flex-wrap align-items-center gap-3 mb-3" role="status">
@@ -124,7 +134,7 @@
     }
     else if (_records.Count == 0)
     {
-        <p class="fg-2 text-center mb-0">@(!HasAccounts ? "A record is in an account: add an account first." : _showsUnexplained ? "Every record is explained." : $"No records in {_month.Name}.")</p>
+        <p class="fg-2 text-center mb-0">@NothingText</p>
     }
     else
     {
@@ -151,7 +161,7 @@
                 }
                 else
                 {
-                    <RecordRow Record="record" ShowAccount="_accounts is { Count: > 1 }" ShowYear="_showsUnexplained" CanEdit="Pool.CanEdit" IsChosen="_chosen.Contains(record.Id)" OnChoose="() => Choose(record.Id)" OnExplain="() => _explaining = [record]" OnEdit="() => _editingRecord = record" OnDelete="() => _deletingRecordId = record.Id" @key="@($"record-{record.Id}")" />
+                    <RecordRow Record="record" ShowAccount="_accounts is { Count: > 1 }" ShowYear="ShowsYears" CanEdit="Pool.CanEdit" IsChosen="_chosen.Contains(record.Id)" OnChoose="() => Choose(record.Id)" OnExplain="() => _explaining = [record]" OnEdit="() => _editingRecord = record" OnDelete="() => _deletingRecordId = record.Id" @key="@($"record-{record.Id}")" />
                 }
             }
         </div>
@@ -161,7 +171,7 @@
 <section>
     <h2 class="fs-lg fw-semibold mb-1">Rules</h2>
 
-    <p class="fs-sm fg-2 mb-3">What the pool remembers: a record whose description has a rule's words is explained as the rule says, when a statement is read and when the rule is made. The rule with the most words wins. A rule is made where a record is explained, with the tick "Do the same for every record with".</p>
+    <p class="fs-sm fg-2 mb-3">What the pool remembers: a record whose description has a rule's words is explained as the rule says, when a statement is read and when the rule is made. The rule with the most words wins. Neither case nor accents matter. A rule is made where a record is explained, with the tick "Do the same for every record with", and its words are changed here.</p>
 
     @if (_rules is null)
     {
@@ -182,6 +192,19 @@
                         <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteRuleAsync(rule.Id)" OnCancel="() => _deletingRuleId = null">Delete the rule for "@rule.Contains"? The records it explained stay as they are.</ConfirmDelete>
                     </div>
                 }
+                else if (_editingRuleId == rule.Id)
+                {
+                    <div class="list-group-item d-flex flex-column gap-2" @key="@($"edit-rule-{rule.Id}")">
+                        <NameBox Value="@rule.Contains" Label="The words a description has" MaxLength="RecordRule.ContainsMaxLength" OnSave="words => SetRuleTextAsync(rule.Id, words)" OnCancel="StopEditingRule" />
+
+                        <p class="fs-sm fg-2 mb-0">Shorten the words to what stays the same from one record to the next. The rule then takes every record with them that nobody explained; what it explained before stays as it is.</p>
+
+                        @if (_ruleError is not null)
+                        {
+                            <p class="fs-sm fg-danger mb-0" role="alert">@_ruleError</p>
+                        }
+                    </div>
+                }
                 else
                 {
                     <div class="list-group-item d-flex align-items-center gap-3" @key="@($"rule-{rule.Id}")">
@@ -196,6 +219,9 @@
 
                         @if (Pool.CanEdit)
                         {
+                            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Change the words of the rule for @rule.Contains" title="Change the words" @onclick="() => EditRule(rule.Id)">
+                                <Icon Name="IconName.Pencil" />
+                            </button>
                             <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Delete the rule for @rule.Contains" title="Delete" @onclick="() => _deletingRuleId = rule.Id">
                                 <Icon Name="IconName.Trash" />
                             </button>

@@ -1,7 +1,9 @@
 @* One record in a list: a tick for whoever may change it, its day, its description and under it on one line what
    it is, the account it is in where the pool has several, and its note, with its amount at the end and its
-   menu. A record nobody explained has "Explain" where the others say what they are. Money out has a minus
-   before it. *@
+   menu. A record nobody explained has "Explain" where the others say what they are, as a button that stands
+   out, since it is what is left to do. The planned line a record pays leads to the pool's lines, with the
+   leaves of the line's plots in their colours before it, and a plot a record is given to leads to its page.
+   Money out has a minus before it. *@
 <div class="list-group-item d-flex align-items-center gap-3">
     @if (CanEdit)
     {
@@ -16,16 +18,27 @@
         <div class="d-flex align-items-center column-gap-2 fs-sm fg-2">
             @if (Record.Explanation == RecordExplanation.None && CanEdit)
             {
-                <button type="button" class="btn-link fs-sm p-0 border-0 flex-shrink-0" @onclick="OnExplain">Explain</button>
+                <button type="button" class="record-explain btn-subtle theme-warning btn-sm rounded-pill flex-shrink-0" @onclick="OnExplain">Explain</button>
             }
             else if (Record.Explanation == RecordExplanation.Plots && Record.Shares.Count > 0)
             {
                 @foreach (var share in Record.Shares)
                 {
-                    <span class="d-inline-flex align-items-center gap-1 flex-shrink-0" @key="share.PlotId">
+                    <a class="d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"plots/{share.PlotId}")" @key="share.PlotId">
                         <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @PlotName(share)
-                    </span>
+                    </a>
                 }
+            }
+            else if (Record.Explanation == RecordExplanation.Line && Record.Line is { } line)
+            {
+                <a class="d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"pools/{line.PoolId}?tab=lines")" title="@LineTitle(line)">
+                    @foreach (var share in line.Shares)
+                    {
+                        <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" @key="share.PlotId" />
+                    }
+
+                    @line.Name
+                </a>
             }
             else
             {
@@ -57,7 +70,8 @@
 
 @code {
     /// <summary>
-    /// The record, loaded with its account, its line and its shares with their plots.
+    /// The record, loaded with its account, its line with the line's shares and their plots, and its own
+    /// shares with their plots.
     /// </summary>
     [Parameter, EditorRequired]
     public required Record Record { get; set; }
@@ -97,6 +111,11 @@
 
     // A long note is cut where the row ends: the whole of it is in the row's title and in its dialog.
     private string Rest => string.Join(" · ", new[] { ShowAccount ? Record.Account?.Name : null, Record.Note }.Where(part => part is not null));
+
+    // What the line is, for whoever points at it: a commitment with the plots it goes out of, or an income.
+    private static string LineTitle(PlannedLine line) => line.Kind == PlannedLineKind.Income
+        ? "A planned income of the pool"
+        : line.Shares.Count == 0 ? "A commitment of the pool" : $"A commitment, out of {string.Join(", ", line.Shares.Select(share => share.Plot?.Name))}";
 
     // A plot of another pool than the record's has its pool's name before its own.
     private string PlotName(RecordShare share) => share.Plot is not { } plot

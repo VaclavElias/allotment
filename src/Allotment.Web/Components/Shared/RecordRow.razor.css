@@ -7,3 +7,11 @@
 .record-date {
     width: 4.75rem;
 }
+
+/* "Explain" stands in a line of small text: Bootstrap's smallest button is taller than that line, so the
+   button's own height and padding are set here and the row stays as high as the others. */
+.record-explain {
+    --bs-btn-min-height: 1.375rem;
+    --bs-btn-padding-y: 0;
+    --bs-btn-line-height: 1.375rem;
+}

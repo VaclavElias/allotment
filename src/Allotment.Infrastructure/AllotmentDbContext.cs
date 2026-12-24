@@ -9,6 +9,12 @@ namespace Allotment.Infrastructure;
 /// </summary>
 public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : DbContext(options), IDataProtectionKeyContext
 {
+    /// <summary>
+    /// The comparison a search of text is made with, which ignores case and accents, so "vodarenska" finds
+    /// "Vodárenská". The name is SQL Server's: another database gives its own here.
+    /// </summary>
+    public const string SearchCollation = "Latin1_General_100_CI_AI";
+
     // An ISO 4217 code.
     private const string CurrencyColumn = "char(3)";
 

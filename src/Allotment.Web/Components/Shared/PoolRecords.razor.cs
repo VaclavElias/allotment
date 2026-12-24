@@ -1,14 +1,19 @@
+using Allotment.Domain.Records;
+
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// The accounts at a bank of a pool, the records of one month or those that are not explained yet, and the
-/// rules that explain a record by its words, on the pool's page. It changes them through
-/// <see cref="BankAccountService"/>, <see cref="RecordService"/> and <see cref="RecordRuleService"/> and loads
-/// them again whenever <see cref="ChangeNotifier"/> says a record changed, or the plan or a plot, since a
-/// record names the line it pays and the plots it is given to.
+/// The accounts at a bank of a pool, the records of one month, of every month or those that are not explained
+/// yet, with a search among them, and the rules that explain a record by its words, on the pool's page. It
+/// changes them through <see cref="BankAccountService"/>, <see cref="RecordService"/> and
+/// <see cref="RecordRuleService"/> and loads them again whenever <see cref="ChangeNotifier"/> says a record
+/// changed, or the plan or a plot, since a record names the line it pays and the plots it is given to.
 /// </summary>
 public partial class PoolRecords(BankAccountService accountService, RecordService recordService, RecordRuleService ruleService, ChangeNotifier changes, TimeProvider timeProvider) : CancellableComponent
 {
+    // How long the typing of a search must have stopped before the list follows it.
+    private static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(300);
+
     private List<AccountStanding>? _accounts;
     private List<Record>? _records;
     private Month _month;
@@ -21,13 +26,18 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     private int? _deletingRecordId;
     private AccountStanding? _readingInto;
 
-    // The records of every month that are not explained yet, in the place of one month's.
-    private bool _showsUnexplained;
+    // Which records are listed, and what was typed to search among them. Each key typed counts one up, so a
+    // search waits until the typing stops.
+    private RecordsShown _shown;
+    private string _search = "";
+    private int _typed;
     private int _unexplained;
     private List<RecordOffer> _offers = [];
     private bool _isShowingOffers;
     private List<RecordRule>? _rules;
     private int? _deletingRuleId;
+    private int? _editingRuleId;
+    private string? _ruleError;
 
     // The records that are ticked, by their ids, and those the dialog is explaining.
     private readonly HashSet<int> _chosen = [];
@@ -53,11 +63,72 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     // A record typed into the month of today starts with today, and into another month with its first day.
     private DateOnly NewRecordDay => _month == ThisMonth ? Today : _month.FirstDay;
 
-    private string Summary => _showsUnexplained ? UnexplainedSummary : MonthSummary;
+    private bool IsSearching => RecordSearch.Words(_search).Count > 0;
 
-    // What came in and what went out in the month shown, for each currency the pool's accounts keep. A
+    // A list of more than one month shows each day with its year.
+    private bool ShowsYears => _shown != RecordsShown.Month;
+
+    // What the list is asked for: the same filter again says the list on the page is still the one wanted.
+    private RecordFilter Filter => new()
+    {
+        Month = _shown == RecordsShown.Month ? _month : null,
+        IsUnexplained = _shown == RecordsShown.Unexplained,
+        Search = IsSearching ? _search.Trim() : null
+    };
+
+    // Of every month only the newest are listed: true where the list is as long as it can be.
+    private bool IsCutShort => _shown != RecordsShown.Month && _records?.Count == RecordService.MostShown;
+
+    private string Summary
+    {
+        get
+        {
+            var count = _records?.Count ?? 0;
+
+            if (IsSearching)
+            {
+                return IsCutShort
+                    ? $"The newest {count} found are shown: {Sums}."
+                    : $"{Sentence(Plural.Of(count, "record", "records"))} found: {Sums}.";
+            }
+
+            return _shown switch
+            {
+                RecordsShown.Unexplained => UnexplainedSummary,
+                RecordsShown.All when IsCutShort => $"The newest {count} records are shown: search to find an older one.",
+                RecordsShown.All => $"{Sentence(Plural.Of(count, "record", "records"))}, of every month.",
+                _ => $"{Sums}."
+            };
+        }
+    }
+
+    private string NothingText
+    {
+        get
+        {
+            if (!HasAccounts) return "A record is in an account: add an account first.";
+
+            var where = _shown switch
+            {
+                RecordsShown.Unexplained => "that is not explained yet",
+                RecordsShown.All => null,
+                _ => $"in {_month.Name}"
+            };
+
+            if (IsSearching) return $"No record{(where is null ? null : $" {where}")} has \"{_search.Trim()}\".";
+
+            return _shown switch
+            {
+                RecordsShown.Unexplained => "Every record is explained.",
+                RecordsShown.All => "No records yet.",
+                _ => $"No records in {_month.Name}."
+            };
+        }
+    }
+
+    // What came in and what went out among the records listed, for each currency the pool's accounts keep. A
     // transfer between the user's own accounts is neither, and is counted apart.
-    private string MonthSummary
+    private string Sums
     {
         get
         {
@@ -84,7 +155,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
 
             var moved = transfers == 0 ? null : $"{Plural.Of(transfers, "transfer is", "transfers are")} not counted";
 
-            return string.Join("; ", moved is null ? sums : [.. sums, moved]) + ".";
+            return string.Join("; ", moved is null ? sums : [.. sums, moved]);
         }
     }
 
@@ -139,14 +210,17 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         await LoadRecordsAsync();
     }
 
-    // The records shown, and of the ticks those whose records are still among them.
+    // The records shown, and of the ticks those whose records are still among them. A list that comes back
+    // after something else was asked for is not the one wanted any more, and is dropped.
     private async Task LoadRecordsAsync()
     {
-        _records = _showsUnexplained
-            ? await recordService.GetPoolUnexplainedAsync(Pool.Id, DisposalToken)
-            : await recordService.GetPoolRecordsAsync(Pool.Id, _month, DisposalToken);
+        var asked = Filter;
+        var records = await recordService.GetPoolRecordsAsync(Pool.Id, asked, DisposalToken);
 
-        _chosen.IntersectWith(_records.Select(record => record.Id));
+        if (asked != Filter) return;
+
+        _records = records;
+        _chosen.IntersectWith(records.Select(record => record.Id));
     }
 
     private Task StepAsync(int months) => ShowAsync(_month.AddMonths(months));
@@ -154,24 +228,54 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     private async Task ShowAsync(Month month)
     {
         _month = month;
-        _showsUnexplained = false;
+        _shown = RecordsShown.Month;
         _deletingRecordId = null;
 
         await LoadRecordsAsync();
     }
 
-    private async Task ShowUnexplainedAsync(bool showsUnexplained)
+    private async Task ShowAsync(RecordsShown shown)
     {
-        if (_showsUnexplained == showsUnexplained) return;
+        if (_shown == shown) return;
 
-        _showsUnexplained = showsUnexplained;
+        _shown = shown;
         _deletingRecordId = null;
 
         await LoadRecordsAsync();
     }
 
-    // What was read is shown: the month of the statement's last row.
-    private Task ShowImportedAsync(StatementImport import) => import.LastDate is { } lastDate ? ShowAsync(Month.Of(lastDate)) : Task.CompletedTask;
+    // The list follows what is typed once the typing has stopped for a moment, so a word is not asked for
+    // letter by letter.
+    private async Task SearchAsync()
+    {
+        var typed = ++_typed;
+
+        try
+        {
+            await Task.Delay(_searchDelay, DisposalToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (typed != _typed) return;
+
+        _deletingRecordId = null;
+
+        await LoadRecordsAsync();
+    }
+
+    // What was read is shown: the month of the statement's last row, with no search that could hide it.
+    private async Task ShowImportedAsync(StatementImport import)
+    {
+        if (import.LastDate is not { } lastDate) return;
+
+        _search = "";
+        _typed++;
+
+        await ShowAsync(Month.Of(lastDate));
+    }
 
     private void Choose(int recordId)
     {
@@ -197,6 +301,33 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     {
         _explaining = null;
         _chosen.Clear();
+    }
+
+    private void EditRule(int ruleId)
+    {
+        _editingRuleId = ruleId;
+        _deletingRuleId = null;
+        _ruleError = null;
+    }
+
+    private void StopEditingRule()
+    {
+        _editingRuleId = null;
+        _ruleError = null;
+    }
+
+    // Words the pool has a rule for already are refused, and the box stays open with what the service said.
+    private async Task SetRuleTextAsync(int ruleId, string words)
+    {
+        try
+        {
+            await ruleService.SetTextAsync(ruleId, words, DisposalToken);
+            StopEditingRule();
+        }
+        catch (ArgumentException exception)
+        {
+            _ruleError = RefusalText.Of(exception);
+        }
     }
 
     private async Task DeleteRuleAsync(int ruleId)
