@@ -1,0 +1,70 @@
+@inherits CancellableComponent
+
+@* The plots of a pool, on its page: each row leads to its plot and, for whoever may change the pool, has the
+   plot's menu, the one its own page has beside its name. *@
+<section>
+    <div class="d-flex align-items-center gap-3 mb-1">
+        <h2 class="fs-lg fw-semibold mb-0">Plots</h2>
+
+        @if (Pool.CanEdit)
+        {
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-expanded="@(_isAdding ? "true" : "false")" aria-label="New plot" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New plot")" disabled="@IsReadOnly" @onclick="() => _isAdding = !_isAdding">
+                <Icon Name="IconName.Plus" />
+            </button>
+        }
+    </div>
+
+    <p class="fs-sm fg-2 mb-3">A plot is a purpose that income is allotted to: a bill, the food, a saving, a repair. In finance: a budget category, an envelope or a pot.</p>
+
+    @* The box comes anew after each plot, empty and with the focus, so several are added in a row. *@
+    @if (_isAdding)
+    {
+        <NameBox Label="Plot name" MaxLength="Plot.NameMaxLength" SaveText="Add" Class="mb-3" OnSave="AddAsync" OnCancel="() => _isAdding = false" @key="@($"add-{Pool.Plots.Count}")" />
+    }
+
+    @if (Pool.Plots.Count == 0)
+    {
+        <EmptyState Icon="IconName.Leaf" Title="No plots yet">
+            <p class="mb-0">Add one for each thing the money must cover.</p>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var plot in Pool.Plots)
+            {
+                if (_renamingId == plot.Id)
+                {
+                    <div class="list-group-item" @key="@($"rename-{plot.Id}")">
+                        <NameBox Value="@plot.Name" Label="Plot name" MaxLength="Plot.NameMaxLength" OnSave="name => RenameAsync(plot.Id, name)" OnCancel="() => _renamingId = null" />
+                    </div>
+                }
+                else if (_deletingId == plot.Id)
+                {
+                    <div class="list-group-item" @key="@($"delete-{plot.Id}")">
+                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(plot.Id)" OnCancel="() => _deletingId = null">Delete "@plot.Name"? With it go @Plural.Of(_counts.Rules, "allotment", "allotments") that give to it and @Plural.Of(_counts.Lines, "commitment", "commitments") that go out of it alone. This cannot be undone.</ConfirmDelete>
+                    </div>
+                }
+                else
+                {
+                    @* The link is stretched over the row, so the whole row leads to the plot. Its cover takes no level of
+                       its own, so the button after it stands above it, and no button stands above another row's menu. *@
+                    <div class="list-group-item list-group-item-action d-flex align-items-center gap-3" @key="@($"plot-{plot.Id}")">
+                        <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
+                        <a class="stretched-link min-w-0 text-truncate fg-reset text-decoration-none" style="--bs-stretched-link-z-index: auto" href="@($"plots/{plot.Id}")">@plot.Name</a>
+                        <span class="fs-sm fg-2 ms-auto flex-shrink-0">@(new Money(plot.OpeningBalance, Pool.Currency))</span>
+
+                        @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
+                        @if (Pool.CanEdit)
+                        {
+                            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0 position-relative" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="Settings of @plot.Name">
+                                <Icon Name="IconName.More" />
+                            </button>
+                            <SettingsMenu Name="@plot.Name" Colour="plot.Colour" CanChange="true" OnColour="colour => SetColourAsync(plot.Id, colour)" OnRename="() => Rename(plot.Id)" OnDelete="() => AskDeleteAsync(plot.Id)" />
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+</section>

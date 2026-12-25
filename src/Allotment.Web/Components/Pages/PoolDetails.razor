@@ -72,46 +72,7 @@ else if (_pool is not null)
                 }
             </section>
 
-            <section>
-                <div class="d-flex align-items-center gap-3 mb-1">
-                    <h2 class="fs-lg fw-semibold mb-0">Plots</h2>
-
-                    @if (_pool.CanEdit)
-                    {
-                        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-expanded="@(_isAddingPlot ? "true" : "false")" aria-label="New plot" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New plot")" disabled="@IsReadOnly" @onclick="() => _isAddingPlot = !_isAddingPlot">
-                            <Icon Name="IconName.Plus" />
-                        </button>
-                    }
-                </div>
-
-                <p class="fs-sm fg-2 mb-3">A plot is a purpose that income is allotted to: a bill, the food, a saving, a repair. In finance: a budget category, an envelope or a pot.</p>
-
-                @* The box comes anew after each plot, empty and with the focus, so several are added in a row. *@
-                @if (_isAddingPlot)
-                {
-                    <NameBox Label="Plot name" MaxLength="Plot.NameMaxLength" SaveText="Add" Class="mb-3" OnSave="AddPlotAsync" OnCancel="() => _isAddingPlot = false" @key="@($"add-{_pool.Plots.Count}")" />
-                }
-
-                @if (_pool.Plots.Count == 0)
-                {
-                    <EmptyState Icon="IconName.Leaf" Title="No plots yet">
-                        <p class="mb-0">Add one for each thing the money must cover.</p>
-                    </EmptyState>
-                }
-                else
-                {
-                    <div class="list-group">
-                        @foreach (var plot in _pool.Plots)
-                        {
-                            <a class="list-group-item list-group-item-action d-flex align-items-center gap-3" href="@($"plots/{plot.Id}")" @key="plot.Id">
-                                <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
-                                <span class="min-w-0 text-truncate">@plot.Name</span>
-                                <span class="fs-sm fg-2 ms-auto flex-shrink-0">@(new Money(plot.OpeningBalance, _pool.Currency))</span>
-                            </a>
-                        }
-                    </div>
-                }
-            </section>
+            <PoolPlots Pool="_pool" @key="@($"plots-{_pool.Id}")" />
         </div>
     }
     else if (ShownTab == LinesTab)

@@ -9,7 +9,7 @@ namespace Allotment.Web.Components.Pages;
 /// Records tab says how many records are not explained yet. The page changes the pool through the services
 /// and follows what changes there, here or in the sidebar.
 /// </summary>
-public partial class PoolDetails(PoolService poolService, PlotService plotService, ProjectionService projectionService, RecordService recordService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
+public partial class PoolDetails(PoolService poolService, ProjectionService projectionService, RecordService recordService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     private const string MonthsTab = "months";
     private const string FlowTab = "flow";
@@ -34,7 +34,6 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
     private int _unexplained;
     private bool _isMissing;
     private bool _isChangingOpening;
-    private bool _isAddingPlot;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
@@ -76,7 +75,6 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
         if (_pool?.Id != PoolId)
         {
             _isChangingOpening = false;
-            _isAddingPlot = false;
 
             _pool = await poolService.GetAsync(PoolId, DisposalToken);
             _isMissing = _pool is null;
@@ -108,8 +106,6 @@ public partial class PoolDetails(PoolService poolService, PlotService plotServic
         await poolService.SetOpeningAsync(PoolId, opening.Month, opening.Amount, DisposalToken);
         _isChangingOpening = false;
     }
-
-    private Task AddPlotAsync(string name) => plotService.CreateAsync(PoolId, name, DisposalToken);
 
     // A tab keeps the currency that is shown, so it is still there on the way back to the months.
     private string TabAddress(string tab) => Address(tab, IsInSummary);
