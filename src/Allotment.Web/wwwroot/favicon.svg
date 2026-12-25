@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Mortar's Sunlit M, with the sun between the two peaks, standing in until Allotment has a mark of its own. -->
-  <rect width="32" height="32" rx="7" fill="#e8751a" />
-  <circle cx="16" cy="7.5" r="3.5" fill="#ffdb63" />
-  <path d="M4 26V15l6-6 6 7 6-7 6 6v11h-6v-9l-6 7-6-7v9Z" fill="#fff" />
+  <!-- Allotment's Sunlit A, with a curved crossbar and a golden sun. -->
+  <rect width="32" height="32" rx="7" fill="#13765b" />
+  <circle cx="24" cy="8" r="3.8" fill="#ffdc69" />
+  <path fill="#fff" fill-rule="evenodd" d="M2.5 26.5 11.45 6.7Q12.16 5 14.2 5T17 6.7L26.1 26.5H20.15L18.15 21.65Q13 21.65 8.8 24.8L8.1 26.5ZM11 19Q13.6 17.66 16.55 17.52L14.1 11.3Z" />
 </svg>

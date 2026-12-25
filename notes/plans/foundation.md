@@ -101,6 +101,10 @@ The 0.0.23.0 update of 2026-12-25 brings Mortar's aligned theme controls and ani
 
 The park components and their stylesheet match Mortar's. The apps have different icons and rules for tables and navigation. D2 still stands. If another change needs to land in both apps, consider sharing the park components and their CSS in a small Razor Class Library. Each app would keep its own layout, branding and settings.
 
+### Sunlit A
+
+The maintainer chose Sunlit A on 2026-12-25. Allotment has a white A with a curved crossbar on green and shares the golden sun with Mortar. The welcome page, signed-in header and browser tab use `wwwroot/favicon.svg`. Render `wwwroot/favicon.png` from the same artwork at 32 × 32 pixels when the mark changes. The [work queue](../now.md#2-done) records the checks and review status.
+
 ## Open questions
 
 Each has a proposal; where the maintainer says nothing, the proposal stands when the M1 plan is written. [The M1 plan](m1.md#the-foundations-questions-settled) says how each was settled.
