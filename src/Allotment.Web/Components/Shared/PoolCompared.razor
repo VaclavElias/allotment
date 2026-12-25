@@ -1,0 +1,151 @@
+@* The plan of a pool set beside its records, a year at a time: the months across and the plots down, each cell
+   what the records say went out of the plot with what its commitments said under it, then what went out
+   elsewhere and what nobody explained, and at the foot what went out, what came in, what that left and what
+   the transfers moved. The last column adds up the months that have begun. Above it, the arrows that step
+   through the years. Below md the table shows one month at a time, beside the total. *@
+@using Allotment.Domain.Records
+@inherits CancellableComponent
+
+@if (_comparison is null)
+{
+    <Loading />
+}
+else if (_comparison.Recorded.First is null)
+{
+    <EmptyState Icon="IconName.Cards" Title="No records yet">
+        <p class="mb-0">Add the pool's account and read a statement into it under <a href="@RecordsAddress">Records</a>. The plan is then set beside what really happened here.</p>
+    </EmptyState>
+}
+else
+{
+    <div>
+        <PeriodBar IsYear="true" HasSpans="false" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="true" IsAtNow="IsThisYear" OnStep="StepAsync" OnNow="GoToNowAsync" />
+
+        @if (_comparison.MissingRate is { } missingRate)
+        {
+            <MissingRateNote Currency="@missingRate" />
+        }
+        else
+        {
+            @* Below md one month is shown, and these step through them. *@
+            <div class="d-flex md:d-none align-items-center justify-content-between gap-3 mb-3">
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" disabled="@(_shown == 0)" @onclick="() => _shown--">
+                    <Icon Name="IconName.ArrowLeft" />
+                </button>
+
+                <span class="fw-semibold">@Months[_shown].Month.Name</span>
+
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" disabled="@(_shown >= Months.Count - 1)" @onclick="() => _shown++">
+                    <Icon Name="IconName.ArrowRight" />
+                </button>
+            </div>
+
+            @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
+            <div class="table-responsive overflow-y-hidden">
+                <table class="pool-months table table-sm align-middle text-nowrap font-tabular-nums mb-0">
+                    <caption class="visually-hidden">What the records say went out of each plot in each month of @Label, with what the plan said, in @ShownIn</caption>
+
+                    <thead>
+                        <tr>
+                            <th scope="col" class="position-sticky start-0 fs-sm fw-normal fg-2">@ShownIn</th>
+
+                            @for (var index = 0; index < Months.Count; index++)
+                            {
+                                var month = Months[index].Month;
+
+                                <th scope="col" class="text-end fw-semibold @Narrow(index) @(IsAhead(month) ? "fg-2" : null)" @key="month">
+                                    @month.Abbreviation
+
+                                    @if (month == Now)
+                                    {
+                                        <div class="fs-xs fw-normal fg-2">so far</div>
+                                    }
+                                </th>
+                            }
+
+                            <th scope="col" class="position-sticky end-0 text-end fw-semibold">
+                                Total
+
+                                @if (IsThisYear)
+                                {
+                                    <div class="fs-xs fw-normal fg-2">so far</div>
+                                }
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var plot in _comparison.Pool.Plots)
+                        {
+                            <tr @key="plot.Id">
+                                <th scope="row" class="position-sticky start-0 fw-normal">
+                                    <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@($"plots/{plot.Id}")">
+                                        <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
+                                        <span class="min-w-0 text-truncate">@plot.Name</span>
+                                    </a>
+                                </th>
+
+                                @for (var index = 0; index < Months.Count; index++)
+                                {
+                                    var month = Months[index];
+
+                                    <td class="text-end @Narrow(index)" @key="month.Month">
+                                        <ComparedCell Amount="month.Sums.Of(plot.Id)" Currency="@ShownIn" IsAhead="IsAhead(month.Month)" />
+                                    </td>
+                                }
+
+                                <td class="position-sticky end-0 text-end">
+                                    <ComparedCell Amount="Total.Of(plot.Id)" Currency="@ShownIn" />
+                                </td>
+                            </tr>
+                        }
+
+                        @foreach (var line in OtherLines)
+                        {
+                            @LineRow(line)
+                        }
+                    </tbody>
+
+                    <tfoot>
+                        @foreach (var line in FootLines)
+                        {
+                            @LineRow(line)
+                        }
+                    </tfoot>
+                </table>
+            </div>
+
+            <p class="fs-sm fg-2 mt-4 mb-0">The upper amount is what the records say and the lower what the plan said: for a plot what went out of it, less what came back into it, against its commitments of the month. In red is a plot that took more than its commitments, and what came in or was left where a month that is over brought less than planned. A month ahead has the plan alone, and Total adds up the months that have begun.@StartText@ConvertedText</p>
+        }
+    </div>
+}
+
+@code {
+    // A row that is no plot's: its name, a cell for each month and the total.
+    private RenderFragment<Line> LineRow => line =>
+        @<tr @key="line.Key">
+            <th scope="row" class="position-sticky start-0 @(line.IsStrong ? "fw-semibold" : "fw-normal")" title="@line.Title">
+                @if (line.Address is { } address)
+                {
+                    <a class="quiet-link fg-reset" href="@address">@line.Name</a>
+                }
+                else
+                {
+                    @line.Name
+                }
+            </th>
+
+            @for (var index = 0; index < Months.Count; index++)
+            {
+                var month = Months[index];
+
+                <td class="text-end @Narrow(index)" @key="month.Month">
+                    <ComparedCell Amount="line.Of(month.Sums)" Currency="@ShownIn" IsAhead="IsAhead(month.Month)" IsOpen="month.Month == Now" IsIncome="line.IsIncome" IsRealAlone="line.IsRealAlone" IsSigned="line.IsSigned" IsStrong="line.IsStrong" />
+                </td>
+            }
+
+            <td class="position-sticky end-0 text-end">
+                <ComparedCell Amount="line.Of(Total)" Currency="@ShownIn" IsOpen="IsThisYear" IsIncome="line.IsIncome" IsRealAlone="line.IsRealAlone" IsSigned="line.IsSigned" IsStrong="line.IsStrong" />
+            </td>
+        </tr>;
+}

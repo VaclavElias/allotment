@@ -73,6 +73,45 @@ public class RecordedServiceTests(DatabaseFixture database) : IClassFixture<Data
         inFrancs.Months.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task AYearOfThePlan_IsSetBesideTheRecords_MonthByMonth()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (strangerServices, stranger) = await database.CreateServicesForNewUserAsync(token);
+        await using var strangerDisposal = strangerServices;
+        var home = await NewHouseholdAsync(user.Id, stranger.Id, token);
+        var comparisonService = services.GetRequiredService<ComparisonService>();
+
+        var year = (await comparisonService.GetPoolAsync(home.PoolId, 2027, token: token))!;
+        var yearBefore = (await comparisonService.GetPoolAsync(home.PoolId, 2026, token: token))!;
+        var inFrancs = (await comparisonService.GetPoolAsync(home.PoolId, 2027, "CHF", token))!;
+
+        year.Months.Select(month => month.Month).Should().Equal(Enumerable.Range(1, 12).Select(number => new Month(2027, number)));
+        year.Should().BeEquivalentTo(new { Currency = "GBP", Year = 2027, MissingRate = (string?)null, IsConverted = false });
+        year.Pool.Name.Should().Be("Home");
+        year.Recorded.First.Should().Be(new Month(2026, 12));
+
+        var january = year.Months[0].Sums;
+        january.CameIn.Should().Be(new ComparedAmount(2400m, 2400m));
+        january.Plots.Should().BeEquivalentTo([new ComparedPlot(home.FoodId, new ComparedAmount(0m, 20m)), new ComparedPlot(home.BillsId, new ComparedAmount(32m, 32m))]);
+        january.Elsewhere.Should().Be(10m, "a share in a plot of another pool went out of this one's account");
+        january.Unexplained.Should().Be(6.50m);
+        january.WentOut.Should().Be(new ComparedAmount(32m, 68.50m));
+
+        var february = year.Months[1].Sums;
+        february.Of(home.BillsId).Should().Be(new ComparedAmount(32m, 0m), "the bill was planned and no record paid it");
+        february.Moved.Should().Be(-300m);
+
+        yearBefore.Months.Should().OnlyContain(month => month.Sums.CameIn.Planned == null, "the plan starts in January 2027");
+        yearBefore.Months[11].Sums.Unexplained.Should().Be(1m);
+
+        inFrancs.MissingRate.Should().NotBeNullOrEmpty();
+        inFrancs.Months.Should().BeEmpty();
+        (await strangerServices.GetRequiredService<ComparisonService>().GetPoolAsync(home.PoolId, 2027, token: token)).Should().BeNull("the pool is not shared with them");
+    }
+
     // A pool with two plots, a salary and a bill that goes out of one of them, an account, and six records
     // from December to February; one record is shared with a plot of a pool of somebody else's.
     private async Task<Household> NewHouseholdAsync(int ownerId, int otherOwnerId, CancellationToken token)

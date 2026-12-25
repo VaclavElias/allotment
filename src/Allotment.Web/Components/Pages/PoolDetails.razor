@@ -50,7 +50,7 @@ else if (_pool is not null)
         }
     </nav>
 
-    @if (IsShownTabConvertible && !IsReal && _shown is { IsConverted: true } converted)
+    @if (IsShownTabConvertible && !(IsReal && ShownTab == FlowTab) && _shown is { IsConverted: true } converted)
     {
         <p class="fs-sm fg-2 mb-5" role="note">Shown in @converted.Currency to look at, at @RateText.Of(converted.Rates, [_pool.Currency], converted.Currency). The pool keeps its money in @_pool.Currency, and its plots, lines and allotments stay in it. Each amount is converted on its own, so a sum can be 0.01 off.</p>
     }
@@ -125,9 +125,28 @@ else if (_pool is not null)
             <PoolFlow Projection="_shown" Period="_flowOf" OnPeriod="ShowFlowOf" @key="@($"flow-{_pool.Id}")" />
         }
     }
-    else if (_shown is not null)
+    else
     {
-        <PoolMonths Projection="_shown" Months="_months" OnMonths="SetMonthsAsync" CanStartAgain="CanStartAgain && !_shown.IsConverted" @key="@($"months-{_pool.Id}")" />
+        @* The plan by itself, or set beside the records: the address holds the choice, as it does on the Flow
+           tab. A pool with no record has nothing to set its plan beside, and no switch. *@
+        @if (_counts.Records > 0 || IsReal)
+        {
+            <div class="d-flex justify-content-center mb-5">
+                <div class="btn-group btn-group-sm" role="group" aria-label="What the months show">
+                    <a class="btn-outline theme-secondary @(IsReal ? null : "active")" href="@MonthsAddress(false)" aria-current="@(IsReal ? null : "true")" title="The months ahead, as the plan says they go">Planned</a>
+                    <a class="btn-outline theme-secondary @(IsReal ? "active" : null)" href="@MonthsAddress(true)" aria-current="@(IsReal ? "true" : null)" title="What the plan said and what the records say, month by month">Planned and real</a>
+                </div>
+            </div>
+        }
+
+        @if (IsReal)
+        {
+            <PoolCompared Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_monthsOf" OnPeriod="ShowMonthsOf" @key="@($"compared-{_pool.Id}")" />
+        }
+        else if (_shown is not null)
+        {
+            <PoolMonths Projection="_shown" Months="_months" OnMonths="SetMonthsAsync" CanStartAgain="CanStartAgain && !_shown.IsConverted" @key="@($"months-{_pool.Id}")" />
+        }
     }
 }
 else

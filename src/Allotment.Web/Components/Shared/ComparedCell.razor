@@ -1,0 +1,69 @@
+@* A cell of the table that sets a plan beside its records: what the records say, and under it what the plan
+   said. A cell with nothing planned and nothing recorded stays empty, so the table shows what there is. *@
+@using Allotment.Domain.Records
+
+<div class="@(IsStrong ? "fw-semibold" : null) @Tone">@RealText</div>
+
+@if (!IsRealAlone)
+{
+    <div class="fs-xs fg-2">@PlannedText</div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public ComparedAmount Amount { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Currency { get; set; } = "";
+
+    /// <summary>
+    /// The month has not begun: it has no record yet, and the plan is shown alone.
+    /// </summary>
+    [Parameter]
+    public bool IsAhead { get; set; }
+
+    /// <summary>
+    /// The month, or one of the months added up, is not over: less than planned is no shortfall yet.
+    /// </summary>
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    /// <summary>
+    /// More than planned is welcome, as it is for what comes in, and less is marked once the month is over.
+    /// Otherwise more than planned is marked, as it is for what goes out.
+    /// </summary>
+    [Parameter]
+    public bool IsIncome { get; set; }
+
+    /// <summary>
+    /// The plan says nothing of this row, and the line under the amount is left out.
+    /// </summary>
+    [Parameter]
+    public bool IsRealAlone { get; set; }
+
+    /// <summary>
+    /// An amount above zero takes a plus, as what transfers brought in does.
+    /// </summary>
+    [Parameter]
+    public bool IsSigned { get; set; }
+
+    [Parameter]
+    public bool IsStrong { get; set; }
+
+    private bool IsMarked => !IsAhead && (IsIncome ? Amount.IsShort && !IsOpen : Amount.IsOver);
+
+    private string? Tone => IsMarked ? "fg-danger" : null;
+
+    // Nothing keeps the line's height.
+    private string RealText => IsAhead || Amount.IsNone ? "\u00A0" : IsSigned && Amount.Real > 0 ? $"+{Text(Amount.Real)}" : Text(Amount.Real);
+
+    private string PlannedText => Amount.Planned switch
+    {
+        null => "\u00A0",
+        0m when Amount.Real == 0 || IsAhead => "\u00A0",
+        0m => "not planned",
+        { } planned => $"plan {Text(planned)}"
+    };
+
+    private string Text(decimal amount) => new Money(amount, Currency).AmountText;
+}

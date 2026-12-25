@@ -51,6 +51,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<RateService>();
         services.AddScoped<RecordService>();
         services.AddScoped<RecordedService>();
+        services.AddScoped<ComparisonService>();
         services.AddScoped<RecordRuleService>();
         services.AddScoped<StatementImportService>();
         services.AddScoped<UserService>();

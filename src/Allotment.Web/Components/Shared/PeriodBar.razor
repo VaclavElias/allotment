@@ -1,13 +1,16 @@
-@* What a drawing adds up, a month or a year, with the arrows that step through them and the way back to this
-   month or this year. Whoever shows it keeps the month or the year and says what it is called. *@
+@* What a drawing or a table adds up, a month or a year, with the arrows that step through them and the way back
+   to this month or this year. Whoever shows it keeps the month or the year and says what it is called. *@
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-    <label class="d-flex align-items-center gap-3 fs-sm fg-2">
-        Show
-        <select class="form-control form-control-sm w-auto" aria-label="What the drawing adds up" @onchange="SetPeriodAsync">
-            <option value="month" selected="@(!IsYear)">A month</option>
-            <option value="year" selected="@IsYear">A year</option>
-        </select>
-    </label>
+    @if (HasSpans)
+    {
+        <label class="d-flex align-items-center gap-3 fs-sm fg-2">
+            Show
+            <select class="form-control form-control-sm w-auto" aria-label="What the drawing adds up" @onchange="SetPeriodAsync">
+                <option value="month" selected="@(!IsYear)">A month</option>
+                <option value="year" selected="@IsYear">A year</option>
+            </select>
+        </label>
+    }
 
     <div class="d-flex align-items-center gap-3 mx-auto">
         <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The @Span before" title="The @Span before" disabled="@(!CanStepBack)" @onclick="() => OnStep.InvokeAsync(-1)">
@@ -33,6 +36,12 @@
     /// </summary>
     [Parameter]
     public bool IsYear { get; set; }
+
+    /// <summary>
+    /// False where only a month or only a year can be shown: the box that picks between the two is left out.
+    /// </summary>
+    [Parameter]
+    public bool HasSpans { get; set; } = true;
 
     /// <summary>
     /// What the month or the year shown is called, as in "March 2027".

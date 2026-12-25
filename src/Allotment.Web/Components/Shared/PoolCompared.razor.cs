@@ -1,0 +1,187 @@
+using System.Globalization;
+using Allotment.Domain.Records;
+
+namespace Allotment.Web.Components.Shared;
+
+/// <summary>
+/// The plan of a pool set beside the records of its accounts, a year at a time, on the pool's Months tab. The
+/// sums are <see cref="ComparisonService"/>'s, asked anew for every year and after every change; the year is
+/// kept by whoever shows the table, which is told when another is asked for.
+/// </summary>
+public partial class PoolCompared(ComparisonService comparisonService, ProjectionService projectionService, ChangeNotifier changes) : CancellableComponent
+{
+    private PoolComparison? _comparison;
+    private bool _isPlaced;
+    private string? _loadedIn;
+    private Period? _placedBy;
+    private int _year;
+    private int _shown;
+
+    [Parameter, EditorRequired]
+    public required Pool Pool { get; set; }
+
+    /// <summary>
+    /// The currency the page shows the table in; the pool's own when it says none.
+    /// </summary>
+    [Parameter]
+    public string? Currency { get; set; }
+
+    /// <summary>
+    /// The year to show, or a month of it, as near as there is one to show; with none, this year.
+    /// </summary>
+    [Parameter]
+    public Period? Period { get; set; }
+
+    /// <summary>
+    /// Another year is asked for: whoever shows the table hands it back as <see cref="Period"/>.
+    /// </summary>
+    [Parameter]
+    public EventCallback<Period> OnPeriod { get; set; }
+
+    private Month Now => _comparison?.Now ?? projectionService.CurrentMonth;
+
+    private bool IsThisYear => _year == Now.Year;
+
+    // The years that can be shown run from the first record, or from the plan's start where that is earlier,
+    // to this year: a year ahead has no record to set its plan beside.
+    private int FirstYear => Math.Min(Now.Year, Math.Min(_comparison?.Recorded.First?.Year ?? Now.Year, (_comparison?.Pool ?? Pool).StartsOn.Year));
+
+    private IReadOnlyList<ComparedMonth> Months => _comparison?.Months ?? [];
+
+    private ComparedSums Total => _comparison?.SoFar ?? ComparedSums.None;
+
+    private string ShownIn => _comparison?.Currency ?? Pool.Currency;
+
+    // The year that is not over yet is a year to date.
+    private string Label => IsThisYear ? $"{Number(_year)} so far" : Number(_year);
+
+    private string RecordsAddress => $"pools/{Pool.Id}?tab=records";
+
+    // What went out of no plot of the pool and what nobody explained, each where the year has any.
+    private IEnumerable<Line> OtherLines
+    {
+        get
+        {
+            if (Months.Any(month => month.Sums.Elsewhere != 0))
+            {
+                yield return new Line("elsewhere", "Elsewhere", sums => new ComparedAmount(null, sums.Elsewhere), IsRealAlone: true, Title: "What went out of plots of other pools, and to a commitment that goes out of no plot");
+            }
+
+            if (Months.Any(month => month.Sums.Unexplained != 0))
+            {
+                yield return new Line("unexplained", "Not explained", sums => new ComparedAmount(null, sums.Unexplained), IsRealAlone: true, Title: "The money out that nobody explained yet", Address: RecordsAddress);
+            }
+        }
+    }
+
+    // What went out, what came in and what that left, and what the transfers moved where the year has any.
+    private IEnumerable<Line> FootLines
+    {
+        get
+        {
+            yield return new Line("went-out", "Went out", sums => sums.WentOut, IsStrong: true, Title: "The rows above, added up");
+            yield return new Line("came-in", "Came in", sums => sums.CameIn, IsIncome: true);
+            yield return new Line("left", "Left", sums => sums.Left, IsIncome: true, IsStrong: true, Title: "What came in less what went out");
+
+            if (Months.Any(month => month.Sums.Moved != 0))
+            {
+                yield return new Line("moved", "Transfers", sums => new ComparedAmount(null, sums.Moved), IsRealAlone: true, IsSigned: true, Title: "What the transfers brought in less what they took out: neither income nor spending");
+            }
+        }
+    }
+
+    // What is said where the plan starts within the year or after it.
+    private string? StartText => (_comparison?.Pool ?? Pool).StartsOn is var start && start > new Month(_year, 1)
+        ? $" The plan starts in {start.Name}: the months before it have the records alone, and the plan in Total is of the planned months."
+        : null;
+
+    // What is said where an account keeps another currency than the table's: the rate, and that it is today's.
+    private string? ConvertedText => _comparison is { Recorded.ConvertedFrom.Count: > 0 } comparison
+        ? $" The records of an account in {string.Join(" or ", comparison.Recorded.ConvertedFrom)} are converted at the rate in use today, not at the rate of their day: {RateText.Of(comparison.Recorded.Rates, comparison.Recorded.ConvertedFrom, comparison.Currency)}."
+        : null;
+
+    protected override void OnInitialized() => changes.Changed += OnChanged;
+
+    // The year asked for is loaded, which says from when there are records, and an earlier year than any
+    // there is gives way to the first.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_isPlaced && _loadedIn == Currency && _placedBy == Period) return;
+
+        _isPlaced = true;
+        _loadedIn = Currency;
+        _placedBy = Period;
+
+        _year = Math.Min(Period?.Year ?? Now.Year, Now.Year);
+        await LoadAsync();
+
+        if (_year < FirstYear)
+        {
+            _year = FirstYear;
+            await LoadAsync();
+        }
+
+        // On a narrow screen the month it is now is shown first, and of a year that is over its last.
+        _shown = IsThisYear ? Now.Number - 1 : 11;
+    }
+
+    protected override void Dispose(bool isDisposing)
+    {
+        if (isDisposing) changes.Changed -= OnChanged;
+
+        base.Dispose(isDisposing);
+    }
+
+    // Sums that come back after another year was asked for are not the ones wanted any more, and are dropped.
+    private async Task LoadAsync()
+    {
+        var asked = (_year, Currency);
+        var comparison = await comparisonService.GetPoolAsync(Pool.Id, _year, Currency, DisposalToken);
+
+        if (asked != (_year, Currency)) return;
+
+        _comparison = comparison;
+    }
+
+    private bool CanStep(int by) => _year + by >= FirstYear && _year + by <= Now.Year;
+
+    private async Task StepAsync(int by)
+    {
+        if (!CanStep(by)) return;
+
+        await OnPeriod.InvokeAsync(Domain.Period.OfYear(_year + by));
+    }
+
+    private Task GoToNowAsync() => OnPeriod.InvokeAsync(Domain.Period.OfYear(Now.Year));
+
+    private bool IsAhead(Month month) => month > Now;
+
+    // Below md every month but the one shown is left out.
+    private string? Narrow(int index) => index == _shown ? null : "d-none md:d-table-cell";
+
+    // A record, a line, a plot or a rate changed: the event comes from that code, so go back through the renderer.
+    private void OnChanged(DataChange change)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    private static string Number(int year) => year.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// A row of the table that is no plot's.
+    /// </summary>
+    /// <param name="Key">What tells the row from the others.</param>
+    /// <param name="Name">What the row is called.</param>
+    /// <param name="Of">The row's amount, of a month's sums or of the total's.</param>
+    /// <param name="IsIncome">Less than planned is marked, once the month is over, and not more.</param>
+    /// <param name="IsRealAlone">The plan says nothing of the row.</param>
+    /// <param name="IsSigned">An amount above zero takes a plus.</param>
+    /// <param name="IsStrong">The row is one of the sums the others lead to.</param>
+    /// <param name="Title">What the row adds up, said under the pointer.</param>
+    /// <param name="Address">Where the row's name leads, where it leads anywhere.</param>
+    private sealed record Line(string Key, string Name, Func<ComparedSums, ComparedAmount> Of, bool IsIncome = false, bool IsRealAlone = false, bool IsSigned = false, bool IsStrong = false, string? Title = null, string? Address = null);
+}

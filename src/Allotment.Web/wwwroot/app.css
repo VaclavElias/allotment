@@ -166,3 +166,17 @@ h1:focus {
 [data-density] .app-sidebar .nav-row-more {
     --bs-btn-min-height: var(--density-nav-button);
 }
+
+/* The table of a pool's months, the plan's and the one that sets the plan beside the records. Bootstrap has no
+   utility for the widest a cell may be: a long name must not push the months out of a narrow screen. The first
+   column stays in place while the months move under it, and a line at its end says where they go: a shadow
+   and not a border, since a cell that stays in place leaves its border behind. */
+.pool-months th:first-child {
+    max-width: min(14rem, 45vw);
+    box-shadow: inset -1px 0 0 var(--bs-border-color);
+}
+
+/* The total stays in place at the other end, with the same line before it. */
+.pool-months :is(th, td):last-child {
+    box-shadow: inset 1px 0 0 var(--bs-border-color);
+}

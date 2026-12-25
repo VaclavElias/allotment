@@ -40,6 +40,9 @@ public partial class PoolMonths
     // What an address takes so that the pool it leads to is shown in the same currency: nothing for the pool's own.
     private string ShownIn => Projection.IsConverted ? $"?in={Projection.Currency}" : "";
 
+    // What is not allotted at the end of the last month shown, which the total says.
+    private decimal LastRemainder => Projection.Months.Count == 0 ? 0 : Projection.Months[^1].Sums.Remainder;
+
     // The first month that ends with more allotted than there is.
     private PoolMonth? FirstShortMonth => Projection.Months.FirstOrDefault(month => month.Sums.Remainder < 0);
 
