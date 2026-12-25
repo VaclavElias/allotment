@@ -64,6 +64,7 @@ public class ComparedTests
         months.Select(month => month.Month).Should().Equal(_january, february, march);
         months.Select(month => month.Sums.Of(Food)).Should().Equal(new ComparedAmount(null, 30m), new ComparedAmount(40m, -5m), new ComparedAmount(40m, 0m));
         months[0].Sums.CameIn.Planned.Should().BeNull("the plan says nothing of a month before it starts");
+        months.Select(month => month.Sums.IsPlanned).Should().Equal(false, true, true);
         months[0].Sums.Of(Food).IsOver.Should().BeFalse("nothing was planned to be over");
         months[1].Sums.Of(Bills).Should().Be(new ComparedAmount(null, 0m), "the plot is not in the plan's month");
         months[1].Sums.Of(Bills).IsNone.Should().BeTrue();

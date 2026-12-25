@@ -1,7 +1,7 @@
 @* The plan of a pool set beside its records, a year at a time: the months across and the plots down, each cell
    what the records say went out of the plot with what its commitments said under it, then what went out
    elsewhere and what nobody explained, and at the foot what went out, what came in, what that left and what
-   the transfers moved. The last column adds up the months that have begun. Above it, the arrows that step
+   the transfers moved. The last column adds up the months that have begun, and is marked by those of them the plan covers. Above it, the arrows that step
    through the years. Below md the table shows one month at a time, beside the total. *@
 @using Allotment.Domain.Records
 @inherits CancellableComponent
@@ -95,7 +95,7 @@ else
                                 }
 
                                 <td class="position-sticky end-0 text-end">
-                                    <ComparedCell Amount="Total.Of(plot.Id)" Currency="@ShownIn" />
+                                    <ComparedCell Amount="Total.Of(plot.Id)" Currency="@ShownIn" MarkedBy="TotalMarkedBy.Of(plot.Id)" PlannedNote="@TotalNote" />
                                 </td>
                             </tr>
                         }
@@ -145,7 +145,7 @@ else
             }
 
             <td class="position-sticky end-0 text-end">
-                <ComparedCell Amount="line.Of(Total)" Currency="@ShownIn" IsOpen="IsThisYear" IsIncome="line.IsIncome" IsRealAlone="line.IsRealAlone" IsSigned="line.IsSigned" IsStrong="line.IsStrong" />
+                <ComparedCell Amount="line.Of(Total)" Currency="@ShownIn" MarkedBy="line.Of(TotalMarkedBy)" PlannedNote="@TotalNote" IsOpen="IsThisYear" IsIncome="line.IsIncome" IsRealAlone="line.IsRealAlone" IsSigned="line.IsSigned" IsStrong="line.IsStrong" />
             </td>
         </tr>;
 }

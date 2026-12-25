@@ -26,4 +26,10 @@ public sealed record PoolComparison(Pool Pool, string Currency, int Year, IReadO
     /// The months of the year that have begun, as one: a month ahead has no record to set its plan beside.
     /// </summary>
     public ComparedSums SoFar { get; } = ComparedSums.Of(Months.Where(month => month.Month <= Now).Select(month => month.Sums));
+
+    /// <summary>
+    /// Of the months that have begun, those the plan says something of, as one: what a total is marked by, so
+    /// that the records of a month before the plan started are not held against it.
+    /// </summary>
+    public ComparedSums PlannedSoFar { get; } = ComparedSums.Of(Months.Where(month => month.Month <= Now && month.Sums.IsPlanned).Select(month => month.Sums));
 }

@@ -50,7 +50,22 @@
     [Parameter]
     public bool IsStrong { get; set; }
 
-    private bool IsMarked => !IsAhead && (IsIncome ? Amount.IsShort && !IsOpen : Amount.IsOver);
+    /// <summary>
+    /// The amounts the mark is decided by, where they are others than those shown: of a total, the months the
+    /// plan says something of.
+    /// </summary>
+    [Parameter]
+    public ComparedAmount? MarkedBy { get; set; }
+
+    /// <summary>
+    /// What follows the planned amount, as " from Dec" does where the plan covers only some of the months added up.
+    /// </summary>
+    [Parameter]
+    public string? PlannedNote { get; set; }
+
+    private ComparedAmount Marked => MarkedBy ?? Amount;
+
+    private bool IsMarked => !IsAhead && (IsIncome ? Marked.IsShort && !IsOpen : Marked.IsOver);
 
     private string? Tone => IsMarked ? "fg-danger" : null;
 
@@ -62,7 +77,7 @@
         null => "\u00A0",
         0m when Amount.Real == 0 || IsAhead => "\u00A0",
         0m => "not planned",
-        { } planned => $"plan {Text(planned)}"
+        { } planned => $"plan {Text(planned)}{PlannedNote}"
     };
 
     private string Text(decimal amount) => new Money(amount, Currency).AmountText;

@@ -19,6 +19,11 @@ public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedP
     public static ComparedSums None { get; } = new(default, [], 0, 0, default, 0);
 
     /// <summary>
+    /// The plan says something of these months: it had started by then.
+    /// </summary>
+    public bool IsPlanned => CameIn.Planned is not null;
+
+    /// <summary>
     /// What came in less what went out, as the plan said and as the records say.
     /// </summary>
     public ComparedAmount Left => new(CameIn.Planned - WentOut.Planned, CameIn.Real - WentOut.Real);

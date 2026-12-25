@@ -50,6 +50,12 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
 
     private ComparedSums Total => _comparison?.SoFar ?? ComparedSums.None;
 
+    // What a total is marked by: the months the plan covers, so the months before it starts are not held against it.
+    private ComparedSums TotalMarkedBy => _comparison?.PlannedSoFar ?? ComparedSums.None;
+
+    // What follows a total's planned amount where the plan starts within the year: the month it is of from.
+    private string? TotalNote => (_comparison?.Pool ?? Pool).StartsOn is var start && start.Year == _year && start.Number > 1 ? $" from {start.Abbreviation}" : null;
+
     private string ShownIn => _comparison?.Currency ?? Pool.Currency;
 
     // The year that is not over yet is a year to date.
@@ -92,7 +98,7 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
 
     // What is said where the plan starts within the year or after it.
     private string? StartText => (_comparison?.Pool ?? Pool).StartsOn is var start && start > new Month(_year, 1)
-        ? $" The plan starts in {start.Name}: the months before it have the records alone, and the plan in Total is of the planned months."
+        ? $" The plan starts in {start.Name}: the months before it have the records alone, and Total has the plan of the months from then and is marked by them."
         : null;
 
     // What is said where an account keeps another currency than the table's: the rate, and that it is today's.
