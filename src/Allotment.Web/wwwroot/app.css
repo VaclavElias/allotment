@@ -44,6 +44,7 @@ h1:focus {
    links with no boxes in them, so they can stay a little roomier than a list's. */
 [data-density=cosy] {
     --density-row-padding: 0.125rem;
+    --density-line-gap: -1px;
     --density-button: 2rem;
     --density-check: 1.125rem;
     --density-card-gap: 0.25rem;
@@ -58,6 +59,7 @@ h1:focus {
 
 [data-density=compact] {
     --density-row-padding: 0rem;
+    --density-line-gap: -2px;
     --density-button: 1.5rem;
     --density-check: 1rem;
     --density-card-gap: 0.125rem;
@@ -72,6 +74,7 @@ h1:focus {
 
 [data-density=tight] {
     --density-row-padding: 0rem;
+    --density-line-gap: -3px;
     --density-button: 1.25rem;
     --density-check: 0.875rem;
     --density-line-height: 1.25;
@@ -114,6 +117,14 @@ h1:focus {
         --bs-chip-padding-x: 0.5rem;
         font-size: var(--density-badge-font);
     }
+
+/* The second line of a row or of a table's cell, the small one under a name or an amount, comes closer to the
+   first: by one pixel for each step of the choice. It is known by its place, a block after another inside a
+   block of the row or inside the cell, so no row has to mark it. */
+[data-density] .item-row > div > div + div,
+[data-density] .table :is(th, td) > * + div {
+    margin-top: var(--density-line-gap);
+}
 
 /* A table of figures follows the same choice. Bootstrap sets the room of a cell on the cell itself, so the
    smaller room is given there too. */

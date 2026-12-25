@@ -23,7 +23,7 @@
         <ul class="list-group">
             @foreach (var rate in _rates)
             {
-                <li class="list-group-item d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3" @key="rate.Currency">
+                <li class="list-group-item @(_editing == rate.Currency ? "py-3" : "item-row") d-flex flex-column md:flex-row align-items-start md:align-items-center gap-3" @key="rate.Currency">
                     <div class="flex-fill min-w-0">
                         <div class="fw-semibold">@rate.Currency</div>
                         <div class="fs-sm fg-2">@ReferenceText(rate)</div>
