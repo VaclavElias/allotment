@@ -43,7 +43,7 @@
                     <div class="list-group fs-sm">
                         @foreach (var (row, index) in preview.NewRows.Take(RowsShown).Select((row, index) => (row, index)))
                         {
-                            <div class="list-group-item d-flex align-items-center gap-3" @key="@($"row-{index}")">
+                            <div class="list-group-item item-row d-flex align-items-center gap-3" @key="@($"row-{index}")">
                                 <span class="fg-2 flex-shrink-0">@RecordText.Day(row.Date)</span>
                                 <span class="flex-fill min-w-0 text-truncate">@row.Description</span>
                                 <span class="flex-shrink-0 text-end">@(new Money(row.Amount, Account.Currency))</span>
@@ -78,13 +78,13 @@
 
                         if (_takingBackId == import.Id)
                         {
-                            <div class="list-group-item" @key="@($"take-back-{import.Id}")">
+                            <div class="list-group-item item-row" @key="@($"take-back-{import.Id}")">
                                 <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" ConfirmText="Take back" OnConfirm="() => TakeBackAsync(import.Id)" OnCancel="() => _takingBackId = null">Take this statement back, with @Plural.Of(standing.Records, "record", "records")? What was said of them goes with them.</ConfirmDelete>
                             </div>
                         }
                         else
                         {
-                            <div class="list-group-item d-flex align-items-center gap-3" @key="@($"import-{import.Id}")">
+                            <div class="list-group-item item-row d-flex align-items-center gap-3" @key="@($"import-{import.Id}")">
                                 <div class="flex-fill min-w-0">
                                     <div class="text-truncate">@DaysText(import)</div>
                                     <div class="fg-2 text-truncate">@import.Reader · @Plural.Of(standing.Records, "record", "records") · read on @ScheduleText.Date(DateOnly.FromDateTime(import.ImportedAt.ToLocalTime()))</div>

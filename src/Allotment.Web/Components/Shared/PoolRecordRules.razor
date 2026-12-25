@@ -1,0 +1,106 @@
+@* The rules of a pool that explain a record by its words, on the pool's Rules tab, by where they lead: each
+   with its words, the records it is about, how many records it finds that are explained as it says, and the
+   line or the plot it leads to, the plot with its leaf in its colour. Above them a warning where two rules
+   find one record and nothing says which should have it. Whoever may change the pool changes a rule's words
+   in place and deletes a rule; a rule is made where a record is explained. *@
+@inherits CancellableComponent
+
+<section>
+    <h2 class="fs-lg fw-semibold mb-1">Rules</h2>
+
+    <p class="fs-sm fg-2 mb-3">What the pool remembers: a record whose description has a rule's words is explained as the rule says, when a statement is read and when the rule is made. A rule holds one phrase or several with commas between them, and takes a record that has any of them. Where two rules find a record, the longest phrase that was found wins. Neither case nor accents matter. A rule is made on the <a href="pools/@Pool.Id?tab=records">Records tab</a>, where a record is explained, with the tick "Do the same for every record with", and its words are changed here.</p>
+
+    @if (_rules is null)
+    {
+        <Loading />
+    }
+    else if (_rules.Count == 0)
+    {
+        <EmptyState Icon="IconName.Tag" Title="No rules yet">
+            <p class="mb-0">Explain a record on the Records tab and tick "Do the same for every record with".</p>
+        </EmptyState>
+    }
+    else
+    {
+        @if (_ties.Count > 0)
+        {
+            <div class="alert theme-warning d-flex flex-column gap-2 mb-3" role="status">
+                <span>@TiesText</span>
+
+                <ul class="mb-0">
+                    @foreach (var tie in _ties.Take(MostTiesShown))
+                    {
+                        <li @key="@($"tie-{tie.Taking.Id}-{tie.Other.Id}")">"@tie.Description"@(tie.Records > 1 ? $" and {Plural.Of(tie.Records - 1, "more record", "more records")}" : null): "@tie.TakingPhrase" takes it for @RecordRuleText.LeadsTo(tie.Taking), and "@tie.OtherPhrase" leads to @RecordRuleText.LeadsTo(tie.Other).</li>
+                    }
+                </ul>
+
+                @if (_ties.Count > MostTiesShown)
+                {
+                    <span class="fs-sm">And @Plural.Of(_ties.Count - MostTiesShown, "more pair", "more pairs").</span>
+                }
+            </div>
+        }
+
+        <div class="list-group">
+            @foreach (var rule in _rules)
+            {
+                if (_deletingId == rule.Id)
+                {
+                    <div class="list-group-item item-row" @key="@($"delete-{rule.Id}")">
+                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(rule.Id)" OnCancel="() => _deletingId = null">Delete the rule for "@rule.Contains"? The records it explained stay as they are.</ConfirmDelete>
+                    </div>
+                }
+                else if (_editingId == rule.Id)
+                {
+                    <div class="list-group-item item-row d-flex flex-column gap-2" @key="@($"edit-{rule.Id}")">
+                        <NameBox Value="@rule.Contains" Label="The words a description has" MaxLength="RecordRule.ContainsMaxLength" OnSave="words => SetTextAsync(rule.Id, words)" OnCancel="StopEditing" />
+
+                        <p class="fs-sm fg-2 mb-0">Several phrases go into one rule with commas between them, and a record that has any of them is taken. Shorten each to what stays the same from one record to the next. The rule then takes every record with them that nobody explained; what it explained before stays as it is.</p>
+
+                        @if (_error is not null)
+                        {
+                            <p class="fs-sm fg-danger mb-0" role="alert">@_error</p>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="list-group-item item-row d-flex align-items-center gap-3" @key="@($"rule-{rule.Id}")">
+                        <span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Tag" /></span>
+
+                        <div class="flex-fill min-w-0">
+                            <div class="text-break">@rule.Contains</div>
+                            <div class="fs-sm fg-2 text-truncate" title="@CountTitle">@RecordRuleText.Direction(rule) · @Plural.Of(_counts.GetValueOrDefault(rule.Id), "record", "records")</div>
+                        </div>
+
+                        @* Where it leads: a plot with its leaf in its colour, and a line, lead to where they are kept. *@
+                        @if (rule.Explanation == RecordExplanation.Plots && rule.Plot is { } plot)
+                        {
+                            <a class="quiet-link fg-reset d-inline-flex align-items-center gap-2 flex-shrink-0" href="@($"plots/{plot.Id}")">
+                                <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" Size="14" /> @RecordRuleText.LeadsTo(rule)
+                            </a>
+                        }
+                        else if (rule.Explanation == RecordExplanation.Line && rule.Line is not null)
+                        {
+                            <a class="quiet-link fg-reset flex-shrink-0" href="@($"pools/{rule.PoolId}?tab=lines")" title="A planned line of the pool">@RecordRuleText.LeadsTo(rule)</a>
+                        }
+                        else
+                        {
+                            <span class="flex-shrink-0">@RecordRuleText.LeadsTo(rule)</span>
+                        }
+
+                        @if (Pool.CanEdit)
+                        {
+                            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Change the words of the rule for @rule.Contains" title="Change the words" @onclick="() => Edit(rule.Id)">
+                                <Icon Name="IconName.Pencil" />
+                            </button>
+                            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Delete the rule for @rule.Contains" title="Delete" @onclick="() => _deletingId = rule.Id">
+                                <Icon Name="IconName.Trash" />
+                            </button>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+</section>

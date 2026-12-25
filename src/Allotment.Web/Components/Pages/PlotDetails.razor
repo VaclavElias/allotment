@@ -12,7 +12,7 @@ else if (_plot?.Pool is { } pool)
     <TitleHeader Title="@_plot.Name" Icon="IconName.Leaf" NameLabel="Plot name" MaxLength="Plot.NameMaxLength" Colour="_plot.Colour" CanChange="pool.CanEdit" Note="Shared with you to look at" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_plot.Id}")">
         <DeleteQuestion>Delete this plot? With it go @Plural.Of(_counts.Rules, "allotment that gives to it", "allotments that give to it") and @Plural.Of(_counts.Lines, "commitment that goes out of it alone", "commitments that go out of it alone"). This cannot be undone.</DeleteQuestion>
         <ChildContent>
-            <a class="d-flex align-items-center gap-2 fs-sm fg-2 flex-shrink-0" href="@($"pools/{pool.Id}")"><ColourIcon Name="IconName.Folder" Colour="pool.Colour" /> @pool.Name</a>
+            <a class="quiet-link d-flex align-items-center gap-2 fs-sm fg-2 flex-shrink-0" href="@($"pools/{pool.Id}")"><ColourIcon Name="IconName.Folder" Colour="pool.Colour" /> @pool.Name</a>
         </ChildContent>
     </TitleHeader>
 

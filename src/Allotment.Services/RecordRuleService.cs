@@ -56,6 +56,34 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
     }
 
     /// <summary>
+    /// Returns for each rule of a pool the user has access to, by the rule's id, how many of the pool's
+    /// records it finds that are explained as it says, whoever said so: the rule, another one or the user.
+    /// </summary>
+    public async Task<Dictionary<int, int>> GetRecordCountsAsync(int poolId, CancellationToken token = default)
+    {
+        var rules = await GetPoolRulesAsync(poolId, token);
+
+        if (rules.Count == 0) return [];
+
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var records = await context.Records.AsNoTracking()
+            .VisibleTo(userId)
+            .Where(record => record.Account!.PoolId == poolId && record.Explanation != RecordExplanation.None)
+            .Select(record => new { record.Description, record.Amount, record.Explanation, record.PlannedLineId, PlotIds = record.Shares.Select(share => share.PlotId).ToList() })
+            .ToListAsync(token);
+
+        return rules.ToDictionary(rule => rule.Id, rule =>
+        {
+            var pattern = rule.Pattern;
+
+            return records.Count(record => RecordExplaining.IsAs(rule, record.Explanation, record.PlannedLineId, record.PlotIds) && pattern.Matches(record.Description, record.Amount));
+        });
+    }
+
+    /// <summary>
     /// Says in a pool where words lead, and runs the pool's rules over the records nobody said anything of.
     /// The words, one phrase or several with commas between them, go into the rule of the same direction
     /// that leads there already, and a rule is made only when there is none or it has no room left. A phrase

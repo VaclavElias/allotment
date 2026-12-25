@@ -3,20 +3,16 @@ using Allotment.Domain.Records;
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// The accounts at a bank of a pool, the records of one month, of every month or those that are not explained
-/// yet, with a search among them, and the rules that explain a record by its words, with their ties, on the
-/// pool's page. It
-/// changes them through <see cref="BankAccountService"/>, <see cref="RecordService"/> and
-/// <see cref="RecordRuleService"/> and loads them again whenever <see cref="ChangeNotifier"/> says a record
-/// changed, or the plan or a plot, since a record names the line it pays and the plots it is given to.
+/// The accounts at a bank of a pool and the records of one month, of every month or those that are not
+/// explained yet, with a search among them, on the pool's page. It changes them through
+/// <see cref="BankAccountService"/> and <see cref="RecordService"/> and loads them again whenever
+/// <see cref="ChangeNotifier"/> says a record changed, or the plan or a plot, since a record names the line it
+/// pays and the plots it is given to.
 /// </summary>
-public partial class PoolRecords(BankAccountService accountService, RecordService recordService, RecordRuleService ruleService, ChangeNotifier changes, TimeProvider timeProvider) : CancellableComponent
+public partial class PoolRecords(BankAccountService accountService, RecordService recordService, ChangeNotifier changes, TimeProvider timeProvider) : CancellableComponent
 {
     // How long the typing of a search must have stopped before the list follows it.
     private static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(300);
-
-    // How many ties between rules the warning spells out: the rest are counted.
-    private const int MostTiesShown = 5;
 
     private List<AccountStanding>? _accounts;
     private List<Record>? _records;
@@ -38,11 +34,6 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     private int _unexplained;
     private List<RecordOffer> _offers = [];
     private bool _isShowingOffers;
-    private List<RecordRule>? _rules;
-    private List<RuleTie> _ties = [];
-    private int? _deletingRuleId;
-    private int? _editingRuleId;
-    private string? _ruleError;
 
     // The records that are ticked, by their ids, and those the dialog is explaining.
     private readonly HashSet<int> _chosen = [];
@@ -168,8 +159,6 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         ? $"{Sentence(Plural.Of(_unexplained, "record is", "records are"))} not explained yet: the newest {_records?.Count} are shown, and the rest follow as these are explained."
         : $"{Sentence(Plural.Of(_unexplained, "record is", "records are"))} not explained yet.";
 
-    private string TiesText => $"{Sentence(Plural.Of(_ties.Count, "pair of rules finds", "pairs of rules find"))} the same record by phrases as long as each other's, and the rule that was made first takes it. Make the phrase of the rule that should win longer, or take the phrase out of the other.";
-
     private string OffersText => $"{Sentence(Plural.Of(_offers.Count, "record looks", "records look"))} like the payment of a planned line.";
 
     protected override void OnInitialized()
@@ -212,8 +201,6 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         _accounts = await accountService.GetPoolAccountsAsync(Pool.Id, DisposalToken);
         _unexplained = await recordService.GetUnexplainedCountAsync(Pool.Id, DisposalToken);
         _offers = Pool.CanEdit ? await recordService.GetLineOffersAsync(Pool.Id, DisposalToken) : [];
-        _rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
-        _ties = await ruleService.GetTiesAsync(Pool.Id, DisposalToken);
 
         await LoadRecordsAsync();
     }
@@ -311,39 +298,6 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         _chosen.Clear();
     }
 
-    private void EditRule(int ruleId)
-    {
-        _editingRuleId = ruleId;
-        _deletingRuleId = null;
-        _ruleError = null;
-    }
-
-    private void StopEditingRule()
-    {
-        _editingRuleId = null;
-        _ruleError = null;
-    }
-
-    // A phrase another rule of the pool has already is refused, and the box stays open with what the service said.
-    private async Task SetRuleTextAsync(int ruleId, string words)
-    {
-        try
-        {
-            await ruleService.SetTextAsync(ruleId, words, DisposalToken);
-            StopEditingRule();
-        }
-        catch (ArgumentException exception)
-        {
-            _ruleError = RefusalText.Of(exception);
-        }
-    }
-
-    private async Task DeleteRuleAsync(int ruleId)
-    {
-        await ruleService.DeleteAsync(ruleId, DisposalToken);
-        _deletingRuleId = null;
-    }
-
     private async Task DeleteAccountAsync(int accountId)
     {
         await accountService.DeleteAsync(accountId, DisposalToken);
@@ -356,7 +310,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         _deletingRecordId = null;
     }
 
-    // An account, a record or a rule changed, or a planned line or a plot that a record names: the event comes
+    // An account or a record changed, or a planned line or a plot that a record names: the event comes
     // from that code, so go back through the renderer.
     private void OnChanged(DataChange change)
     {

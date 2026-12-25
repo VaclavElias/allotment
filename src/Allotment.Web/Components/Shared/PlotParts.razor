@@ -1,9 +1,27 @@
 @* The plots something is given to, as chips, and the parts of each once there are two: 2 and 1 are two thirds and
-   one third. The parts are kept by whoever shows it, by the plot's id, and changed in place. *@
-<div class="d-flex flex-wrap gap-2">
-    @foreach (var plot in Plots)
+   one third. The pool's own plots come first, and the plots of each other pool stand apart under their pool's
+   name. The parts are kept by whoever shows it, by the plot's id, and changed in place. *@
+<div class="d-flex flex-column gap-5">
+    @foreach (var pool in Pools)
     {
-        <ChoiceChip ThemeClass="@(plot.Colour?.ThemeClass() ?? "theme-secondary")" IsChosen="Parts.ContainsKey(plot.Id)" OnClick="() => ToggleAsync(plot)" @key="plot.Id">@PlotName(plot)</ChoiceChip>
+        var isOwn = pool.Key == PoolId;
+        var name = pool.First().Pool?.Name ?? "Another pool";
+
+        <div class="d-flex flex-column gap-2" @key="pool.Key">
+            @if (!isOwn)
+            {
+                <div class="d-flex align-items-center gap-2 fs-sm fg-2">
+                    <ColourIcon Name="IconName.Folder" Colour="pool.First().Pool?.Colour" Size="14" /> @name
+                </div>
+            }
+
+            <div class="d-flex flex-wrap gap-2" role="group" aria-label="@(isOwn ? "Plots of this pool" : $"Plots of {name}")">
+                @foreach (var plot in pool)
+                {
+                    <ChoiceChip ThemeClass="@(plot.Colour?.ThemeClass() ?? "theme-secondary")" IsChosen="Parts.ContainsKey(plot.Id)" OnClick="() => ToggleAsync(plot)" @key="plot.Id">@plot.Name</ChoiceChip>
+                }
+            </div>
+        </div>
     }
 </div>
 
@@ -55,6 +73,10 @@
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
+    // The plots by their pools, the pool's own first: the others keep the order they came in.
+    private IEnumerable<IGrouping<int, Plot>> Pools => Plots.GroupBy(plot => plot.PoolId).OrderBy(pool => pool.Key == PoolId ? 0 : 1);
+
+    // Where the parts are asked, a plot of another pool has its pool's name before its own.
     private string PlotName(Plot plot) => plot.PoolId == PoolId ? plot.Name : $"{plot.Pool?.Name}: {plot.Name}";
 
     // The parts come with the four decimals of the database and are shown without the zeros.

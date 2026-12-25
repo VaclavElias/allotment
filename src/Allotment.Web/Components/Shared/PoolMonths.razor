@@ -35,7 +35,7 @@
 
         @if (FirstShortMonth is { } shortMonth)
         {
-            <p class="fg-danger mb-0" role="note">The plan allots more than comes in: at the end of @shortMonth.Month.Name the pool is @(new Money(-shortMonth.Sums.Remainder, Projection.Currency)) short.</p>
+            <div class="alert theme-danger mb-0" role="note">The plan allots more than comes in: at the end of @shortMonth.Month.Name the pool is @(new Money(-shortMonth.Sums.Remainder, Projection.Currency)) short.</div>
         }
 
         <BalanceChart Label="Not allotted" Months="[.. Projection.Months.Select(month => month.Month)]" Values="[.. Projection.Months.Select(month => month.Sums.Remainder)]" Currency="@Projection.Currency" Colour="Pool.Colour" />
@@ -81,7 +81,7 @@
 
                             <tr @key="plot.Id">
                                 <th scope="row" class="position-sticky start-0 fw-normal">
-                                    <a class="d-flex align-items-center gap-3" href="@($"plots/{plot.Id}")">
+                                    <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@($"plots/{plot.Id}")">
                                         <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
                                         <span class="min-w-0 text-truncate">@plot.Name</span>
                                     </a>

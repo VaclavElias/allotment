@@ -1,7 +1,0 @@
-/* An amount that leads to a pool's tab reads as a number among numbers: it has the text's colour, which
-   Bootstrap's fg-reset gives it, and is underlined only under the pointer. Bootstrap has no utility that
-   underlines on hover alone, so the link's own variables are set here. */
-.overview-amount {
-    --bs-link-decoration: none;
-    --bs-link-hover-decoration: underline;
-}

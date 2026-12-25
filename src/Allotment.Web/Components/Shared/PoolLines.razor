@@ -43,7 +43,7 @@
                 {
                     if (_deletingId == line.Id)
                     {
-                        <div class="list-group-item" @key="@($"delete-{line.Id}")">
+                        <div class="list-group-item item-row" @key="@($"delete-{line.Id}")">
                             <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(line)" OnCancel="() => _deletingId = null">Delete "@line.Name"? What it planned for the months past goes too.</ConfirmDelete>
                         </div>
                     }

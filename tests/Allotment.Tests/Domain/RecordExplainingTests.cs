@@ -118,6 +118,23 @@ public class RecordExplainingTests
         RecordExplaining.RuleFor("A MADE-UP EMPLOYER LIMITED", 2400m, [lineNotLoaded, income]).Should().BeSameAs(income);
     }
 
+    [Fact]
+    public void ARecord_IsExplainedAsARuleSays_WhereItPaysTheRulesLine_OrIsGivenWholeToItsPlot()
+    {
+        var toFood = Plots(1, "corner grocer", plotId: 4, position: 0);
+        var toInternet = new RecordRule { Id = 2, Contains = "made-up network", Explanation = RecordExplanation.Line, PlannedLineId = 9 };
+        var transfer = Rule(3, "savings");
+
+        RecordExplaining.IsAs(toFood, RecordExplanation.Plots, null, [4]).Should().BeTrue();
+        RecordExplaining.IsAs(toFood, RecordExplanation.Plots, null, [5]).Should().BeFalse("it is given to another plot");
+        RecordExplaining.IsAs(toFood, RecordExplanation.Plots, null, [4, 5]).Should().BeFalse("it is shared with another plot");
+        RecordExplaining.IsAs(toFood, RecordExplanation.Transfer, null, []).Should().BeFalse();
+        RecordExplaining.IsAs(toInternet, RecordExplanation.Line, 9, []).Should().BeTrue();
+        RecordExplaining.IsAs(toInternet, RecordExplanation.Line, 8, []).Should().BeFalse("it pays another line");
+        RecordExplaining.IsAs(transfer, RecordExplanation.Transfer, null, []).Should().BeTrue();
+        RecordExplaining.IsAs(transfer, RecordExplanation.Income, null, []).Should().BeFalse();
+    }
+
     private static RecordRule Rule(int id, string contains, RecordExplanation explanation = RecordExplanation.Transfer, int position = 0) =>
         new() { Id = id, Contains = contains, Explanation = explanation, Position = position };
 

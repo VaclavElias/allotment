@@ -35,13 +35,13 @@
             {
                 if (_renamingId == plot.Id)
                 {
-                    <div class="list-group-item" @key="@($"rename-{plot.Id}")">
+                    <div class="list-group-item item-row" @key="@($"rename-{plot.Id}")">
                         <NameBox Value="@plot.Name" Label="Plot name" MaxLength="Plot.NameMaxLength" OnSave="name => RenameAsync(plot.Id, name)" OnCancel="() => _renamingId = null" />
                     </div>
                 }
                 else if (_deletingId == plot.Id)
                 {
-                    <div class="list-group-item" @key="@($"delete-{plot.Id}")">
+                    <div class="list-group-item item-row" @key="@($"delete-{plot.Id}")">
                         <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(plot.Id)" OnCancel="() => _deletingId = null">Delete "@plot.Name"? With it go @Plural.Of(_counts.Rules, "allotment that gives to it", "allotments that give to it") and @Plural.Of(_counts.Lines, "commitment that goes out of it alone", "commitments that go out of it alone"). This cannot be undone.</ConfirmDelete>
                     </div>
                 }
@@ -49,7 +49,7 @@
                 {
                     @* The link is stretched over the row, so the whole row leads to the plot. Its cover takes no level of
                        its own, so the button after it stands above it, and no button stands above another row's menu. *@
-                    <div class="list-group-item list-group-item-action d-flex align-items-center gap-3" @key="@($"plot-{plot.Id}")">
+                    <div class="list-group-item list-group-item-action item-row d-flex align-items-center gap-3" @key="@($"plot-{plot.Id}")">
                         <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
                         <a class="stretched-link min-w-0 text-truncate fg-reset text-decoration-none" style="--bs-stretched-link-z-index: auto" href="@($"plots/{plot.Id}")">@plot.Name</a>
                         <span class="fs-sm fg-2 ms-auto flex-shrink-0">@(new Money(plot.OpeningBalance, Pool.Currency))</span>

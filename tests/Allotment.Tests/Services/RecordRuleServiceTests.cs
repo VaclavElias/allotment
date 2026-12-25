@@ -154,6 +154,38 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
     }
 
     [Fact]
+    public async Task ARule_SaysHowManyRecordsItFinds_ThatAreExplainedAsItSays()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (ownerServices, owner) = await database.CreateServicesForNewUserAsync(token);
+        await using var ownerDisposal = ownerServices;
+        var (viewerServices, viewer) = await database.CreateServicesForNewUserAsync(token);
+        await using var viewerDisposal = viewerServices;
+        await using var strangerServices = await database.SignInNewUserAsync(token);
+
+        var home = await NewHouseholdAsync(owner.Id, token, (viewer.Id, PoolRole.Viewer));
+        var ruleService = ownerServices.GetRequiredService<RecordRuleService>();
+        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER 0412", -4.34m, RecordExplanation.None, token);
+        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 19), "CORNER GROCER 0519", -6m, RecordExplanation.None, token);
+        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "CORNER GROCER 0601", -7m, RecordExplanation.Transfer, token);
+        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 22), "A MADE-UP NETWORK LTD", -32m, RecordExplanation.None, token);
+        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 23), "RIVER CAFE", -3m, RecordExplanation.None, token);
+
+        (await ruleService.GetRecordCountsAsync(home.PoolId, token)).Should().BeEmpty();
+
+        var toFood = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "corner grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token))!;
+        var toInternet = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "made-up network", Direction = RecordDirection.Out, Explanation = RecordExplanation.Line, PlannedLineId = home.InternetId }, token))!;
+        var toSavings = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "made-up savings", Explanation = RecordExplanation.Transfer }, token))!;
+
+        // The grocer's record that was said to be a transfer by hand is found and is not as the rule says.
+        var counts = await ruleService.GetRecordCountsAsync(home.PoolId, token);
+
+        counts.Should().BeEquivalentTo(new Dictionary<int, int> { [toFood.Id] = 2, [toInternet.Id] = 1, [toSavings.Id] = 0 });
+        (await viewerServices.GetRequiredService<RecordRuleService>().GetRecordCountsAsync(home.PoolId, token)).Should().BeEquivalentTo(counts);
+        (await strangerServices.GetRequiredService<RecordRuleService>().GetRecordCountsAsync(home.PoolId, token)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task AStatement_IsExplainedAsItIsRead_ByTheRuleWithTheMostWords()
     {
         var token = TestContext.Current.CancellationToken;

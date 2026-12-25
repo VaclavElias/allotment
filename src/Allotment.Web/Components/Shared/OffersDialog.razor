@@ -28,7 +28,7 @@
                 var record = offer.Record;
                 var currency = record.Account?.Currency ?? offer.Line.Currency;
 
-                <label class="list-group-item d-flex align-items-center gap-3" @key="record.Id">
+                <label class="list-group-item item-row d-flex align-items-center gap-3" @key="record.Id">
                     <input type="checkbox" class="check flex-shrink-0" checked="@_ticked.Contains(record.Id)" @onchange="() => Toggle(record.Id)" />
 
                     <span class="flex-fill min-w-0">

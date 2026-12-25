@@ -40,6 +40,12 @@ else if (_pool is not null)
                 {
                     <span class="badge theme-secondary ms-2" title="@Plural.Of(_unexplained, "record is", "records are") not explained yet">@_unexplained</span>
                 }
+
+                @* The pairs of rules that find one record with nothing to say which takes it, where there are any. *@
+                @if (tab.Key == RulesTab && _ties > 0)
+                {
+                    <span class="badge theme-warning ms-2" title="@Plural.Of(_ties, "pair of rules finds", "pairs of rules find") the same record by phrases as long">@_ties</span>
+                }
             </a>
         }
     </nav>
@@ -91,6 +97,12 @@ else if (_pool is not null)
     {
         <div class="vstack gap-9">
             <PoolRecords Pool="_pool" @key="@($"records-{_pool.Id}")" />
+        </div>
+    }
+    else if (ShownTab == RulesTab)
+    {
+        <div class="vstack gap-9">
+            <PoolRecordRules Pool="_pool" @key="@($"record-rules-{_pool.Id}")" />
         </div>
     }
     else if (ShownTab == FlowTab)

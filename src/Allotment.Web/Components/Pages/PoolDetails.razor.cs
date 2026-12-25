@@ -4,12 +4,13 @@ namespace Allotment.Web.Components.Pages;
 
 /// <summary>
 /// One pool: its name, colour and currency, and in tabs its months ahead, where a month's money goes, its plots
-/// with where its plan starts, its planned lines, its allotments and its accounts with their records. The
-/// months and the drawing can be shown in the summary currency where the pool's own is another, and the
-/// Records tab says how many records are not explained yet. The page changes the pool through the services
+/// with where its plan starts, its planned lines, its allotments, its accounts with their records and the
+/// rules that explain a record. The months and the drawing can be shown in the summary currency where the
+/// pool's own is another, the Records tab says how many records are not explained yet and the Rules tab how
+/// many pairs of rules tie. The page changes the pool through the services
 /// and follows what changes there, here or in the sidebar.
 /// </summary>
-public partial class PoolDetails(PoolService poolService, ProjectionService projectionService, RecordService recordService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
+public partial class PoolDetails(PoolService poolService, ProjectionService projectionService, RecordService recordService, RecordRuleService ruleService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     private const string MonthsTab = "months";
     private const string FlowTab = "flow";
@@ -17,8 +18,9 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private const string LinesTab = "lines";
     private const string AllotmentsTab = "allotments";
     private const string RecordsTab = "records";
+    private const string RulesTab = "rules";
 
-    private static readonly (string Key, string Title)[] _tabs = [(MonthsTab, "Months"), (FlowTab, "Flow"), (PlotsTab, "Plots"), (LinesTab, "Lines"), (AllotmentsTab, "Allotments"), (RecordsTab, "Records")];
+    private static readonly (string Key, string Title)[] _tabs = [(MonthsTab, "Months"), (FlowTab, "Flow"), (PlotsTab, "Plots"), (LinesTab, "Lines"), (AllotmentsTab, "Allotments"), (RecordsTab, "Records"), (RulesTab, "Rules")];
 
     private Pool? _pool;
     private PoolProjection? _projection;
@@ -32,6 +34,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private int _months = ProjectionService.DefaultMonths;
     private DeletionCounts _counts;
     private int _unexplained;
+    private int _ties;
     private bool _isMissing;
     private bool _isChangingOpening;
 
@@ -79,7 +82,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
             _pool = await poolService.GetAsync(PoolId, DisposalToken);
             _isMissing = _pool is null;
             _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-            _unexplained = await recordService.GetUnexplainedCountAsync(PoolId, DisposalToken);
+            await CountRecordsAsync();
             _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
             _summaryCurrency = await projectionService.GetSummaryCurrencyAsync(DisposalToken);
         }
@@ -164,8 +167,15 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private async Task CountAsync()
     {
         _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-        _unexplained = await recordService.GetUnexplainedCountAsync(PoolId, DisposalToken);
+        await CountRecordsAsync();
         StateHasChanged();
+    }
+
+    // What the Records and the Rules tabs say beside their names.
+    private async Task CountRecordsAsync()
+    {
+        _unexplained = await recordService.GetUnexplainedCountAsync(PoolId, DisposalToken);
+        _ties = (await ruleService.GetTiesAsync(PoolId, DisposalToken)).Count;
     }
 
     // A pool that was here and is gone was deleted, and the page leaves for the overview.
@@ -182,7 +192,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
         _pool = pool;
         _isMissing = pool is null;
         _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-        _unexplained = await recordService.GetUnexplainedCountAsync(PoolId, DisposalToken);
+        await CountRecordsAsync();
         _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
         _summaryCurrency = await projectionService.GetSummaryCurrencyAsync(DisposalToken);
 

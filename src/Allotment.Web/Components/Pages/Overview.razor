@@ -94,7 +94,7 @@ else
                                     {
                                         <td class="text-end @Narrow(column)" @key="column.Title">
                                             <div class="@Danger(column, own)">
-                                                <a class="overview-amount fg-reset" href="@column.AddressIn(pool.Pool)" title="@pool.Pool.Name: @column.LeadsTo">@Amount(column.Of(own), pool.Pool.Currency)</a>
+                                                <a class="quiet-link fg-reset" href="@column.AddressIn(pool.Pool)" title="@pool.Pool.Name: @column.LeadsTo">@Amount(column.Of(own), pool.Pool.Currency)</a>
                                             </div>
 
                                             @if (pool.Pool.Currency != _overview.Currency)

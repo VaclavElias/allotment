@@ -49,6 +49,26 @@ public static class RecordExplaining
     }
 
     /// <summary>
+    /// Whether a record that is explained in this way, pays this line and is given to these plots is
+    /// explained as the rule says: it pays the rule's line, is given whole to the rule's plot, or is the
+    /// income or the transfer the rule makes of a record.
+    /// </summary>
+    public static bool IsAs(RecordRule rule, RecordExplanation explanation, int? plannedLineId, IReadOnlyCollection<int> plotIds)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        ArgumentNullException.ThrowIfNull(plotIds);
+
+        if (explanation != rule.Explanation) return false;
+
+        return explanation switch
+        {
+            RecordExplanation.Line => plannedLineId == rule.PlannedLineId,
+            RecordExplanation.Plots => rule.PlotId is { } plotId && plotIds.Count == 1 && plotIds.Contains(plotId),
+            _ => true
+        };
+    }
+
+    /// <summary>
     /// The ties among a pool's rules, over the records given by their descriptions and amounts: two rules
     /// that find one record by phrases as long, are as particular about its direction and lead to different
     /// places, so that only their order in the pool says which takes it. Each pair of rules is there once,

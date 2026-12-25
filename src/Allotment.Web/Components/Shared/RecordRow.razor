@@ -4,7 +4,7 @@
    out, since it is what is left to do. The planned line a record pays leads to the pool's lines, with the
    leaves of the line's plots in their colours before it, and a plot a record is given to leads to its page.
    Money out has a minus before it. *@
-<div class="list-group-item d-flex align-items-center gap-3">
+<div class="list-group-item item-row d-flex align-items-center gap-3">
     @if (CanEdit)
     {
         <input type="checkbox" class="check flex-shrink-0" aria-label="Choose @Record.Description" checked="@IsChosen" @onchange="OnChoose" />
@@ -24,14 +24,14 @@
             {
                 @foreach (var share in Record.Shares)
                 {
-                    <a class="d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"plots/{share.PlotId}")" @key="share.PlotId">
+                    <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"plots/{share.PlotId}")" @key="share.PlotId">
                         <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @PlotName(share)
                     </a>
                 }
             }
             else if (Record.Explanation == RecordExplanation.Line && Record.Line is { } line)
             {
-                <a class="d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"pools/{line.PoolId}?tab=lines")" title="@LineTitle(line)">
+                <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"pools/{line.PoolId}?tab=lines")" title="@LineTitle(line)">
                     @foreach (var share in line.Shares)
                     {
                         <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" @key="share.PlotId" />

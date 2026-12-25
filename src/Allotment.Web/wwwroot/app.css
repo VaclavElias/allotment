@@ -23,9 +23,17 @@ h1:focus {
     cursor: pointer;
 }
 
+/* A name or an amount that leads to its thing, a plot, a line or a pool, reads as text among text: it keeps the
+   colour it is given and is underlined only under the pointer. Bootstrap has no utility that underlines on
+   hover alone, so the link's own variables are set here. */
+.quiet-link {
+    --bs-link-decoration: none;
+    --bs-link-hover-decoration: underline;
+}
+
 /* How close the rows are: the user's choice (Density), which App.razor writes on <html> as data-density, and
    nothing for the roomy rows Allotment starts with. A row of a list is item-row, an item of a card card-item in
-   its card-items. The text keeps its size; the room around it, the boxes and the buttons get smaller, through
+   its card-items, and a table of figures follows by itself. The text keeps its size; the room around it, the boxes and the buttons get smaller, through
    Bootstrap's own variables where it has one. A label and a project's chip in a row get smaller with it, their
    text too. The sidebar follows the same choice with values of its own (the --density-nav- ones): its rows are
    links with no boxes in them, so they can stay a little roomier than a list's. */
@@ -101,6 +109,13 @@ h1:focus {
         --bs-chip-padding-x: 0.5rem;
         font-size: var(--density-badge-font);
     }
+
+/* A table of figures follows the same choice. Bootstrap sets the room of a cell on the cell itself, so the
+   smaller room is given there too. */
+[data-density] .table > :not(caption) > * > * {
+    --bs-table-cell-padding-y: var(--density-row-padding);
+    line-height: var(--density-line-height, inherit);
+}
 
 [data-density] .card-item {
     padding-block: var(--density-row-padding);
