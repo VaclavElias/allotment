@@ -4,25 +4,15 @@ using Allotment.Domain.Planning;
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// Where a pool's money goes in a month or in a year, as a drawing on its page. The page loads the projection
-/// of the months ahead and hands it over, in the pool's currency or in the one the page shows it in, and a
-/// year is asked for here, in the same currency, since it can start before them. The
-/// names of what comes in and of the plots of other pools come from the lines and the rules, which are loaded
-/// here and again whenever <see cref="ChangeNotifier"/> says the plan or a plot changed.
+/// Where the plan says a pool's money goes in a month or in a year, on its page: the bands of a
+/// <see cref="FlowDrawing"/>. The page loads the projection of the months ahead and hands it over, in the
+/// pool's currency or in the one the page shows it in, and a year is asked for here, in the same currency,
+/// since it can start before them. The names of what comes in and of the plots of other pools come from the
+/// lines and the rules, which are loaded here and again whenever <see cref="ChangeNotifier"/> says the plan or
+/// a plot changed.
 /// </summary>
 public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleService ruleService, PoolService poolService, ProjectionService projectionService, ChangeNotifier changes) : CancellableComponent
 {
-    // The pool's bar is this high, in pixels, and every band is drawn to its scale.
-    private const double BarHeight = 240;
-
-    // A name with its amount under it needs this much, however thin its band is.
-    private const double RowHeight = 38;
-
-    private const double RowGap = 6;
-
-    // The thinnest a band's own bar is drawn, so the smallest amount is still seen.
-    private const double LeastHeight = 2;
-
     private List<PlannedLine>? _lines;
     private List<AllotmentRule>? _rules;
     private HashSet<int> _visiblePools = [];
@@ -115,9 +105,9 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     }
 
     // A year starts as the year of the month that was shown.
-    private async Task SetPeriodAsync(ChangeEventArgs change)
+    private async Task SetPeriodAsync(bool isYear)
     {
-        _isYear = change.Value?.ToString() == "year";
+        _isYear = isYear;
 
         if (!_isYear) return;
 
@@ -175,13 +165,13 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     // give to plots of this one, each leading to its own drawing where the user sees that pool, and, when the
     // plan allots more than comes in, what is taken from the remainder. An income that was changed from a
     // date is two lines of one name, and one band.
-    private List<Band> ComesIn(IReadOnlyList<PoolMonth> months)
+    private List<FlowBand> ComesIn(IReadOnlyList<PoolMonth> months)
     {
-        var bands = new List<Band>();
+        var bands = new List<FlowBand>();
 
         foreach (var named in months.SelectMany(month => month.Sums.Incomes).GroupBy(fallen => _lines?.Find(line => line.Id == fallen.LineId)?.Name ?? "Income"))
         {
-            bands.Add(new Band($"line-{named.Key}", named.Key, named.Sum(fallen => fallen.Amount), Pool.Colour, Address: $"pools/{Pool.Id}?tab=lines"));
+            bands.Add(new FlowBand($"line-{named.Key}", named.Key, named.Sum(fallen => fallen.Amount), Pool.Colour, Address: $"pools/{Pool.Id}?tab=lines"));
         }
 
         foreach (var given in GivenByOthers(months).GroupBy(allotment => allotment.FromPoolId))
@@ -189,7 +179,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
             var from = _rules?.Find(rule => rule.PoolId == given.Key)?.Pool;
             Money? taken = from is null || from.Currency == Pool.Currency || Projection.IsConverted ? null : new Money(given.Sum(allotment => allotment.Taken), from.Currency);
 
-            bands.Add(new Band($"pool-{given.Key}", $"From {from?.Name ?? "another pool"}", given.Sum(allotment => allotment.Given), from?.Colour, IconName.Folder, _visiblePools.Contains(given.Key) ? $"pools/{given.Key}?tab=flow{ShownIn('&')}" : null, taken));
+            bands.Add(new FlowBand($"pool-{given.Key}", $"From {from?.Name ?? "another pool"}", given.Sum(allotment => allotment.Given), from?.Colour, IconName.Folder, _visiblePools.Contains(given.Key) ? $"pools/{given.Key}?tab=flow{ShownIn('&')}" : null, taken));
         }
 
         var income = months.Sum(month => month.Sums.Income);
@@ -197,7 +187,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
 
         if (allotted > income)
         {
-            bands.Add(new Band("remainder", "From what was not allotted", allotted - income, null, IsPlain: true));
+            bands.Add(new FlowBand("remainder", "From what was not allotted", allotted - income, null, IsPlain: true));
         }
 
         bands.RemoveAll(band => band.Amount <= 0);
@@ -208,13 +198,13 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     // Where it goes: each plot of the pool with what it was given, by this pool and by others, the plots of
     // other pools this one gives to, and what no allotment took. A plot leads to its page, one of another
     // pool where the user sees that pool.
-    private List<Band> GoesTo(IReadOnlyList<PoolMonth> months)
+    private List<FlowBand> GoesTo(IReadOnlyList<PoolMonth> months)
     {
-        var bands = new List<Band>();
+        var bands = new List<FlowBand>();
 
         foreach (var plot in Pool.Plots)
         {
-            bands.Add(new Band($"plot-{plot.Id}", plot.Name, months.Sum(month => month.Of(plot.Id)?.Received ?? 0), plot.Colour, IconName.Leaf, $"plots/{plot.Id}"));
+            bands.Add(new FlowBand($"plot-{plot.Id}", plot.Name, months.Sum(month => month.Of(plot.Id)?.Received ?? 0), plot.Colour, IconName.Leaf, $"plots/{plot.Id}"));
         }
 
         foreach (var taken in months.SelectMany(month => month.Sums.Allotments).Where(allotment => !Pool.Plots.Exists(plot => plot.Id == allotment.PlotId)).GroupBy(allotment => allotment.PlotId))
@@ -224,7 +214,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
             var name = plot is null ? "A plot of another pool" : to is null ? plot.Name : $"{to.Name}: {plot.Name}";
             Money? given = to is null || to.Currency == Pool.Currency || Projection.IsConverted ? null : new Money(taken.Sum(allotment => allotment.Given), to.Currency);
 
-            bands.Add(new Band($"plot-{taken.Key}", name, taken.Sum(allotment => allotment.Taken), plot?.Colour, IconName.Leaf, to is not null && _visiblePools.Contains(to.Id) ? $"plots/{taken.Key}" : null, given));
+            bands.Add(new FlowBand($"plot-{taken.Key}", name, taken.Sum(allotment => allotment.Taken), plot?.Colour, IconName.Leaf, to is not null && _visiblePools.Contains(to.Id) ? $"plots/{taken.Key}" : null, given));
         }
 
         var income = months.Sum(month => month.Sums.Income);
@@ -232,7 +222,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
 
         if (income > allotted)
         {
-            bands.Add(new Band("remainder", "Not allotted", income - allotted, null, IsPlain: true));
+            bands.Add(new FlowBand("remainder", "Not allotted", income - allotted, null, IsPlain: true));
         }
 
         bands.RemoveAll(band => band.Amount <= 0);
@@ -243,60 +233,6 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     // What other pools gave to plots of this one in the months.
     private IEnumerable<ProjectedAllotment> GivenByOthers(IReadOnlyList<PoolMonth> months) =>
         months.SelectMany(month => month.Sums.Plots).SelectMany(plot => plot.Allotments).Where(allotment => allotment.FromPoolId != Pool.Id);
-
-    // The bands of the months with their places; null when nothing moves in them.
-    private Drawing? Draw(IReadOnlyList<PoolMonth> months)
-    {
-        var comesIn = ComesIn(months);
-        var goesTo = GoesTo(months);
-        var total = (double)Math.Max(comesIn.Sum(band => band.Amount), goesTo.Sum(band => band.Amount));
-
-        if (total <= 0) return null;
-
-        var scale = BarHeight / total;
-        var height = Math.Max(BarHeight, Math.Max(HeightOf(comesIn, scale), HeightOf(goesTo, scale)));
-        var barTop = (height - BarHeight) / 2;
-
-        return new Drawing(height, barTop, Place(comesIn, scale, height, barTop), Place(goesTo, scale, height, barTop));
-    }
-
-    private static double BarOf(Band band, double scale) => Math.Max((double)band.Amount * scale, LeastHeight);
-
-    // A column of bands, each in a row that has room for its name.
-    private static double HeightOf(List<Band> bands, double scale) => bands.Sum(band => Math.Max(BarOf(band, scale), RowHeight)) + RowGap * Math.Max(0, bands.Count - 1);
-
-    // The bands of one side from the top down, the column in the middle of the drawing's height, and their
-    // ends at the pool's bar one after another with no gap.
-    private static List<PlacedBand> Place(List<Band> bands, double scale, double height, double barTop)
-    {
-        var placed = new List<PlacedBand>(bands.Count);
-        var rowTop = (height - HeightOf(bands, scale)) / 2;
-        var along = barTop;
-
-        foreach (var band in bands)
-        {
-            var bar = BarOf(band, scale);
-            var row = Math.Max(bar, RowHeight);
-            var share = (double)band.Amount * scale;
-
-            placed.Add(new PlacedBand(band, rowTop + (row - bar) / 2, bar, along, along + Math.Max(share, 1)));
-
-            rowTop += row + RowGap;
-            along += share;
-        }
-
-        return placed;
-    }
-
-    // The band between its own bar, at one edge of the drawing, and its part of the pool's bar in the middle.
-    private static string Ribbon(PlacedBand placed, int edge, int middle)
-    {
-        var bend = Number((edge + middle) / 2d);
-        var (top, bottom) = (Number(placed.Top), Number(placed.Top + placed.Height));
-        var (barTop, barBottom) = (Number(placed.BarTop), Number(placed.BarBottom));
-
-        return $"M{edge} {top} C{bend} {top} {bend} {barTop} {middle} {barTop} L{middle} {barBottom} C{bend} {barBottom} {bend} {bottom} {edge} {bottom} Z";
-    }
 
     // The sums of the months in words, which is the drawing for whoever does not see it. A year that the plan
     // covers in part says which of its months these are.
@@ -332,33 +268,6 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     // What an address takes so that the page it leads to is shown in the same currency: nothing for the pool's own.
     private string ShownIn(char separator) => Projection.IsConverted ? $"{separator}in={Projection.Currency}" : "";
 
-    // A band's amount, in the currency that is shown, and after it in brackets the same money in another
-    // pool's; where everything was converted into one currency there is no other.
-    private string AmountText(Band band)
-    {
-        var amount = new Money(band.Amount, Projection.Currency).AmountText;
-
-        return band.Other is { } other ? $"{amount} ({other})" : amount;
-    }
-
-    // A band has the colour a user gave to what it stands for, and the interface's own when there is none;
-    // what is not allotted has no colour, which keeps it apart from everything that has a purpose.
-    private static string? ThemeOf(Band band) => band.IsPlain ? null : band.Colour?.ThemeClass() ?? "theme-primary";
-
     // A number for the drawing: the browser reads a point as the decimal sign, whatever the server's language.
     private static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
-
-    // Something the money comes from or goes to, with its amount in the pool's currency.
-    private sealed record Band(string Key, string Name, decimal Amount, Colour? Colour, IconName? Icon = null, string? Address = null, Money? Other = null, bool IsPlain = false);
-
-    // A band with its own bar, from its top down, and its part of the pool's bar.
-    private sealed record PlacedBand(Band Band, double Top, double Height, double BarTop, double BarBottom)
-    {
-        public double Middle => Top + Height / 2;
-    }
-
-    private sealed record Drawing(double Height, double BarTop, List<PlacedBand> ComesIn, List<PlacedBand> GoesTo)
-    {
-        public bool HasOtherCurrency => ComesIn.Exists(placed => placed.Band.Other is not null) || GoesTo.Exists(placed => placed.Band.Other is not null);
-    }
 }

@@ -57,6 +57,13 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     [SupplyParameterFromQuery(Name = "in")]
     private string? In { get; set; }
 
+    /// <summary>
+    /// What the address asks the Flow tab to draw, as in "pools/4?tab=flow&amp;view=real": the records with
+    /// "real", and the plan with anything else.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "view")]
+    private string? View { get; set; }
+
     private string ShownTab => Array.Exists(_tabs, tab => tab.Key == Tab) ? Tab ?? MonthsTab : MonthsTab;
 
     // The tabs that show what the plan works out; the others show what was typed, in the currency it was typed in.
@@ -66,6 +73,9 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private string? OtherCurrency => _pool is not null && _summaryCurrency is { } currency && currency != _pool.Currency ? currency : null;
 
     private bool IsInSummary => OtherCurrency is { } currency && string.Equals(In, currency, StringComparison.OrdinalIgnoreCase);
+
+    // The Flow tab draws the records in the place of the plan.
+    private bool IsReal => ShownTab == FlowTab && string.Equals(View, "real", StringComparison.OrdinalIgnoreCase);
 
     // "Start again from this month" is for a plan that has started: one that starts later has its start on the Plots tab.
     private bool CanStartAgain => _pool is { CanEdit: true } && _pool.StartsOn <= projectionService.CurrentMonth;
@@ -113,13 +123,19 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     // A tab keeps the currency that is shown, so it is still there on the way back to the months.
     private string TabAddress(string tab) => Address(tab, IsInSummary);
 
-    private string Address(string tab, bool inSummary)
+    // The Flow tab keeps what it draws, the plan or the records, unless the address is asked for the other.
+    private string Address(string tab, bool inSummary, bool? isReal = null)
     {
-        var query = new List<string>(2);
+        var query = new List<string>(3);
 
         if (tab != MonthsTab)
         {
             query.Add($"tab={tab}");
+        }
+
+        if (tab == FlowTab && (isReal ?? IsReal))
+        {
+            query.Add("view=real");
         }
 
         if (inSummary && OtherCurrency is { } currency)

@@ -1,0 +1,76 @@
+@* What a drawing adds up, a month or a year, with the arrows that step through them and the way back to this
+   month or this year. Whoever shows it keeps the month or the year and says what it is called. *@
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <label class="d-flex align-items-center gap-3 fs-sm fg-2">
+        Show
+        <select class="form-control form-control-sm w-auto" aria-label="What the drawing adds up" @onchange="SetPeriodAsync">
+            <option value="month" selected="@(!IsYear)">A month</option>
+            <option value="year" selected="@IsYear">A year</option>
+        </select>
+    </label>
+
+    <div class="d-flex align-items-center gap-3 mx-auto">
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The @Span before" title="The @Span before" disabled="@(!CanStepBack)" @onclick="() => OnStep.InvokeAsync(-1)">
+            <Icon Name="IconName.ArrowLeft" />
+        </button>
+
+        <span class="fw-semibold">@Label</span>
+
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The @Span after" title="The @Span after" disabled="@(!CanStepOn)" @onclick="() => OnStep.InvokeAsync(1)">
+            <Icon Name="IconName.ArrowRight" />
+        </button>
+    </div>
+
+    @if (CanGoToNow)
+    {
+        <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@IsAtNow" @onclick="OnNow">This @Span</button>
+    }
+</div>
+
+@code {
+    /// <summary>
+    /// True when a year is added up, and a month otherwise.
+    /// </summary>
+    [Parameter]
+    public bool IsYear { get; set; }
+
+    /// <summary>
+    /// What the month or the year shown is called, as in "March 2027".
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public bool CanStepBack { get; set; }
+
+    [Parameter]
+    public bool CanStepOn { get; set; }
+
+    /// <summary>
+    /// False where this month or this year cannot be shown, and the way back to it is left out.
+    /// </summary>
+    [Parameter]
+    public bool CanGoToNow { get; set; }
+
+    [Parameter]
+    public bool IsAtNow { get; set; }
+
+    /// <summary>
+    /// A year was picked, with true, or a month.
+    /// </summary>
+    [Parameter]
+    public EventCallback<bool> OnPeriod { get; set; }
+
+    /// <summary>
+    /// An arrow was pressed: one step back, with -1, or one on.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnStep { get; set; }
+
+    [Parameter]
+    public EventCallback OnNow { get; set; }
+
+    private string Span => IsYear ? "year" : "month";
+
+    private Task SetPeriodAsync(ChangeEventArgs change) => OnPeriod.InvokeAsync(change.Value?.ToString() == "year");
+}
