@@ -1,0 +1,30 @@
+@* The head sits at the right edge of the view box so the tail follows the tangent of the flight. *@
+<div class="park-trails position-absolute top-0 start-0 w-100 h-100">
+    <div class="park-comet position-absolute">
+        <svg class="d-block w-100 overflow-visible" viewBox="-160 -20 160 40">
+            <defs>
+                <linearGradient id="park-tail">
+                    <stop stop-color="var(--bs-sky-200)" stop-opacity="0" />
+                    <stop offset=".65" stop-color="var(--park-ice)" stop-opacity=".32" />
+                    <stop offset="1" stop-color="currentColor" />
+                </linearGradient>
+                <radialGradient id="park-coma">
+                    <stop stop-color="currentColor" />
+                    <stop offset=".24" stop-color="var(--park-ice)" stop-opacity=".65" />
+                    <stop offset="1" stop-color="var(--bs-sky-200)" stop-opacity="0" />
+                </radialGradient>
+            </defs>
+            <g fill="url(#park-tail)">
+                <path d="M-158-15Q-62-3 0-3V3Q-77 3-158-15" opacity=".44" />
+                <path d="M-118 9Q-37 2 0-2V2Q-40 6-118 9" opacity=".52" />
+                <path d="M-155-5Q-60-2 0-1V1Q-50 1-155-5" />
+            </g>
+            <circle r="17" fill="url(#park-coma)" />
+            <circle r="3.2" fill="currentColor" />
+        </svg>
+    </div>
+    <div class="park-night">
+        <span class="park-meteor position-absolute"></span>
+        <span class="park-meteor position-absolute"></span>
+    </div>
+</div>

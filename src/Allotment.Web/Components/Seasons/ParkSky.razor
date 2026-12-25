@@ -2,18 +2,13 @@
 <svg class="park-day position-absolute top-0 start-0 w-100 max-h-100" viewBox="0 0 1000 600" preserveAspectRatio="none">
     <defs>
         <path id="park-cloud" d="M-116 8Q-93 4-63 4Q-48-10-31-6C-19-34 20-28 30-9Q54-12 65 3Q102 4 123 8Q14 13-116 8" />
-        <path id="park-bird" d="M-14-3Q-4-3 0 2Q4-4 15-4Q6-2 0 6Q-5 0-14-3" />
+        <path id="park-wing" d="M-.5 0Q4-6 15-6Q6-4 0 3Z" />
     </defs>
     <g fill="var(--bs-white)" opacity=".48">
         <use href="#park-cloud" transform="translate(120 158) scale(.85)" />
         <use href="#park-cloud" transform="translate(900 211) scale(.7)" />
         <use href="#park-cloud" transform="translate(740 78) scale(.43)" />
         <use href="#park-cloud" transform="translate(250 51) scale(.45)" />
-    </g>
-    <g fill="var(--bs-slate-400)" opacity=".6" class="d-none lg:d-block">
-        <use href="#park-bird" transform="translate(130 260) scale(.68)" />
-        <use href="#park-bird" transform="translate(153 250) scale(.4)" />
-        <use href="#park-bird" transform="translate(180 260) scale(.47)" />
     </g>
 </svg>
 
@@ -90,6 +85,12 @@
     </g>
 </svg>
 
+<ParkFlock Animate="Animate" />
+@if (Animate)
+{
+    <ParkTrails />
+}
+
 <svg class="park-orb position-absolute" viewBox="0 0 180 180">
     <circle cx="90" cy="90" r="90" opacity=".05" />
     <circle cx="90" cy="90" r="66" opacity=".1" />
@@ -103,3 +104,8 @@
         <circle cx="107" cy="103" r="3" />
     </g>
 </svg>
+
+@code {
+    [Parameter]
+    public bool Animate { get; set; }
+}

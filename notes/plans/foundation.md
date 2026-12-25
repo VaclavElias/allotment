@@ -95,6 +95,12 @@ Mortar is checked out beside this repository (`../mortar`). Read it as it is on 
 | **Adapted** | The instructions, rewritten to describe Allotment and nothing that is not built; authentication and the principal, under Allotment's name and with registrations of its own; `CurrentUser` with its read-only guard and the test that every changing method has one; `Access`, by pool; sharing, its service, its members page and its invitation page; the shell, with pools and plots where Mortar has projects and labels; the user's menu and settings; the welcome, about, account, error and theme pages; the demo's mechanism with new content; the deletion of a user's data; the NDepend project with its suppressions; the deployment workflow |
 | **Left behind** | Items, labels, views, the cards page with its drag and drop, Markdown, search, the export and import of items. `CardGrid` may come back for plots as cards |
 
+### Seasonal park
+
+The 0.0.23.0 update of 2026-12-25 brings Mortar's aligned theme controls and animated park to Allotment. The welcome page has migrating birds by day, an emperor dragonfly on summer days and a comet in every season. The signed-in footer repeats the comet above the text. Meteors appear in both at night. The [work queue](../now.md#2-done) records the checks and what awaits review.
+
+The park components and their stylesheet match Mortar's. The apps have different icons and rules for tables and navigation. D2 still stands. If another change needs to land in both apps, consider sharing the park components and their CSS in a small Razor Class Library. Each app would keep its own layout, branding and settings.
+
 ## Open questions
 
 Each has a proposal; where the maintainer says nothing, the proposal stands when the M1 plan is written. [The M1 plan](m1.md#the-foundations-questions-settled) says how each was settled.

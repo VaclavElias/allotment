@@ -1,7 +1,7 @@
 @* The hills can stretch to fill the page. Each grove has its own view box so trees keep their shape.
    The centre of the path bends away from the footer. *@
 <div class="park-art park-scene position-absolute top-0 start-0 w-100 h-100 pe-none" aria-hidden="true">
-    <ParkSky />
+    <ParkSky Animate="@(LeafCount > 0)" />
     <div class="park-land position-absolute bottom-0 start-0 w-100">
         <svg class="position-absolute top-0 start-0 w-100 h-100" viewBox="0 0 1000 250" preserveAspectRatio="none">
             <defs>
@@ -48,6 +48,11 @@
             <use href="#park-tree" class="park-oak" transform="translate(222 195) scale(-1.42 1.76)" />
             <ParkWind Count="@(LeafCount / 2)" FromRight />
         </svg>
+
+        @if (LeafCount > 0)
+        {
+            <ParkDragonfly />
+        }
 
         <svg class="park-ground position-absolute bottom-0 start-0 w-100" viewBox="0 0 1000 50" preserveAspectRatio="none">
             @for (var number = 0; number < 80; number++)

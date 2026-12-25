@@ -1,5 +1,10 @@
-@* The park fades into the shell before the footer text. The only movement is one leaf coming to rest. *@
+@* The comet crosses the clear strip above the text and behind the trees. *@
 <div class="park-art park-footer position-relative h-100 overflow-hidden pe-none" aria-hidden="true">
+    @if (Animate)
+    {
+        <ParkTrails />
+    }
+
     <svg class="position-absolute start-0 bottom-0 h-100" viewBox="0 0 250 60" preserveAspectRatio="xMinYMax meet">
         <defs>
             <linearGradient id="park-ridge">

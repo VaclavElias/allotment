@@ -1,0 +1,33 @@
+@* Each bird has a pair of wings hinged at the body. The second flock joins only when the sky moves. *@
+@for (var flock = 0; flock < (Animate ? 2 : 1); flock++)
+{
+    <div class="park-day park-flock position-absolute @(Animate ? "park-migrating" : null) @(flock == 1 ? "park-followers" : null)">
+        <svg class="d-block w-100 overflow-visible" viewBox="-60 -20 120 40">
+            @for (var index = 0; index < (flock == 0 ? 3 : 5); index++)
+            {
+                var bird = _birds[index];
+                <g transform="@bird.Position" style="--wing-delay: @bird.Delay;">
+                    <path d="M-2 0Q1-2 3 0L0 3Z" />
+                    <use class="park-wing" href="#park-wing" />
+                    <g transform="scale(-1 1)">
+                        <use class="park-wing" href="#park-wing" />
+                    </g>
+                </g>
+            }
+        </svg>
+    </div>
+}
+
+@code {
+    private static readonly (string Position, string Delay)[] _birds =
+    [
+        ("translate(-26 6) scale(.86)", "-1.3s"),
+        ("translate(-3 -6) scale(.54)", "-.7s"),
+        ("translate(23 3) scale(.65)", "-2.8s"),
+        ("translate(-48 -4) scale(.5)", "-2s"),
+        ("translate(45 13) scale(.74)", "-.3s")
+    ];
+
+    [Parameter]
+    public bool Animate { get; set; }
+}

@@ -6,6 +6,11 @@
     display: none;
 }
 
+/* Keep the switch's wrapping span exactly as tall as its icon, without a text baseline. */
+.btn-icon[data-theme-toggle] svg {
+    display: block;
+}
+
 /* Blazor moves the focus to a page's heading after a navigation, for a screen reader; the ring around it helps nobody. */
 h1:focus {
     outline: none;

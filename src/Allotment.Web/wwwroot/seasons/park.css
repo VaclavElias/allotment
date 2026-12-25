@@ -146,6 +146,61 @@ html:not([data-season=summer]) .park-grass {
     max-height: 55%;
 }
 
+.park-flock {
+    width: clamp(5rem, 11vw, 10rem);
+    left: 10%;
+    top: 39%;
+    fill: var(--bs-slate-500);
+    opacity: .58;
+}
+
+/* Keep a single flock at rest when movement is off. */
+.park-followers, .park-trails, .park-dragonfly {
+    display: none;
+}
+
+.park-trails {
+    --park-ice: var(--bs-sky-100);
+    color: var(--bs-white);
+}
+
+/* Move the wrappers so the percentages refer to the sky or footer, outside the SVG view boxes. */
+.park-comet {
+    width: clamp(5rem, 12vw, 11rem);
+    offset-anchor: right center;
+    --flight: shape(from 13% 17%, curve to 120% 76% with 49% -12% / 69% 5%);
+}
+
+[data-bs-theme=light] .park-scene .park-comet {
+    --brightness: .74;
+}
+
+.park-migrating {
+    --flight: shape(from -14% 44%, curve to 40% 7% with 16% 46% / 12% 7%, curve to 114% 24% with 80% 7% / 83% 34%);
+    offset-rotate: 0deg;
+}
+
+.park-followers {
+    width: clamp(4.5rem, 9vw, 8rem);
+}
+
+.park-meteor {
+    width: clamp(3rem, 7vw, 7rem);
+    height: 2px;
+    top: 4%;
+    left: 28%;
+    background: linear-gradient(to right, transparent, var(--bs-sky-200) 90%, currentColor);
+    clip-path: polygon(0 50%, 97% 0, 100% 50%, 97% 100%);
+    --bearing: 149deg;
+    --distance: min(19vw, 19rem);
+}
+
+.park-meteor + .park-meteor {
+    top: 4rem;
+    left: 95%;
+    --bearing: 131deg;
+}
+
 .park-land {
     height: clamp(10rem, min(25vw, 42vh), 25rem);
 }
@@ -161,6 +216,17 @@ html:not([data-season=summer]) .park-grass {
     height: 20%;
 }
 
+/* On a small desktop the headline reaches further into the arc. Climb early and descend later. */
+@media (max-width: 1279.98px), (max-height: 767.98px) {
+    .park-migrating {
+        --flight: shape(from -14% 44%, curve to 32% 6% with 10% 47% / 3% 6%, curve to 114% 30% with 83% 6% / 80% 6%);
+    }
+
+    .park-comet {
+        --flight: shape(from 13% 17%, curve to 51% 5% with 19% 7% / 32% 5%, curve to 115% 59% with 100% 5% / 85% 33%);
+    }
+}
+
 /* Bootstrap's lg is where the shell's sidebar fits. Below it the words need more of the sky too. */
 @media (max-width: 1023.98px) {
     .park-galaxy {
@@ -173,6 +239,28 @@ html:not([data-season=summer]) .park-grass {
 
     .park-orb {
         right: 6%;
+    }
+
+    .park-flock {
+        top: 3rem;
+        left: 5%;
+    }
+
+    .park-migrating {
+        --flight: shape(from -15% 4rem, curve to 115% 5rem with 47% 2.75rem);
+    }
+
+    .park-comet {
+        --flight: shape(from 2% 1rem, curve to 130% 6rem with 60% 4rem);
+    }
+
+    .park-meteor {
+        --distance: 5rem;
+    }
+
+    .park-meteor + .park-meteor {
+        top: 2%;
+        left: 64%;
     }
 }
 
@@ -198,6 +286,28 @@ html:not([data-season=summer]) .park-grass {
     width: 40%;
 }
 
+.park-footer .park-trails {
+    --park-ice: light-dark(var(--bs-sky-400), var(--bs-sky-100));
+    color: light-dark(var(--bs-sky-600), var(--bs-white));
+    opacity: .78;
+}
+
+.park-footer .park-comet {
+    width: clamp(4rem, 7vw, 6rem);
+    --flight: shape(from -4% 42%, curve to 125% 42% with 52% 0%);
+}
+
+.park-footer .park-meteor {
+    width: 2.5rem;
+    left: 21%;
+    --distance: min(4vw, 2.75rem);
+}
+
+.park-footer .park-meteor + .park-meteor {
+    top: 2%;
+    left: 90%;
+}
+
 [data-season=spring] .park-drift {
     color: var(--bs-rose-100);
     scale: .68;
@@ -211,7 +321,7 @@ html:not([data-season=summer]) .park-grass {
     transform: translate(36px, 24px) rotate(346deg);
 }
 
-/* Falling leaves turn as they descend. In the shell a single leaf settles and the scene stays still. */
+/* Falling leaves turn as they descend. In the shell a single leaf settles. */
 @keyframes park-fall {
     0% { opacity: 0; transform: translate(0, 0); }
     14% { opacity: .95; }
@@ -251,7 +361,112 @@ html:not([data-season=summer]) .park-grass {
     100% { transform: translate(36px, 24px) rotate(346deg); }
 }
 
+/* A pass takes half the cycle. The comet rests between passes and the two flocks alternate. */
+@keyframes park-pass {
+    0% { opacity: 0; offset-distance: 0%; transform: translateX(var(--from, 0px)); }
+    4%, 47% { opacity: var(--brightness, 1); }
+    50%, 100% { opacity: 0; offset-distance: 100%; transform: translateX(var(--to, 0px)); }
+}
+
+/* A few wingbeats followed by a glide. Each wing turns about its root at the bird's body. */
+@keyframes park-wingbeat {
+    0%, 26%, 52% { transform: rotate(-12deg); }
+    13%, 39%, 65% { transform: rotate(38deg); }
+    78%, 94% { transform: rotate(6deg); }
+    100% { transform: rotate(-12deg); }
+}
+
+@keyframes park-shoot {
+    0% { opacity: 0; transform: rotate(var(--bearing)) translateX(0) scaleX(.2); }
+    .6% { opacity: .9; }
+    2.5%, 100% { opacity: 0; transform: rotate(var(--bearing)) translateX(var(--distance)); }
+}
+
+/* The dragonfly hovers between short darts, turning at the far end of the meadow. */
+@keyframes park-patrol {
+    0%, 100% { transform: translate(0, 0) rotate(-8deg); }
+    10% { transform: translate(1vw, -.5rem); }
+    15% { transform: translate(8vw, -2rem) rotate(-6deg); }
+    28% { transform: translate(9vw, -1.5rem); }
+    36% { transform: translate(16vw, 1rem) rotate(14deg); }
+    47% { transform: translate(16vw, .5rem); }
+    49% { transform: translate(16vw, .5rem) scaleX(-1); }
+    62% { transform: translate(11vw, 0) scaleX(-1); }
+    74% { transform: translate(10vw, .75rem) scaleX(-1); }
+    82% { transform: translate(0, 0) scaleX(-1); }
+    96% { transform: translate(0, -.5rem) scaleX(-1); }
+}
+
+@keyframes park-whir {
+    from { transform: scaleY(.32); }
+    to { transform: scaleY(1); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+    [data-season]:not([data-motion=off]) .park-trails,
+    [data-season][data-bs-theme=light]:not([data-motion=off]) .park-followers {
+        display: block;
+    }
+
+    [data-season]:not([data-motion=off]) :is(.park-comet, .park-migrating) {
+        left: 0;
+        top: 0;
+        offset-path: var(--flight);
+        animation: park-pass 54s linear infinite both;
+    }
+
+    [data-season]:not([data-motion=off]) .park-migrating {
+        --brightness: .58;
+        animation-duration: 74s;
+        animation-delay: -7s;
+    }
+
+    [data-season]:not([data-motion=off]) .park-followers {
+        --brightness: .48;
+        animation-delay: -44s;
+    }
+
+    [data-season]:not([data-motion=off]) .park-migrating .park-wing {
+        animation: park-wingbeat 3.8s ease-in-out var(--wing-delay) infinite;
+    }
+
+    [data-season]:not([data-motion=off]) .park-meteor {
+        animation: park-shoot 29s linear 6s infinite both;
+    }
+
+    [data-season]:not([data-motion=off]) .park-meteor + .park-meteor {
+        animation: park-shoot 41s linear 19s infinite both;
+    }
+
+    [data-season=summer][data-bs-theme=light]:not([data-motion=off]) .park-dragonfly {
+        display: block;
+        left: 9%;
+        top: 4%;
+        width: clamp(2.25rem, 3.75vw, 3.5rem);
+        animation: park-patrol 18s ease-in-out infinite;
+    }
+
+    [data-season=summer][data-bs-theme=light]:not([data-motion=off]) :is(.park-forewings, .park-hindwings) {
+        animation: park-whir .09s ease-in-out infinite alternate;
+    }
+
+    [data-season=summer][data-bs-theme=light]:not([data-motion=off]) .park-hindwings {
+        animation-delay: -.09s;
+    }
+
+    /* Older browsers still have room for a straight crossing above the text. */
+    @supports not (offset-path: shape(from 0% 0%, curve to 100% 100% with 25% 0% / 75% 100%)) {
+        [data-season]:not([data-motion=off]) :is(.park-comet, .park-migrating) {
+            top: min(5%, 2rem);
+            --from: -100%;
+            --to: 102vw;
+        }
+
+        [data-season]:not([data-motion=off]) .park-footer .park-comet {
+            top: 0;
+        }
+    }
+
     :is([data-season=autumn], [data-season=spring]):not([data-motion=off]) .park-drift {
         display: inline;
         animation: park-fall var(--drift-time) linear var(--drift-delay) infinite;
