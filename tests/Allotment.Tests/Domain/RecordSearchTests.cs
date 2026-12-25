@@ -25,6 +25,57 @@ public class RecordSearchTests
         RecordSearch.Amount(word).Should().Be(decimal.Parse(amount, CultureInfo.InvariantCulture));
     }
 
+    [Fact]
+    public void ASignBeforeAnAmount_IsALimit_AgainstItOrAfterASpace_AndNoWord()
+    {
+        RecordSearch.Limits(null).Should().BeEmpty();
+        RecordSearch.Limits("grocer 41.20").Should().BeEmpty();
+        RecordSearch.Limits("> 500").Should().Equal(new AmountLimit(AmountComparison.More, 500));
+        RecordSearch.Limits(">500").Should().Equal(new AmountLimit(AmountComparison.More, 500));
+        RecordSearch.Limits(">= 41,20  <=-60").Should().Equal(new AmountLimit(AmountComparison.AtLeast, 41.2m), new AmountLimit(AmountComparison.AtMost, 60));
+        RecordSearch.Limits("< 20 grocer =7").Should().Equal(new AmountLimit(AmountComparison.Less, 20), new AmountLimit(AmountComparison.Equal, 7));
+        RecordSearch.Limits("> 0").Should().Equal(new AmountLimit(AmountComparison.More, 0));
+
+        RecordSearch.Words("> 500").Should().BeEmpty();
+        RecordSearch.Words("< 20 grocer =7").Should().Equal("grocer");
+        RecordSearch.Words("one two three four five > 6 seven").Should().Equal("one", "two", "three", "four", "five");
+    }
+
+    [Fact]
+    public void ASignWithNoAmount_AsksForNothing_AndOneBeforeAWordIsPartOfIt()
+    {
+        RecordSearch.Words(">").Should().BeEmpty();
+        RecordSearch.Limits(">").Should().BeEmpty();
+        RecordSearch.Words("> grocer").Should().Equal("grocer");
+        RecordSearch.Limits("> grocer").Should().BeEmpty();
+        RecordSearch.Words("=grocer <3a").Should().Equal("=grocer", "<3a");
+        RecordSearch.Limits("=grocer <3a").Should().BeEmpty();
+
+        RecordSearch.IsAny(null).Should().BeFalse();
+        RecordSearch.IsAny("  ").Should().BeFalse();
+        RecordSearch.IsAny(">=").Should().BeFalse();
+        RecordSearch.IsAny("grocer").Should().BeTrue();
+        RecordSearch.IsAny("< 20").Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(AmountComparison.Equal, "500", true)]
+    [InlineData(AmountComparison.Equal, "-500", true)]
+    [InlineData(AmountComparison.Equal, "500.01", false)]
+    [InlineData(AmountComparison.More, "500.01", true)]
+    [InlineData(AmountComparison.More, "-500.01", true)]
+    [InlineData(AmountComparison.More, "500", false)]
+    [InlineData(AmountComparison.AtLeast, "-500", true)]
+    [InlineData(AmountComparison.AtLeast, "499.99", false)]
+    [InlineData(AmountComparison.Less, "-499.99", true)]
+    [InlineData(AmountComparison.Less, "500", false)]
+    [InlineData(AmountComparison.AtMost, "500", true)]
+    [InlineData(AmountComparison.AtMost, "-500.01", false)]
+    public void ALimit_IsAboutTheSizeOfAnAmount_WhicheverWayTheMoneyWent(AmountComparison comparison, string amount, bool holds)
+    {
+        new AmountLimit(comparison, 500).Holds(decimal.Parse(amount, CultureInfo.InvariantCulture)).Should().Be(holds);
+    }
+
     [Theory]
     [InlineData("grocer")]
     [InlineData("0")]

@@ -56,7 +56,7 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
             return new PoolProjection(pool, [], plan.Rates, missing.Currency);
         }
 
-        return new PoolProjection(pool, ofThePool, plan.Rates);
+        return new PoolProjection(pool, ofThePool, plan.Rates) { OtherPools = [.. plan.Pools.Where(other => other.Id != poolId)] };
     }
 
     /// <summary>

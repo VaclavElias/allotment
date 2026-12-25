@@ -6,7 +6,7 @@ namespace Allotment.Web.Components.Pages;
 /// One pool: its name, colour and currency, and in tabs its months ahead, where a month's money goes, its plots
 /// with where its plan starts, its planned lines, its allotments, its accounts with their records and the
 /// rules that explain a record. The months and the drawing can be shown in the summary currency where the
-/// pool's own is another, the Records tab says how many records are not explained yet and the Rules tab how
+/// pool's own is another, the address holds what the Flow tab draws, the Records tab says how many records are not explained yet and the Rules tab how
 /// many pairs of rules tie. The page changes the pool through the services
 /// and follows what changes there, here or in the sidebar.
 /// </summary>
@@ -32,6 +32,11 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private string? _shownIn;
     private string? _summaryCurrency;
     private int _months = ProjectionService.DefaultMonths;
+
+    // What the Flow tab drew last, the plan or the records and the month or the year: its link on another tab
+    // leads back to that, for as long as the page shows this pool.
+    private bool _flowIsReal;
+    private Period? _flowOf;
     private DeletionCounts _counts;
     private int _unexplained;
     private int _ties;
@@ -64,6 +69,13 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     [SupplyParameterFromQuery(Name = "view")]
     private string? View { get; set; }
 
+    /// <summary>
+    /// The month or the year the address asks the Flow tab for, as in "pools/4?tab=flow&amp;of=2027-03" or
+    /// "of=2027"; with none, the drawing starts where it sees fit.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "of")]
+    private string? Of { get; set; }
+
     private string ShownTab => Array.Exists(_tabs, tab => tab.Key == Tab) ? Tab ?? MonthsTab : MonthsTab;
 
     // The tabs that show what the plan works out; the others show what was typed, in the currency it was typed in.
@@ -85,6 +97,17 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     // The page instance is reused when the address changes from one pool to another.
     protected override async Task OnParametersSetAsync()
     {
+        if (ShownTab == FlowTab)
+        {
+            _flowIsReal = IsReal;
+            _flowOf = Period.Parse(Of);
+        }
+        else if (_pool?.Id != PoolId)
+        {
+            _flowIsReal = false;
+            _flowOf = null;
+        }
+
         if (_pool?.Id != PoolId)
         {
             _isChangingOpening = false;
@@ -123,19 +146,29 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     // A tab keeps the currency that is shown, so it is still there on the way back to the months.
     private string TabAddress(string tab) => Address(tab, IsInSummary);
 
-    // The Flow tab keeps what it draws, the plan or the records, unless the address is asked for the other.
-    private string Address(string tab, bool inSummary, bool? isReal = null)
+    // The Flow tab keeps what it drew last: the plan or the records, and the month or the year.
+    private string Address(string tab, bool inSummary) => Address(tab, inSummary, _flowIsReal, _flowOf);
+
+    // The plan or the records, of the month or the year that is drawn.
+    private string FlowAddress(bool isReal) => Address(FlowTab, IsInSummary, isReal, _flowOf);
+
+    private string Address(string tab, bool inSummary, bool isReal, Period? of)
     {
-        var query = new List<string>(3);
+        var query = new List<string>(4);
 
         if (tab != MonthsTab)
         {
             query.Add($"tab={tab}");
         }
 
-        if (tab == FlowTab && (isReal ?? IsReal))
+        if (tab == FlowTab && isReal)
         {
             query.Add("view=real");
+        }
+
+        if (tab == FlowTab && of is { } period)
+        {
+            query.Add($"of={period}");
         }
 
         if (inSummary && OtherCurrency is { } currency)
@@ -145,6 +178,10 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
 
         return query.Count == 0 ? $"pools/{PoolId}" : $"pools/{PoolId}?{string.Join('&', query)}";
     }
+
+    // The drawing asks for another month or year: the address takes it in the place of the one it had, so the
+    // way back in the browser leaves the tab and does not step through every month that was looked at.
+    private void ShowFlowOf(Period period) => navigation.NavigateTo(Address(FlowTab, IsInSummary, IsReal, period), replace: true);
 
     // The Flow tab loads its year anew for a new projection, so one is made only when there is something new.
     private void Show()

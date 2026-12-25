@@ -33,7 +33,8 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// <summary>
     /// Returns the records of the accounts of a pool the user has access to that a filter asks for, the
     /// newest first: those of one month, all of them, or of every month <see cref="MostShown"/> at most; the
-    /// unexplained alone where it says so; and of these the ones its search finds. Each comes with its
+    /// unexplained alone, money in alone or money out alone where it says so; and of these the ones its
+    /// search finds. Each comes with its
     /// account, the planned line it pays with the line's plots, and the shares the user sees, each with its
     /// plot and its <see cref="RecordShare.Amount"/>.
     /// </summary>
@@ -61,6 +62,15 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
             wanted = wanted.Where(record => record.Explanation == RecordExplanation.None);
         }
 
+        if (filter.Direction == RecordDirection.In)
+        {
+            wanted = wanted.Where(record => record.Amount > 0);
+        }
+        else if (filter.Direction == RecordDirection.Out)
+        {
+            wanted = wanted.Where(record => record.Amount < 0);
+        }
+
         foreach (var word in RecordSearch.Words(filter.Search))
         {
             // No record's amount is zero, so a word that is no number finds no record by its amount.
@@ -72,6 +82,21 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
                 || record.Shares.Any(share => visiblePoolIds.Contains(share.Plot!.PoolId) && EF.Functions.Collate(share.Plot.Name, AllotmentDbContext.SearchCollation).Contains(word))
                 || record.Amount == amount
                 || record.Amount == -amount);
+        }
+
+        // A limit is about the size of an amount, whichever way the money went.
+        foreach (var limit in RecordSearch.Limits(filter.Search))
+        {
+            var amount = limit.Amount;
+
+            wanted = limit.Comparison switch
+            {
+                AmountComparison.More => wanted.Where(record => record.Amount > amount || record.Amount < -amount),
+                AmountComparison.AtLeast => wanted.Where(record => record.Amount >= amount || record.Amount <= -amount),
+                AmountComparison.Less => wanted.Where(record => record.Amount < amount && record.Amount > -amount),
+                AmountComparison.AtMost => wanted.Where(record => record.Amount <= amount && record.Amount >= -amount),
+                _ => wanted.Where(record => record.Amount == amount || record.Amount == -amount)
+            };
         }
 
         return await LoadAsync(wanted, visiblePoolIds, filter.Month is null ? MostShown : null, token);

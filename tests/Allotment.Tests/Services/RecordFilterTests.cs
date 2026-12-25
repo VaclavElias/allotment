@@ -1,8 +1,10 @@
+using Allotment.Domain.Records;
+
 namespace Allotment.Tests.Services;
 
 /// <summary>
 /// Which records <see cref="RecordService.GetPoolRecordsAsync(int, RecordFilter, CancellationToken)"/> gives:
-/// a month's, every month's or the unexplained, and of these the ones a search finds.
+/// a month's, every month's or the unexplained, money in or money out, and of these the ones a search finds.
 /// </summary>
 public class RecordFilterTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
@@ -81,6 +83,36 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         (await FoundAsync(recordService, home.PoolId, "32", token)).Should().Equal(numbered);
         (await FoundAsync(recordService, home.PoolId, "41", token)).Should().Equal([numbered], "41.20 is another amount than 41");
         (await FoundAsync(recordService, home.PoolId, "99", token)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AFilter_GivesMoneyInOrMoneyOutAlone_AndALimitFindsBySize_WhicheverWayTheMoneyWent()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var recordService = services.GetRequiredService<RecordService>();
+        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 5), "RIVER CAFE", -6.50m, token);
+        var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
+        var refund = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "CORNER GROCER, REFUND", 41.20m, token);
+        var bookshop = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "HILL BOOKSHOP", -500m, token);
+        var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 2, 25), "A MADE-UP EMPLOYER", 2400m, token);
+
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.In }, token)).Should().Equal(pay, refund);
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.Out }, token)).Should().Equal(bookshop, grocer, cafe);
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.Out, Month = _january, Search = "grocer" }, token)).Should().Equal(grocer);
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.In, IsUnexplained = true }, token)).Should().BeEmpty("money in starts as income");
+
+        (await FoundAsync(recordService, home.PoolId, "> 41.20", token)).Should().Equal(pay, bookshop);
+        (await FoundAsync(recordService, home.PoolId, ">=41,2", token)).Should().Equal(pay, bookshop, refund, grocer);
+        (await FoundAsync(recordService, home.PoolId, "< 41.20", token)).Should().Equal(cafe);
+        (await FoundAsync(recordService, home.PoolId, "<= 41.20", token)).Should().Equal(refund, grocer, cafe);
+        (await FoundAsync(recordService, home.PoolId, "= 500", token)).Should().Equal(bookshop);
+        (await FoundAsync(recordService, home.PoolId, "> 10 < 1000", token)).Should().Equal([bookshop, refund, grocer], "each limit must hold");
+        (await FoundAsync(recordService, home.PoolId, "grocer > 10", token)).Should().Equal(refund, grocer);
+        (await FoundAsync(recordService, home.PoolId, ">", token)).Should().Equal([pay, bookshop, refund, grocer, cafe], "a sign alone asks for nothing");
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.In, Search = "> 500" }, token)).Should().Equal(pay);
     }
 
     [Fact]

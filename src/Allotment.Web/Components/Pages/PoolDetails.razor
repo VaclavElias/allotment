@@ -107,21 +107,22 @@ else if (_pool is not null)
     }
     else if (ShownTab == FlowTab)
     {
-        @* The address holds the choice, as it holds the tab, so each of the two is a link. *@
+        @* The address holds the choice, as it holds the tab, so each of the two is a link, and the month or the
+           year that is drawn goes with it from the one to the other. *@
         <div class="d-flex justify-content-center mb-5">
             <div class="btn-group btn-group-sm" role="group" aria-label="What the drawing shows">
-                <a class="btn-outline theme-secondary @(IsReal ? null : "active")" href="@Address(FlowTab, IsInSummary, false)" aria-current="@(IsReal ? null : "true")" title="Where the plan says the money goes">Planned</a>
-                <a class="btn-outline theme-secondary @(IsReal ? "active" : null)" href="@Address(FlowTab, IsInSummary, true)" aria-current="@(IsReal ? "true" : null)" title="Where the records say the money went">Real</a>
+                <a class="btn-outline theme-secondary @(IsReal ? null : "active")" href="@FlowAddress(false)" aria-current="@(IsReal ? null : "true")" title="Where the plan says the money goes">Planned</a>
+                <a class="btn-outline theme-secondary @(IsReal ? "active" : null)" href="@FlowAddress(true)" aria-current="@(IsReal ? "true" : null)" title="Where the records say the money went">Real</a>
             </div>
         </div>
 
         @if (IsReal)
         {
-            <PoolRealFlow Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" @key="@($"real-flow-{_pool.Id}")" />
+            <PoolRealFlow Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_flowOf" OnPeriod="ShowFlowOf" @key="@($"real-flow-{_pool.Id}")" />
         }
         else if (_shown is not null)
         {
-            <PoolFlow Projection="_shown" @key="@($"flow-{_pool.Id}")" />
+            <PoolFlow Projection="_shown" Period="_flowOf" OnPeriod="ShowFlowOf" @key="@($"flow-{_pool.Id}")" />
         }
     }
     else if (_shown is not null)

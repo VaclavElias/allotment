@@ -1,8 +1,10 @@
 @* The accounts at a bank of a pool, each with what it holds, and under them the records of one month, the
    newest first, with arrows through the months, or the records of every month, all of them or those that are
-   not explained yet, with a box that searches among the ones listed. Whoever may change the pool adds an
+   not explained yet, money in, money out or both, with a box that searches among the ones listed. Whoever may
+   change the pool adds an
    account, reads a statement file of the bank into it, types a record in and says what a record is, of one or
    of several at once. The rules that explain a record by its words are on the pool's Rules tab. *@
+@using Allotment.Domain.Records
 @inherits CancellableComponent
 
 <section>
@@ -77,9 +79,15 @@
 
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
         <div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="Which records are shown">
-            <button type="button" class="btn-outline theme-secondary @(_shown == RecordsShown.Month ? "active" : null)" aria-pressed="@(_shown == RecordsShown.Month ? "true" : "false")" @onclick="() => ShowAsync(RecordsShown.Month)">By month</button>
             <button type="button" class="btn-outline theme-secondary @(_shown == RecordsShown.All ? "active" : null)" aria-pressed="@(_shown == RecordsShown.All ? "true" : "false")" title="The records of every month" @onclick="() => ShowAsync(RecordsShown.All)">All</button>
+            <button type="button" class="btn-outline theme-secondary @(_shown == RecordsShown.Month ? "active" : null)" aria-pressed="@(_shown == RecordsShown.Month ? "true" : "false")" @onclick="() => ShowAsync(RecordsShown.Month)">By month</button>
             <button type="button" class="btn-outline theme-secondary @(_shown == RecordsShown.Unexplained ? "active" : null)" aria-pressed="@(_shown == RecordsShown.Unexplained ? "true" : "false")" @onclick="() => ShowAsync(RecordsShown.Unexplained)">Not explained@(_unexplained > 0 ? $" ({_unexplained})" : null)</button>
+        </div>
+
+        <div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="Which way the money went">
+            <button type="button" class="btn-outline theme-secondary @(_direction == RecordDirection.Any ? "active" : null)" aria-pressed="@(_direction == RecordDirection.Any ? "true" : "false")" title="Money in and money out" @onclick="() => ShowAsync(RecordDirection.Any)">All</button>
+            <button type="button" class="btn-outline theme-secondary @(_direction == RecordDirection.In ? "active" : null)" aria-pressed="@(_direction == RecordDirection.In ? "true" : "false")" title="Money in alone" @onclick="() => ShowAsync(RecordDirection.In)">In</button>
+            <button type="button" class="btn-outline theme-secondary @(_direction == RecordDirection.Out ? "active" : null)" aria-pressed="@(_direction == RecordDirection.Out ? "true" : "false")" title="Money out alone" @onclick="() => ShowAsync(RecordDirection.Out)">Out</button>
         </div>
 
         @if (_shown == RecordsShown.Month)
@@ -104,7 +112,7 @@
     {
         @* The browser's own search box: it has a cross that empties it, and Escape does the same. *@
         <div class="mb-3" role="search">
-            <input type="search" class="form-control form-control-sm" placeholder="Search by words or an amount" aria-label="Search the records listed" title="Words of a description or a note, the name of a line or a plot, or an amount: every word must be found" maxlength="@Record.DescriptionMaxLength" autocomplete="off" spellcheck="false" @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" />
+            <input type="search" class="form-control form-control-sm" placeholder="Search by words or an amount, or > 500" aria-label="Search the records listed" title="Words of a description or a note, the name of a line or a plot, or an amount: every word must be found. A sign before an amount finds by its size: > 500, >= 500, < 20, <= 20 or = 41.20" maxlength="@Record.DescriptionMaxLength" autocomplete="off" spellcheck="false" @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" />
         </div>
     }
 

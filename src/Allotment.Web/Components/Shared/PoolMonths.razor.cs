@@ -34,6 +34,12 @@ public partial class PoolMonths
     // A pool with no plot and nothing coming in has no months worth a table.
     private bool IsEmpty => Pool.Plots.Count == 0 && Projection.Months.All(month => month.Sums.Income == 0);
 
+    // The other pools the allotments give to in the months shown, in the order the user's pools come in.
+    private List<Pool> PoolsGivenTo => [.. Projection.OtherPools.Where(other => Projection.Months.Any(month => month.GivenTo(other).Taken != 0))];
+
+    // What an address takes so that the pool it leads to is shown in the same currency: nothing for the pool's own.
+    private string ShownIn => Projection.IsConverted ? $"?in={Projection.Currency}" : "";
+
     // The first month that ends with more allotted than there is.
     private PoolMonth? FirstShortMonth => Projection.Months.FirstOrDefault(month => month.Sums.Remainder < 0);
 
@@ -70,6 +76,12 @@ public partial class PoolMonths
 
         return (cameIn, wentOut);
     }
+
+    // What another pool was given over the months shown, in its own currency and in brackets, where that is
+    // another than the one the table is in; nothing keeps the line's height.
+    private string GivenInItsOwn(Pool other) => other.Currency == Projection.Currency || Projection.IsConverted
+        ? "\u00A0"
+        : $"({new Money(Projection.Months.Sum(month => month.GivenTo(other).Given), other.Currency)})";
 
     // What came in and what went out in a month; a month in which nothing moved keeps the line's height.
     private string Flow(decimal cameIn, decimal wentOut)

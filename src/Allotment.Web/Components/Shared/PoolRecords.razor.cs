@@ -4,7 +4,7 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// The accounts at a bank of a pool and the records of one month, of every month or those that are not
-/// explained yet, with a search among them, on the pool's page. It changes them through
+/// explained yet, money in, money out or both, with a search among them, on the pool's page. It changes them through
 /// <see cref="BankAccountService"/> and <see cref="RecordService"/> and loads them again whenever
 /// <see cref="ChangeNotifier"/> says a record changed, or the plan or a plot, since a record names the line it
 /// pays and the plots it is given to.
@@ -26,9 +26,10 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     private int? _deletingRecordId;
     private AccountStanding? _readingInto;
 
-    // Which records are listed, and what was typed to search among them. Each key typed counts one up, so a
-    // search waits until the typing stops.
+    // Which records are listed, which way their money went, and what was typed to search among them. Each key
+    // typed counts one up, so a search waits until the typing stops.
     private RecordsShown _shown;
+    private RecordDirection _direction;
     private string _search = "";
     private int _typed;
     private int _unexplained;
@@ -59,7 +60,10 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     // A record typed into the month of today starts with today, and into another month with its first day.
     private DateOnly NewRecordDay => _month == ThisMonth ? Today : _month.FirstDay;
 
-    private bool IsSearching => RecordSearch.Words(_search).Count > 0;
+    private bool IsSearching => RecordSearch.IsAny(_search);
+
+    // The list holds a part of what the switch asks for: what a search found, or one way of the money alone.
+    private bool IsNarrowed => IsSearching || _direction != RecordDirection.Any;
 
     // A list of more than one month shows each day with its year.
     private bool ShowsYears => _shown != RecordsShown.Month;
@@ -69,6 +73,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     {
         Month = _shown == RecordsShown.Month ? _month : null,
         IsUnexplained = _shown == RecordsShown.Unexplained,
+        Direction = _direction,
         Search = IsSearching ? _search.Trim() : null
     };
 
@@ -81,7 +86,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         {
             var count = _records?.Count ?? 0;
 
-            if (IsSearching)
+            if (IsNarrowed)
             {
                 return IsCutShort
                     ? $"The newest {count} found are shown: {Sums}."
@@ -111,13 +116,25 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
                 _ => $"in {_month.Name}"
             };
 
-            if (IsSearching) return $"No record{(where is null ? null : $" {where}")} has \"{_search.Trim()}\".";
-
-            return _shown switch
+            var way = _direction switch
             {
-                RecordsShown.Unexplained => "Every record is explained.",
-                RecordsShown.All => "No records yet.",
-                _ => $"No records in {_month.Name}."
+                RecordDirection.In => "in",
+                RecordDirection.Out => "out",
+                _ => null
+            };
+
+            if (IsSearching) return $"No record{(where is null ? null : $" {where}")} has \"{_search.Trim()}\"{(way is null ? null : $" among the money {way}")}.";
+
+            var moved = _direction == RecordDirection.In ? "came in" : "went out";
+
+            return (_shown, way) switch
+            {
+                (RecordsShown.Unexplained, null) => "Every record is explained.",
+                (RecordsShown.Unexplained, _) => $"No money {way} waits to be explained.",
+                (RecordsShown.All, null) => "No records yet.",
+                (RecordsShown.All, _) => $"No money {moved} yet.",
+                (_, null) => $"No records in {_month.Name}.",
+                _ => $"No money {moved} in {_month.Name}."
             };
         }
     }
@@ -234,6 +251,16 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         if (_shown == shown) return;
 
         _shown = shown;
+        _deletingRecordId = null;
+
+        await LoadRecordsAsync();
+    }
+
+    private async Task ShowAsync(RecordDirection direction)
+    {
+        if (_direction == direction) return;
+
+        _direction = direction;
         _deletingRecordId = null;
 
         await LoadRecordsAsync();

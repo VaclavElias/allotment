@@ -1,8 +1,9 @@
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// The allotment rules of a pool, on its page. It changes them through <see cref="AllotmentRuleService"/> and
-/// loads them again whenever <see cref="ChangeNotifier"/> says the plan or a plot changed.
+/// The allotment rules of a pool, on its page, by the name of the plot each gives to. It changes them through
+/// <see cref="AllotmentRuleService"/> and loads them again whenever <see cref="ChangeNotifier"/> says the plan
+/// or a plot changed.
 /// </summary>
 public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier changes) : CancellableComponent
 {
@@ -37,7 +38,7 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
         if (_loadedPoolId == Pool.Id) return;
 
         _loadedPoolId = Pool.Id;
-        _rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
+        _rules = InOrder(await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken));
     }
 
     protected override void Dispose(bool isDisposing)
@@ -46,6 +47,20 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
 
         base.Dispose(isDisposing);
     }
+
+    // The rules by the name of the plot each gives to, the pool's own plots first and then each other pool's,
+    // and those of other pools by the pool that gives. The order the rules are worked out in matters only
+    // between two that give to one plot, and those two keep it.
+    private List<AllotmentRule> InOrder(List<AllotmentRule> rules) =>
+    [
+        .. rules
+            .OrderBy(rule => rule.Plot?.PoolId == Pool.Id ? 0 : 1)
+            .ThenBy(rule => rule.Plot?.Pool?.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(rule => rule.Plot?.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(rule => rule.Pool?.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(rule => rule.Position)
+            .ThenBy(rule => rule.Id)
+    ];
 
     // What a rule moved in the month in hand: one of this pool's by what it took, and one of another pool by
     // what it gave to a plot of this one. A rule that does not hold in that month comes to nothing.
@@ -69,7 +84,7 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
 
         _ = InvokeAsync(async () =>
         {
-            _rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
+            _rules = InOrder(await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken));
             StateHasChanged();
         });
     }

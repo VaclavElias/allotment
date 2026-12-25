@@ -76,8 +76,16 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         ofHome.Rates.PlannedCurrencies.Should().Contain("GBP");
         (ofHome.Months[0].Sums.Allotted, ofHome.Months[0].Sums.Remainder).Should().Be((90m, 910m));
 
+        // What went to the other pool is said for that pool, in both currencies, and in one where the months are converted.
+        var other = ofHome.OtherPools.Should().ContainSingle().Which;
+        other.Name.Should().Be("House");
+        other.Plots.Select(plot => plot.Id).Should().Equal(roof.Id);
+        ofHome.Months[0].GivenTo(other).Should().Be((90m, 100m));
+        ofHome.In("EUR").Months[0].GivenTo(other).Should().Be((100m, 100m));
+
         ofHouse.Should().NotBeNull();
         (ofHouse.Months[0].Of(roof.Id)?.Received).Should().Be(100m);
+        ofHouse.Months[0].GivenTo(ofHouse.OtherPools.Should().ContainSingle().Which).Should().Be((0m, 0m), "the house gives the home nothing");
 
         ofRoof.Should().NotBeNull();
         (ofRoof.Plot.Pool?.Name).Should().Be("House");

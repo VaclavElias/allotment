@@ -7,13 +7,15 @@ namespace Allotment.Web.Components.Shared;
 /// Where the records say a pool's money really went in a month or in a year, on its page: the bands of a
 /// <see cref="FlowDrawing"/>. <see cref="RecordedService"/> adds the records up, in the pool's currency or in
 /// the one the page shows, and is asked again whenever <see cref="ChangeNotifier"/> says a record changed, or
-/// the plan, a plot or a rate, since the sums name the lines and the plots and convert with the rates.
+/// the plan, a plot or a rate, since the sums name the lines and the plots and convert with the rates. Which
+/// month or year is drawn is the page's to say, from its address, and the arrows ask the page for another.
 /// </summary>
 public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifier changes, TimeProvider timeProvider) : CancellableComponent
 {
     private PoolRecorded? _recorded;
     private bool _isPlaced;
     private string? _loadedIn;
+    private Period? _placedBy;
     private bool _isYear;
     private Month _month;
     private int _year;
@@ -26,6 +28,19 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
     /// </summary>
     [Parameter]
     public string? Currency { get; set; }
+
+    /// <summary>
+    /// The month or the year to draw, as near as the records have it; with none, this month, or the last
+    /// month that has a record where that is earlier.
+    /// </summary>
+    [Parameter]
+    public Period? Period { get; set; }
+
+    /// <summary>
+    /// Another month or year is asked for: whoever shows the drawing hands it back as <see cref="Period"/>.
+    /// </summary>
+    [Parameter]
+    public EventCallback<Period> OnPeriod { get; set; }
 
     private Month Now => Month.Of(DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
 
@@ -51,27 +66,23 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
-    // A pool whose records stop before this month starts at the last month that has any.
+    // The records are added up for what is asked, which says from when to when there are any, and once more
+    // where that moves what is drawn.
     protected override async Task OnParametersSetAsync()
     {
-        if (_isPlaced && _loadedIn == Currency) return;
-
-        _loadedIn = Currency;
-
-        if (_isPlaced)
-        {
-            await LoadAsync();
-
-            return;
-        }
+        if (_isPlaced && _loadedIn == Currency && _placedBy == Period) return;
 
         _isPlaced = true;
-        _month = Now;
+        _loadedIn = Currency;
+        _placedBy = Period;
+
+        _isYear = Period is { IsYear: true };
+        _year = Period?.Year ?? Now.Year;
+        _month = Period is { IsYear: false } month ? month.First : Now;
         await LoadAsync();
 
-        if (_recorded?.Last is { } last && last < Now)
+        if (Settle())
         {
-            _month = last;
             await LoadAsync();
         }
     }
@@ -83,31 +94,49 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
         base.Dispose(isDisposing);
     }
 
+    // Sums that come back after something else was asked for are not the ones wanted any more, and are dropped.
     private async Task LoadAsync()
     {
+        var asked = (_isYear, _year, _month, Currency);
         var (first, last) = _isYear ? (new Month(_year, 1), new Month(_year, 12)) : (_month, _month);
+        var recorded = await recordedService.GetPoolAsync(Pool.Id, first, last, Currency, DisposalToken);
 
-        _recorded = await recordedService.GetPoolAsync(Pool.Id, first, last, Currency, DisposalToken);
+        if (asked != (_isYear, _year, _month, Currency)) return;
+
+        _recorded = recorded;
     }
 
-    // A year starts as the year of the month that was shown, and a month as the last of the year's that can be.
-    private async Task SetPeriodAsync(bool isYear)
+    // What is drawn is brought within the months the records cover, and with nothing asked for, a pool whose
+    // records stop before this month starts at the last month that has any. True where that moved it.
+    private bool Settle()
     {
-        _isYear = isYear;
+        if (_recorded?.First is null) return false;
 
         if (_isYear)
         {
-            _year = _month.Year;
-        }
-        else if (_month.Year != _year)
-        {
-            var december = new Month(_year, 12);
+            var year = Math.Clamp(_year, First.Year, Last.Year);
 
-            _month = december > Last ? Last : december < First ? First : december;
+            if (year == _year) return false;
+
+            _year = year;
+
+            return true;
         }
 
-        await LoadAsync();
+        var month = Within(Period is null && _recorded.Last is { } last && last < Now ? last : _month);
+
+        if (month == _month) return false;
+
+        _month = month;
+
+        return true;
     }
+
+    private Month Within(Month month) => month < First ? First : month > Last ? Last : month;
+
+    // A year starts as the year of the month that was shown, and a month as the last of the year's that can be.
+    private Task SetPeriodAsync(bool isYear) =>
+        OnPeriod.InvokeAsync(isYear ? Domain.Period.OfYear(_month.Year) : Domain.Period.Of(Within(new Month(_year, 12))));
 
     private bool CanStep(int by) => _isYear
         ? _year + by >= First.Year && _year + by <= Last.Year
@@ -117,24 +146,10 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
     {
         if (!CanStep(by)) return;
 
-        if (_isYear)
-        {
-            _year += by;
-        }
-        else
-        {
-            _month = _month.AddMonths(by);
-        }
-
-        await LoadAsync();
+        await OnPeriod.InvokeAsync(_isYear ? Domain.Period.OfYear(_year + by) : Domain.Period.Of(_month.AddMonths(by)));
     }
 
-    private async Task GoToNowAsync()
-    {
-        _year = Now.Year;
-        _month = Now;
-        await LoadAsync();
-    }
+    private Task GoToNowAsync() => OnPeriod.InvokeAsync(_isYear ? Domain.Period.OfYear(Now.Year) : Domain.Period.Of(Now));
 
     // A record, a line, a plot or a rate changed: the event comes from that code, so go back through the renderer.
     private void OnChanged(DataChange change)

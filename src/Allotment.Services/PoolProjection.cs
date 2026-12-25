@@ -22,6 +22,12 @@ public sealed record PoolProjection(Pool Pool, IReadOnlyList<PoolMonth> Months, 
     public bool IsConverted => Currency != Pool.Currency;
 
     /// <summary>
+    /// The other pools the user sees, each with its plots: a plot of another pool that an allotment of this
+    /// one gives to is one of theirs (<see cref="PoolMonth.GivenTo"/>).
+    /// </summary>
+    public IReadOnlyList<Pool> OtherPools { get; init; } = [];
+
+    /// <summary>
     /// The same months in another currency, at the rates they were worked out with. A currency with no rate
     /// gives no months, and the result names it.
     /// </summary>
