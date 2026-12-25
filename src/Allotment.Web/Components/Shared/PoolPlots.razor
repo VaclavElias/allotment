@@ -42,7 +42,7 @@
                 else if (_deletingId == plot.Id)
                 {
                     <div class="list-group-item" @key="@($"delete-{plot.Id}")">
-                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(plot.Id)" OnCancel="() => _deletingId = null">Delete "@plot.Name"? With it go @Plural.Of(_counts.Rules, "allotment", "allotments") that give to it and @Plural.Of(_counts.Lines, "commitment", "commitments") that go out of it alone. This cannot be undone.</ConfirmDelete>
+                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(plot.Id)" OnCancel="() => _deletingId = null">Delete "@plot.Name"? With it go @Plural.Of(_counts.Rules, "allotment that gives to it", "allotments that give to it") and @Plural.Of(_counts.Lines, "commitment that goes out of it alone", "commitments that go out of it alone"). This cannot be undone.</ConfirmDelete>
                     </div>
                 }
                 else
