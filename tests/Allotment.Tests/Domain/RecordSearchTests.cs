@@ -26,6 +26,43 @@ public class RecordSearchTests
     }
 
     [Fact]
+    public void APlotIsNamed_AfterPlotAndAColon_WithADashForASpace_AndIsNoWord()
+    {
+        RecordSearch.Plots("plot:food grocer PLOT:Eating-out plot: plot:-- > 20").Should().Equal("food", "Eating out");
+        RecordSearch.Words("plot:food grocer PLOT:Eating-out plot: plot:-- > 20").Should().Equal("grocer");
+        RecordSearch.Limits("plot:food grocer > 20").Should().Equal(new AmountLimit(AmountComparison.More, 20m));
+        RecordSearch.Plots("food plots: a-plot:b").Should().BeEmpty("a word names a plot only where it starts so");
+        RecordSearch.Plots(null).Should().BeEmpty();
+
+        RecordSearch.IsAny("plot:food").Should().BeTrue();
+        RecordSearch.IsAny("plot:").Should().BeFalse("a search half typed asks for nothing");
+        RecordSearch.Plots("plot:a plot:b plot:c plot:d plot:e plot:f plot:g").Should().HaveCount(RecordSearch.MaxWords);
+    }
+
+    [Fact]
+    public void APlotIsFound_ByItsWholeName_AndWhereNoneIsCalledSo_ByAPartOfIt()
+    {
+        Plot[] plots =
+        [
+            new() { Id = 1, Name = "Tax" },
+            new() { Id = 2, Name = "Council Tax" },
+            new() { Id = 3, Name = "Eating out" },
+            new() { Id = 4, Name = "Self-employment" },
+            new() { Id = 5, Name = "Údržba" }
+        ];
+
+        RecordSearch.PlotsNamed("tax", plots).Should().Equal([1], "the plot called so, and not every plot with the word");
+        RecordSearch.PlotsNamed("council", plots).Should().Equal(2);
+        RecordSearch.PlotsNamed("ta", plots).Should().Equal(1, 2);
+        RecordSearch.PlotsNamed("EATING OUT", plots).Should().Equal(3);
+        RecordSearch.PlotsNamed("eat", plots).Should().Equal(3);
+        RecordSearch.PlotsNamed("self employment", plots).Should().Equal([4], "a dash in a plot's name is a space too");
+        RecordSearch.PlotsNamed("udrzba", plots).Should().Equal(5);
+        RecordSearch.PlotsNamed("holiday", plots).Should().BeEmpty();
+        RecordSearch.PlotsNamed(" ", plots).Should().BeEmpty();
+    }
+
+    [Fact]
     public void ASignBeforeAnAmount_IsALimit_AgainstItOrAfterASpace_AndNoWord()
     {
         RecordSearch.Limits(null).Should().BeEmpty();

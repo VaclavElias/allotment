@@ -66,6 +66,42 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
     }
 
     [Fact]
+    public async Task ASearch_FindsByAPlot_TheRecordsGivenToIt_AndThoseThatPayACommitmentOutOfIt()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (strangerServices, stranger) = await database.CreateServicesForNewUserAsync(token);
+        await using var strangerDisposal = strangerServices;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var theirs = await NewHouseholdAsync(stranger.Id, token, plotName: "Holiday");
+        var recordService = services.GetRequiredService<RecordService>();
+        var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
+        var market = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "FOOD MARKET", -12m, token);
+        var network = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
+        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 2, 3), "RIVER CAFE", -6.50m, token);
+
+        await recordService.ExplainAsync([grocer, cafe], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
+        await recordService.ExplainAsync([network], ExplanationInput.Line(home.InternetId), token);
+
+        await using (var context = database.CreateContext())
+        {
+            context.Add(new RecordShare { RecordId = market, PlotId = theirs.FoodId });
+            await context.SaveChangesAsync(token);
+        }
+
+        (await FoundAsync(recordService, home.PoolId, "plot:food", token)).Should().Equal([cafe, grocer], "a record with the word in its description is not of the plot");
+        (await FoundAsync(recordService, home.PoolId, "PLOT:Foo", token)).Should().Equal(cafe, grocer);
+        (await FoundAsync(recordService, home.PoolId, "plot:bills", token)).Should().Equal([network], "it pays a commitment that goes out of the plot");
+        (await FoundAsync(recordService, home.PoolId, "plot:food grocer", token)).Should().Equal(grocer);
+        (await FoundAsync(recordService, home.PoolId, "plot:food > 10", token)).Should().Equal(grocer);
+        (await FoundAsync(recordService, home.PoolId, "plot:food plot:bills", token)).Should().BeEmpty("a record is given to each plot named");
+        (await FoundAsync(recordService, home.PoolId, "plot:holiday", token)).Should().BeEmpty("a plot of a pool the user does not see is not found by its name");
+        (await FoundAsync(recordService, home.PoolId, "plot:nothing", token)).Should().BeEmpty();
+        (await FoundAsync(recordService, home.PoolId, "plot:", token)).Should().HaveCount(4, "a search half typed asks for nothing");
+    }
+
+    [Fact]
     public async Task ASearch_FindsAnAmount_WhicheverWayTheMoneyWent()
     {
         var token = TestContext.Current.CancellationToken;

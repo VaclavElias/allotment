@@ -112,7 +112,7 @@
     {
         @* The browser's own search box: it has a cross that empties it, and Escape does the same. *@
         <div class="mb-3" role="search">
-            <input type="search" class="form-control form-control-sm" placeholder="Search by words or an amount, or > 500" aria-label="Search the records listed" title="Words of a description or a note, the name of a line or a plot, or an amount: every word must be found. A sign before an amount finds by its size: > 500, >= 500, < 20, <= 20 or = 41.20" maxlength="@Record.DescriptionMaxLength" autocomplete="off" spellcheck="false" @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" />
+            <input type="search" class="form-control form-control-sm" placeholder="Search by words or an amount, > 500 or plot:food" aria-label="Search the records listed" title="Words of a description or a note, the name of a line or a plot, or an amount: every word must be found. A sign before an amount finds by its size: > 500, >= 500, < 20, <= 20 or = 41.20. A plot's name after plot: finds what is given to that plot, with a dash for a space: plot:eating-out" maxlength="@Record.DescriptionMaxLength" autocomplete="off" spellcheck="false" @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" />
         </div>
     }
 
@@ -139,11 +139,18 @@
         @if (Pool.CanEdit)
         {
             <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-                <span class="fs-sm fg-2 flex-fill">@(_chosen.Count == 0 ? "Tick records to explain several at once." : $"{Plural.Of(_chosen.Count, "record", "records")} ticked")</span>
+                <span class="fs-sm fg-2 flex-fill">@(_chosen.Count == 0 ? "Tick records to explain several at once, or to give them a note." : $"{Plural.Of(_chosen.Count, "record", "records")} ticked")</span>
                 <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_chosen.Count == _records.Count)" @onclick="ChooseAll">Tick all</button>
                 <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_chosen.Count == 0)" @onclick="() => _chosen.Clear()">Untick all</button>
+                <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_chosen.Count == 0)" title="Give the ticked records the same note" @onclick="() => _isNoting = true">Note</button>
                 <button type="button" class="btn-solid theme-primary btn-sm" disabled="@(_chosen.Count == 0)" @onclick="ExplainChosen">Explain</button>
             </div>
+
+            @* The note takes the place of the one a ticked record had. *@
+            @if (_isNoting && _chosen.Count > 0)
+            {
+                <NameBox Label="@($"A note for the {Plural.Of(_chosen.Count, "record", "records")} ticked, in the place of the one each has")" MaxLength="Record.NoteMaxLength" SaveText="Set the note" Class="mb-3" OnSave="NoteChosenAsync" OnCancel="() => _isNoting = false" />
+            }
         }
 
         <div class="list-group">

@@ -34,7 +34,8 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// Returns the records of the accounts of a pool the user has access to that a filter asks for, the
     /// newest first: those of one month, all of them, or of every month <see cref="MostShown"/> at most; the
     /// unexplained alone, money in alone or money out alone where it says so; and of these the ones its
-    /// search finds. Each comes with its
+    /// search finds, a plot it names being one the record is given to or one its commitment goes out of.
+    /// Each comes with its
     /// account, the planned line it pays with the line's plots, and the shares the user sees, each with its
     /// plot and its <see cref="RecordShare.Amount"/>.
     /// </summary>
@@ -82,6 +83,21 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
                 || record.Shares.Any(share => visiblePoolIds.Contains(share.Plot!.PoolId) && EF.Functions.Collate(share.Plot.Name, AllotmentDbContext.SearchCollation).Contains(word))
                 || record.Amount == amount
                 || record.Amount == -amount);
+        }
+
+        // A plot a search names is one the user sees, of whichever pool: the record is given to it, or pays a
+        // commitment that goes out of it.
+        if (RecordSearch.Plots(filter.Search) is { Count: > 0 } plotNames)
+        {
+            var plots = await context.Plots.AsNoTracking().Where(plot => visiblePoolIds.Contains(plot.PoolId)).ToListAsync(token);
+
+            foreach (var name in plotNames)
+            {
+                var plotIds = RecordSearch.PlotsNamed(name, plots);
+
+                wanted = wanted.Where(record => record.Shares.Any(share => plotIds.Contains(share.PlotId))
+                    || (record.Line != null && record.Line.Shares.Any(share => plotIds.Contains(share.PlotId))));
+            }
         }
 
         // A limit is about the size of an amount, whichever way the money went.
@@ -223,19 +239,31 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// Gives a record its note, or takes it away with <c>null</c> or an empty one. A record that is gone or
     /// not the user's to change is left alone.
     /// </summary>
-    public async Task SetNoteAsync(int recordId, string? note, CancellationToken token = default)
+    public Task SetNoteAsync(int recordId, string? note, CancellationToken token = default) => SetNotesAsync([recordId], note, token);
+
+    /// <summary>
+    /// Gives several records the same note, in the place of the one each had, or takes their notes away with
+    /// <c>null</c> or an empty one. A record that is gone or not the user's to change is left alone.
+    /// </summary>
+    public async Task SetNotesAsync(IReadOnlyCollection<int> recordIds, string? note, CancellationToken token = default)
     {
+        ArgumentNullException.ThrowIfNull(recordIds);
+
         var trimmedNote = NoteOf(note);
 
         if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var record = await context.Records.EditableBy(userId).SingleOrDefaultAsync(record => record.Id == recordId, token);
+        var records = await context.Records.EditableBy(userId).Where(record => recordIds.Contains(record.Id)).ToListAsync(token);
 
-        if (record is null) return;
+        if (records.Count == 0) return;
 
-        record.Note = trimmedNote;
+        foreach (var record in records)
+        {
+            record.Note = trimmedNote;
+        }
+
         await context.SaveChangesAsync(token);
 
         changes.Notify(DataChange.Records);

@@ -94,6 +94,9 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         var spent = (await recordService.GetPoolRecordsAsync(account.PoolId, _january, token)).Single();
         spent.Should().BeEquivalentTo(new { Amount = -12.50m, Note = "Went out after all", Explanation = RecordExplanation.None });
 
+        await recordService.SetNotesAsync([record.Id, record.Id + 100000], "  The same for several  ", token);
+        (await recordService.GetPoolRecordsAsync(account.PoolId, _january, token)).Single().Note.Should().Be("The same for several");
+
         await recordService.SetNoteAsync(record.Id, " ", token);
         await recordService.DeleteAsync(record.Id + 100000, token);
         (await recordService.GetPoolRecordsAsync(account.PoolId, _january, token)).Single().Note.Should().BeNull();
@@ -171,6 +174,7 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
 
         await viewerRecords.UpdateAsync(record.Id, changed, token);
         await viewerRecords.SetNoteAsync(record.Id, "A viewer's", token);
+        await viewerRecords.SetNotesAsync([record.Id], "A viewer's", token);
         await viewerRecords.DeleteAsync(record.Id, token);
         (await viewerRecords.CreateAsync(account.Id, changed, token)).Should().BeNull();
 

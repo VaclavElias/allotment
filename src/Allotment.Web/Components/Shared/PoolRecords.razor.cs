@@ -36,9 +36,11 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     private List<RecordOffer> _offers = [];
     private bool _isShowingOffers;
 
-    // The records that are ticked, by their ids, and those the dialog is explaining.
+    // The records that are ticked, by their ids, those the dialog is explaining, and whether a note is asked
+    // for the ticked ones.
     private readonly HashSet<int> _chosen = [];
     private IReadOnlyList<Record>? _explaining;
+    private bool _isNoting;
 
     // The account the last record was typed into, which the next one starts in: kept while the tab is shown.
     private int? _lastAccountId;
@@ -316,6 +318,17 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         if (chosen.Count == 0) return;
 
         _explaining = chosen;
+    }
+
+    // The ticks stay after the note, since the same records are often explained next.
+    private async Task NoteChosenAsync(string note)
+    {
+        var chosen = (_records ?? []).Where(record => _chosen.Contains(record.Id)).Select(record => record.Id).ToList();
+        _isNoting = false;
+
+        if (chosen.Count == 0) return;
+
+        await recordService.SetNotesAsync(chosen, note, DisposalToken);
     }
 
     // The dialog is gone, and with it the ticks: what they were for is done or was given up.
