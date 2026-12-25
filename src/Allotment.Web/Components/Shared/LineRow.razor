@@ -1,59 +1,48 @@
 @* One planned line in a list: its name, when it falls and, for a commitment, the plots it goes out of, each with
    its leaf in its colour as in the list of plots, with its amount at the end and, for whoever may change it, its
    menu. On a plot's page the amount is the plot's share. *@
-<div class="list-group-item item-row d-flex align-items-center gap-3">
-    <div class="flex-fill min-w-0">
-        <div class="text-truncate">@Line.Name</div>
-        <div class="d-flex flex-wrap align-items-center column-gap-2 fs-sm fg-2">
-            <span>@ScheduleText.Of(Line)</span>
+<ListRow MenuLabel="@($"Settings of {Line.Name}")" ShowMenu="CanEdit" NoteClass="d-flex flex-wrap align-items-center column-gap-2">
+    <ChildContent>@Line.Name</ChildContent>
+    <Note>
+        <span>@ScheduleText.Of(Line)</span>
 
-            @if (Origin is not null)
+        @if (Origin is not null)
+        {
+            <span>· @Origin</span>
+        }
+        else if (PlotId is null && Line.Shares.Count > 0)
+        {
+            <span>· from</span>
+
+            @for (var index = 0; index < Line.Shares.Count; index++)
             {
-                <span>· @Origin</span>
+                var share = Line.Shares[index];
+
+                <span class="d-inline-flex align-items-center gap-1" @key="share.PlotId">
+                    <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @ShareText(index)
+                </span>
             }
-            else if (PlotId is null && Line.Shares.Count > 0)
+
+            @if (!IsWhole)
             {
-                <span>· from</span>
-
-                @for (var index = 0; index < Line.Shares.Count; index++)
-                {
-                    var share = Line.Shares[index];
-
-                    <span class="d-inline-flex align-items-center gap-1" @key="share.PlotId">
-                        <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @ShareText(index)
-                    </span>
-                }
-
-                @if (!IsWhole)
-                {
-                    <span>and plots of another pool</span>
-                }
+                <span>and plots of another pool</span>
             }
-        </div>
-    </div>
-
-    <div class="flex-shrink-0 text-end">
+        }
+    </Note>
+    <Trailing>
         <div>@(new Money(Amount, Line.Currency))</div>
 
         @if (Amount != Line.Amount)
         {
-            <div class="fs-sm fg-2">of @(new Money(Line.Amount, Line.Currency))</div>
+            <div class="row-note fs-sm fg-2">of @(new Money(Line.Amount, Line.Currency))</div>
         }
-    </div>
-
-    @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
-    @if (CanEdit)
-    {
-        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="Settings of @Line.Name">
-            <Icon Name="IconName.More" />
-        </button>
-        <div class="menu">
-            <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> Edit</button>
-            <button type="button" class="menu-item" @onclick="OnChangeFrom"><Icon Name="IconName.ArrowRight" /> Change from a date</button>
-            <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
-        </div>
-    }
-</div>
+    </Trailing>
+    <Menu>
+        <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> Edit</button>
+        <button type="button" class="menu-item" @onclick="OnChangeFrom"><Icon Name="IconName.ArrowRight" /> Change from a date</button>
+        <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
+    </Menu>
+</ListRow>
 
 @code {
     [Parameter, EditorRequired]

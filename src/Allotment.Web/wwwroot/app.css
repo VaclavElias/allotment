@@ -119,9 +119,9 @@ h1:focus {
     }
 
 /* The second line of a row or of a table's cell, the small one under a name or an amount, comes closer to the
-   first: by one pixel for each step of the choice. It is known by its place, a block after another inside a
-   block of the row or inside the cell, so no row has to mark it. */
-[data-density] .item-row > div > div + div,
+   first: by one pixel for each step of the choice. In a row it is row-note, which ListRow gives the line under
+   the name; in a table it is known by its place, a block after something else inside the cell. */
+[data-density] .item-row .row-note,
 [data-density] .table :is(th, td) > * + div {
     margin-top: var(--density-line-gap);
 }

@@ -44,29 +44,17 @@
                 }
                 else
                 {
-                    <div class="list-group-item item-row d-flex align-items-center gap-3" @key="@($"account-{account.Id}")">
-                        <span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Cards" /></span>
-
-                        <div class="flex-fill min-w-0">
-                            <div class="text-truncate">@account.Name</div>
-                            <div class="fs-sm fg-2">@AccountNote(standing)</div>
-                        </div>
-
-                        <div class="flex-shrink-0 text-end">@(new Money(standing.Balance, account.Currency))</div>
-
-                        @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
-                        @if (Pool.CanEdit)
-                        {
-                            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="Settings of @account.Name">
-                                <Icon Name="IconName.More" />
-                            </button>
-                            <div class="menu">
-                                <button type="button" class="menu-item" @onclick="() => _editingAccount = standing"><Icon Name="IconName.Pencil" /> Edit</button>
-                                <button type="button" class="menu-item" @onclick="() => _readingInto = standing"><Icon Name="IconName.Inbox" /> Statements</button>
-                                <button type="button" class="menu-item theme-danger" @onclick="() => _deletingAccountId = account.Id"><Icon Name="IconName.Trash" /> Delete</button>
-                            </div>
-                        }
-                    </div>
+                    <ListRow MenuLabel="@($"Settings of {account.Name}")" ShowMenu="Pool.CanEdit" @key="@($"account-{account.Id}")">
+                        <Lead><span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Cards" /></span></Lead>
+                        <ChildContent>@account.Name</ChildContent>
+                        <Note>@AccountNote(standing)</Note>
+                        <Trailing>@(new Money(standing.Balance, account.Currency))</Trailing>
+                        <Menu>
+                            <button type="button" class="menu-item" @onclick="() => _editingAccount = standing"><Icon Name="IconName.Pencil" /> Edit</button>
+                            <button type="button" class="menu-item" @onclick="() => _readingInto = standing"><Icon Name="IconName.Inbox" /> Statements</button>
+                            <button type="button" class="menu-item theme-danger" @onclick="() => _deletingAccountId = account.Id"><Icon Name="IconName.Trash" /> Delete</button>
+                        </Menu>
+                    </ListRow>
                 }
             }
         </div>

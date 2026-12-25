@@ -4,69 +4,58 @@
    out, since it is what is left to do. The planned line a record pays leads to the pool's lines, with the
    leaves of the line's plots in their colours before it, and a plot a record is given to leads to its page.
    Money out has a minus before it. *@
-<div class="list-group-item item-row d-flex align-items-center gap-3">
-    @if (CanEdit)
-    {
-        <input type="checkbox" class="check flex-shrink-0" aria-label="Choose @Record.Description" checked="@IsChosen" @onchange="OnChoose" />
-    }
+<ListRow MenuLabel="@($"Settings of {Record.Description}")" ShowMenu="CanEdit" NoteClass="d-flex align-items-center column-gap-2">
+    <Lead>
+        @if (CanEdit)
+        {
+            <input type="checkbox" class="check flex-shrink-0" aria-label="Choose @Record.Description" checked="@IsChosen" @onchange="OnChoose" />
+        }
 
-    <div class="@(ShowYear ? "record-date" : "record-day") fs-sm fg-2 flex-shrink-0">@(ShowYear ? RecordText.DayAndYear(Record.Date) : RecordText.Day(Record.Date))</div>
-
-    <div class="flex-fill min-w-0">
-        <div class="text-truncate">@Record.Description</div>
-
-        <div class="d-flex align-items-center column-gap-2 fs-sm fg-2">
-            @if (Record.Explanation == RecordExplanation.None && CanEdit)
+        <div class="@(ShowYear ? "record-date" : "record-day") fs-sm fg-2 flex-shrink-0">@(ShowYear ? RecordText.DayAndYear(Record.Date) : RecordText.Day(Record.Date))</div>
+    </Lead>
+    <ChildContent>@Record.Description</ChildContent>
+    <Note>
+        @if (Record.Explanation == RecordExplanation.None && CanEdit)
+        {
+            <button type="button" class="record-explain btn-subtle theme-warning btn-sm rounded-pill flex-shrink-0" @onclick="OnExplain">Explain</button>
+        }
+        else if (Record.Explanation == RecordExplanation.Plots && Record.Shares.Count > 0)
+        {
+            @foreach (var share in Record.Shares)
             {
-                <button type="button" class="record-explain btn-subtle theme-warning btn-sm rounded-pill flex-shrink-0" @onclick="OnExplain">Explain</button>
-            }
-            else if (Record.Explanation == RecordExplanation.Plots && Record.Shares.Count > 0)
-            {
-                @foreach (var share in Record.Shares)
-                {
-                    <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"plots/{share.PlotId}")" @key="share.PlotId">
-                        <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @PlotName(share)
-                    </a>
-                }
-            }
-            else if (Record.Explanation == RecordExplanation.Line && Record.Line is { } line)
-            {
-                <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"pools/{line.PoolId}?tab=lines")" title="@LineTitle(line)">
-                    @foreach (var share in line.Shares)
-                    {
-                        <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" @key="share.PlotId" />
-                    }
-
-                    @line.Name
+                <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"plots/{share.PlotId}")" @key="share.PlotId">
+                    <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @PlotName(share)
                 </a>
             }
-            else
-            {
-                <span class="flex-shrink-0">@RecordText.Of(Record)</span>
-            }
+        }
+        else if (Record.Explanation == RecordExplanation.Line && Record.Line is { } line)
+        {
+            <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"pools/{line.PoolId}?tab=lines")" title="@LineTitle(line)">
+                @foreach (var share in line.Shares)
+                {
+                    <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" @key="share.PlotId" />
+                }
 
-            @if (Rest.Length > 0)
-            {
-                <span class="text-truncate" title="@Record.Note">· @Rest</span>
-            }
-        </div>
-    </div>
+                @line.Name
+            </a>
+        }
+        else
+        {
+            <span class="flex-shrink-0">@RecordText.Of(Record)</span>
+        }
 
-    <div class="flex-shrink-0 text-end">@(new Money(Record.Amount, Record.Account?.Currency ?? Currencies.Euro))</div>
-
-    @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
-    @if (CanEdit)
-    {
-        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="Settings of @Record.Description">
-            <Icon Name="IconName.More" />
-        </button>
-        <div class="menu">
-            <button type="button" class="menu-item" @onclick="OnExplain"><Icon Name="IconName.Tag" /> Explain</button>
-            <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> @(Record.RowKey is null ? "Edit" : "Note")</button>
-            <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
-        </div>
-    }
-</div>
+        @if (Rest.Length > 0)
+        {
+            <span class="text-truncate" title="@Record.Note">· @Rest</span>
+        }
+    </Note>
+    <Trailing>@(new Money(Record.Amount, Record.Account?.Currency ?? Currencies.Euro))</Trailing>
+    <Menu>
+        <button type="button" class="menu-item" @onclick="OnExplain"><Icon Name="IconName.Tag" /> Explain</button>
+        <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> @(Record.RowKey is null ? "Edit" : "Note")</button>
+        <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
+    </Menu>
+</ListRow>
 
 @code {
     /// <summary>

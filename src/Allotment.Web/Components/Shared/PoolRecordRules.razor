@@ -65,40 +65,39 @@
                 }
                 else
                 {
-                    <div class="list-group-item item-row d-flex align-items-center gap-3" @key="@($"rule-{rule.Id}")">
-                        <span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Tag" /></span>
-
-                        <div class="flex-fill min-w-0">
-                            <div class="text-break">@rule.Contains</div>
-                            <div class="fs-sm fg-2 text-truncate" title="@CountTitle">@RecordRuleText.Direction(rule) · @Plural.Of(_counts.GetValueOrDefault(rule.Id), "record", "records")</div>
-                        </div>
-
-                        @* Where it leads: a plot with its leaf in its colour, and a line, lead to where they are kept. *@
-                        @if (rule.Explanation == RecordExplanation.Plots && rule.Plot is { } plot)
-                        {
-                            <a class="quiet-link fg-reset d-inline-flex align-items-center gap-2 flex-shrink-0" href="@($"plots/{plot.Id}")">
-                                <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" Size="14" /> @RecordRuleText.LeadsTo(rule)
-                            </a>
-                        }
-                        else if (rule.Explanation == RecordExplanation.Line && rule.Line is not null)
-                        {
-                            <a class="quiet-link fg-reset flex-shrink-0" href="@($"pools/{rule.PoolId}?tab=lines")" title="A planned line of the pool">@RecordRuleText.LeadsTo(rule)</a>
-                        }
-                        else
-                        {
-                            <span class="flex-shrink-0">@RecordRuleText.LeadsTo(rule)</span>
-                        }
-
-                        @if (Pool.CanEdit)
-                        {
-                            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Change the words of the rule for @rule.Contains" title="Change the words" @onclick="() => Edit(rule.Id)">
-                                <Icon Name="IconName.Pencil" />
-                            </button>
-                            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Delete the rule for @rule.Contains" title="Delete" @onclick="() => _deletingId = rule.Id">
-                                <Icon Name="IconName.Trash" />
-                            </button>
-                        }
-                    </div>
+                    <ListRow WrapsName="true" NoteClass="text-truncate" @key="@($"rule-{rule.Id}")">
+                        <Lead><span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Tag" /></span></Lead>
+                        <ChildContent>@rule.Contains</ChildContent>
+                        <Note><span title="@CountTitle">@RecordRuleText.Direction(rule) · @Plural.Of(_counts.GetValueOrDefault(rule.Id), "record", "records")</span></Note>
+                        <Trailing>
+                            @* Where it leads: a plot with its leaf in its colour, and a line, lead to where they are kept. *@
+                            @if (rule.Explanation == RecordExplanation.Plots && rule.Plot is { } plot)
+                            {
+                                <a class="quiet-link fg-reset d-inline-flex align-items-center gap-2" href="@($"plots/{plot.Id}")">
+                                    <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" Size="14" /> @RecordRuleText.LeadsTo(rule)
+                                </a>
+                            }
+                            else if (rule.Explanation == RecordExplanation.Line && rule.Line is not null)
+                            {
+                                <a class="quiet-link fg-reset" href="@($"pools/{rule.PoolId}?tab=lines")" title="A planned line of the pool">@RecordRuleText.LeadsTo(rule)</a>
+                            }
+                            else
+                            {
+                                @RecordRuleText.LeadsTo(rule)
+                            }
+                        </Trailing>
+                        <Actions>
+                            @if (Pool.CanEdit)
+                            {
+                                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Change the words of the rule for @rule.Contains" title="Change the words" @onclick="() => Edit(rule.Id)">
+                                    <Icon Name="IconName.Pencil" />
+                                </button>
+                                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Delete the rule for @rule.Contains" title="Delete" @onclick="() => _deletingId = rule.Id">
+                                    <Icon Name="IconName.Trash" />
+                                </button>
+                            }
+                        </Actions>
+                    </ListRow>
                 }
             }
         </div>

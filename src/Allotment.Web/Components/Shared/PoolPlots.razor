@@ -49,20 +49,21 @@
                 {
                     @* The link is stretched over the row, so the whole row leads to the plot. Its cover takes no level of
                        its own, so the button after it stands above it, and no button stands above another row's menu. *@
-                    <div class="list-group-item list-group-item-action item-row d-flex align-items-center gap-3" @key="@($"plot-{plot.Id}")">
-                        <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
-                        <a class="stretched-link min-w-0 text-truncate fg-reset text-decoration-none" style="--bs-stretched-link-z-index: auto" href="@($"plots/{plot.Id}")">@plot.Name</a>
-                        <span class="fs-sm fg-2 ms-auto flex-shrink-0">@(new Money(plot.OpeningBalance, Pool.Currency))</span>
-
-                        @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
-                        @if (Pool.CanEdit)
-                        {
-                            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0 position-relative" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="Settings of @plot.Name">
-                                <Icon Name="IconName.More" />
-                            </button>
-                            <SettingsMenu Name="@plot.Name" Colour="plot.Colour" CanChange="true" OnColour="colour => SetColourAsync(plot.Id, colour)" OnRename="() => Rename(plot.Id)" OnDelete="() => AskDeleteAsync(plot.Id)" />
-                        }
-                    </div>
+                    <ListRow Class="list-group-item-action" TrailingClass="fs-sm fg-2" @key="@($"plot-{plot.Id}")">
+                        <Lead><ColourIcon Name="IconName.Leaf" Colour="plot.Colour" /></Lead>
+                        <ChildContent><a class="stretched-link fg-reset text-decoration-none" style="--bs-stretched-link-z-index: auto" href="@($"plots/{plot.Id}")">@plot.Name</a></ChildContent>
+                        <Trailing>@(new Money(plot.OpeningBalance, Pool.Currency))</Trailing>
+                        <Actions>
+                            @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
+                            @if (Pool.CanEdit)
+                            {
+                                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0 position-relative" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="Settings of @plot.Name">
+                                    <Icon Name="IconName.More" />
+                                </button>
+                                <SettingsMenu Name="@plot.Name" Colour="plot.Colour" CanChange="true" OnColour="colour => SetColourAsync(plot.Id, colour)" OnRename="() => Rename(plot.Id)" OnDelete="() => AskDeleteAsync(plot.Id)" />
+                            }
+                        </Actions>
+                    </ListRow>
                 }
             }
         </div>

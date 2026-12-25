@@ -33,7 +33,7 @@
 
                     <span class="flex-fill min-w-0">
                         <span class="d-block text-truncate">@record.Description</span>
-                        <span class="d-block fs-sm fg-2 text-truncate">@ScheduleText.Date(record.Date) · @offer.Line.Name@(offer.Line.Amount == Math.Abs(record.Amount) ? null : $", planned as {new Money(offer.Line.Amount, offer.Line.Currency)}")</span>
+                        <span class="row-note d-block fs-sm fg-2 text-truncate">@ScheduleText.Date(record.Date) · @offer.Line.Name@(offer.Line.Amount == Math.Abs(record.Amount) ? null : $", planned as {new Money(offer.Line.Amount, offer.Line.Currency)}")</span>
                     </span>
 
                     <span class="flex-shrink-0 text-end">@(new Money(record.Amount, currency))</span>

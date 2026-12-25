@@ -1,0 +1,108 @@
+@* One row of a list, in the shape the lists share: what leads it, an icon, a tick or a day, its name and under it
+   a small line of what else there is to say, what stands at its end, an amount or where it leads, and what can
+   be done with it, a menu or buttons. It is the row that follows the user's Rows setting (item-row, in
+   wwwroot/app.css), and its small line is the one that comes closer to the name with each step of the setting.
+   A row that holds a box or a question in the place of all this is written out, with py-3 and no item-row. *@
+<div class="list-group-item item-row d-flex align-items-center gap-3 @Class">
+    @Lead
+
+    <div class="flex-fill min-w-0">
+        <div class="@(WrapsName ? "text-break" : "text-truncate")">@ChildContent</div>
+
+        @if (Note is not null)
+        {
+            <div class="row-note fs-sm fg-2 @NoteClass">@Note</div>
+        }
+    </div>
+
+    @if (Trailing is not null)
+    {
+        <div class="flex-shrink-0 text-end @TrailingClass">@Trailing</div>
+    }
+
+    @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
+    @if (Menu is not null && ShowMenu)
+    {
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" data-bs-toggle="menu" data-bs-placement="top-end" aria-expanded="false" aria-label="@MenuLabel">
+            <Icon Name="IconName.More" />
+        </button>
+        <div class="menu">@Menu</div>
+    }
+
+    @Actions
+</div>
+
+@code {
+    /// <summary>
+    /// The row's name, its first line.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// What stands before the name: an icon, a tick, a day.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Lead { get; set; }
+
+    /// <summary>
+    /// The small line under the name.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Note { get; set; }
+
+    /// <summary>
+    /// What stands at the end of the row: an amount, or where the row leads. A second line in it takes the
+    /// class row-note, which the small line under the name has, so both come closer with the Rows setting.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Trailing { get; set; }
+
+    /// <summary>
+    /// The choices of the row's menu, as menu-item buttons. The row then has the button that opens it.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Menu { get; set; }
+
+    /// <summary>
+    /// What the menu's button is called for whoever does not see it, as in "Settings of Water".
+    /// </summary>
+    [Parameter]
+    public string? MenuLabel { get; set; }
+
+    /// <summary>
+    /// False for whoever may not change what the row shows, who gets no menu.
+    /// </summary>
+    [Parameter]
+    public bool ShowMenu { get; set; } = true;
+
+    /// <summary>
+    /// Buttons of the row's own, after everything else, where a menu is not what it needs.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+
+    /// <summary>
+    /// True for a name that goes on to a further line where it has no room; one is cut otherwise.
+    /// </summary>
+    [Parameter]
+    public bool WrapsName { get; set; }
+
+    /// <summary>
+    /// Classes for the row, on top of its own.
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// Classes for the small line, which lay its parts out or cut it.
+    /// </summary>
+    [Parameter]
+    public string? NoteClass { get; set; }
+
+    /// <summary>
+    /// Classes for what stands at the end.
+    /// </summary>
+    [Parameter]
+    public string? TrailingClass { get; set; }
+}

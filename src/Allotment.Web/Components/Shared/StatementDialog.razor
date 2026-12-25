@@ -43,11 +43,11 @@
                     <div class="list-group fs-sm">
                         @foreach (var (row, index) in preview.NewRows.Take(RowsShown).Select((row, index) => (row, index)))
                         {
-                            <div class="list-group-item item-row d-flex align-items-center gap-3" @key="@($"row-{index}")">
-                                <span class="fg-2 flex-shrink-0">@RecordText.Day(row.Date)</span>
-                                <span class="flex-fill min-w-0 text-truncate">@row.Description</span>
-                                <span class="flex-shrink-0 text-end">@(new Money(row.Amount, Account.Currency))</span>
-                            </div>
+                            <ListRow @key="@($"row-{index}")">
+                                <Lead><span class="fg-2 flex-shrink-0">@RecordText.Day(row.Date)</span></Lead>
+                                <ChildContent>@row.Description</ChildContent>
+                                <Trailing>@(new Money(row.Amount, Account.Currency))</Trailing>
+                            </ListRow>
                         }
                     </div>
 
@@ -84,14 +84,11 @@
                         }
                         else
                         {
-                            <div class="list-group-item item-row d-flex align-items-center gap-3" @key="@($"import-{import.Id}")">
-                                <div class="flex-fill min-w-0">
-                                    <div class="text-truncate">@DaysText(import)</div>
-                                    <div class="fg-2 text-truncate">@import.Reader · @Plural.Of(standing.Records, "record", "records") · read on @ScheduleText.Date(DateOnly.FromDateTime(import.ImportedAt.ToLocalTime()))</div>
-                                </div>
-
-                                <button type="button" class="btn-text theme-secondary btn-xs flex-shrink-0" @onclick="() => _takingBackId = import.Id">Take back</button>
-                            </div>
+                            <ListRow NoteClass="text-truncate" @key="@($"import-{import.Id}")">
+                                <ChildContent>@DaysText(import)</ChildContent>
+                                <Note>@import.Reader · @Plural.Of(standing.Records, "record", "records") · read on @ScheduleText.Date(DateOnly.FromDateTime(import.ImportedAt.ToLocalTime()))</Note>
+                                <Actions><button type="button" class="btn-text theme-secondary btn-xs flex-shrink-0" @onclick="() => _takingBackId = import.Id">Take back</button></Actions>
+                            </ListRow>
                         }
                     }
                 </div>
