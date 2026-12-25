@@ -1,5 +1,5 @@
 @* What one record is, or several at once: the planned line it pays, the plots it is given to, income or a
-   transfer between the user's own accounts. A tick makes a rule of it, for every record with the same words.
+   transfer between the user's own accounts. A tick makes a rule of it, for every record with the same words, or adds the words to the rule that leads there already.
    The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
 @inherits CancellableComponent
 <ModalDialog Label="@Title" OnClosed="OnClosed" @ref="_dialog">
@@ -96,7 +96,7 @@
                     {
                         <input type="text" class="form-control" aria-label="The words a description has" maxlength="@RecordRule.ContainsMaxLength" @bind="_ruleText" @bind:event="oninput" />
 
-                        <p class="fs-sm fg-2 mb-0">A rule of the pool: @(IsIn ? "money in" : "money out") whose description has these words, in whatever case and with or without their accents, is explained like this, now where nobody said anything else and in every statement read after. Shorten the words to what stays the same from one record to the next.</p>
+                        <p class="fs-sm fg-2 mb-0">A rule of the pool: @(IsIn ? "money in" : "money out") whose description has these words, in whatever case and with or without their accents, is explained like this, now where nobody said anything else and in every statement read after. Shorten the words to what stays the same from one record to the next. They join the rule that leads there already, and a comma stands between two phrases.</p>
                     }
                 </div>
             }

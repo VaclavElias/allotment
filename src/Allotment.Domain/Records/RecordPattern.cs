@@ -4,23 +4,80 @@ using System.Text;
 namespace Allotment.Domain.Records;
 
 /// <summary>
-/// What a record rule looks for (D45): a text that the description contains, whatever its case, with its accents
-/// or without them and however many spaces stand between its words, and money in only or money out only where
-/// the rule says so.
+/// What a record rule looks for (D45): words that the description contains, whatever their case, with their
+/// accents or without them and however many spaces stand between them, and money in only or money out only
+/// where the rule says so. The text holds one phrase or several with commas between them, and a description
+/// that has any one of them is found.
 /// </summary>
 public sealed record RecordPattern(string Contains, RecordDirection Direction = RecordDirection.Any)
 {
     /// <summary>
-    /// Whether a record with this description and this amount is one the pattern looks for. A pattern with no
-    /// text finds nothing, since it would take every record.
+    /// What stands between the phrases of a rule's text. A description's own commas count as spaces, so a
+    /// phrase never needs one.
     /// </summary>
-    public bool Matches(string description, decimal amount)
+    public const char Separator = ',';
+
+    /// <summary>
+    /// The phrases of a rule's text, each as it was typed with one space between its words and none around
+    /// it. None is empty, and of two that look for the same the first is kept.
+    /// </summary>
+    public static IReadOnlyList<string> Phrases(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        List<string> phrases = [];
+
+        foreach (var phrase in text.Split(Separator).Select(PhraseOf))
+        {
+            if (phrase.Length > 0 && !phrases.Exists(kept => AreSame(kept, phrase)))
+            {
+                phrases.Add(phrase);
+            }
+        }
+
+        return phrases;
+    }
+
+    /// <summary>
+    /// Phrases as the one text a rule keeps, as in "corner grocer, river cafe".
+    /// </summary>
+    public static string Join(IEnumerable<string> phrases) => string.Join($"{Separator} ", phrases);
+
+    /// <summary>
+    /// Whether two phrases look for the same: neither case, accents nor the spaces between words tell them
+    /// apart.
+    /// </summary>
+    public static bool AreSame(string phrase, string other) => string.Equals(Words(phrase), Words(other), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// How long a phrase is where rules are compared: the longer one is the more particular.
+    /// </summary>
+    public static int LengthOf(string phrase) => Words(phrase).Length;
+
+    /// <summary>
+    /// A description as one phrase, which a rule made from a record starts with: one space stands between
+    /// its words, and its commas are spaces, or they would cut it into several.
+    /// </summary>
+    public static string PhraseOf(string description)
     {
         ArgumentNullException.ThrowIfNull(description);
 
-        var wanted = Words(Contains);
+        return string.Join(' ', description.Replace(Separator, ' ').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
 
-        if (wanted.Length == 0) return false;
+    /// <summary>
+    /// Whether a record with this description and this amount is one the pattern looks for. A pattern with no
+    /// text finds nothing, since it would take every record.
+    /// </summary>
+    public bool Matches(string description, decimal amount) => Found(description, amount) is not null;
+
+    /// <summary>
+    /// The phrase the pattern finds a record with this description and this amount by, the longest where the
+    /// description has several, or null when the record is not one the pattern looks for.
+    /// </summary>
+    public string? Found(string description, decimal amount)
+    {
+        ArgumentNullException.ThrowIfNull(description);
 
         var isTheRightWay = Direction switch
         {
@@ -29,11 +86,18 @@ public sealed record RecordPattern(string Contains, RecordDirection Direction = 
             _ => true
         };
 
-        return isTheRightWay && Words(description).Contains(wanted, StringComparison.OrdinalIgnoreCase);
+        if (!isTheRightWay) return null;
+
+        var words = Words(description);
+
+        return Phrases(Contains)
+            .Where(phrase => words.Contains(Words(phrase), StringComparison.OrdinalIgnoreCase))
+            .MaxBy(LengthOf);
     }
 
     // The text with one space between its words and none around it, and without its accents: a bank fills a
     // description up with spaces, and writes one name with its accents, without them or with them elsewhere.
+    // A comma is a space here, since in a rule's text it stands between two phrases.
     private static string Words(string text) => string.Join(' ', Plain(text).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     // A letter with an accent is taken apart into the letter and the accent, and the accent is left out.
@@ -45,7 +109,7 @@ public sealed record RecordPattern(string Contains, RecordDirection Direction = 
         {
             if (CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark)
             {
-                plain.Append(letter);
+                plain.Append(letter == Separator ? ' ' : letter);
             }
         }
 

@@ -93,7 +93,7 @@ public partial class ExplainDialog(RecordService recordService, RecordRuleServic
     // The values are taken once, so a parent that renders again does not undo what is being chosen.
     protected override async Task OnInitializedAsync()
     {
-        _ruleText = First.Description;
+        _ruleText = RecordPattern.PhraseOf(First.Description);
 
         var lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
         var kind = IsIn ? PlannedLineKind.Income : PlannedLineKind.Commitment;

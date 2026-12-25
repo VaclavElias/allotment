@@ -20,8 +20,45 @@ public class RecordPatternTests
     }
 
     [Theory]
+    [InlineData("noodle bar, river cafe", "RIVER CAFE 0001", true)]
+    [InlineData("noodle bar , ,river  cafe,", "THE NOODLE BAR", true)]
+    [InlineData("noodle bar, river cafe", "NOODLE CAFE", false)]
+    [InlineData("noodle bar, river cafe", "CORNER GROCER", false)]
+    [InlineData("made-up insurer refund", "A MADE-UP INSURER, REFUND", true)]
+    public void APatternOfSeveralPhrases_FindsADescriptionThatHasAnyOfThem(string contains, string description, bool isFound)
+    {
+        new RecordPattern(contains).Matches(description, -4.34m).Should().Be(isFound);
+    }
+
+    [Fact]
+    public void ATextIsItsPhrases_EachOnce_WithCommasBetweenThem()
+    {
+        var phrases = RecordPattern.Phrases(" Corner  Grocer, river cafe ,, CORNER GROCER , Kaviareň,kaviaren");
+
+        phrases.Should().Equal("Corner Grocer", "river cafe", "Kaviareň");
+        RecordPattern.Join(phrases).Should().Be("Corner Grocer, river cafe, Kaviareň");
+        RecordPattern.Phrases(" , ,").Should().BeEmpty();
+        RecordPattern.AreSame("Corner  Grocer", " corner grocer").Should().BeTrue();
+        RecordPattern.AreSame("corner grocer", "grocer").Should().BeFalse();
+        RecordPattern.LengthOf("  Corner   Grocer ").Should().Be(13);
+        RecordPattern.PhraseOf("A MADE-UP INSURER,  REFUND").Should().Be("A MADE-UP INSURER REFUND");
+    }
+
+    [Fact]
+    public void APattern_SaysTheLongestPhraseItFoundARecordBy()
+    {
+        var pattern = new RecordPattern("grocer, corner grocer, river cafe", RecordDirection.Out);
+
+        pattern.Found("THE CORNER GROCER", -4.34m).Should().Be("corner grocer");
+        pattern.Found("THE OTHER GROCER", -4.34m).Should().Be("grocer");
+        pattern.Found("A MADE-UP BAKER", -4.34m).Should().BeNull();
+        pattern.Found("THE CORNER GROCER", 4.34m).Should().BeNull("the pattern is about money out");
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("   ")]
+    [InlineData(" , ")]
     public void APatternWithNoText_FindsNothing(string contains)
     {
         new RecordPattern(contains).Matches("CORNER GROCER", -4.34m).Should().BeFalse();

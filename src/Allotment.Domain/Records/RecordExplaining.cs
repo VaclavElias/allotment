@@ -37,18 +37,72 @@ public static class RecordExplaining
 
     /// <summary>
     /// The rule that explains a record with this description and this amount, or null when none does. Of the
-    /// rules that find it and fit it, the one with the longest text is the most particular and wins, and of
-    /// two as long the one that comes first in the pool. A rule that leads to a line is loaded with it.
+    /// rules that find it and fit it, the one that found it by the longest phrase is the most particular and
+    /// wins, of two as long the one that is about money in or money out alone, and then the one that comes
+    /// first in the pool. A rule that leads to a line is loaded with it.
     /// </summary>
     public static RecordRule? RuleFor(string description, decimal amount, IEnumerable<RecordRule> rules)
     {
         ArgumentNullException.ThrowIfNull(rules);
 
-        return rules
-            .Where(rule => rule.Pattern.Matches(description, amount) && Fits(rule.Explanation, amount, rule.Line?.Kind))
-            .OrderByDescending(rule => rule.Contains.Trim().Length)
-            .ThenBy(rule => rule.Position)
-            .ThenBy(rule => rule.Id)
-            .FirstOrDefault();
+        return Finding(description, amount, rules).Select(found => found.Rule).FirstOrDefault();
     }
+
+    /// <summary>
+    /// The ties among a pool's rules, over the records given by their descriptions and amounts: two rules
+    /// that find one record by phrases as long, are as particular about its direction and lead to different
+    /// places, so that only their order in the pool says which takes it. Each pair of rules is there once,
+    /// with the first description it was seen on and how many records it is about.
+    /// </summary>
+    public static IReadOnlyList<RuleTie> Ties(IEnumerable<RecordRule> rules, IEnumerable<(string Description, decimal Amount)> records)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(records);
+
+        var pool = rules.ToList();
+
+        if (pool.Count < 2) return [];
+
+        Dictionary<(int Taking, int Other), RuleTie> ties = [];
+
+        foreach (var same in records.GroupBy(record => (record.Description, IsIn: record.Amount > 0)))
+        {
+            var found = Finding(same.Key.Description, same.First().Amount, pool);
+
+            foreach (var other in found.Skip(1).TakeWhile(other => Rank(other) == Rank(found[0])))
+            {
+                var (taking, takingPhrase) = found[0];
+
+                if (LeadsWhere(other.Rule) == LeadsWhere(taking)) continue;
+
+                var key = (taking.Id, other.Rule.Id);
+
+                ties[key] = ties.TryGetValue(key, out var tie)
+                    ? tie with { Records = tie.Records + same.Count() }
+                    : new RuleTie(taking, takingPhrase, other.Rule, other.Phrase, same.Key.Description, same.Count());
+            }
+        }
+
+        return [.. ties.Values.OrderBy(tie => tie.Taking.Position).ThenBy(tie => tie.Taking.Id).ThenBy(tie => tie.Other.Position).ThenBy(tie => tie.Other.Id)];
+    }
+
+    // The rules that find a record and fit it, each with the phrase it found it by, the one that takes it
+    // first.
+    private static List<(RecordRule Rule, string Phrase)> Finding(string description, decimal amount, IEnumerable<RecordRule> rules) =>
+    [
+        .. rules
+            .Where(rule => Fits(rule.Explanation, amount, rule.Line?.Kind))
+            .Select(rule => (Rule: rule, Phrase: rule.Pattern.Found(description, amount)))
+            .Where(found => found.Phrase is not null)
+            .Select(found => (found.Rule, Phrase: found.Phrase!))
+            .OrderByDescending(Rank)
+            .ThenBy(found => found.Rule.Position)
+            .ThenBy(found => found.Rule.Id)
+    ];
+
+    // How particular a rule was about a record: the length of the phrase it found, and then whether it is
+    // about one direction alone.
+    private static (int Length, bool IsOneWay) Rank((RecordRule Rule, string Phrase) found) => (RecordPattern.LengthOf(found.Phrase), found.Rule.Direction != RecordDirection.Any);
+
+    private static (RecordExplanation Explanation, int? PlannedLineId, int? PlotId) LeadsWhere(RecordRule rule) => (rule.Explanation, rule.PlannedLineId, rule.PlotId);
 }

@@ -5,7 +5,7 @@ namespace Allotment.Services;
 /// <summary>
 /// Reads, creates, changes and deletes the record rules of the pools the signed-in user has access to (D45),
 /// and runs them: over the records nobody said anything of when a rule is made or given other words, and over
-/// the new rows of a statement.
+/// the new rows of a statement. A rule's text is one phrase or several with commas between them.
 /// A rule is changed by the owner and the editors of its pool.
 /// </summary>
 public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes)
@@ -32,16 +32,43 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
     }
 
     /// <summary>
-    /// Makes a rule in a pool and runs the pool's rules over the records nobody said anything of. A rule of
-    /// the same text and the same direction is not made twice: the one that is there leads where this one
-    /// says. Returns null when the pool is gone or not the user's to change, when the line is not one of the
-    /// pool, or when the plot is not the user's to change.
+    /// Returns the ties among the rules of a pool the user has access to, over the pool's records: two rules
+    /// that find one record by phrases as long and lead to different places, each with the line or the plot
+    /// it leads to.
+    /// </summary>
+    public async Task<List<RuleTie>> GetTiesAsync(int poolId, CancellationToken token = default)
+    {
+        var rules = await GetPoolRulesAsync(poolId, token);
+
+        if (rules.Count < 2) return [];
+
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var records = await context.Records.AsNoTracking()
+            .VisibleTo(userId)
+            .Where(record => record.Account!.PoolId == poolId)
+            .Select(record => new { record.Description, record.Amount })
+            .ToListAsync(token);
+
+        return [.. RecordExplaining.Ties(rules.OrderBy(rule => rule.Position), records.Select(record => (record.Description, record.Amount)))];
+    }
+
+    /// <summary>
+    /// Says in a pool where words lead, and runs the pool's rules over the records nobody said anything of.
+    /// The words, one phrase or several with commas between them, go into the rule of the same direction
+    /// that leads there already, and a rule is made only when there is none or it has no room left. A phrase
+    /// that another rule of that direction has is taken out of it, and a rule left with no phrase leads where
+    /// this one says, or is deleted when a rule leads there already. Returns the rule that has the words, or
+    /// null when the pool is gone or not the user's to change, when the line is not one of the pool, or when
+    /// the plot is not the user's to change.
     /// </summary>
     public async Task<RecordRule?> CreateAsync(int poolId, RecordRuleInput input, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var contains = RequiredText.Trim(input.Contains, RecordRule.ContainsMaxLength, "rule's text");
+        var phrases = Phrases(input.Contains, nameof(input));
         Check(input);
 
         var userId = await currentUser.GetIdForCreatingAsync();
@@ -54,13 +81,45 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
 
         if (input.PlotId is { } plotId && !await context.Plots.EditableBy(userId).AnyAsync(plot => plot.Id == plotId, token)) return null;
 
-        var rules = await context.RecordRules.Where(rule => rule.PoolId == poolId).ToListAsync(token);
-        var rule = rules.Find(rule => rule.Direction == input.Direction && string.Equals(rule.Contains, contains, StringComparison.OrdinalIgnoreCase));
+        var rules = await context.RecordRules.Where(rule => rule.PoolId == poolId).OrderBy(rule => rule.Position).ThenBy(rule => rule.Id).ToListAsync(token);
+        var sameWay = rules.Where(rule => rule.Direction == input.Direction).ToList();
+        var leading = sameWay.Where(rule => rule.Explanation == input.Explanation && rule.PlannedLineId == input.PlannedLineId && rule.PlotId == input.PlotId).ToList();
+
+        // The words lead where this says from now on: no other rule of the direction keeps one of them.
+        foreach (var other in sameWay.Except(leading).ToList())
+        {
+            var had = RecordPattern.Phrases(other.Contains);
+            var kept = had.Where(phrase => !Has(phrases, phrase)).ToList();
+
+            if (kept.Count == had.Count) continue;
+
+            if (kept.Count > 0)
+            {
+                other.Contains = RecordPattern.Join(kept);
+            }
+            else if (leading.Count == 0)
+            {
+                leading.Add(other);
+            }
+            else
+            {
+                context.RecordRules.Remove(other);
+            }
+        }
+
+        var missing = phrases.Where(phrase => !leading.Exists(rule => Has(RecordPattern.Phrases(rule.Contains), phrase))).ToList();
+        var rule = missing.Count == 0
+            ? leading.Find(rule => Has(RecordPattern.Phrases(rule.Contains), phrases[0]))
+            : leading.Find(rule => RecordPattern.Join([.. RecordPattern.Phrases(rule.Contains), .. missing]).Length <= RecordRule.ContainsMaxLength);
 
         if (rule is null)
         {
-            rule = new RecordRule { PoolId = poolId, Contains = contains, Direction = input.Direction, Position = rules.Count == 0 ? 0 : rules.Max(rule => rule.Position) + 1 };
+            rule = new RecordRule { PoolId = poolId, Contains = RecordPattern.Join(missing), Direction = input.Direction, Position = rules.Count == 0 ? 0 : rules.Max(rule => rule.Position) + 1 };
             context.RecordRules.Add(rule);
+        }
+        else if (missing.Count > 0)
+        {
+            rule.Contains = RecordPattern.Join([.. RecordPattern.Phrases(rule.Contains), .. missing]);
         }
 
         rule.Explanation = input.Explanation;
@@ -76,13 +135,15 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
     }
 
     /// <summary>
-    /// Gives a rule other words to look for, and runs the pool's rules over the records nobody said anything
-    /// of: what the rule explained before stays as it is. Words that another rule of the pool has, for the
-    /// same direction, are refused. A rule that is gone or not the user's to change is left alone.
+    /// Gives a rule other words to look for, one phrase or several with commas between them, and runs the
+    /// pool's rules over the records nobody said anything of: what the rule explained before stays as it is.
+    /// A phrase that another rule of the pool has, for the same direction, is refused. A rule that is gone or
+    /// not the user's to change is left alone.
     /// </summary>
     public async Task SetTextAsync(int ruleId, string contains, CancellationToken token = default)
     {
-        var trimmed = RequiredText.Trim(contains, RecordRule.ContainsMaxLength, "rule's text");
+        var phrases = Phrases(contains, nameof(contains));
+        var text = RecordPattern.Join(phrases);
 
         if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
 
@@ -90,16 +151,17 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
 
         var rule = await context.RecordRules.EditableBy(userId).SingleOrDefaultAsync(rule => rule.Id == ruleId, token);
 
-        if (rule is null || rule.Contains == trimmed) return;
+        if (rule is null || rule.Contains == text) return;
 
         var others = await context.RecordRules.AsNoTracking().Where(other => other.PoolId == rule.PoolId && other.Id != ruleId && other.Direction == rule.Direction).Select(other => other.Contains).ToListAsync(token);
+        var taken = phrases.Find(phrase => others.Exists(other => Has(RecordPattern.Phrases(other), phrase)));
 
-        if (others.Exists(other => string.Equals(other, trimmed, StringComparison.OrdinalIgnoreCase)))
+        if (taken is not null)
         {
-            throw new ArgumentException("The pool has a rule for these words already: delete one of the two.", nameof(contains));
+            throw new ArgumentException($"Another rule of the pool has \"{taken}\" already: take it out of one of the two.", nameof(contains));
         }
 
-        rule.Contains = trimmed;
+        rule.Contains = text;
 
         await context.SaveChangesAsync(token);
         await RunAsync(context, userId, rule.PoolId, token);
@@ -166,6 +228,22 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
         await ExplainAsync(context, poolId, open, token);
         await context.SaveChangesAsync(token);
     }
+
+    // The phrases of what was typed, which are at least one and fit a rule's text when they are put together.
+    private static List<string> Phrases(string contains, string parameterName)
+    {
+        var text = RequiredText.Trim(contains, RecordRule.ContainsMaxLength, "rule's text", parameterName);
+        List<string> phrases = [.. RecordPattern.Phrases(text)];
+
+        if (phrases.Count == 0 || RecordPattern.Join(phrases).Length > RecordRule.ContainsMaxLength)
+        {
+            throw new ArgumentException($"A rule's text has words to look for, with commas between them, in {RecordRule.ContainsMaxLength} characters at most.", parameterName);
+        }
+
+        return phrases;
+    }
+
+    private static bool Has(IEnumerable<string> phrases, string phrase) => phrases.Any(other => RecordPattern.AreSame(other, phrase));
 
     // A rule never leaves a record unexplained, and leads to a line, to one plot or to neither, as its kind says.
     private static void Check(RecordRuleInput input)

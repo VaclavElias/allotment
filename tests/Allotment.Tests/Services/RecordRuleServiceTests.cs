@@ -75,6 +75,85 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
     }
 
     [Fact]
+    public async Task WordsThatLeadWhereARuleLeads_JoinThatRule_AndLeaveTheRuleThatHadThem()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var ruleService = services.GetRequiredService<RecordRuleService>();
+        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "RIVER CAFE 0001", -17m, RecordExplanation.None, token);
+        RecordRuleInput ToFood(string contains, RecordDirection direction = RecordDirection.Out) => new() { Contains = contains, Direction = direction, Explanation = RecordExplanation.Plots, PlotId = home.FoodId };
+        RecordRuleInput ToBills(string contains) => new() { Contains = contains, Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.BillsId };
+
+        var food = (await ruleService.CreateAsync(home.PoolId, ToFood("noodle bar"), token))!;
+        var joined = (await ruleService.CreateAsync(home.PoolId, ToFood(" River Cafe ,, corner grocer, NOODLE  BAR"), token))!;
+
+        joined.Id.Should().Be(food.Id);
+        joined.Contains.Should().Be("noodle bar, River Cafe, corner grocer");
+        (await SharesAsync(cafe, token)).Should().Be((RecordExplanation.Plots, home.FoodId));
+
+        // Words the rule has change nothing, and the other direction is another rule.
+        (await ruleService.CreateAsync(home.PoolId, ToFood("CORNER GROCER"), token))!.Contains.Should().Be("noodle bar, River Cafe, corner grocer");
+        var moneyIn = (await ruleService.CreateAsync(home.PoolId, ToFood("corner grocer", RecordDirection.In), token))!;
+
+        moneyIn.Id.Should().NotBe(food.Id);
+
+        // A phrase that is said to lead elsewhere leaves the rule that had it.
+        var bills = (await ruleService.CreateAsync(home.PoolId, ToBills("Corner Grocer"), token))!;
+
+        bills.Id.Should().NotBe(food.Id);
+        (await RulesAsync()).Should().BeEquivalentTo([("noodle bar, River Cafe", RecordDirection.Out, "Food"), ("corner grocer", RecordDirection.In, "Food"), ("Corner Grocer", RecordDirection.Out, "Bills")]);
+
+        // A rule that is left with no phrase is deleted where another leads there already.
+        (await ruleService.CreateAsync(home.PoolId, ToBills("river cafe, noodle bar, a made-up baker"), token))!.Id.Should().Be(bills.Id);
+        (await RulesAsync()).Should().BeEquivalentTo([("corner grocer", RecordDirection.In, "Food"), ("Corner Grocer, river cafe, noodle bar, a made-up baker", RecordDirection.Out, "Bills")]);
+
+        // A rule with no room left for the words gets a second rule beside it.
+        var full = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = new string('g', RecordRule.ContainsMaxLength - 10), Direction = RecordDirection.Out, Explanation = RecordExplanation.Transfer }, token))!;
+        var beside = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "a made-up network", Direction = RecordDirection.Out, Explanation = RecordExplanation.Transfer }, token))!;
+
+        beside.Id.Should().NotBe(full.Id);
+        beside.Contains.Should().Be("a made-up network");
+        (await RulesAsync()).Should().HaveCount(4);
+
+        async Task<List<(string Contains, RecordDirection Direction, string? Plot)>> RulesAsync() =>
+            [.. (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Select(rule => (rule.Contains, rule.Direction, rule.Plot?.Name))];
+    }
+
+    [Fact]
+    public async Task TwoRulesThatFindOneRecordByPhrasesAsLong_AreSaidToTie()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (ownerServices, owner) = await database.CreateServicesForNewUserAsync(token);
+        await using var ownerDisposal = ownerServices;
+        var (viewerServices, viewer) = await database.CreateServicesForNewUserAsync(token);
+        await using var viewerDisposal = viewerServices;
+        await using var strangerServices = await database.SignInNewUserAsync(token);
+
+        var home = await NewHouseholdAsync(owner.Id, token, (viewer.Id, PoolRole.Viewer));
+        var ruleService = ownerServices.GetRequiredService<RecordRuleService>();
+        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "NEST FOOD HALL", -4m, RecordExplanation.None, token);
+        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 13), "NEST FOOD HALL", -5m, RecordExplanation.Transfer, token);
+        var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "CORNER GROCER", -4.34m, RecordExplanation.None, token);
+
+        await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "food, grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token);
+
+        (await ruleService.GetTiesAsync(home.PoolId, token)).Should().BeEmpty();
+
+        await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "river cafe, nest", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.BillsId }, token);
+
+        var tie = (await ruleService.GetTiesAsync(home.PoolId, token)).Should().ContainSingle().Subject;
+
+        tie.Should().BeEquivalentTo(new { TakingPhrase = "food", OtherPhrase = "nest", Description = "NEST FOOD HALL", Records = 2 });
+        tie.Taking.Plot!.Name.Should().Be("Food");
+        tie.Other.Plot!.Name.Should().Be("Bills");
+        (await SharesAsync(grocer, token)).Should().Be((RecordExplanation.Plots, home.FoodId));
+        (await viewerServices.GetRequiredService<RecordRuleService>().GetTiesAsync(home.PoolId, token)).Should().ContainSingle();
+        (await strangerServices.GetRequiredService<RecordRuleService>().GetTiesAsync(home.PoolId, token)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task AStatement_IsExplainedAsItIsRead_ByTheRuleWithTheMostWords()
     {
         var token = TestContext.Current.CancellationToken;
@@ -223,17 +302,27 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         await ruleService.SetTextAsync(rule.Id, "made-up insurer", token);
         changes.Should().Be(1, "the same words change nothing");
 
-        foreach (var words in new[] { "RIVER CAFE", "   ", new string('g', RecordRule.ContainsMaxLength + 1) })
+        foreach (var words in new[] { "RIVER CAFE", "   ", " , ,", new string('g', RecordRule.ContainsMaxLength + 1) })
         {
             var setText = () => ruleService.SetTextAsync(rule.Id, words, token);
 
             await setText.Should().ThrowAsync<ArgumentException>();
         }
 
+        var taken = () => ruleService.SetTextAsync(rule.Id, "a made-up baker, River  Cafe", token);
+
+        (await taken.Should().ThrowAsync<ArgumentException>()).Which.Message.Should().Contain("\"River Cafe\"", "the refusal names the phrase another rule has");
+
+        // Several phrases go in with commas between them, each once.
+        await ruleService.SetTextAsync(rule.Id, " made-up insurer ,, a made-up baker, MADE-UP  INSURER ", token);
+
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Single(found => found.Id == rule.Id).Contains.Should().Be("made-up insurer, a made-up baker");
+        changes.Should().Be(2);
+
         // The same words for the other direction are another rule's to have.
         await ruleService.SetTextAsync(refund.Id, "Made-Up Insurer", token);
 
-        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Select(found => (found.Contains, found.Direction)).Should().BeEquivalentTo([("made-up insurer", RecordDirection.Out), ("Made-Up Insurer", RecordDirection.In), (cafe.Contains, RecordDirection.Out)]);
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Select(found => (found.Contains, found.Direction)).Should().BeEquivalentTo([("made-up insurer, a made-up baker", RecordDirection.Out), ("Made-Up Insurer", RecordDirection.In), (cafe.Contains, RecordDirection.Out)]);
     }
 
     // A pool in pounds with two plots, a commitment for the internet out of Bills, and an account.

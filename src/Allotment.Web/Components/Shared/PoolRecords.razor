@@ -1,8 +1,9 @@
 @* The accounts at a bank of a pool, each with what it holds, under them the records of one month, the newest
    first, with arrows through the months, or the records of every month, all of them or those that are not
    explained yet, with a box that searches among the ones listed, and last the rules that explain a record by
-   its words. Whoever may change the pool adds an account, reads a statement file of the bank into it, types a
-   record in and says what a record is, of one or of several at once. *@
+   its words, with a warning where two of them find one record and nothing says which should have it. Whoever
+   may change the pool adds an account, reads a statement file of the bank into it, types a record in and says
+   what a record is, of one or of several at once. *@
 @inherits CancellableComponent
 
 <section>
@@ -171,7 +172,7 @@
 <section>
     <h2 class="fs-lg fw-semibold mb-1">Rules</h2>
 
-    <p class="fs-sm fg-2 mb-3">What the pool remembers: a record whose description has a rule's words is explained as the rule says, when a statement is read and when the rule is made. The rule with the most words wins. Neither case nor accents matter. A rule is made where a record is explained, with the tick "Do the same for every record with", and its words are changed here.</p>
+    <p class="fs-sm fg-2 mb-3">What the pool remembers: a record whose description has a rule's words is explained as the rule says, when a statement is read and when the rule is made. A rule holds one phrase or several with commas between them, and takes a record that has any of them. Where two rules find a record, the longest phrase that was found wins. Neither case nor accents matter. A rule is made where a record is explained, with the tick "Do the same for every record with", and its words are changed here.</p>
 
     @if (_rules is null)
     {
@@ -183,6 +184,25 @@
     }
     else
     {
+        @if (_ties.Count > 0)
+        {
+            <div class="alert theme-warning d-flex flex-column gap-2 mb-3" role="status">
+                <span>@TiesText</span>
+
+                <ul class="mb-0">
+                    @foreach (var tie in _ties.Take(MostTiesShown))
+                    {
+                        <li @key="@($"tie-{tie.Taking.Id}-{tie.Other.Id}")">"@tie.Description"@(tie.Records > 1 ? $" and {Plural.Of(tie.Records - 1, "more record", "more records")}" : null): "@tie.TakingPhrase" takes it for @RecordRuleText.LeadsTo(tie.Taking), and "@tie.OtherPhrase" leads to @RecordRuleText.LeadsTo(tie.Other).</li>
+                    }
+                </ul>
+
+                @if (_ties.Count > MostTiesShown)
+                {
+                    <span class="fs-sm">And @Plural.Of(_ties.Count - MostTiesShown, "more pair", "more pairs").</span>
+                }
+            </div>
+        }
+
         <div class="list-group">
             @foreach (var rule in _rules)
             {
@@ -197,7 +217,7 @@
                     <div class="list-group-item d-flex flex-column gap-2" @key="@($"edit-rule-{rule.Id}")">
                         <NameBox Value="@rule.Contains" Label="The words a description has" MaxLength="RecordRule.ContainsMaxLength" OnSave="words => SetRuleTextAsync(rule.Id, words)" OnCancel="StopEditingRule" />
 
-                        <p class="fs-sm fg-2 mb-0">Shorten the words to what stays the same from one record to the next. The rule then takes every record with them that nobody explained; what it explained before stays as it is.</p>
+                        <p class="fs-sm fg-2 mb-0">Several phrases go into one rule with commas between them, and a record that has any of them is taken. Shorten each to what stays the same from one record to the next. The rule then takes every record with them that nobody explained; what it explained before stays as it is.</p>
 
                         @if (_ruleError is not null)
                         {
@@ -211,7 +231,7 @@
                         <span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Tag" /></span>
 
                         <div class="flex-fill min-w-0">
-                            <div class="text-truncate">@rule.Contains</div>
+                            <div class="text-break">@rule.Contains</div>
                             <div class="fs-sm fg-2 text-truncate">@RecordRuleText.Direction(rule)</div>
                         </div>
 

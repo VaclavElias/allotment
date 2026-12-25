@@ -52,6 +52,57 @@ public class RecordExplainingTests
     }
 
     [Fact]
+    public void OfTwoRules_TheLongestPhraseThatWasFoundWins_NotTheLongestList()
+    {
+        var shops = Rule(1, "grocer, baker, butcher, a made-up market hall", position: 0);
+        var cornerGrocer = Rule(2, "corner grocer", position: 1);
+
+        RecordExplaining.RuleFor("CORNER GROCER", -4.34m, [shops, cornerGrocer]).Should().BeSameAs(cornerGrocer);
+        RecordExplaining.RuleFor("THE OTHER GROCER", -4.34m, [shops, cornerGrocer]).Should().BeSameAs(shops);
+    }
+
+    [Fact]
+    public void OfTwoRulesWithPhrasesAsLong_TheOneAboutOneDirectionWins()
+    {
+        var either = Rule(1, "grocer", position: 0);
+        var moneyOut = new RecordRule { Id = 2, Contains = "GROCER", Direction = RecordDirection.Out, Explanation = RecordExplanation.Transfer, Position = 1 };
+
+        RecordExplaining.RuleFor("CORNER GROCER", -4.34m, [either, moneyOut]).Should().BeSameAs(moneyOut);
+        RecordExplaining.RuleFor("CORNER GROCER", 4.34m, [either, moneyOut]).Should().BeSameAs(either);
+    }
+
+    [Fact]
+    public void TwoRulesTie_WhereTheyFindOneRecordByPhrasesAsLong_AndLeadToDifferentPlaces()
+    {
+        var food = Plots(1, "food, deli", plotId: 1, position: 0);
+        var eatingOut = Plots(2, "nest, noodle", plotId: 2, position: 1);
+        var hall = Plots(3, "hall", plotId: 1, position: 2);
+        (string, decimal)[] records =
+        [
+            ("NEST FOOD HALL", -4m),
+            ("NEST FOOD HALL", -5m),
+            ("NEST FOOD HALL", 5m),
+            ("Nest Food Court", -3m),
+            ("NOODLE DELI", -8m),
+            ("FOOD HALL", -2m),
+            ("CORNER GROCER", -4.34m)
+        ];
+
+        var tie = RecordExplaining.Ties([food, eatingOut, hall], records).Should().ContainSingle("a longer phrase wins, and two rules that lead to one place do not tie").Subject;
+
+        tie.Should().BeEquivalentTo(new { TakingPhrase = "food", OtherPhrase = "nest", Description = "NEST FOOD HALL", Records = 4 });
+        tie.Taking.Should().BeSameAs(food);
+        tie.Other.Should().BeSameAs(eatingOut);
+
+        // A rule about money out alone is the more particular: it takes the money out with no tie.
+        var moneyOut = new RecordRule { Id = 4, Contains = "nest", Direction = RecordDirection.Out, Explanation = RecordExplanation.Transfer, Position = 3 };
+
+        RecordExplaining.Ties([food, eatingOut, hall, moneyOut], records).Should().ContainSingle().Which.Should().BeEquivalentTo(new { Description = "NEST FOOD HALL", Records = 1 });
+        RecordExplaining.Ties([food], records).Should().BeEmpty();
+        RecordExplaining.Ties([food, eatingOut], []).Should().BeEmpty();
+    }
+
+    [Fact]
     public void ARule_TakesOnlyARecordItFits()
     {
         var salary = new PlannedLine { Id = 1, Kind = PlannedLineKind.Income, Name = "Salary", Amount = 2400m, Currency = "GBP" };
@@ -69,4 +120,7 @@ public class RecordExplainingTests
 
     private static RecordRule Rule(int id, string contains, RecordExplanation explanation = RecordExplanation.Transfer, int position = 0) =>
         new() { Id = id, Contains = contains, Explanation = explanation, Position = position };
+
+    private static RecordRule Plots(int id, string contains, int plotId, int position) =>
+        new() { Id = id, Contains = contains, Explanation = RecordExplanation.Plots, PlotId = plotId, Position = position };
 }

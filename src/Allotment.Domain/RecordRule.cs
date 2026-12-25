@@ -17,7 +17,8 @@ public class RecordRule
     public Pool? Pool { get; set; }
 
     /// <summary>
-    /// The text a record's description must contain, whatever the case.
+    /// The words a record's description must contain, whatever the case: one phrase, or several with commas
+    /// between them, of which the description has any one (<see cref="RecordPattern.Phrases"/>).
     /// </summary>
     public required string Contains { get; set; }
 
@@ -46,7 +47,8 @@ public class RecordRule
     public Plot? Plot { get; set; }
 
     /// <summary>
-    /// The rule's place among its pool's rules: the lowest that finds a record explains it.
+    /// The rule's place among its pool's rules: of two that find a record by phrases as long, the lower
+    /// explains it.
     /// </summary>
     public int Position { get; set; }
 
