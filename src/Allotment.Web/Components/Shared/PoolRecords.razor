@@ -38,7 +38,7 @@
 
                 if (_deletingAccountId == account.Id)
                 {
-                    <div class="list-group-item item-row" @key="@($"delete-account-{account.Id}")">
+                    <div class="list-group-item py-3" @key="@($"delete-account-{account.Id}")">
                         <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAccountAsync(account.Id)" OnCancel="() => _deletingAccountId = null">Delete "@account.Name" with @Plural.Of(standing.Records, "record", "records")? This cannot be undone.</ConfirmDelete>
                     </div>
                 }
@@ -155,7 +155,7 @@
             {
                 if (_deletingRecordId == record.Id)
                 {
-                    <div class="list-group-item item-row" @key="@($"delete-record-{record.Id}")">
+                    <div class="list-group-item py-3" @key="@($"delete-record-{record.Id}")">
                         <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteRecordAsync(record.Id)" OnCancel="() => _deletingRecordId = null">Delete "@record.Description" of @ScheduleText.Date(record.Date)?</ConfirmDelete>
                     </div>
                 }

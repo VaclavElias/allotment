@@ -50,6 +50,9 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
         _ => "Commitment"
     };
 
+    // The amount the chosen plots share, which each plot's part is shown of, once one is typed.
+    private decimal? SharedAmount => _amount is > 0 ? Currencies.Round(_amount.Value, _currency) : null;
+
     private IEnumerable<Plot> ChosenPlots => _plots?.Where(plot => _parts.ContainsKey(plot.Id)) ?? [];
 
     private int IntervalMonths => _interval == OtherInterval ? _otherInterval : _interval;
@@ -95,38 +98,9 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
         }
     }
 
-    private string PlotName(Plot plot) => plot.PoolId == Pool.Id ? plot.Name : $"{plot.Pool?.Name}: {plot.Name}";
-
-    // The parts come with the four decimals of the database and are shown without the zeros.
-    private string PartsText(Plot plot) => _parts[plot.Id].ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
-
-    private void Toggle(Plot plot)
-    {
-        if (!_parts.Remove(plot.Id))
-        {
-            _parts[plot.Id] = 1;
-        }
-    }
-
-    // A box that is emptied or holds no number keeps the parts it had.
-    private void SetParts(Plot plot, ChangeEventArgs change)
-    {
-        if (decimal.TryParse(change.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var parts) && parts > 0)
-        {
-            _parts[plot.Id] = parts;
-        }
-    }
-
-    // What each chosen plot pays, in the order the service works the shares out in, by the plots' ids.
-    private Dictionary<int, decimal> ShareAmounts()
-    {
-        if (_amount is not > 0 || _parts.Count == 0) return [];
-
-        var plotIds = _parts.Keys.Order().ToList();
-        var amounts = Shares.Split(Currencies.Round(_amount.Value, _currency), [.. plotIds.Select(plotId => _parts[plotId])], _currency);
-
-        return plotIds.Zip(amounts).ToDictionary(pair => pair.First, pair => pair.Second);
-    }
+    // The plots and their parts are PlotParts' to change, in place. The dialog is drawn again, since whether
+    // it can be saved goes by them, and what the service refused before is not said of another choice.
+    private void PartsChanged() => _error = null;
 
     // A second Enter while the first is being stored adds nothing.
     private async Task SaveAsync()

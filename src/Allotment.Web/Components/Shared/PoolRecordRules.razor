@@ -46,13 +46,13 @@
             {
                 if (_deletingId == rule.Id)
                 {
-                    <div class="list-group-item item-row" @key="@($"delete-{rule.Id}")">
+                    <div class="list-group-item py-3" @key="@($"delete-{rule.Id}")">
                         <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(rule.Id)" OnCancel="() => _deletingId = null">Delete the rule for "@rule.Contains"? The records it explained stay as they are.</ConfirmDelete>
                     </div>
                 }
                 else if (_editingId == rule.Id)
                 {
-                    <div class="list-group-item item-row d-flex flex-column gap-2" @key="@($"edit-{rule.Id}")">
+                    <div class="list-group-item py-3 d-flex flex-column gap-2" @key="@($"edit-{rule.Id}")">
                         <NameBox Value="@rule.Contains" Label="The words a description has" MaxLength="RecordRule.ContainsMaxLength" OnSave="words => SetTextAsync(rule.Id, words)" OnCancel="StopEditing" />
 
                         <p class="fs-sm fg-2 mb-0">Several phrases go into one rule with commas between them, and a record that has any of them is taken. Shorten each to what stays the same from one record to the next. The rule then takes every record with them that nobody explained; what it explained before stays as it is.</p>

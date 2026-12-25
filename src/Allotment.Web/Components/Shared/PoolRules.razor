@@ -32,7 +32,7 @@
             {
                 if (_deletingId == rule.Id)
                 {
-                    <div class="list-group-item item-row" @key="@($"delete-{rule.Id}")">
+                    <div class="list-group-item py-3" @key="@($"delete-{rule.Id}")">
                         <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(rule)" OnCancel="() => _deletingId = null">Delete the allotment to "@rule.Plot?.Name"? What it gave in the months past goes too.</ConfirmDelete>
                     </div>
                 }

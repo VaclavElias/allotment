@@ -84,29 +84,7 @@
                     }
                     else
                     {
-                        <div class="d-flex flex-wrap gap-2">
-                            @foreach (var plot in _plots)
-                            {
-                                <ChoiceChip ThemeClass="@(plot.Colour?.ThemeClass() ?? "theme-secondary")" IsChosen="_parts.ContainsKey(plot.Id)" OnClick="() => Toggle(plot)" @key="plot.Id">@PlotName(plot)</ChoiceChip>
-                            }
-                        </div>
-
-                        @* The parts are asked only when the commitment is shared: one plot takes it whole. *@
-                        @if (_parts.Count > 1)
-                        {
-                            var amounts = ShareAmounts();
-
-                            <p class="fs-sm fg-2 mb-0">Shared by parts: 2 and 1 are two thirds and one third.</p>
-
-                            @foreach (var plot in ChosenPlots)
-                            {
-                                <label class="d-flex align-items-center gap-3" @key="@($"parts-{plot.Id}")">
-                                    <span class="flex-fill min-w-0 text-truncate">@PlotName(plot)</span>
-                                    <input type="number" class="form-control form-control-sm line-parts" step="any" min="0" aria-label="Parts of @plot.Name" value="@PartsText(plot)" @onchange="change => SetParts(plot, change)" />
-                                    <span class="line-share fs-sm fg-2 text-end">@(amounts.TryGetValue(plot.Id, out var amount) ? new Money(amount, _currency) : "")</span>
-                                </label>
-                            }
-                        }
+                        <PlotParts Plots="_plots" Parts="_parts" PoolId="Pool.Id" Amount="SharedAmount" Currency="@_currency" OnChanged="PartsChanged" />
                     }
                 </div>
             }

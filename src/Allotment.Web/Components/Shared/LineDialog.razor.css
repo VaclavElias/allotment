@@ -1,8 +1,0 @@
-/* Bootstrap has no width for a short number box or for a column of amounts that line up: both are fixed here. */
-.line-parts {
-    width: 5.5rem;
-}
-
-.line-share {
-    width: 8rem;
-}

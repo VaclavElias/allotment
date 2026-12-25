@@ -78,7 +78,7 @@
 
                         if (_takingBackId == import.Id)
                         {
-                            <div class="list-group-item item-row" @key="@($"take-back-{import.Id}")">
+                            <div class="list-group-item py-3" @key="@($"take-back-{import.Id}")">
                                 <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" ConfirmText="Take back" OnConfirm="() => TakeBackAsync(import.Id)" OnCancel="() => _takingBackId = null">Take this statement back, with @Plural.Of(standing.Records, "record", "records")? What was said of them goes with them.</ConfirmDelete>
                             </div>
                         }
