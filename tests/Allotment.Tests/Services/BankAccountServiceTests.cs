@@ -94,6 +94,29 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
     }
 
     [Fact]
+    public async Task WhatAPoolsAccountsHeldAtTheEndOfADay_IsWorkedOutFromWhatWasSaid_ForwardsAndBackwards()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        await using var strangerServices = await database.SignInNewUserAsync(token);
+        var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
+        var accountService = services.GetRequiredService<BankAccountService>();
+        var recordService = services.GetRequiredService<RecordService>();
+        var current = (await accountService.CreateAsync(pool.Id, Input("Current", balance: 1000m, balanceDate: new DateOnly(2027, 1, 31)), token))!;
+        var card = (await accountService.CreateAsync(pool.Id, Input("Card", balance: -200m, balanceDate: new DateOnly(2027, 1, 31)), token))!;
+
+        await recordService.CreateAsync(current.Id, RecordInput(new DateOnly(2027, 1, 20), "Corner Grocer", -30m), token);
+        await recordService.CreateAsync(current.Id, RecordInput(new DateOnly(2027, 2, 5), "Salary", 500m), token);
+        await recordService.CreateAsync(card.Id, RecordInput(new DateOnly(2027, 2, 10), "Hill Bookshop", -20m), token);
+        await recordService.CreateAsync(card.Id, RecordInput(new DateOnly(2027, 3, 2), "River Cafe", -5m), token);
+
+        (await accountService.GetPoolHeldAsync(pool.Id, new DateOnly(2027, 1, 31), token)).Should().BeEquivalentTo(new { Currency = "GBP", Total = 800m, Accounts = 2, MissingRate = (string?)null });
+        (await accountService.GetPoolHeldAsync(pool.Id, new DateOnly(2027, 2, 28), token))!.Total.Should().Be(1280m, "the records of February are added");
+        (await accountService.GetPoolHeldAsync(pool.Id, new DateOnly(2027, 1, 15), token))!.Total.Should().Be(830m, "the shop of the 20th is taken off what was said for the 31st");
+        (await strangerServices.GetRequiredService<BankAccountService>().GetPoolHeldAsync(pool.Id, new DateOnly(2027, 1, 31), token)).Should().BeNull("the pool is not shared with them");
+    }
+
+    [Fact]
     public async Task ABalanceWithNoDay_IsSaidForToday()
     {
         var token = TestContext.Current.CancellationToken;

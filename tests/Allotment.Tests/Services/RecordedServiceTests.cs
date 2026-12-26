@@ -95,7 +95,7 @@ public class RecordedServiceTests(DatabaseFixture database) : IClassFixture<Data
 
         var january = year.Months[0].Sums;
         january.CameIn.Should().Be(new ComparedAmount(2400m, 2400m));
-        january.Incomes.Should().Equal(new ComparedIncome(home.SalaryId, new ComparedAmount(2400m, 2400m)));
+        january.Incomes.Should().Equal(new ComparedLine(home.SalaryId, new ComparedAmount(2400m, 2400m)));
         year.Months[1].Sums.OfIncome(home.SalaryId).Should().Be(new ComparedAmount(2400m, 0m), "the salary was planned and no record is it");
         year.IncomeNames.Should().BeEquivalentTo(new Dictionary<int, string> { [home.SalaryId] = "Salary" });
         january.Plots.Should().BeEquivalentTo([new ComparedPlot(home.FoodId, new ComparedAmount(0m, 20m)), new ComparedPlot(home.BillsId, new ComparedAmount(32m, 32m))]);
@@ -109,6 +109,19 @@ public class RecordedServiceTests(DatabaseFixture database) : IClassFixture<Data
 
         yearBefore.Months.Should().OnlyContain(month => month.Sums.CameIn.Planned == null, "the plan starts in January 2027");
         yearBefore.Months[11].Sums.Unexplained.Should().Be(1m);
+
+        // A plot of its own: the bill out of it, line by line, and what was given to it with no commitment.
+        var bills = (await comparisonService.GetPlotAsync(home.BillsId, 2027, token))!;
+        var food = (await comparisonService.GetPlotAsync(home.FoodId, 2027, token))!;
+
+        bills.Should().BeEquivalentTo(new { Currency = "GBP", Year = 2027, MissingRate = (string?)null, First = (Month?)_january, Last = (Month?)_january });
+        bills.LineNames.Values.Should().Equal("Internet");
+        bills.Months[0].Sums.WentOut.Should().Be(new ComparedAmount(32m, 32m));
+        bills.Months[0].Sums.Lines.Should().ContainSingle().Which.Amount.Should().Be(new ComparedAmount(32m, 32m));
+        bills.Months[1].Sums.WentOut.Should().Be(new ComparedAmount(32m, 0m), "the bill was planned and no record paid it");
+        food.Months[0].Sums.Should().BeEquivalentTo(new ComparedPlotSums([], 20m, new ComparedAmount(0m, 20m)), "two thirds of the shop");
+        food.Plot.Pool!.Name.Should().Be("Home");
+        (await strangerServices.GetRequiredService<ComparisonService>().GetPlotAsync(home.BillsId, 2027, token)).Should().BeNull("the plot is not shared with them");
 
         inFrancs.MissingRate.Should().NotBeNullOrEmpty();
         inFrancs.Months.Should().BeEmpty();

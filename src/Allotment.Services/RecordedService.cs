@@ -78,4 +78,57 @@ public class RecordedService(IDbContextFactory<AllotmentDbContext> contextFactor
             return new PoolRecorded(shownIn, [], lineNames, plots, months?.First, months?.Last, rates, convertedFrom, missing.Currency);
         }
     }
+
+    /// <summary>
+    /// Returns what the records say went out of one plot in the months from one to another, in its pool's
+    /// currency, with the months of the earliest and the latest record that touches it. Null when the plot
+    /// is gone or not shared with the user. The records are those the user sees, of whichever pool's
+    /// account: one that pays a commitment with a share out of the plot, or is given to the plot itself.
+    /// </summary>
+    public async Task<PlotRecorded?> GetPlotAsync(int plotId, Month first, Month last, CancellationToken token = default)
+    {
+        if (first > last)
+        {
+            throw new ArgumentException($"The months asked for run from {first} to {last}. The first month is the last one or one before it.", nameof(last));
+        }
+
+        var userId = await currentUser.GetIdAsync();
+        var rates = await rateService.GetRatesInUseAsync(token);
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var plot = await context.Plots.AsNoTracking().VisibleTo(userId).Include(plot => plot.Pool).SingleOrDefaultAsync(plot => plot.Id == plotId, token);
+
+        if (plot?.Pool is not { } pool) return null;
+
+        var ofThePlot = context.Records.AsNoTracking()
+            .VisibleTo(userId)
+            .Where(record => (record.Explanation == RecordExplanation.Line && record.Line!.Shares.Any(share => share.PlotId == plotId))
+                || (record.Explanation == RecordExplanation.Plots && record.Shares.Any(share => share.PlotId == plotId)));
+        var firstDay = first.FirstDay;
+        var nextMonth = last.AddMonths(1).FirstDay;
+
+        var records = await ofThePlot
+            .Where(record => record.Date >= firstDay && record.Date < nextMonth)
+            .Include(record => record.Account)
+            .Include(record => record.Line!)
+            .ThenInclude(line => line.Shares)
+            .Include(record => record.Shares)
+            .AsSplitQuery()
+            .ToListAsync(token);
+
+        var earliest = await ofThePlot.MinAsync(record => (DateOnly?)record.Date, token);
+        var latest = await ofThePlot.MaxAsync(record => (DateOnly?)record.Date, token);
+        Month? firstMonth = earliest is { } firstRecord ? Month.Of(firstRecord) : null;
+        Month? lastMonth = latest is { } lastRecord ? Month.Of(lastRecord) : null;
+
+        try
+        {
+            return new PlotRecorded(pool.Currency, Recorded.OfPlot(records, plotId, pool.Currency, rates.Rates), firstMonth, lastMonth);
+        }
+        catch (MissingRateException missing)
+        {
+            return new PlotRecorded(pool.Currency, [], firstMonth, lastMonth, missing.Currency);
+        }
+    }
 }

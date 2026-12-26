@@ -96,11 +96,11 @@ public class ComparedTests
 
         var months = Compared.ByMonth(_january, february, [], planned, recorded);
 
-        months[0].Sums.Incomes.Should().Equal(new ComparedIncome(10, new ComparedAmount(null, 100m)));
+        months[0].Sums.Incomes.Should().Equal(new ComparedLine(10, new ComparedAmount(null, 100m)));
         months[1].Sums.Incomes.Should().Equal(
-            new ComparedIncome(10, new ComparedAmount(2400m, 2450m)),
-            new ComparedIncome(11, new ComparedAmount(500m, 0m)),
-            new ComparedIncome(12, new ComparedAmount(0m, 80m)));
+            new ComparedLine(10, new ComparedAmount(2400m, 2450m)),
+            new ComparedLine(11, new ComparedAmount(500m, 0m)),
+            new ComparedLine(12, new ComparedAmount(0m, 80m)));
         months[1].Sums.OtherIncome.Should().Be(17m, "what was said to be income of no line, and money in nobody said anything of");
         months[1].Sums.CameIn.Should().Be(new ComparedAmount(2900m, 2547m));
         months[1].Sums.OfIncome(11).IsShort.Should().BeTrue();
@@ -112,6 +112,53 @@ public class ComparedTests
         total.OfIncome(12).Should().Be(new ComparedAmount(0m, 80m));
         total.OtherIncome.Should().Be(17m);
         (total.Incomes.Sum(income => income.Amount.Real) + total.OtherIncome).Should().Be(total.CameIn.Real);
+    }
+
+    [Fact]
+    public void APlot_HasEachCommitmentOfItsOwn_AndWhatWentOutWithNone_WhichAddUpToWhatWentOutOfIt()
+    {
+        var december = _january.AddMonths(-1);
+        var february = _january.AddMonths(1);
+        var account = new Account { Id = 1, Name = "Current", Currency = "GBP" };
+        var water = new PlannedLine { Id = 20, Kind = PlannedLineKind.Commitment, Name = "Water", Amount = 30m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 10), IntervalMonths = 1 };
+        water.Shares.AddRange([new PlannedLineShare { PlotId = Bills, Parts = 1 }, new PlannedLineShare { PlotId = Food, Parts = 2 }]);
+
+        Record Given(DateOnly date, decimal amount, int plotId)
+        {
+            var record = new Record { Date = date, Description = "A MADE-UP SHOP", Amount = amount, Account = account, Explanation = RecordExplanation.Plots };
+            record.Shares.Add(new RecordShare { PlotId = plotId });
+
+            return record;
+        }
+
+        Record[] records =
+        [
+            Given(new DateOnly(2026, 12, 28), -4m, Bills),
+            new() { Date = new DateOnly(2027, 1, 10), Description = "A MADE-UP WATERWORKS", Amount = -30m, Account = account, Explanation = RecordExplanation.Line, Line = water },
+            Given(new DateOnly(2027, 1, 15), -9m, Bills),
+            Given(new DateOnly(2027, 1, 20), 3m, Bills),
+            Given(new DateOnly(2027, 1, 22), -50m, Food),
+            new() { Date = new DateOnly(2027, 2, 1), Description = "RIVER CAFE", Amount = -12m, Account = account }
+        ];
+        var plan = new ProjectedPlot(Bills, 0, 10m, 0, [], [new ProjectedLine(20, new DateOnly(2027, 1, 10), 10m)]);
+        var planned = new Dictionary<Month, ProjectedPlot> { [_january] = plan, [february] = plan };
+
+        var recorded = Recorded.OfPlot(records, Bills, "GBP", ExchangeRates.None);
+        var months = Compared.PlotByMonth(december, february, planned, recorded);
+
+        recorded.Select(month => month.Month).Should().Equal([december, _january], "no record touches the plot in February");
+        months[0].Sums.Should().BeEquivalentTo(new ComparedPlotSums([], 4m, new ComparedAmount(null, 4m)), "before the plot starts there are the records alone");
+        months[1].Sums.Lines.Should().Equal(new ComparedLine(20, new ComparedAmount(10m, 10m)));
+        months[1].Sums.Other.Should().Be(6m, "what came back is taken off");
+        months[1].Sums.WentOut.Should().Be(new ComparedAmount(10m, 16m), "the plot's third of the bill and what it was given");
+        months[2].Sums.Should().BeEquivalentTo(new ComparedPlotSums([new ComparedLine(20, new ComparedAmount(10m, 0m))], 0m, new ComparedAmount(10m, 0m)));
+
+        var total = ComparedPlotSums.Of(months.Select(month => month.Sums));
+
+        total.OfLine(20).Should().Be(new ComparedAmount(20m, 10m));
+        total.Other.Should().Be(10m);
+        total.WentOut.Should().Be(new ComparedAmount(20m, 20m));
+        total.IsPlanned.Should().BeTrue();
     }
 
     // A pool as the plan has it in a month: what comes in, and what the commitments of each plot take.

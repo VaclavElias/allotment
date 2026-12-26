@@ -1,7 +1,9 @@
 @* A planned line, new or changed: its name, its amount in a currency, when it falls and, for a commitment,
-   the plots it goes out of. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+   the plots it goes out of. One made of records starts filled in with what they say, and says that it takes
+   them and, with a tick, the records that come after. The dialog is ModalDialog, the browser's own modal one,
+   so Escape closes it. *@
 @inherits CancellableComponent
-<ModalDialog Label="@Title" OnClosed="OnClosed" @ref="_dialog">
+<ModalDialog Label="@Title" Class="dialog-scrollable" OnClosed="OnClosed" @ref="_dialog">
     <DemoRefusal />
 
     @* The form is around the dialog's three parts and has no box of its own, so they stay the dialog's rows. *@
@@ -85,6 +87,27 @@
                     else
                     {
                         <PlotParts Plots="_plots" Parts="_parts" PoolId="Pool.Id" Amount="SharedAmount" Currency="@_currency" OnChanged="PartsChanged" />
+                    }
+                </div>
+            }
+
+            @if (From is not null && Line is null)
+            {
+                <div class="d-flex flex-column gap-2">
+                    <h2 class="fs-xs fw-semibold fg-3 text-uppercase mb-0">From the records</h2>
+
+                    <p class="fs-sm fg-2 mb-0">@FromText</p>
+
+                    <label class="d-flex align-items-center gap-2">
+                        <input type="checkbox" class="check flex-shrink-0" @bind="_makesRule" />
+                        Do the same for every record with
+                    </label>
+
+                    @if (_makesRule)
+                    {
+                        <input type="text" class="form-control" aria-label="The words a description has" maxlength="@RecordRule.ContainsMaxLength" @bind="_ruleText" @bind:event="oninput" />
+
+                        <p class="fs-sm fg-2 mb-0">A rule of the pool: @(Kind == PlannedLineKind.Income ? "money in" : "money out") whose description has these words is said to @(Kind == PlannedLineKind.Income ? "be this income" : "pay this commitment"), now where nobody said anything else and in every statement read after. Shorten the words to what stays the same from month to month.</p>
                     }
                 </div>
             }

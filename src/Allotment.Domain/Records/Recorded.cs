@@ -22,6 +22,50 @@ public static class Recorded
         return [.. records.GroupBy(record => Month.Of(record.Date)).OrderBy(month => month.Key).Select(month => new RecordedMonth(month.Key, SumsOf(month, currency, rates)))];
     }
 
+    /// <summary>
+    /// What the records say went out of one plot month by month, the earliest month first, with no month in
+    /// which no record touches the plot: its part of what paid each commitment, and its part of what was
+    /// given to plots with no commitment. The records come as <see cref="ByMonth"/> takes them, and a part
+    /// is worked out as there: the amount is converted, then divided between all the plots of the line or of
+    /// the record.
+    /// </summary>
+    public static IReadOnlyList<RecordedPlotMonth> OfPlot(IEnumerable<Record> records, int plotId, string currency, ExchangeRates rates)
+    {
+        ArgumentNullException.ThrowIfNull(records);
+        ArgumentNullException.ThrowIfNull(currency);
+        ArgumentNullException.ThrowIfNull(rates);
+
+        var months = new SortedDictionary<Month, (SortedDictionary<int, decimal> Lines, decimal Other)>();
+
+        foreach (var record in records)
+        {
+            var wentOut = -rates.Convert(record.Amount, record.Account?.Currency ?? currency, currency);
+            var line = record.Explanation == RecordExplanation.Line ? record.Line : null;
+
+            if (line is null && record.Explanation != RecordExplanation.Plots) continue;
+
+            var shares = line is null ? record.Shares.Select(share => (share.PlotId, share.Parts)) : line.Shares.Select(share => (share.PlotId, share.Parts));
+
+            if (PartOf(wentOut, [.. shares], plotId, currency) is not { } part) continue;
+
+            var month = Month.Of(record.Date);
+            var (lines, other) = months.GetValueOrDefault(month, ([], 0));
+
+            if (line is null)
+            {
+                other += part;
+            }
+            else
+            {
+                lines[line.Id] = lines.GetValueOrDefault(line.Id) + part;
+            }
+
+            months[month] = (lines, other);
+        }
+
+        return [.. months.Select(month => new RecordedPlotMonth(month.Key, AmountsOf(month.Value.Lines), month.Value.Other))];
+    }
+
     private static RecordedSums SumsOf(IEnumerable<Record> records, string currency, ExchangeRates rates)
     {
         var incomes = new SortedDictionary<int, decimal>();
@@ -82,6 +126,16 @@ public static class Recorded
         {
             plots[shares[index].PlotId] = plots.GetValueOrDefault(shares[index].PlotId) + amounts[index];
         }
+    }
+
+    // One plot's part of what went out, divided as TakeOut divides it; null where the plot has no share.
+    private static decimal? PartOf(decimal wentOut, List<(int PlotId, decimal Parts)> shares, int plotId, string currency)
+    {
+        shares.Sort((one, other) => one.PlotId.CompareTo(other.PlotId));
+
+        var index = shares.FindIndex(share => share.PlotId == plotId);
+
+        return index < 0 ? null : Shares.Split(wentOut, [.. shares.Select(share => share.Parts)], currency)[index];
     }
 
     private static List<RecordedAmount> AmountsOf(SortedDictionary<int, decimal> amounts) => [.. amounts.Select(amount => new RecordedAmount(amount.Key, amount.Value))];

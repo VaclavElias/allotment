@@ -1,6 +1,6 @@
 @* One record in a list: a tick for whoever may change it, its day, its description and under it on one line what
    it is, the account it is in where the pool has several, and its note, with its amount at the end and its
-   menu. A record nobody explained has "Explain" where the others say what they are, as a button that stands
+   menu, where a record with no planned line has "Plan this". A record nobody explained has "Explain" where the others say what they are, as a button that stands
    out, since it is what is left to do. The planned line a record pays leads to the pool's lines, with the
    leaves of the line's plots in their colours before it, and a plot a record is given to leads to its page.
    Money out has a minus before it. *@
@@ -52,6 +52,12 @@
     <Trailing>@(new Money(Record.Amount, Record.Account?.Currency ?? Currencies.Euro))</Trailing>
     <Menu>
         <button type="button" class="menu-item" @onclick="OnExplain"><Icon Name="IconName.Tag" /> Explain</button>
+
+        @if (Allotment.Domain.Records.Repeats.CanBePlanned(Record))
+        {
+            <button type="button" class="menu-item" @onclick="OnPlan"><Icon Name="IconName.Repeat" /> Plan this</button>
+        }
+
         <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> @(Record.RowKey is null ? "Edit" : "Note")</button>
         <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
     </Menu>
@@ -91,6 +97,12 @@
 
     [Parameter]
     public EventCallback OnExplain { get; set; }
+
+    /// <summary>
+    /// A planned line is asked for that the record pays, or is: offered for a record that has none.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnPlan { get; set; }
 
     [Parameter]
     public EventCallback OnEdit { get; set; }

@@ -202,6 +202,33 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     }
 
     /// <summary>
+    /// Returns what repeats in the records of a pool's accounts with no planned line (D49), the largest in a
+    /// year first: money out that pays no line and money in that is no line's, with the same words about a
+    /// month or a few months apart, up to today. Each is offered as a commitment or an income and nothing
+    /// is changed here: a line is made of one by <see cref="PlannedLineService"/>, and its records are then
+    /// said to be it.
+    /// </summary>
+    public async Task<List<Repeat>> GetRepeatsAsync(int poolId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var lines = await context.PlannedLines.AsNoTracking().VisibleTo(userId).Where(line => line.PoolId == poolId).ToListAsync(token);
+
+        var plannable = await context.Records.AsNoTracking()
+            .VisibleTo(userId)
+            .Where(record => record.Account!.PoolId == poolId
+                && ((record.Amount < 0 && (record.Explanation == RecordExplanation.None || record.Explanation == RecordExplanation.Plots))
+                    || (record.Amount > 0 && record.Explanation == RecordExplanation.Income)))
+            .Include(record => record.Account)
+            .WithSharesFor(userId)
+            .ToListAsync(token);
+
+        return [.. Repeats.Among(plannable, lines, DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime))];
+    }
+
+    /// <summary>
     /// Creates a record typed by hand in an account. Money in is the pool's income until something else is
     /// said, and money out is not explained yet. Returns null when the account is gone or not the user's to change.
     /// </summary>

@@ -45,4 +45,33 @@ public class ComparisonService(ProjectionService projectionService, RecordedServ
 
         return new PoolComparison(projection.Pool, recorded.Currency, year, months, now, recorded, incomeNames);
     }
+
+    /// <summary>
+    /// Returns a year of a plot, month by month, in its pool's currency: what its commitments said and what
+    /// the records say went out of it, commitment by commitment. Null when the plot is gone or not shared
+    /// with the user. A month before the plot starts has the records alone, and a currency with no rate
+    /// gives no months and is named in the result.
+    /// </summary>
+    public async Task<PlotComparison?> GetPlotAsync(int plotId, int year, CancellationToken token = default)
+    {
+        var first = new Month(year, 1);
+        var last = new Month(year, 12);
+
+        var projection = await projectionService.GetPlotAsync(plotId, 12, first, token);
+        var recorded = await recordedService.GetPlotAsync(plotId, first, last, token);
+
+        if (projection is null || recorded is null) return null;
+
+        var now = projectionService.CurrentMonth;
+
+        if ((projection.MissingRate ?? recorded.MissingRate) is { } missingRate)
+        {
+            return new PlotComparison(projection.Plot, recorded.Currency, year, [], now, recorded.First, recorded.Last, new Dictionary<int, string>(), missingRate);
+        }
+
+        var months = Compared.PlotByMonth(first, last, projection.Months.ToDictionary(month => month.Month, month => month.Sums), recorded.Months);
+        var lines = await lineService.GetPlotLinesAsync(plotId, token);
+
+        return new PlotComparison(projection.Plot, recorded.Currency, year, months, now, recorded.First, recorded.Last, lines.ToDictionary(line => line.Id, line => line.Name));
+    }
 }

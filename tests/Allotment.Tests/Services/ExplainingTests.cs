@@ -165,6 +165,41 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
     }
 
     [Fact]
+    public async Task WhatRepeatsWithNoLine_IsOffered_UntilItsRecordsPayALine_AndOnlyToWhoSeesThePool()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
+        await using var strangerDisposal = strangerServices;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var recordService = services.GetRequiredService<RecordService>();
+        var lastMonth = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-3);
+        var gym = new List<int>();
+
+        // Three payments a month apart, the last one three days ago, a shop of no regular day, and a
+        // payment that looks like the planned bill.
+        foreach (var monthsBack in new[] { 2, 1, 0 })
+        {
+            gym.Add(await NewRecordAsync(home.AccountId, lastMonth.AddMonths(-monthsBack), $"A MADE-UP GYM REF {monthsBack + 10}", -40m, token));
+            await NewRecordAsync(home.AccountId, lastMonth.AddMonths(-monthsBack), "A MADE-UP NETWORK", -32m, token);
+        }
+
+        await NewRecordAsync(home.AccountId, lastMonth.AddDays(-1), "CORNER GROCER", -4.34m, token);
+        await recordService.ExplainAsync([gym[0]], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
+
+        var repeat = (await recordService.GetRepeatsAsync(home.PoolId, token)).Should().ContainSingle("the bill has its line, and the shop came once").Which;
+
+        repeat.Should().BeEquivalentTo(new { Kind = PlannedLineKind.Commitment, Words = "A MADE-UP GYM REF", Amount = 40m, Currency = "GBP", IntervalMonths = 1, PlotId = (int?)home.FoodId });
+        repeat.Records.Select(record => record.Id).Should().Equal(gym);
+        (await strangerServices.GetRequiredService<RecordService>().GetRepeatsAsync(home.PoolId, token)).Should().BeEmpty("the pool is not shared with them");
+
+        await recordService.ExplainAsync(gym, ExplanationInput.Line(home.InternetId), token);
+
+        (await recordService.GetRepeatsAsync(home.PoolId, token)).Should().BeEmpty("the records pay a line now");
+    }
+
+    [Fact]
     public async Task ARecord_IsExplainedByThePoolsEditors_AndOnlyIntoPlotsTheyMayChange()
     {
         var token = TestContext.Current.CancellationToken;

@@ -1,9 +1,12 @@
 @* Starts a pool's plan again from the current month: the boxes hold what the plan says is there at the start of
    it, the user types what really is, and the pool and its plots then start in that month with those amounts.
-   The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+   Where the pool has accounts, what the records say they held at the start of the month stands under the boxes
+   (D46), with a button that puts what the boxes are off by into what is not allotted. The dialog is
+   ModalDialog, the browser's own modal one, so Escape closes it. *@
 @inherits CancellableComponent
 @inject ProjectionService Projections
 @inject PoolService Pools
+@inject BankAccountService Accounts
 <ModalDialog Label="Start again from this month" OnClosed="OnClosed" @ref="_dialog">
     <DemoRefusal />
 
@@ -47,9 +50,21 @@
                 }
 
                 <div class="d-flex align-items-center gap-3 border-top pt-4">
-                    <span class="flex-fill fg-2">Together, what the pool's accounts hold</span>
+                    <span class="flex-fill fg-2">@(HasHeld ? "The boxes together" : "Together, what the pool's accounts hold")</span>
                     <span class="fw-semibold flex-shrink-0">@(new Money(Total, Pool.Currency))</span>
                 </div>
+
+                @if (HasHeld)
+                {
+                    <div class="alert theme-secondary d-flex flex-wrap align-items-center gap-3 mb-0" role="status">
+                        <span class="flex-fill">@HeldText</span>
+
+                        @if (Difference != 0)
+                        {
+                            <button type="button" class="btn-outline theme-secondary btn-sm" @onclick="TakeDifference">Put it in Not allotted</button>
+                        }
+                    </div>
+                }
             }
         </div>
 
@@ -64,6 +79,7 @@
     private readonly Dictionary<int, decimal?> _balances = [];
     private ModalDialog? _dialog;
     private PoolStanding? _standing;
+    private PoolHeld? _held;
     private decimal? _remainder;
     private bool _isSaving;
 
@@ -82,6 +98,31 @@
     private bool IsComplete => _standing is not null && _remainder is not null && _balances.Values.All(balance => balance is not null);
 
     private decimal Total => (_remainder ?? 0) + _balances.Values.Sum(balance => balance ?? 0);
+
+    // The pool has accounts, and what they held is known.
+    private bool HasHeld => _held is { Accounts: > 0, MissingRate: null };
+
+    // What the accounts held beyond what the boxes add up to: below zero where the boxes say more.
+    private decimal Difference => HasHeld ? Currencies.Round(_held!.Total - Total, Pool.Currency) : 0;
+
+    private string HeldText
+    {
+        get
+        {
+            if (_held is not { } held || _standing is not { } standing) return "";
+
+            var accounts = held.Accounts == 1 ? "the pool's account" : $"the pool's {Plural.Of(held.Accounts, "account", "accounts")} together";
+            var compared = Difference switch
+            {
+                0 => ", which is what the boxes add up to",
+                > 0 => $": {new Money(Difference, Pool.Currency)} more than the boxes add up to",
+                _ => $": {new Money(-Difference, Pool.Currency)} less than the boxes add up to"
+            };
+            var converted = held.ConvertedFrom.Count > 0 ? $" An account in {string.Join(" or ", held.ConvertedFrom)} is converted at the rate in use today." : null;
+
+            return $"The records say {accounts} held {new Money(held.Total, Pool.Currency)} at the start of {standing.Month.Name}{compared}.{converted}";
+        }
+    }
 
     // The smallest step of the currency: 0.01 for most, 1 for one without decimals.
     private string Step => Currencies.DecimalsOf(Pool.Currency) == 0 ? "1" : "0.01";
@@ -105,8 +146,13 @@
             _balances[plotId] = Currencies.Round(balance, Pool.Currency);
         }
 
+        // What the accounts held at the end of the day before the month starts.
+        _held = await Accounts.GetPoolHeldAsync(Pool.Id, standing.Month.FirstDay.AddDays(-1), DisposalToken);
         _standing = standing;
     }
+
+    // What the accounts hold and no box says goes to what is not allotted, or comes off it.
+    private void TakeDifference() => _remainder = (_remainder ?? 0) + Difference;
 
     // A second Enter while the first is being stored changes nothing more.
     private async Task SaveAsync()

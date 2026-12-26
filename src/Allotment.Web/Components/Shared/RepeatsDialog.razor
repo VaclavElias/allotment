@@ -1,0 +1,93 @@
+@* What repeats in the records with no planned line (D49), each with what a line made of it would say. A row's
+   button closes the dialog and asks whoever shows it to plan that one, in the dialog of a planned line: nothing
+   is made here. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+@using Allotment.Domain.Records
+<ModalDialog Label="What repeats with no planned line" Class="dialog-scrollable" OnClosed="ClosedAsync" @ref="_dialog">
+    <div class="dialog-header gap-3">
+        <h2 class="fs-lg fw-semibold mb-0 flex-fill min-w-0">What repeats with no planned line</h2>
+
+        <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
+            <Icon Name="IconName.Close" />
+        </button>
+    </div>
+
+    <div class="dialog-body d-flex flex-column gap-4">
+        <p class="fs-sm fg-2 mb-0">Records with the same words that came about a month apart, or a few months, at least three times and until lately, and that pay no planned line. <strong>Plan this</strong> opens the commitment or the income filled in with what they say, and what you add there takes these records. Look through them: a shop you go to once a month is no bill.</p>
+
+        @if (Repeats.Count == 0)
+        {
+            <p class="mb-0">Nothing else repeats.</p>
+        }
+        else
+        {
+            <div class="list-group">
+                @foreach (var repeat in Repeats)
+                {
+                    <ListRow ShowMenu="false" @key="repeat.Records[0].Id">
+                        <ChildContent>@repeat.Name</ChildContent>
+                        <Note>@NoteOf(repeat)</Note>
+                        <Trailing>@(new Money(repeat.Kind == PlannedLineKind.Income ? repeat.Amount : -repeat.Amount, repeat.Currency))</Trailing>
+                        <Actions>
+                            <button type="button" class="btn-outline theme-primary btn-sm flex-shrink-0" @onclick="() => PlanAsync(repeat)">Plan this</button>
+                        </Actions>
+                    </ListRow>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="dialog-footer">
+        <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Close</button>
+    </div>
+</ModalDialog>
+
+@code {
+    private ModalDialog? _dialog;
+    private Repeat? _picked;
+
+    /// <summary>
+    /// What repeats, as <see cref="RecordService.GetRepeatsAsync"/> gave it.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Repeat> Repeats { get; set; }
+
+    /// <summary>
+    /// One was picked to be planned: raised after <see cref="OnClosed"/>, once the dialog is gone.
+    /// </summary>
+    [Parameter]
+    public EventCallback<Repeat> OnPlan { get; set; }
+
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    private static string NoteOf(Repeat repeat)
+    {
+        var every = repeat.IntervalMonths switch
+        {
+            1 => "Every month",
+            12 => "Every year",
+            _ => $"Every {repeat.IntervalMonths} months"
+        };
+
+        return $"{every} · {Plural.Of(repeat.Records.Count, "record", "records")}, the last on {ScheduleText.Date(repeat.LastDate)} · {new Money(repeat.AYear, repeat.Currency)} a year";
+    }
+
+    private Task PlanAsync(Repeat repeat)
+    {
+        _picked = repeat;
+
+        return CloseAsync();
+    }
+
+    private async Task ClosedAsync()
+    {
+        await OnClosed.InvokeAsync();
+
+        if (_picked is { } picked)
+        {
+            await OnPlan.InvokeAsync(picked);
+        }
+    }
+
+    private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;
+}

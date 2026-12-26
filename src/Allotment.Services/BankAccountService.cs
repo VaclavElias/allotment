@@ -5,7 +5,7 @@ namespace Allotment.Services;
 /// An account is changed by its pool's owner and editors. The signed-in user's own account, the one that is
 /// signed in with, is <see cref="AccountService"/>'s.
 /// </summary>
-public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
+public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, RateService rateService, TimeProvider timeProvider)
 {
     /// <summary>
     /// Returns the accounts of a pool the user has access to, in their order, each with what it holds, how
@@ -33,6 +33,49 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
             .ToListAsync(token);
 
         return [.. accounts.Select(row => new AccountStanding(row.Account, row.Account.StatedBalance + row.Since, row.Count, row.LastDate))];
+    }
+
+    /// <summary>
+    /// Returns what the accounts of a pool held together at the end of a day, in the pool's currency: for
+    /// each what was said for its day, with the records from then to the day added, or those from the day to
+    /// then taken off where the day is the earlier one. An account in another currency is converted at the
+    /// rates in use today. Null when the pool is gone or not shared with the user.
+    /// </summary>
+    public async Task<PoolHeld?> GetPoolHeldAsync(int poolId, DateOnly day, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+        var rates = await rateService.GetRatesInUseAsync(token);
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var pool = await context.Pools.AsNoTracking().VisibleTo(userId).SingleOrDefaultAsync(pool => pool.Id == poolId, token);
+
+        if (pool is null) return null;
+
+        var accounts = await context.Accounts.AsNoTracking()
+            .VisibleTo(userId)
+            .Where(account => account.PoolId == poolId)
+            .Select(account => new
+            {
+                account.Currency,
+                account.StatedBalance,
+                Since = account.Records.Where(record => record.Date > account.StatedOn && record.Date <= day).Sum(record => record.Amount),
+                Before = account.Records.Where(record => record.Date > day && record.Date <= account.StatedOn).Sum(record => record.Amount)
+            })
+            .ToListAsync(token);
+
+        var convertedFrom = accounts.Select(account => account.Currency).Where(currency => currency != pool.Currency).Distinct().Order(StringComparer.Ordinal).ToList();
+
+        try
+        {
+            var total = accounts.Sum(account => rates.Rates.Convert(account.StatedBalance + account.Since - account.Before, account.Currency, pool.Currency));
+
+            return new PoolHeld(pool.Currency, day, total, accounts.Count, convertedFrom, rates);
+        }
+        catch (MissingRateException missing)
+        {
+            return new PoolHeld(pool.Currency, day, 0, accounts.Count, convertedFrom, rates, missing.Currency);
+        }
     }
 
     /// <summary>

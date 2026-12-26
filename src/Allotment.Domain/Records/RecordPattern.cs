@@ -50,6 +50,12 @@ public sealed record RecordPattern(string Contains, RecordDirection Direction = 
     public static bool AreSame(string phrase, string other) => string.Equals(Words(phrase), Words(other), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// A phrase as it is compared, which two phrases that look for the same share: without accents, in lower
+    /// case, one space between its words.
+    /// </summary>
+    public static string KeyOf(string phrase) => Words(phrase).ToLowerInvariant();
+
+    /// <summary>
     /// How long a phrase is where rules are compared: the longer one is the more particular.
     /// </summary>
     public static int LengthOf(string phrase) => Words(phrase).Length;

@@ -40,6 +40,13 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     private List<RecordOffer> _offers = [];
     private bool _isShowingOffers;
 
+    // What repeats with no planned line, whether its list is shown, the one a planned line is being made
+    // of, and whether that one was picked in the list, which is then shown again.
+    private List<Repeat> _repeats = [];
+    private bool _isShowingRepeats;
+    private Repeat? _planning;
+    private bool _plansFromList;
+
     // The records that are ticked, by their ids, those the dialog is explaining, and whether a note is asked
     // for the ticked ones.
     private readonly HashSet<int> _chosen = [];
@@ -182,6 +189,8 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         ? $"{Sentence(Plural.Of(_unexplained, "record is", "records are"))} not explained yet: the newest {_records?.Count} are shown, and the rest follow as these are explained."
         : $"{Sentence(Plural.Of(_unexplained, "record is", "records are"))} not explained yet.";
 
+    private string RepeatsText => $"{Sentence(Plural.Of(_repeats.Count, "payment repeats", "payments repeat"))} with no planned line.";
+
     private string OffersText => $"{Sentence(Plural.Of(_offers.Count, "record looks", "records look"))} like the payment of a planned line.";
 
     protected override void OnInitialized()
@@ -224,6 +233,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         _accounts = await accountService.GetPoolAccountsAsync(Pool.Id, DisposalToken);
         _unexplained = await recordService.GetUnexplainedCountAsync(Pool.Id, DisposalToken);
         _offers = Pool.CanEdit ? await recordService.GetLineOffersAsync(Pool.Id, DisposalToken) : [];
+        _repeats = Pool.CanEdit ? await recordService.GetRepeatsAsync(Pool.Id, DisposalToken) : [];
 
         await LoadRecordsAsync();
     }
@@ -355,6 +365,28 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         if (chosen.Count == 0) return;
 
         await recordService.SetNotesAsync(chosen, note, DisposalToken);
+    }
+
+    // A planned line for one record: where the record is one of several that repeat, the line is made of
+    // them all, and else of the record alone.
+    private void Plan(Record record)
+    {
+        _planning = _repeats.FirstOrDefault(repeat => repeat.Records.Any(seen => seen.Id == record.Id)) ?? Repeats.Of(record);
+        _plansFromList = false;
+    }
+
+    private void PlanFromList(Repeat repeat)
+    {
+        _planning = repeat;
+        _plansFromList = true;
+    }
+
+    // The list of what repeats comes back after one of it was planned or given up, while it has any left.
+    private void StopPlanning()
+    {
+        _planning = null;
+        _isShowingRepeats = _plansFromList && _repeats.Count > 0;
+        _plansFromList = false;
     }
 
     // The dialog is gone, and with it the ticks: what they were for is done or was given up.

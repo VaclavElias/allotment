@@ -13,7 +13,7 @@ namespace Allotment.Domain.Records;
 /// <param name="Unexplained">The money out that nobody explained.</param>
 /// <param name="WentOut">What the commitments of the pool's plots said, and all that went out.</param>
 /// <param name="Moved">What the transfers left in the accounts: above zero when they brought more in than they took out.</param>
-public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedIncome> Incomes, decimal OtherIncome, IReadOnlyList<ComparedPlot> Plots, decimal Elsewhere, decimal Unexplained, ComparedAmount WentOut, decimal Moved)
+public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedLine> Incomes, decimal OtherIncome, IReadOnlyList<ComparedPlot> Plots, decimal Elsewhere, decimal Unexplained, ComparedAmount WentOut, decimal Moved)
 {
     /// <summary>
     /// Nothing planned and no records.
@@ -51,7 +51,7 @@ public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedI
 
         return new ComparedSums(
             ComparedAmount.Of(all.Select(sums => sums.CameIn)),
-            [.. all.SelectMany(sums => sums.Incomes).GroupBy(income => income.LineId).Select(income => new ComparedIncome(income.Key, ComparedAmount.Of(income.Select(month => month.Amount))))],
+            [.. all.SelectMany(sums => sums.Incomes).GroupBy(income => income.LineId).Select(income => new ComparedLine(income.Key, ComparedAmount.Of(income.Select(month => month.Amount))))],
             all.Sum(sums => sums.OtherIncome),
             [.. all.SelectMany(sums => sums.Plots).GroupBy(plot => plot.PlotId).Select(plot => new ComparedPlot(plot.Key, ComparedAmount.Of(plot.Select(month => month.Amount))))],
             all.Sum(sums => sums.Elsewhere),

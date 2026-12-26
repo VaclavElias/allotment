@@ -28,6 +28,7 @@ public enum IconName
     ArrowRight,
     ChevronDown,
     ChevronUp,
+    Repeat,
     People,
     Notes,
     Exchange,

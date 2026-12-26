@@ -136,6 +136,14 @@
         </div>
     }
 
+    @if (Pool.CanEdit && _repeats.Count > 0)
+    {
+        <div class="alert theme-secondary d-flex flex-wrap align-items-center gap-3 mb-3" role="status">
+            <span class="flex-fill">@RepeatsText</span>
+            <button type="button" class="btn-outline theme-secondary btn-sm" @onclick="() => _isShowingRepeats = true">Show</button>
+        </div>
+    }
+
     @if (_records is null)
     {
         <Loading />
@@ -176,7 +184,7 @@
                 }
                 else
                 {
-                    <RecordRow Record="record" ShowAccount="_accounts is { Count: > 1 }" ShowYear="ShowsYears" CanEdit="Pool.CanEdit" IsChosen="_chosen.Contains(record.Id)" OnChoose="() => Choose(record.Id)" OnExplain="() => _explaining = [record]" OnEdit="() => _editingRecord = record" OnDelete="() => _deletingRecordId = record.Id" @key="@($"record-{record.Id}")" />
+                    <RecordRow Record="record" ShowAccount="_accounts is { Count: > 1 }" ShowYear="ShowsYears" CanEdit="Pool.CanEdit" IsChosen="_chosen.Contains(record.Id)" OnChoose="() => Choose(record.Id)" OnExplain="() => _explaining = [record]" OnPlan="() => Plan(record)" OnEdit="() => _editingRecord = record" OnDelete="() => _deletingRecordId = record.Id" @key="@($"record-{record.Id}")" />
                 }
             }
         </div>
@@ -191,6 +199,16 @@
 @if (_isShowingOffers)
 {
     <OffersDialog Offers="_offers" OnClosed="() => _isShowingOffers = false" />
+}
+
+@if (_isShowingRepeats)
+{
+    <RepeatsDialog Repeats="_repeats" OnPlan="PlanFromList" OnClosed="() => _isShowingRepeats = false" />
+}
+
+@if (_planning is { } planning)
+{
+    <LineDialog Pool="Pool" Kind="planning.Kind" From="planning" OnClosed="StopPlanning" />
 }
 
 @if (_isAddingAccount)
