@@ -2,7 +2,7 @@
 
 A round over how Allotment looks, asked for by the maintainer on 2026-12-26: easier on the eye, one family with [Mortar](https://github.com/VaclavElias/mortar), and consistent, with components merged where that keeps it so. Breaking changes to components were welcome. The app is used at a desk first; a narrow screen is kept in mind and sorted later. A second round, over the code, the logic and the tables, follows this one, and [what waits for it](#for-the-second-round) is listed at the end.
 
-The round is built and committed, as version 0.0.34.0. Three small things the maintainer asked for after it, marked below, are version 0.0.34.1 and wait on review. Nothing of it needs a script.
+The round is built and committed, as version 0.0.34.0. Three small things the maintainer asked for after it, marked below, are version 0.0.34.1 and committed too. Nothing of it needs a script.
 
 ## Decided
 
@@ -48,11 +48,4 @@ Seen on the way and left, each small:
 
 ## For the second round
 
-What Mortar has gained since the copy and Allotment has not, none of it about the look:
-
-- `Mortar.Core`, here `Allotment.Core`: the read models, the results of a change and the rules of text in a project with no database, with the names `Service` and `Queries` told apart.
-- A change told with its kind and its items (`ChangeNotice`), a page that takes it in place, `LatestRequest` for a load, and `ChangeRelay` for what another window changed.
-- A component that gives its token to what loads and none to what changes.
-- An add box that the browser empties (`boxes.js`): a `NameBox` that stays open may lose what is typed straight after Enter, as Mortar's add box did. Not tried here.
-- The keys, the refresh button and the copy button, where Allotment has a use for them.
-- The schema as one script, the NDepend project and the workflow that checks the styles (M0's step 4), and instructions with a table of where to look in the place of the long lists.
+What Mortar has gained since the copy and Allotment has not, none of it about the look, is taken up by [the plan of the round over the code](code.md): `Allotment.Core`, a change told with its kinds and its pools, the load that knows it is the latest, the token for what loads alone, the add box the browser empties, the schema as one script and the tools of M0's step 4. The keys, the refresh button and the copy button are left out there (D64).
