@@ -29,8 +29,9 @@
             }
             else
             {
+                @* On the page of a plot the plot's pool is marked, as it is on its own page. *@
                 <div class="nav-row position-relative" @key="pool.Id">
-                    <NavLink class="nav-link rounded-pill" href="@HrefOf(pool)" Match="NavLinkMatch.All">
+                    <NavLink class="@($"nav-link rounded-pill {(pool.Id == _plotPoolId ? "active" : null)}")" href="@HrefOf(pool)" Match="NavLinkMatch.All" aria-current="@(pool.Id == _plotPoolId ? "true" : null)">
                         <ColourIcon Name="IconName.Folder" Colour="pool.Colour" /> <span class="text-truncate">@pool.Name</span>
                     </NavLink>
 
