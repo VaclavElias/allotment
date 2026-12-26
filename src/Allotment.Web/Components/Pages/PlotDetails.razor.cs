@@ -1,3 +1,4 @@
+using Allotment.Domain.Records;
 using Allotment.Web.Components.Shared;
 
 namespace Allotment.Web.Components.Pages;
@@ -10,6 +11,10 @@ namespace Allotment.Web.Components.Pages;
 public partial class PlotDetails(PlotService plotService, PoolService poolService, PlannedLineService lineService, AllotmentRuleService ruleService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     private Plot? _plot;
+
+    // The pool's Records tab with the search for this plot's records, of every month.
+    private string? RecordsAddress => _plot is null ? null :
+        $"{PoolTabs.AddressOf(_plot.PoolId, PoolTabs.Records)}&find={Uri.EscapeDataString(RecordSearch.PlotTerm(_plot.Name))}";
 
     // The plot's pool with its plots, for the tabs that lead to them.
     private Pool? _pool;

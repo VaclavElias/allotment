@@ -1,7 +1,8 @@
 @inherits CancellableComponent
 
-@* The plots of a pool, on its page, by name: each row leads to its plot, says under its name what uses it and,
-   for whoever may change the pool, has the plot's menu, the one its own page has beside its name. *@
+@* The plots of a pool, on its page, by name: each row leads to its plot, says under its name what uses it, with
+   its records leading to the Records tab's search for them, and, for whoever may change the pool, has the plot's
+   menu, the one its own page has beside its name. *@
 <section>
     <div class="d-flex align-items-center gap-3 mb-1">
         <h2 class="fs-lg fw-semibold mb-0">Plots</h2>
@@ -52,7 +53,14 @@
                     <ListRow Class="list-group-item-action" TrailingClass="fs-sm fg-2" @key="@($"plot-{plot.Id}")">
                         <Lead><ColourIcon Name="IconName.Leaf" Colour="plot.Colour" /></Lead>
                         <ChildContent><a class="stretched-link fg-reset text-decoration-none" style="--bs-stretched-link-z-index: auto" href="@($"plots/{plot.Id}")">@plot.Name</a></ChildContent>
-                        <Note>@UseOf(plot.Id)</Note>
+                        <Note>
+                            @* The link stands above the row's cover, as the menu's button does, so it leads to the
+                               records and not to the plot. *@
+                            @UseOf(plot.Id)@if (RecordsOf(plot.Id) is { } records)
+                            {
+                                <a class="quiet-link fg-reset position-relative" href="@RecordsAddressOf(plot)" title="The records of @plot.Name">@records</a>
+                            }
+                        </Note>
                         <Trailing><span title="What the plot starts with">@(new Money(plot.OpeningBalance, Pool.Currency))</span></Trailing>
                         <Actions>
                             @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@

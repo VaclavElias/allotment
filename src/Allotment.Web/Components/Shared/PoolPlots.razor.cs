@@ -1,3 +1,5 @@
+using Allotment.Domain.Records;
+
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
@@ -33,7 +35,8 @@ public partial class PoolPlots(PlotService plotService) : CancellableComponent
         _uses = await plotService.GetUsesAsync(Pool.Id, DisposalToken);
     }
 
-    // What uses a plot, in words: only what there is of it, and a plot nothing uses says so.
+    // What uses a plot, in words: only what there is of it, and a plot nothing uses says so. Its records come
+    // after, as a link, so the words end with the dot that stands before them.
     private string? UseOf(int plotId)
     {
         if (_uses is null) return "\u00A0";
@@ -54,11 +57,19 @@ public partial class PoolPlots(PlotService plotService) : CancellableComponent
 
         if (use.Records > 0)
         {
-            parts.Add(Plural.Of(use.Records, "record", "records"));
+            parts.Add("");
         }
 
         return string.Join(" \u00B7 ", parts);
     }
+
+    // How many records a plot has, in words, where it has any.
+    private string? RecordsOf(int plotId) =>
+        _uses is not null && _uses.TryGetValue(plotId, out var use) && use.Records > 0 ? Plural.Of(use.Records, "record", "records") : null;
+
+    // The Records tab with the search for a plot's records, of every month.
+    private string RecordsAddressOf(Plot plot) =>
+        $"{PoolTabs.AddressOf(Pool.Id, PoolTabs.Records)}&find={Uri.EscapeDataString(RecordSearch.PlotTerm(plot.Name))}";
 
     private Task AddAsync(string name) => plotService.CreateAsync(Pool.Id, name, DisposalToken);
 
