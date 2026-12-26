@@ -18,7 +18,7 @@ Milestone M0 is under way: the solution, the first SQL script, authentication wi
 - **Tests:** xUnit v3 on Microsoft Testing Platform, against LocalDB. `global.json` selects the platform.
 - **Hosting (planned):** the maintainer's (D21): a web app, a database, a key vault and sign-in registrations of Allotment's own.
 
-What is marked "planned" in this file is decided and not built. The decisions (D1 to D21) and the first questions (Q1 to Q10) are in [notes/plans/foundation.md](../notes/plans/foundation.md), those of milestone M1 (D22 to D38, and Q11 to Q18, answered as proposed), in [notes/plans/m1.md](../notes/plans/m1.md), those of milestone M2, the records (D39 to D49, and Q19 to Q28, which wait on the maintainer), in [notes/plans/m2.md](../notes/plans/m2.md), and the order of the work is in [notes/now.md](../notes/now.md). Do not write code that assumes a planned part exists; check the tree first.
+What is marked "planned" in this file is decided and not built. The decisions (D1 to D21) and the first questions (Q1 to Q10) are in [notes/plans/foundation.md](../notes/plans/foundation.md), those of milestone M1 (D22 to D38, and Q11 to Q18, answered as proposed), in [notes/plans/m1.md](../notes/plans/m1.md), those of milestone M2, the records (D39 to D49, and Q19 to Q28, built as proposed where the maintainer said nothing), in [notes/plans/m2.md](../notes/plans/m2.md), and the order of the work is in [notes/now.md](../notes/now.md). Do not write code that assumes a planned part exists; check the tree first.
 
 ## Repository structure
 
@@ -231,6 +231,7 @@ These rules are Mortar's, with Allotment's names in the place of Mortar's.
 
 - [notes/now.md](../notes/now.md) is the single queue: what waits on the maintainer, the roadmap, and what is done. [notes/README.md](../notes/README.md) says what the other pages hold.
 - After work that changes implementation, behaviour, architecture or a decision, update `notes/now.md` and the owning plan in the same change. Record what remains and the validation actually performed.
+- Keep `notes/now.md` short: a piece of work that waits on review has a line of its own under "Done", with what was validated, and once it is committed it is folded into its day's line, a line or two a day. The roadmap says a milestone's built steps in one line and lists the open ones.
 - A plan in `notes/plans/` is settled before building. When its work lands, move what stays true into the README or this file and reduce the plan to what is open.
 - Keep proposed ideas, built code and the maintainer's acceptance distinct. Do not mark work done that was not verified.
 - The notes are public: no secret, no real figure and no real bank statement goes in them (D19).

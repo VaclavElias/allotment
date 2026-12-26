@@ -1,6 +1,6 @@
 # Foundation
 
-The concept, the words, the domain model and the decisions taken so far. Written 2026-12-18 from the first design conversation with the maintainer, held in a session of [Mortar](https://github.com/VaclavElias/mortar), whose foundation Allotment starts from. Nothing is built: the repository holds its licence, its README and these notes. The roadmap that orders the work is [../now.md](../now.md).
+The concept, the words, the domain model and the decisions taken so far. Written 2026-12-18 from the first design conversation with the maintainer, held in a session of [Mortar](https://github.com/VaclavElias/mortar), whose foundation Allotment starts from. It was written before anything was built: what is built since, and the roadmap that orders the work, are in [../now.md](../now.md).
 
 ## Concept
 
@@ -97,13 +97,13 @@ Mortar is checked out beside this repository (`../mortar`). Read it as it is on 
 
 ### Seasonal park
 
-The 0.0.23.0 update of 2026-12-25 brings Mortar's aligned theme controls and animated park to Allotment. The welcome page has migrating birds by day, an emperor dragonfly on summer days and a comet in every season. The signed-in footer repeats the comet above the text. Meteors appear in both at night. The [work queue](../now.md#2-done) records the checks and what awaits review.
+The 0.0.23.0 update of 2026-12-25 brings Mortar's aligned theme controls and animated park to Allotment. The welcome page has migrating birds by day, an emperor dragonfly on summer days and a comet in every season. The signed-in footer repeats the comet above the text. Meteors appear in both at night.
 
 The park components and their stylesheet match Mortar's. The apps have different icons and rules for tables and navigation. D2 still stands. If another change needs to land in both apps, consider sharing the park components and their CSS in a small Razor Class Library. Each app would keep its own layout, branding and settings.
 
 ### Sunlit A
 
-The maintainer chose Sunlit A on 2026-12-25. Allotment has a white A with a curved crossbar on green and shares the golden sun with Mortar. The welcome page, signed-in header and browser tab use `wwwroot/favicon.svg`. Render `wwwroot/favicon.png` from the same artwork at 32 × 32 pixels when the mark changes. The [work queue](../now.md#2-done) records the checks and review status.
+The maintainer chose Sunlit A on 2026-12-25. Allotment has a white A with a curved crossbar on green and shares the golden sun with Mortar. The welcome page, signed-in header and browser tab use `wwwroot/favicon.svg`. Render `wwwroot/favicon.png` from the same artwork at 32 × 32 pixels when the mark changes.
 
 ## Open questions
 
