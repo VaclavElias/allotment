@@ -4,10 +4,11 @@ namespace Allotment.Services;
 
 /// <summary>
 /// The plan of a pool set beside the records of its accounts (D46). The plan is the one that stands today,
-/// worked out by <see cref="ProjectionService"/>, and the records are added up by <see cref="RecordedService"/>:
+/// worked out by <see cref="ProjectionService"/>, the records are added up by <see cref="RecordedService"/>, and
+/// the incomes are named by <see cref="PlannedLineService"/>:
 /// nothing of either is changed, and nothing is stored.
 /// </summary>
-public class ComparisonService(ProjectionService projectionService, RecordedService recordedService)
+public class ComparisonService(ProjectionService projectionService, RecordedService recordedService, PlannedLineService lineService)
 {
     /// <summary>
     /// Returns a year of a pool, month by month, in the pool's currency unless another is asked for. Null
@@ -29,7 +30,7 @@ public class ComparisonService(ProjectionService projectionService, RecordedServ
 
         if ((planned.MissingRate ?? recorded.MissingRate) is { } missingRate)
         {
-            return new PoolComparison(projection.Pool, recorded.Currency, year, [], now, recorded, missingRate);
+            return new PoolComparison(projection.Pool, recorded.Currency, year, [], now, recorded, new Dictionary<int, string>(), missingRate);
         }
 
         var months = Compared.ByMonth(
@@ -39,6 +40,9 @@ public class ComparisonService(ProjectionService projectionService, RecordedServ
             planned.Months.ToDictionary(month => month.Month, month => month.Sums),
             recorded.Months);
 
-        return new PoolComparison(projection.Pool, recorded.Currency, year, months, now, recorded);
+        var lines = await lineService.GetPoolLinesAsync(poolId, token);
+        var incomeNames = lines.Where(line => line.Kind == PlannedLineKind.Income && line.PoolId == poolId).ToDictionary(line => line.Id, line => line.Name);
+
+        return new PoolComparison(projection.Pool, recorded.Currency, year, months, now, recorded, incomeNames);
     }
 }

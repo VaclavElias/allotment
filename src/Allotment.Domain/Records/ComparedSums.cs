@@ -6,17 +6,19 @@ namespace Allotment.Domain.Records;
 /// is neither income nor spending and stands apart.
 /// </summary>
 /// <param name="CameIn">What the plan said would come in, and what came in: the incomes and the money in that nobody explained.</param>
+/// <param name="Incomes">The planned incomes that the plan or the records say something of, each of its own, by the line's id.</param>
+/// <param name="OtherIncome">What came in as no planned income: with the incomes it adds up to what came in.</param>
 /// <param name="Plots">The pool's plots, in the order they were given in.</param>
 /// <param name="Elsewhere">What the records say went out of plots of other pools and to a commitment that goes out of no plot.</param>
 /// <param name="Unexplained">The money out that nobody explained.</param>
 /// <param name="WentOut">What the commitments of the pool's plots said, and all that went out.</param>
 /// <param name="Moved">What the transfers left in the accounts: above zero when they brought more in than they took out.</param>
-public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedPlot> Plots, decimal Elsewhere, decimal Unexplained, ComparedAmount WentOut, decimal Moved)
+public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedIncome> Incomes, decimal OtherIncome, IReadOnlyList<ComparedPlot> Plots, decimal Elsewhere, decimal Unexplained, ComparedAmount WentOut, decimal Moved)
 {
     /// <summary>
     /// Nothing planned and no records.
     /// </summary>
-    public static ComparedSums None { get; } = new(default, [], 0, 0, default, 0);
+    public static ComparedSums None { get; } = new(default, [], 0, [], 0, 0, default, 0);
 
     /// <summary>
     /// The plan says something of these months: it had started by then.
@@ -34,6 +36,11 @@ public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedP
     public ComparedAmount Of(int plotId) => Plots.FirstOrDefault(plot => plot.PlotId == plotId)?.Amount ?? default;
 
     /// <summary>
+    /// A planned income's amounts; nothing planned and nothing recorded for a line that is not among them.
+    /// </summary>
+    public ComparedAmount OfIncome(int lineId) => Incomes.FirstOrDefault(income => income.LineId == lineId)?.Amount ?? default;
+
+    /// <summary>
     /// Several sums as one, as the months of a year are.
     /// </summary>
     public static ComparedSums Of(IEnumerable<ComparedSums> parts)
@@ -44,6 +51,8 @@ public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedP
 
         return new ComparedSums(
             ComparedAmount.Of(all.Select(sums => sums.CameIn)),
+            [.. all.SelectMany(sums => sums.Incomes).GroupBy(income => income.LineId).Select(income => new ComparedIncome(income.Key, ComparedAmount.Of(income.Select(month => month.Amount))))],
+            all.Sum(sums => sums.OtherIncome),
             [.. all.SelectMany(sums => sums.Plots).GroupBy(plot => plot.PlotId).Select(plot => new ComparedPlot(plot.Key, ComparedAmount.Of(plot.Select(month => month.Amount))))],
             all.Sum(sums => sums.Elsewhere),
             all.Sum(sums => sums.Unexplained),

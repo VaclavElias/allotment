@@ -49,11 +49,23 @@ public static class Compared
                 real.Plots.FirstOrDefault(plot => plot.Id == plotId)?.Amount ?? 0)))
             .ToList();
         var elsewhere = real.Plots.Where(plot => !plotIds.Contains(plot.Id)).Sum(plot => plot.Amount) + real.NoPlot;
-        var cameIn = real.Incomes.Sum(income => income.Amount) + real.OtherIncome + real.UnexplainedIn;
+
+        // An income of its own: what the line said of the month, as often as it fell in it, and what the records
+        // say. One that came in a month its line did not fall in has nothing planned there, and no plan at all
+        // where the month has none.
+        var plannedIncomes = planned?.Incomes.GroupBy(line => line.LineId).ToDictionary(line => line.Key, line => line.Sum(fell => fell.Amount)) ?? [];
+        var realIncomes = real.Incomes.GroupBy(income => income.Id).ToDictionary(income => income.Key, income => income.Sum(part => part.Amount));
+        var incomes = plannedIncomes.Keys.Union(realIncomes.Keys).Order()
+            .Select(lineId => new ComparedIncome(lineId, new ComparedAmount(planned is null ? null : plannedIncomes.GetValueOrDefault(lineId), realIncomes.GetValueOrDefault(lineId))))
+            .ToList();
+        var otherIncome = real.OtherIncome + real.UnexplainedIn;
+        var cameIn = incomes.Sum(income => income.Amount.Real) + otherIncome;
         var wentOut = plots.Sum(plot => plot.Amount.Real) + elsewhere + real.UnexplainedOut;
 
         return new ComparedSums(
             new ComparedAmount(planned?.Income, cameIn),
+            incomes,
+            otherIncome,
             plots,
             elsewhere,
             real.UnexplainedOut,

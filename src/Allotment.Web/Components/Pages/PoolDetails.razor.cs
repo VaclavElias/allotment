@@ -47,6 +47,10 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     // The order the plots stand in where the plan is set beside the records. It is kept from pool to pool,
     // unlike the year: an order is no pool's own.
     private string? _monthsOrder;
+
+    // Each income has a row of its own there, under what came in: kept from pool to pool as the order is, for
+    // as long as the page is open, and not in the address.
+    private bool _monthsShowsIncomes;
     private DeletionCounts _counts;
     private int _unexplained;
     private int _ties;

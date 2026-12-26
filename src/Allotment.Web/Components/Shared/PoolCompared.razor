@@ -1,8 +1,10 @@
 @* The plan of a pool set beside its records, a year at a time: the months across and the plots down, each cell
    what the records say went out of the plot with what its commitments said under it, then what went out
-   elsewhere and what nobody explained, and at the foot what went out, what came in, what that left and what
-   the transfers moved. The last column adds up the months that have begun, and is marked by those of them the plan covers. Above it, the arrows that step
-   through the years and the order the plots stand in. Below md the table shows one month at a time, beside the total. *@
+   elsewhere and what nobody explained, and at the foot what went out, what came in, with each income of its
+   own under it when its arrow is pressed, what that left and what the transfers moved. The last column adds
+   up the months that have begun, and is marked by those of them the plan covers. Above it, the arrows that
+   step through the years and the order the plots stand in. Below md the table shows one month at a time,
+   beside the total. *@
 @using Allotment.Domain.Records
 @inherits CancellableComponent
 
@@ -125,7 +127,7 @@ else
                 </table>
             </div>
 
-            <p class="fs-sm fg-2 mt-4 mb-0">The upper amount is what the records say and the lower what the plan said: for a plot what went out of it, less what came back into it, against its commitments of the month. In red is a plot that took more than its commitments, and what came in or was left where a month that is over brought less than planned; "not planned" stands where money went out of a plot that had no commitment in the month. A month ahead has the plan alone, and Total adds up the months that have begun.@StartText@ConvertedText</p>
+            <p class="fs-sm fg-2 mt-4 mb-0">The upper amount is what the records say and the lower what the plan said: for a plot what went out of it, less what came back into it, against its commitments of the month. In red is a plot that took more than its commitments, and what came in or was left where a month that is over brought less than planned; "not planned" stands where money went out of a plot that had no commitment in the month. A month ahead has the plan alone, and Total adds up the months that have begun. The arrow beside Came in shows each planned income of its own, with what its line said and what the records that are it add up to.@StartText@ConvertedText</p>
         }
     </div>
 }
@@ -134,10 +136,21 @@ else
     // A row that is no plot's: its name, a cell for each month and the total.
     private RenderFragment<Line> LineRow => line =>
         @<tr @key="line.Key">
-            <th scope="row" class="position-sticky start-0 @(line.IsStrong ? "fw-semibold" : "fw-normal")" title="@line.Title">
+            <th scope="row" class="position-sticky start-0 @(line.IsStrong ? "fw-semibold" : "fw-normal") @(line.IsPart ? "ps-6" : null)" title="@line.Title">
                 @if (line.Address is { } address)
                 {
                     <a class="quiet-link fg-reset" href="@address">@line.Name</a>
+                }
+                else if (line.HasParts)
+                {
+                    @* The arrow shows and hides the rows the amount is made of. *@
+                    <span class="d-inline-flex align-items-center gap-2">
+                        @line.Name
+
+                        <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle" aria-expanded="@(ShowsIncomes ? "true" : "false")" aria-label="@PartsTitle" title="@PartsTitle" @onclick="ToggleIncomesAsync">
+                            <Icon Name="@(ShowsIncomes ? IconName.ChevronUp : IconName.ChevronDown)" Size="12" />
+                        </button>
+                    </span>
                 }
                 else
                 {

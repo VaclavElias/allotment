@@ -95,6 +95,9 @@ public class RecordedServiceTests(DatabaseFixture database) : IClassFixture<Data
 
         var january = year.Months[0].Sums;
         january.CameIn.Should().Be(new ComparedAmount(2400m, 2400m));
+        january.Incomes.Should().Equal(new ComparedIncome(home.SalaryId, new ComparedAmount(2400m, 2400m)));
+        year.Months[1].Sums.OfIncome(home.SalaryId).Should().Be(new ComparedAmount(2400m, 0m), "the salary was planned and no record is it");
+        year.IncomeNames.Should().BeEquivalentTo(new Dictionary<int, string> { [home.SalaryId] = "Salary" });
         january.Plots.Should().BeEquivalentTo([new ComparedPlot(home.FoodId, new ComparedAmount(0m, 20m)), new ComparedPlot(home.BillsId, new ComparedAmount(32m, 32m))]);
         january.Elsewhere.Should().Be(10m, "a share in a plot of another pool went out of this one's account");
         january.Unexplained.Should().Be(6.50m);

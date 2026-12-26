@@ -80,6 +80,40 @@ public class ComparedTests
         backwards.Should().Throw<ArgumentException>();
     }
 
+    [Fact]
+    public void EachIncome_HasWhatItsLineSaid_AndWhatTheRecordsSay_AndWithTheOtherIncomeTheyAddUpToWhatCameIn()
+    {
+        var february = _january.AddMonths(1);
+        var planned = new Dictionary<Month, ProjectedPool>
+        {
+            [february] = new(1, 2900m, 0, 0, [new ProjectedLine(10, new DateOnly(2027, 2, 1), 1200m), new ProjectedLine(10, new DateOnly(2027, 2, 15), 1200m), new ProjectedLine(11, new DateOnly(2027, 2, 20), 500m)], [], [])
+        };
+        RecordedMonth[] recorded =
+        [
+            new(_january, RecordedSums.None with { Incomes = [new RecordedAmount(10, 100m)] }),
+            new(february, RecordedSums.None with { Incomes = [new RecordedAmount(10, 2450m), new RecordedAmount(12, 80m)], OtherIncome = 10m, UnexplainedIn = 7m })
+        ];
+
+        var months = Compared.ByMonth(_january, february, [], planned, recorded);
+
+        months[0].Sums.Incomes.Should().Equal(new ComparedIncome(10, new ComparedAmount(null, 100m)));
+        months[1].Sums.Incomes.Should().Equal(
+            new ComparedIncome(10, new ComparedAmount(2400m, 2450m)),
+            new ComparedIncome(11, new ComparedAmount(500m, 0m)),
+            new ComparedIncome(12, new ComparedAmount(0m, 80m)));
+        months[1].Sums.OtherIncome.Should().Be(17m, "what was said to be income of no line, and money in nobody said anything of");
+        months[1].Sums.CameIn.Should().Be(new ComparedAmount(2900m, 2547m));
+        months[1].Sums.OfIncome(11).IsShort.Should().BeTrue();
+        months[1].Sums.OfIncome(99).Should().Be(default(ComparedAmount));
+
+        var total = ComparedSums.Of(months.Select(month => month.Sums));
+
+        total.OfIncome(10).Should().Be(new ComparedAmount(2400m, 2550m), "the month before the plan has the records alone");
+        total.OfIncome(12).Should().Be(new ComparedAmount(0m, 80m));
+        total.OtherIncome.Should().Be(17m);
+        (total.Incomes.Sum(income => income.Amount.Real) + total.OtherIncome).Should().Be(total.CameIn.Real);
+    }
+
     // A pool as the plan has it in a month: what comes in, and what the commitments of each plot take.
     private static ProjectedPool Planned(decimal income, params (int PlotId, decimal Spent)[] plots) =>
         new(1, income, 0, 0, [], [], [.. plots.Select(plot => new ProjectedPlot(plot.PlotId, 0, plot.Spent, 0, [], []))]);

@@ -49,6 +49,19 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     public EventCallback<Period> OnPeriod { get; set; }
 
     /// <summary>
+    /// Each income has a row of its own under what came in.
+    /// </summary>
+    [Parameter]
+    public bool ShowsIncomes { get; set; }
+
+    /// <summary>
+    /// The rows of the incomes are asked for, with true, or asked away: whoever shows the table hands it back
+    /// as <see cref="ShowsIncomes"/>.
+    /// </summary>
+    [Parameter]
+    public EventCallback<bool> OnShowsIncomes { get; set; }
+
+    /// <summary>
     /// The order the plots stand in, as an address says it, "name", "total", "plan" or "over"; with none, or
     /// one that is not known, the order they were added in.
     /// </summary>
@@ -113,6 +126,19 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
 
     private string RecordsAddress => $"pools/{Pool.Id}?tab=records";
 
+    private string LinesAddress => $"pools/{Pool.Id}?tab=lines";
+
+    private string PartsTitle => ShowsIncomes ? "Hide the incomes" : "Show each income";
+
+    // The planned incomes the year's months say something of, by name.
+    private IEnumerable<(int LineId, string Name)> Incomes => Months
+        .SelectMany(month => month.Sums.Incomes)
+        .Select(income => income.LineId)
+        .Distinct()
+        .Select(lineId => (lineId, _comparison?.IncomeNames.GetValueOrDefault(lineId) ?? "An income"))
+        .OrderBy(income => income.Item2, StringComparer.CurrentCultureIgnoreCase)
+        .ThenBy(income => income.lineId);
+
     // What went out of no plot of the pool and what nobody explained, each where the year has any.
     private IEnumerable<Line> OtherLines
     {
@@ -131,12 +157,29 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     }
 
     // What went out, what came in and what that left, and what the transfers moved where the year has any.
+    // Under what came in stand the incomes it is made of, when they are asked for: each planned income, and
+    // what came in as none of them.
     private IEnumerable<Line> FootLines
     {
         get
         {
+            var incomes = Incomes.ToList();
+
             yield return new Line("went-out", "Went out", sums => sums.WentOut, IsStrong: true, Title: "The rows above, added up");
-            yield return new Line("came-in", "Came in", sums => sums.CameIn, IsIncome: true);
+            yield return new Line("came-in", "Came in", sums => sums.CameIn, IsIncome: true, HasParts: incomes.Count > 0);
+
+            if (ShowsIncomes && incomes.Count > 0)
+            {
+                foreach (var (lineId, name) in incomes)
+                {
+                    yield return new Line($"income-{lineId}", name, sums => sums.OfIncome(lineId), IsIncome: true, IsPart: true, Address: LinesAddress);
+                }
+
+                if (Months.Any(month => month.Sums.OtherIncome != 0))
+                {
+                    yield return new Line("other-income", "Other income", sums => new ComparedAmount(null, sums.OtherIncome), IsRealAlone: true, IsPart: true, Title: "What came in as no planned income");
+                }
+            }
             yield return new Line("left", "Left", sums => sums.Left, IsIncome: true, IsStrong: true, Title: "What came in less what went out");
 
             if (Months.Any(month => month.Sums.Moved != 0))
@@ -212,6 +255,8 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
 
     private bool IsAhead(Month month) => month > Now;
 
+    private Task ToggleIncomesAsync() => OnShowsIncomes.InvokeAsync(!ShowsIncomes);
+
     // What the records say beyond the plan, and below zero what they left of it.
     private static decimal Over(ComparedAmount amount) => amount.Real - (amount.Planned ?? 0);
 
@@ -259,5 +304,7 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     /// <param name="IsStrong">The row is one of the sums the others lead to.</param>
     /// <param name="Title">What the row adds up, said under the pointer.</param>
     /// <param name="Address">Where the row's name leads, where it leads anywhere.</param>
-    private sealed record Line(string Key, string Name, Func<ComparedSums, ComparedAmount> Of, bool IsIncome = false, bool IsRealAlone = false, bool IsSigned = false, bool IsStrong = false, string? Title = null, string? Address = null);
+    /// <param name="HasParts">The row has rows of what it is made of, which an arrow beside its name shows and hides.</param>
+    /// <param name="IsPart">The row is one of those, and stands a step in.</param>
+    private sealed record Line(string Key, string Name, Func<ComparedSums, ComparedAmount> Of, bool IsIncome = false, bool IsRealAlone = false, bool IsSigned = false, bool IsStrong = false, string? Title = null, string? Address = null, bool HasParts = false, bool IsPart = false);
 }

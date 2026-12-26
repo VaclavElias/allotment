@@ -14,8 +14,9 @@ namespace Allotment.Services;
 /// What the records say of the year, with the months of the pool's earliest and latest record of all and the
 /// rates the amounts of accounts in another currency were converted with.
 /// </param>
+/// <param name="IncomeNames">The names of the pool's planned incomes, by the line's id, for the incomes the months name.</param>
 /// <param name="MissingRate">The currency a sum needed a rate for and found none; null when the months are there.</param>
-public sealed record PoolComparison(Pool Pool, string Currency, int Year, IReadOnlyList<ComparedMonth> Months, Month Now, PoolRecorded Recorded, string? MissingRate = null)
+public sealed record PoolComparison(Pool Pool, string Currency, int Year, IReadOnlyList<ComparedMonth> Months, Month Now, PoolRecorded Recorded, IReadOnlyDictionary<int, string> IncomeNames, string? MissingRate = null)
 {
     /// <summary>
     /// The amounts are not in the pool's own currency: they are to look at.

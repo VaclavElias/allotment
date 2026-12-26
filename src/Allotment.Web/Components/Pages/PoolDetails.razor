@@ -145,7 +145,7 @@ else if (_pool is not null)
 
         @if (IsReal)
         {
-            <PoolCompared Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_monthsOf" OnPeriod="ShowMonthsOf" Order="@_monthsOrder" OnOrder="ShowMonthsInOrder" @key="@($"compared-{_pool.Id}")" />
+            <PoolCompared Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_monthsOf" OnPeriod="ShowMonthsOf" Order="@_monthsOrder" OnOrder="ShowMonthsInOrder" ShowsIncomes="_monthsShowsIncomes" OnShowsIncomes="shows => _monthsShowsIncomes = shows" @key="@($"compared-{_pool.Id}")" />
         }
         else if (_shown is not null)
         {

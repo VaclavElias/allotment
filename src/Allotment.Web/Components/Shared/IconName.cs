@@ -26,6 +26,8 @@ public enum IconName
     Copy,
     ArrowLeft,
     ArrowRight,
+    ChevronDown,
+    ChevronUp,
     People,
     Notes,
     Exchange,
