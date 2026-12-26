@@ -1,0 +1,31 @@
+@* The plots of a pool as tabs, by name, above the page of one of them: the next plot is one press away. Each is
+   a link to its page, with the plot's colour. A pool with many plots has rows of them, close together. *@
+<nav class="nav nav-underline row-gap-1 fs-sm @Class" aria-label="Plots of the pool">
+    @foreach (var plot in Plots)
+    {
+        <a class="nav-link @(plot.Id == ShownId ? "active" : null)" href="@($"plots/{plot.Id}")" aria-current="@(plot.Id == ShownId ? "page" : null)" @key="plot.Id">
+            <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
+            @plot.Name
+        </a>
+    }
+</nav>
+
+@code {
+    /// <summary>
+    /// The pool, with its plots.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required Pool Pool { get; set; }
+
+    /// <summary>
+    /// The plot whose page is shown.
+    /// </summary>
+    [Parameter]
+    public int ShownId { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    // By name, as the pool's Plots tab lists them.
+    private IEnumerable<Plot> Plots => Pool.Plots.OrderBy(plot => plot.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(plot => plot.Id);
+}

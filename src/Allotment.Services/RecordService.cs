@@ -114,6 +114,15 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
             }
         }
 
+        // A month or a year a search names: the record is of a day in it.
+        foreach (var period in RecordSearch.Periods(filter.Search))
+        {
+            var firstDay = period.First.FirstDay;
+            var dayAfter = period.Last.AddMonths(1).FirstDay;
+
+            wanted = wanted.Where(record => record.Date >= firstDay && record.Date < dayAfter);
+        }
+
         // A limit is about the size of an amount, whichever way the money went.
         foreach (var limit in RecordSearch.Limits(filter.Search))
         {

@@ -26,6 +26,22 @@ public class RecordSearchTests
     }
 
     [Fact]
+    public void AMonthOrAYearIsNamed_AfterDateAndAColon_AndIsNoWord()
+    {
+        RecordSearch.Periods("date:2026 grocer DATE:2026-11 date: date:11 date:2026-13 date:soon").Should().Equal(Period.OfYear(2026), Period.Of(new Month(2026, 11)));
+        RecordSearch.Words("date:2026 grocer DATE:2026-11 date: date:soon").Should().Equal("grocer");
+        RecordSearch.Periods("2026 dates:2026").Should().BeEmpty("a word names a month or a year only where it starts so");
+        RecordSearch.Periods(null).Should().BeEmpty();
+
+        RecordSearch.IsAny("date:2026").Should().BeTrue();
+        RecordSearch.IsAny("date:").Should().BeFalse("a search half typed asks for nothing");
+
+        RecordSearch.DateTerm(Period.OfYear(2026)).Should().Be("date:2026");
+        RecordSearch.DateTerm(Period.Of(new Month(2026, 3))).Should().Be("date:2026-03");
+        RecordSearch.Periods(RecordSearch.DateTerm(Period.Of(new Month(2026, 3)))).Should().Equal(Period.Of(new Month(2026, 3)));
+    }
+
+    [Fact]
     public void APlotIsNamed_AfterPlotAndAColon_WithADashForASpace_AndIsNoWord()
     {
         RecordSearch.Plots("plot:food grocer PLOT:Eating-out plot: plot:-- > 20").Should().Equal("food", "Eating out");

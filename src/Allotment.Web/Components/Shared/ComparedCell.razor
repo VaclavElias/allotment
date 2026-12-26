@@ -1,9 +1,19 @@
 @* A cell of the table that sets a plan beside its records: what the records say, and under it what the plan
    said, or "not planned", in the colour of a notice, where money went out and the plan said nothing. A cell
-   with nothing planned and nothing recorded stays empty, so the table shows what there is. *@
+   with nothing planned and nothing recorded stays empty, so the table shows what there is. What the records
+   say can lead to those records. *@
 @using Allotment.Domain.Records
 
-<div class="@(IsStrong ? "fw-semibold" : null) @Tone">@RealText</div>
+<div class="@(IsStrong ? "fw-semibold" : null) @Tone">
+    @if (Address is not null && HasReal)
+    {
+        <a class="quiet-link fg-reset" href="@Address" title="@AddressTitle">@RealText</a>
+    }
+    else
+    {
+        @RealText
+    }
+</div>
 
 @if (!IsRealAlone)
 {
@@ -64,14 +74,29 @@
     [Parameter]
     public string? PlannedNote { get; set; }
 
+    /// <summary>
+    /// Where the amount the records say leads: to the records it adds up. Without one it is text.
+    /// </summary>
+    [Parameter]
+    public string? Address { get; set; }
+
+    /// <summary>
+    /// What the link says under the pointer.
+    /// </summary>
+    [Parameter]
+    public string? AddressTitle { get; set; }
+
     private ComparedAmount Marked => MarkedBy ?? Amount;
+
+    // The records say something here: the cell is not empty.
+    private bool HasReal => !IsAhead && !Amount.IsNone;
 
     private bool IsMarked => !IsAhead && (IsIncome ? Marked.IsShort && !IsOpen : Marked.IsOver);
 
     private string? Tone => IsMarked ? "fg-danger" : null;
 
     // Nothing keeps the line's height.
-    private string RealText => IsAhead || Amount.IsNone ? "\u00A0" : IsSigned && Amount.Real > 0 ? $"+{Text(Amount.Real)}" : Text(Amount.Real);
+    private string RealText => !HasReal ? "\u00A0" : IsSigned && Amount.Real > 0 ? $"+{Text(Amount.Real)}" : Text(Amount.Real);
 
     // The records say something of a month that has begun, and the plan had nothing for it.
     private bool IsUnplanned => Amount.Planned == 0 && Amount.Real != 0 && !IsAhead;

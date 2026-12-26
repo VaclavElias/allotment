@@ -128,6 +128,11 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
 
     private string LinesAddress => $"pools/{Pool.Id}?tab=lines";
 
+    // The Records tab, searching for what a plot's total of the year adds up: the records of the year that are
+    // given to the plot or pay a commitment out of it.
+    private string RecordsOf(Plot plot) =>
+        $"{RecordsAddress}&find={Uri.EscapeDataString($"{RecordSearch.PlotTerm(plot.Name)} {RecordSearch.DateTerm(Domain.Period.OfYear(_year))}")}";
+
     private string PartsTitle => ShowsIncomes ? "Hide the incomes" : "Show each income";
 
     // The planned incomes the year's months say something of, by name.

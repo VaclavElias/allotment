@@ -4,12 +4,15 @@ namespace Allotment.Web.Components.Pages;
 
 /// <summary>
 /// One plot: its name and colour, its balance in the months ahead, what it starts with, what it saves towards,
-/// what comes into it and what goes out of it. The page changes the plot through the service and follows what
-/// changes there.
+/// what comes into it and what goes out of it, under its pool's tabs and the pool's plots as tabs. The page
+/// changes the plot through the service and follows what changes there.
 /// </summary>
-public partial class PlotDetails(PlotService plotService, PlannedLineService lineService, AllotmentRuleService ruleService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
+public partial class PlotDetails(PlotService plotService, PoolService poolService, PlannedLineService lineService, AllotmentRuleService ruleService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     private Plot? _plot;
+
+    // The plot's pool with its plots, for the tabs that lead to them.
+    private Pool? _pool;
     private PlotProjection? _projection;
     private List<PlannedLine> _lines = [];
     private List<AllotmentRule> _rules = [];
@@ -97,9 +100,11 @@ public partial class PlotDetails(PlotService plotService, PlannedLineService lin
         StateHasChanged();
     }
 
-    // What comes into the plot and what goes out of it, what would go with it, and its months ahead.
+    // The pool's plots, what comes into the plot and what goes out of it, what would go with it, and its
+    // months ahead.
     private async Task LoadLinksAsync()
     {
+        _pool = _plot is null ? null : await poolService.GetAsync(_plot.PoolId, DisposalToken);
         _rules = await ruleService.GetPlotRulesAsync(PlotId, DisposalToken);
         _lines = await lineService.GetPlotLinesAsync(PlotId, DisposalToken);
         _counts = await plotService.GetDeletionCountsAsync(PlotId, DisposalToken) ?? default;

@@ -95,7 +95,7 @@
                                     <td class="text-end @Narrow(index)" @key="month.Month">
                                         @if (month.Of(plot.Id) is { } sums)
                                         {
-                                            <div class="@(sums.Balance < 0 ? "fg-danger" : null)">@Amount(sums.Balance)</div>
+                                            <div class="@(sums.Balance < 0 ? "fg-danger" : null)">@Held(sums.Balance)</div>
                                             <div class="fs-xs fg-2">@Flow(sums.Received, sums.Spent)</div>
                                         }
                                     </td>
@@ -174,7 +174,7 @@
                 </table>
             </div>
 
-            <p class="fs-sm fg-2 mt-4 mb-0">An amount is what is held at the end of the month. Under it stand what came in during the month, with a plus, and what went out, with a minus: for a plot what it was allotted and what its commitments took. The last row says it line by line: what comes into the pool, what the allotments of the rows above take, which is their pluses added up, what that leaves not allotted of the month, and what is not allotted at the month's end, with the months before it added up. The last column, Total, adds up what came in and what went out over the months shown, and its last line says what is not allotted at their end.@(PoolsGivenTo.Count > 0 ? " A row that starts with \"Given to\" is what the allotments give to plots of another pool: the money is held there, so the row says only what was given, and above its total what that is in the other pool's currency where the two differ." : null)</p>
+            <p class="fs-sm fg-2 mt-4 mb-0">An amount is what is held at the end of the month, and where nothing is held the place is empty. Under it stand what came in during the month, with a plus, and what went out, with a minus: for a plot what it was allotted and what its commitments took. The last row says it line by line: what comes into the pool, what the allotments of the rows above take, which is their pluses added up, what that leaves not allotted of the month, and what is not allotted at the month's end, with the months before it added up. The last column, Total, adds up what came in and what went out over the months shown, and its last line says what is not allotted at their end.@(PoolsGivenTo.Count > 0 ? " A row that starts with \"Given to\" is what the allotments give to plots of another pool: the money is held there, so the row says only what was given, and above its total what that is in the other pool's currency where the two differ." : null)</p>
         </div>
     }
 </div>

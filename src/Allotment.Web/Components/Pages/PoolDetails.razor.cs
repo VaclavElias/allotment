@@ -3,26 +3,24 @@ using Allotment.Web.Components.Shared;
 namespace Allotment.Web.Components.Pages;
 
 /// <summary>
-/// One pool: its name, colour and currency, and in tabs its months ahead, where a month's money goes, how its plan is connected, its plots
-/// with where its plan starts, its planned lines, its allotments, its accounts with their records and the
-/// rules that explain a record. The months and the drawing can be shown in the summary currency where the
-/// pool's own is another, the address holds what the Flow tab draws and whether the Months tab sets the plan
-/// beside the records, the Records tab says how many records are not explained yet and the Rules tab how
-/// many pairs of rules tie. The page changes the pool through the services
-/// and follows what changes there, here or in the sidebar.
+/// One pool: its name, colour and currency, and in tabs its months ahead, where a month's money goes, how its
+/// plan is connected, its plots with where its plan starts, its planned lines, its allotments, its accounts
+/// with their records and the rules that explain a record. The months and the drawing can be shown in the
+/// summary currency where the pool's own is another, and the address holds what the Flow tab draws, whether
+/// the Months tab sets the plan beside the records, and a search the Records tab starts with. The tabs are
+/// <see cref="PoolTabs"/>. The page changes the pool through the services and follows what changes there,
+/// here or in the sidebar.
 /// </summary>
-public partial class PoolDetails(PoolService poolService, ProjectionService projectionService, RecordService recordService, RecordRuleService ruleService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
+public partial class PoolDetails(PoolService poolService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
-    private const string MonthsTab = "months";
-    private const string FlowTab = "flow";
-    private const string MapTab = "map";
-    private const string PlotsTab = "plots";
-    private const string LinesTab = "lines";
-    private const string AllotmentsTab = "allotments";
-    private const string RecordsTab = "records";
-    private const string RulesTab = "rules";
-
-    private static readonly (string Key, string Title)[] _tabs = [(MonthsTab, "Months"), (FlowTab, "Flow"), (MapTab, "Map"), (PlotsTab, "Plots"), (LinesTab, "Lines"), (AllotmentsTab, "Allotments"), (RecordsTab, "Records"), (RulesTab, "Rules")];
+    private const string MonthsTab = PoolTabs.Months;
+    private const string FlowTab = PoolTabs.Flow;
+    private const string MapTab = PoolTabs.Map;
+    private const string PlotsTab = PoolTabs.Plots;
+    private const string LinesTab = PoolTabs.Lines;
+    private const string AllotmentsTab = PoolTabs.Allotments;
+    private const string RecordsTab = PoolTabs.Records;
+    private const string RulesTab = PoolTabs.Rules;
 
     private Pool? _pool;
     private PoolProjection? _projection;
@@ -52,8 +50,6 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     // as long as the page is open, and not in the address.
     private bool _monthsShowsIncomes;
     private DeletionCounts _counts;
-    private int _unexplained;
-    private int _ties;
     private bool _isMissing;
     private bool _isChangingOpening;
 
@@ -97,7 +93,14 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     [SupplyParameterFromQuery(Name = "sort")]
     private string? Sort { get; set; }
 
-    private string ShownTab => Array.Exists(_tabs, tab => tab.Key == Tab) ? Tab ?? MonthsTab : MonthsTab;
+    /// <summary>
+    /// The search the address asks the Records tab to start with, as in "pools/4?tab=records&amp;find=plot:food":
+    /// a link from a total leads to the records it adds up. The tab takes it once, and it can be typed on.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "find")]
+    private string? Find { get; set; }
+
+    private string ShownTab => PoolTabs.KeyOf(Tab);
 
     // The tabs that show what the plan works out; the others show what was typed, in the currency it was typed in.
     private bool IsShownTabConvertible => ShownTab is MonthsTab or FlowTab;
@@ -150,7 +153,6 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
             _pool = await poolService.GetAsync(PoolId, DisposalToken);
             _isMissing = _pool is null;
             _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-            await CountRecordsAsync();
             _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
             _summaryCurrency = await projectionService.GetSummaryCurrencyAsync(DisposalToken);
         }
@@ -278,15 +280,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private async Task CountAsync()
     {
         _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-        await CountRecordsAsync();
         StateHasChanged();
-    }
-
-    // What the Records and the Rules tabs say beside their names.
-    private async Task CountRecordsAsync()
-    {
-        _unexplained = await recordService.GetUnexplainedCountAsync(PoolId, DisposalToken);
-        _ties = (await ruleService.GetTiesAsync(PoolId, DisposalToken)).Count;
     }
 
     // A pool that was here and is gone was deleted, and the page leaves for the overview.
@@ -303,7 +297,6 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
         _pool = pool;
         _isMissing = pool is null;
         _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-        await CountRecordsAsync();
         _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
         _summaryCurrency = await projectionService.GetSummaryCurrencyAsync(DisposalToken);
 

@@ -1,0 +1,25 @@
+@* The parts of a pool as tabs, on the pool's page and above a plot of it: the tab shown is in the address, so
+   each is a link and the browser's back button goes through them. The Records tab says how many records are
+   not explained yet, and the Rules tab how many pairs of rules tie. *@
+@inherits CancellableComponent
+
+<nav class="nav nav-underline @Class" aria-label="Parts of the pool">
+    @foreach (var tab in _tabs)
+    {
+        <a class="nav-link @(tab.Key == Shown ? "active" : null)" href="@AddressOf(tab.Key)" aria-current="@(tab.Key == Shown ? Current : null)" @key="tab.Key">
+            @tab.Title
+
+            @* The records that are not explained yet, where there are any. *@
+            @if (tab.Key == Records && _unexplained > 0)
+            {
+                <span class="badge theme-secondary ms-2" title="@Plural.Of(_unexplained, "record is", "records are") not explained yet">@_unexplained</span>
+            }
+
+            @* The pairs of rules that find one record with nothing to say which takes it, where there are any. *@
+            @if (tab.Key == Rules && _ties > 0)
+            {
+                <span class="badge theme-warning ms-2" title="@Plural.Of(_ties, "pair of rules finds", "pairs of rules find") the same record by phrases as long">@_ties</span>
+            }
+        </a>
+    }
+</nav>

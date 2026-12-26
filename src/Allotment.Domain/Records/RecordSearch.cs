@@ -5,7 +5,8 @@ namespace Allotment.Domain.Records;
 /// <summary>
 /// What a search of the records asks for: the words of what was typed, each of which a record must have, the
 /// amount a word is where it is a number, the limits it sets to the amount, as in "> 500", the plots it
-/// names, as in "plot:food", and the accounts, as in "account:credit-card".
+/// names, as in "plot:food", the accounts, as in "account:credit-card", and the months or years, as in
+/// "date:2026-11" and "date:2026".
 /// </summary>
 public static class RecordSearch
 {
@@ -17,6 +18,7 @@ public static class RecordSearch
     // What a word that names a plot or an account starts with, in whatever case.
     private const string PlotPrefix = "plot:";
     private const string AccountPrefix = "account:";
+    private const string DatePrefix = "date:";
 
     // A plot or an account is found by its name whatever the case and the accents, as a word is.
     private const CompareOptions NameOptions = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
@@ -34,8 +36,8 @@ public static class RecordSearch
     ];
 
     /// <summary>
-    /// The words of a search, in the order they were typed, without its limits and the plots and accounts it
-    /// names; none for no text or for spaces alone.
+    /// The words of a search, in the order they were typed, without its limits and the plots, the accounts and
+    /// the months or years it names; none for no text or for spaces alone.
     /// </summary>
     public static IReadOnlyList<string> Words(string? text) => Terms(text).Words;
 
@@ -106,9 +108,21 @@ public static class RecordSearch
     }
 
     /// <summary>
-    /// True for a search that asks for something: a word, a limit, a plot or an account.
+    /// The months and the years a search names, as in "date:2026-11" or "date:2026": a record is of a day in
+    /// each, so a year and one of its months find that month, and two months find nothing. "date:" with
+    /// anything else after it is a search half typed and asks for nothing.
     /// </summary>
-    public static bool IsAny(string? text) => Terms(text) is var terms && (terms.Words.Count > 0 || terms.Limits.Count > 0 || terms.Plots.Count > 0 || terms.Accounts.Count > 0);
+    public static IReadOnlyList<Period> Periods(string? text) => Terms(text).Periods;
+
+    /// <summary>
+    /// What is typed to find the records of a month or of a year: "date:2026-11", "date:2026".
+    /// </summary>
+    public static string DateTerm(Period period) => DatePrefix + period;
+
+    /// <summary>
+    /// True for a search that asks for something: a word, a limit, a plot, an account, or a month or a year.
+    /// </summary>
+    public static bool IsAny(string? text) => Terms(text) is var terms && (terms.Words.Count > 0 || terms.Limits.Count > 0 || terms.Plots.Count > 0 || terms.Accounts.Count > 0 || terms.Periods.Count > 0);
 
     /// <summary>
     /// The amount a word of a search is, without its sign, as in "75.14" or "75,14"; null for a word that is
@@ -121,15 +135,16 @@ public static class RecordSearch
         return SizeOf(word) is { } size && size != 0 ? size : null;
     }
 
-    private static (List<string> Words, List<AmountLimit> Limits, List<string> Plots, List<string> Accounts) Terms(string? text)
+    private static (List<string> Words, List<AmountLimit> Limits, List<string> Plots, List<string> Accounts, List<Period> Periods) Terms(string? text)
     {
         var words = new List<string>();
         var limits = new List<AmountLimit>();
         var plots = new List<string>();
         var accounts = new List<string>();
+        var periods = new List<Period>();
         var typed = text?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? [];
 
-        for (var index = 0; index < typed.Length && words.Count + limits.Count + plots.Count + accounts.Count < MaxWords; index++)
+        for (var index = 0; index < typed.Length && words.Count + limits.Count + plots.Count + accounts.Count + periods.Count < MaxWords; index++)
         {
             var word = typed[index];
 
@@ -148,6 +163,16 @@ public static class RecordSearch
                 if (Spaced(word[AccountPrefix.Length..]) is { Length: > 0 } account)
                 {
                     accounts.Add(account);
+                }
+
+                continue;
+            }
+
+            if (word.StartsWith(DatePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                if (Period.Parse(word[DatePrefix.Length..]) is { } period)
+                {
+                    periods.Add(period);
                 }
 
                 continue;
@@ -177,7 +202,7 @@ public static class RecordSearch
             }
         }
 
-        return (words, limits, plots, accounts);
+        return (words, limits, plots, accounts, periods);
     }
 
     // The ids of the things a name means: those called so, and where none is, those with it in their name.

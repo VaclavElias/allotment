@@ -23,6 +23,9 @@ internal static partial class RecordSearchExamples
         var account = Preferred(accounts.Select(account => account.Name)) ?? "Current";
         var plotTerm = RecordSearch.PlotTerm(plot);
         var accountTerm = RecordSearch.AccountTerm(account);
+        var day = sample?.Date ?? DateOnly.FromDateTime(DateTime.Today);
+        var yearTerm = RecordSearch.DateTerm(Period.OfYear(day.Year));
+        var monthTerm = RecordSearch.DateTerm(Period.Of(Month.Of(day)));
 
         List<SearchExample> examples = [new(words[0], "This word in a record's description or note, or in the name of its line or its plot, whatever the case and the accents.")];
 
@@ -39,8 +42,9 @@ internal static partial class RecordSearchExamples
             new(">= 100 <= 200", "From 100 to 200."),
             new(plotTerm, $"What is given to the plot {plot}, or pays a commitment out of it. A dash stands for a space, and a part of the name is enough."),
             new(accountTerm, $"The records of the account {account} alone."),
+            new(yearTerm, $"The records of {day.Year} alone. With {monthTerm} it is one month."),
             new($"{accountTerm} > 100", "Several together: what that account has above 100."),
-            new($"{plotTerm} {words[0]}", "A plot and a word: both must fit.")
+            new($"{plotTerm} {yearTerm}", "A plot and a year: what a year's total of the plot adds up.")
         ]);
 
         return examples;

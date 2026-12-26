@@ -9,11 +9,24 @@ else if (_plot?.Pool is { } pool)
 {
     <PageTitle>@_plot.Name - Allotment</PageTitle>
 
+    @* The pool's own top row and tabs, as its page has them, so every part of the pool is one press away: the
+       name leads to the pool, and Plots, which this page is a part of, to the list of them. The row is no
+       heading here, since the page's heading is the plot's name, and the pool's menu stays on the pool's page. *@
+    <PageHeader>
+        <a class="quiet-link fg-reset fs-lg fw-semibold min-w-0 text-truncate" href="@($"pools/{pool.Id}")">@pool.Name</a>
+        <ColourIcon Name="IconName.Folder" Colour="pool.Colour" />
+        <span class="badge theme-secondary flex-shrink-0">@pool.Currency</span>
+    </PageHeader>
+
+    <PoolTabs PoolId="pool.Id" Shown="@PoolTabs.Plots" IsAbove="true" Class="mb-4" />
+
+    @if (_pool is not null)
+    {
+        <PlotTabs Pool="_pool" ShownId="_plot.Id" Class="mb-7" />
+    }
+
     <TitleHeader Title="@_plot.Name" Icon="IconName.Leaf" NameLabel="Plot name" MaxLength="Plot.NameMaxLength" Colour="_plot.Colour" CanChange="pool.CanEdit" Note="Shared with you to look at" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_plot.Id}")">
         <DeleteQuestion>Delete this plot? With it go @Plural.Of(_counts.Rules, "allotment that gives to it", "allotments that give to it") and @Plural.Of(_counts.Lines, "commitment that goes out of it alone", "commitments that go out of it alone"). This cannot be undone.</DeleteQuestion>
-        <ChildContent>
-            <a class="quiet-link d-flex align-items-center gap-2 fs-sm fg-2 flex-shrink-0" href="@($"pools/{pool.Id}")"><ColourIcon Name="IconName.Folder" Colour="pool.Colour" /> @pool.Name</a>
-        </ChildContent>
     </TitleHeader>
 
     <div class="vstack gap-9">

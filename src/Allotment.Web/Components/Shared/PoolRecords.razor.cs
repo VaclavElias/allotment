@@ -33,6 +33,9 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     private string _search = "";
     private int _typed;
 
+    // The search the address asked for that was taken last, so that it is taken once.
+    private string? _found;
+
     // The examples of searches under the box, while they are shown. They are made when they are asked for and
     // stay as they are, so the list they are tried on does not change them.
     private List<SearchExample>? _examples;
@@ -61,6 +64,13 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
 
     [Parameter, EditorRequired]
     public required Pool Pool { get; set; }
+
+    /// <summary>
+    /// A search to start with, which a link brought, as a total's does: it stands in the box as if it were
+    /// typed, among the records of every month, and can be typed on.
+    /// </summary>
+    [Parameter]
+    public string? Find { get; set; }
 
     private DateOnly Today => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
 
@@ -203,10 +213,26 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     // once for each pool and after that when the notifier says so.
     protected override async Task OnParametersSetAsync()
     {
-        if (_loadedPoolId == Pool.Id) return;
+        var isAsked = Find != _found && RecordSearch.IsAny(Find);
+        _found = Find;
 
-        _loadedPoolId = Pool.Id;
-        await LoadAsync();
+        if (isAsked)
+        {
+            _shown = RecordsShown.All;
+            _search = Find?.Trim() ?? "";
+            _typed++;
+            _deletingRecordId = null;
+        }
+
+        if (_loadedPoolId != Pool.Id)
+        {
+            _loadedPoolId = Pool.Id;
+            await LoadAsync();
+        }
+        else if (isAsked)
+        {
+            await LoadRecordsAsync();
+        }
     }
 
     protected override void Dispose(bool isDisposing)

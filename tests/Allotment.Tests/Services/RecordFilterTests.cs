@@ -165,6 +165,16 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         (await FoundAsync(recordService, home.PoolId, "account:card account:current", token)).Should().BeEmpty("a record is of one account");
         (await FoundAsync(recordService, home.PoolId, "account:savings", token)).Should().BeEmpty();
         (await FoundAsync(recordService, home.PoolId, "account:", token)).Should().HaveCount(4, "a search half typed asks for nothing");
+
+        // A month or a year a search names, alone and with an account.
+        var earlier = await NewRecordAsync(card.Id, new DateOnly(2026, 12, 30), "HILL BOOKSHOP", -8m, token);
+
+        (await FoundAsync(recordService, home.PoolId, "date:2027", token)).Should().Equal(paid, weekly, bookshop, grocer);
+        (await FoundAsync(recordService, home.PoolId, "date:2026", token)).Should().Equal(earlier);
+        (await FoundAsync(recordService, home.PoolId, "date:2026-12 bookshop", token)).Should().Equal(earlier);
+        (await FoundAsync(recordService, home.PoolId, "bookshop account:card date:2027-01", token)).Should().Equal(bookshop);
+        (await FoundAsync(recordService, home.PoolId, "date:2027 date:2027-02", token)).Should().BeEmpty("a record is of a day in each");
+        (await FoundAsync(recordService, home.PoolId, "date:soon", token)).Should().HaveCount(5, "a search half typed asks for nothing");
         (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.In, Search = "account:card" }, token)).Should().Equal(paid);
     }
 
