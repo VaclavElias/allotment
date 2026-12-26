@@ -1,5 +1,6 @@
-@* The top row of the page of something that has a name and a colour, a pool or a plot: its name with its menu,
-   or the box that renames it. The question before a delete goes under the row. The page gives it a key, so a
+@* The top row of the page of something that has a name and a colour, a pool or a plot: its name, what the page
+   puts beside it, as a pool's tabs, and its menu at the end, or the box that renames it. The row goes on to a
+   further line where it has no room. The question before a delete goes under the row. The page gives it a key, so a
    box left open does not follow to another pool or plot. *@
 @if (_isRenaming)
 {
@@ -13,7 +14,7 @@
 }
 else
 {
-    <PageHeader Title="@Title">
+    <PageHeader Title="@Title" Class="flex-wrap">
         <ColourIcon Name="Icon" Colour="Colour" />
         @ChildContent
 

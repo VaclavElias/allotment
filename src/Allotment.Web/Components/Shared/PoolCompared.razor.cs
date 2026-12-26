@@ -75,6 +75,12 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     [Parameter]
     public EventCallback<string?> OnOrder { get; set; }
 
+    /// <summary>
+    /// What stands at the start of the bar above the table: the switch between the plan and the records.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Lead { get; set; }
+
     private Month Now => _comparison?.Now ?? projectionService.CurrentMonth;
 
     private bool IsThisYear => _year == Now.Year;

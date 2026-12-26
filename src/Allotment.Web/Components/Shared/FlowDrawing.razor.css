@@ -1,9 +1,9 @@
 /* Bootstrap has no drawing of bands: the three columns, the bars and the places of the names are the drawing's
-   own. A name's column is as wide as it has room for, and the bands take the rest, at least a little. Every
-   colour is one of Bootstrap's variables, so both modes work. */
+   own. A name's column is as wide as it has room for, up to what a long name of a plot needs, and the bands
+   take the rest, at least a little. Every colour is one of Bootstrap's variables, so both modes work. */
 .pool-flow-columns {
     display: grid;
-    grid-template-columns: minmax(0, 14rem) minmax(4rem, 1fr) minmax(0, 14rem);
+    grid-template-columns: minmax(0, 18rem) minmax(4rem, 1fr) minmax(0, 18rem);
     column-gap: 0.75rem;
 }
 

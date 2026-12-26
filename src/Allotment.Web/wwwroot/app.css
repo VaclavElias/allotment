@@ -170,21 +170,41 @@ h1:focus {
 /* The table of a pool's months, the plan's and the one that sets the plan beside the records. Bootstrap has no
    utility for the widest a cell may be: a long name must not push the months out of a narrow screen. The first
    column stays in place while the months move under it, and a line at its end says where they go: a shadow
-   and not a border, since a cell that stays in place leaves its border behind. */
+   and not a border, since a cell that stays in place leaves its border behind. Bootstrap lights the row under
+   the pointer (table-hover) with a shadow too, which a shadow written here would take the place of, so the
+   second shadow is Bootstrap's own, said again. */
 .pool-months th:first-child {
     max-width: min(14rem, 45vw);
-    box-shadow: inset -1px 0 0 var(--bs-border-color);
+    box-shadow: inset -1px 0 0 var(--bs-border-color), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-accent-bg));
 }
 
 /* The total stays in place at the other end, with the same line before it. */
 .pool-months :is(th, td):last-child {
-    box-shadow: inset 1px 0 0 var(--bs-border-color);
+    box-shadow: inset 1px 0 0 var(--bs-border-color), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-accent-bg));
 }
 
-/* Tabs with a line under the one that is shown (nav-underline), a pool's parts and its plots: the line stands
-   close under its word. Bootstrap gives a tab the room of a button above and below, and with no line under the
-   whole row the one under the word then floats away from it. Bootstrap has no utility for a component's
-   variable, so it is set here. */
-.nav-underline {
+/* The line above a table's totals (table-group-divider, on its tfoot) is twice a border's width, in the quiet
+   colour of a note: Bootstrap draws it in the colour of the text, which is heavier than a table of figures
+   needs, and it has no utility for a component's variable. */
+.table {
+    --bs-table-group-separator-color: var(--bs-fg-3);
+}
+
+/* Lower pills than Bootstrap's, through its own variable, so a page's top row with a pool's tabs in it is no
+   taller than a button, and the plots' pills under it stand close. Bootstrap has no utility for a component's
+   variable, so it is set here, for both. */
+.nav-pills {
     --bs-nav-link-padding-y: 0.125rem;
+}
+
+/* A page's width, which Bootstrap has no utility for: a page of lists, forms or text is held to a width at which
+   a row's amount stays near its name (page-narrow), a page of months or a drawing to a wider one, in which a
+   year of months has room beside its total (page-wide), and both stand at the start of the page. A page says
+   which on the element that holds it all. */
+.page-narrow {
+    max-width: 64rem;
+}
+
+.page-wide {
+    max-width: 112rem;
 }

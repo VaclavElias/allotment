@@ -5,7 +5,7 @@
 @using System.Globalization
 @if (Months.Count > 0 && Months.Count == Values.Count)
 {
-    <figure class="balance-chart mb-0 @(Colour?.ThemeClass() ?? "theme-primary")">
+    <figure class="balance-chart mb-0 @(IsFlat ? "is-flat" : null) @(Colour?.ThemeClass() ?? "theme-primary")">
         <figcaption class="fs-sm fg-2 mb-5">@Summary</figcaption>
 
         <div class="balance-chart-frame" aria-hidden="true">
@@ -116,6 +116,9 @@
     [Parameter]
     public decimal? Target { get; set; }
 
+    // Nothing but zeros: the scale has its one mark, and the frame is low.
+    private bool IsFlat => _ticks.Count == 1;
+
     private string Points => string.Join(' ', Values.Select((value, index) => $"{Number((index + 0.5m) / Values.Count * 100)},{Number(Y(value))}"));
 
     private string Summary
@@ -158,19 +161,23 @@
         var low = Math.Min(0, Values.Min());
         var high = Math.Max(Math.Max(0, Values.Max()), Target ?? 0);
 
-        // Nothing but zeros still gets a scale.
+        // Nothing but zeros has the one mark, and the line lies on it: a scale made up for it would be a tall
+        // frame with nothing in it.
         if (high == low)
         {
-            high = 100;
+            (_low, _high, _step) = (0, 1, 1);
+            _ticks.Add(0);
         }
-
-        _step = RoundStep(high - low);
-        _low = Math.Floor(low / _step) * _step;
-        _high = Math.Ceiling(high / _step) * _step;
-
-        for (var tick = _low; tick <= _high; tick += _step)
+        else
         {
-            _ticks.Add(tick);
+            _step = RoundStep(high - low);
+            _low = Math.Floor(low / _step) * _step;
+            _high = Math.Ceiling(high / _step) * _step;
+
+            for (var tick = _low; tick <= _high; tick += _step)
+            {
+                _ticks.Add(tick);
+            }
         }
 
         _firstLabel = Enumerable.Range(0, Months.Count).FirstOrDefault(index => IsLabelled(Months[index]));

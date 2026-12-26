@@ -8,18 +8,9 @@
 @inherits CancellableComponent
 
 <section>
-    <div class="d-flex align-items-center gap-3 mb-1">
-        <h2 class="fs-lg fw-semibold mb-0">Accounts</h2>
-
-        @if (Pool.CanEdit)
-        {
-            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="New account" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New account")" disabled="@IsReadOnly" @onclick="() => _isAddingAccount = true">
-                <Icon Name="IconName.Plus" />
-            </button>
-        }
-    </div>
-
-    <p class="fs-sm fg-2 mb-3">Where the pool's money really is: a current account, a savings account, a credit card, cash. An account's menu reads a statement file of the bank into it. In finance: a bank account, or a ledger.</p>
+    <SectionHeader Title="Accounts" Count="_accounts?.Count" IsEmpty="_accounts is { Count: 0 }" CanAdd="Pool.CanEdit" AddText="New account" OnAdd="() => _isAddingAccount = true">
+        <Explanation>Where the pool's money really is: a current account, a savings account, a credit card, cash. An account's menu reads a statement file of the bank into it. In finance: a bank account, or a ledger.</Explanation>
+    </SectionHeader>
 
     @if (_accounts is null)
     {
@@ -27,7 +18,7 @@
     }
     else if (_accounts.Count == 0)
     {
-        <EmptyState Icon="IconName.Cards" Title="No accounts yet">
+        <EmptyState IsSmall="true" Icon="IconName.Cards" Title="No accounts yet">
             <p class="mb-0">Add the account the pool's money is in, with what it holds today.</p>
         </EmptyState>
     }
@@ -50,7 +41,7 @@
                         <Lead><span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Cards" /></span></Lead>
                         <ChildContent>@account.Name</ChildContent>
                         <Note>@AccountNote(standing)</Note>
-                        <Trailing>@(new Money(standing.Balance, account.Currency))</Trailing>
+                        <Trailing><Amount Value="new Money(standing.Balance, account.Currency)" /></Trailing>
                         <Menu>
                             <button type="button" class="menu-item" @onclick="() => _editingAccount = standing"><Icon Name="IconName.Pencil" /> Edit</button>
                             <button type="button" class="menu-item" @onclick="() => _readingInto = standing"><Icon Name="IconName.Inbox" /> Statements</button>
@@ -65,49 +56,25 @@
 </section>
 
 <section>
-    <div class="d-flex align-items-center gap-3 mb-1">
-        <h2 class="fs-lg fw-semibold mb-0">Records</h2>
+    <SectionHeader Title="Records" IsEmpty="_accounts is { Count: 0 }" CanAdd="Pool.CanEdit" AddText="New record" AddTitle="@NewRecordTitle" IsAddDisabled="!HasAccounts" OnAdd="() => _isAddingRecord = true">
+        <Explanation>What really came in and went out of an account, each on its day, read from the bank's statement or typed in. Money out is explained: it pays a commitment, goes out of plots, or is a transfer between your own accounts. What a rule remembers is on the <a href="pools/@Pool.Id?tab=rules">Rules tab</a>. The plan stays as it is: the records are set beside it. In finance: transactions.</Explanation>
+    </SectionHeader>
 
-        @if (Pool.CanEdit)
-        {
-            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="New record" title="@NewRecordTitle" disabled="@(IsReadOnly || !HasAccounts)" @onclick="() => _isAddingRecord = true">
-                <Icon Name="IconName.Plus" />
-            </button>
-        }
-    </div>
+    <PeriodBar HasSpans="false" Label="@(_shown == RecordsShown.Month ? _month.Name : null)" CanStepBack="true" CanStepOn="true" CanGoToNow="true" IsAtNow="_month == ThisMonth" OnStep="StepAsync" OnNow="() => ShowAsync(ThisMonth)">
+        <Lead>
+            <ChoiceSwitch Label="Which records are shown">
+                <SwitchChoice IsChosen="_shown == RecordsShown.All" Title="The records of every month" OnClick="() => ShowAsync(RecordsShown.All)">All</SwitchChoice>
+                <SwitchChoice IsChosen="_shown == RecordsShown.Month" OnClick="() => ShowAsync(RecordsShown.Month)">By month</SwitchChoice>
+                <SwitchChoice IsChosen="_shown == RecordsShown.Unexplained" OnClick="() => ShowAsync(RecordsShown.Unexplained)">Not explained@(_unexplained > 0 ? $" ({_unexplained})" : null)</SwitchChoice>
+            </ChoiceSwitch>
 
-    <p class="fs-sm fg-2 mb-3">What really came in and went out of an account, each on its day, read from the bank's statement or typed in. Money out is explained: it pays a commitment, goes out of plots, or is a transfer between your own accounts. What a rule remembers is on the <a href="pools/@Pool.Id?tab=rules">Rules tab</a>. The plan stays as it is: the records are set beside it. In finance: transactions.</p>
-
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-        <div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="Which records are shown">
-            <button type="button" class="btn-outline theme-secondary @(_shown == RecordsShown.All ? "active" : null)" aria-pressed="@(_shown == RecordsShown.All ? "true" : "false")" title="The records of every month" @onclick="() => ShowAsync(RecordsShown.All)">All</button>
-            <button type="button" class="btn-outline theme-secondary @(_shown == RecordsShown.Month ? "active" : null)" aria-pressed="@(_shown == RecordsShown.Month ? "true" : "false")" @onclick="() => ShowAsync(RecordsShown.Month)">By month</button>
-            <button type="button" class="btn-outline theme-secondary @(_shown == RecordsShown.Unexplained ? "active" : null)" aria-pressed="@(_shown == RecordsShown.Unexplained ? "true" : "false")" @onclick="() => ShowAsync(RecordsShown.Unexplained)">Not explained@(_unexplained > 0 ? $" ({_unexplained})" : null)</button>
-        </div>
-
-        <div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="Which way the money went">
-            <button type="button" class="btn-outline theme-secondary @(_direction == RecordDirection.Any ? "active" : null)" aria-pressed="@(_direction == RecordDirection.Any ? "true" : "false")" title="Money in and money out" @onclick="() => ShowAsync(RecordDirection.Any)">All</button>
-            <button type="button" class="btn-outline theme-secondary @(_direction == RecordDirection.In ? "active" : null)" aria-pressed="@(_direction == RecordDirection.In ? "true" : "false")" title="Money in alone" @onclick="() => ShowAsync(RecordDirection.In)">In</button>
-            <button type="button" class="btn-outline theme-secondary @(_direction == RecordDirection.Out ? "active" : null)" aria-pressed="@(_direction == RecordDirection.Out ? "true" : "false")" title="Money out alone" @onclick="() => ShowAsync(RecordDirection.Out)">Out</button>
-        </div>
-
-        @if (_shown == RecordsShown.Month)
-        {
-            <div class="d-flex align-items-center gap-3 mx-auto">
-                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" @onclick="() => StepAsync(-1)">
-                    <Icon Name="IconName.ArrowLeft" />
-                </button>
-
-                <span class="fw-semibold">@_month.Name</span>
-
-                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" @onclick="() => StepAsync(1)">
-                    <Icon Name="IconName.ArrowRight" />
-                </button>
-            </div>
-
-            <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_month == ThisMonth)" @onclick="() => ShowAsync(ThisMonth)">This month</button>
-        }
-    </div>
+            <ChoiceSwitch Label="Which way the money went">
+                <SwitchChoice IsChosen="_direction == RecordDirection.Any" Title="Money in and money out" OnClick="() => ShowAsync(RecordDirection.Any)">All</SwitchChoice>
+                <SwitchChoice IsChosen="_direction == RecordDirection.In" Title="Money in alone" OnClick="() => ShowAsync(RecordDirection.In)">In</SwitchChoice>
+                <SwitchChoice IsChosen="_direction == RecordDirection.Out" Title="Money out alone" OnClick="() => ShowAsync(RecordDirection.Out)">Out</SwitchChoice>
+            </ChoiceSwitch>
+        </Lead>
+    </PeriodBar>
 
     @if (HasAccounts)
     {
@@ -150,7 +117,7 @@
     }
     else if (_records.Count == 0)
     {
-        <p class="fg-2 text-center mb-0">@NothingText</p>
+        <EmptyState IsSmall="true" Title="@NothingText" />
     }
     else
     {
@@ -158,12 +125,28 @@
 
         @if (Pool.CanEdit)
         {
-            <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-                <span class="fs-sm fg-2 flex-fill">@(_chosen.Count == 0 ? "Tick records to explain several at once, or to give them a note." : $"{Plural.Of(_chosen.Count, "record", "records")} ticked")</span>
-                <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_chosen.Count == _records.Count)" @onclick="ChooseAll">Tick all</button>
-                <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_chosen.Count == 0)" @onclick="() => _chosen.Clear()">Untick all</button>
-                <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@(_chosen.Count == 0)" title="Give the ticked records the same note" @onclick="() => _isNoting = true">Note</button>
-                <button type="button" class="btn-solid theme-primary btn-sm" disabled="@(_chosen.Count == 0)" @onclick="ExplainChosen">Explain</button>
+            @* One tick above the rows' own, as above Mortar's lists, with what is done to the ticked records beside
+               it. The bar is always there, so the list does not move when the first record is ticked, and it is
+               in from the edge as far as a row's tick is. *@
+            <div class="tick-bar d-flex flex-wrap align-items-center gap-3 ps-5 mb-2">
+                <input type="checkbox" class="check" checked="@(_chosen.Count == _records.Count)" aria-label="Tick every record listed" title="Tick every record listed" @onchange="ToggleAll" />
+
+                @if (_chosen.Count == 0)
+                {
+                    <span class="fs-sm fg-3">Tick records to explain several at once, or to give them a note</span>
+                }
+                else
+                {
+                    <span class="fs-sm fw-semibold" aria-live="polite">@_chosen.Count ticked</span>
+
+                    <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="ExplainChosen">
+                        <Icon Name="IconName.Tag" /> Explain
+                    </button>
+                    <button type="button" class="btn-subtle theme-secondary btn-sm" title="Give the ticked records the same note" @onclick="() => _isNoting = true">
+                        <Icon Name="IconName.Pencil" /> Note
+                    </button>
+                    <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => _chosen.Clear()">Clear</button>
+                }
             </div>
 
             @* The note takes the place of the one a ticked record had. *@

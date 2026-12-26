@@ -4,18 +4,9 @@
    its records leading to the Records tab's search for them, and, for whoever may change the pool, has the plot's
    menu, the one its own page has beside its name. *@
 <section>
-    <div class="d-flex align-items-center gap-3 mb-1">
-        <h2 class="fs-lg fw-semibold mb-0">Plots</h2>
-
-        @if (Pool.CanEdit)
-        {
-            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-expanded="@(_isAdding ? "true" : "false")" aria-label="New plot" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New plot")" disabled="@IsReadOnly" @onclick="() => _isAdding = !_isAdding">
-                <Icon Name="IconName.Plus" />
-            </button>
-        }
-    </div>
-
-    <p class="fs-sm fg-2 mb-3">A plot is a purpose that income is allotted to: a bill, the food, a saving, a repair. In finance: a budget category, an envelope or a pot.</p>
+    <SectionHeader Title="Plots" Count="Pool.Plots.Count" IsEmpty="Pool.Plots.Count == 0" CanAdd="Pool.CanEdit" AddText="New plot" IsAdding="_isAdding" OnAdd="() => _isAdding = !_isAdding">
+        <Explanation>A plot is a purpose that income is allotted to: a bill, the food, a saving, a repair. In finance: a budget category, an envelope or a pot.</Explanation>
+    </SectionHeader>
 
     @* The box comes anew after each plot, empty and with the focus, so several are added in a row. *@
     @if (_isAdding)
@@ -25,7 +16,7 @@
 
     @if (Pool.Plots.Count == 0)
     {
-        <EmptyState Icon="IconName.Leaf" Title="No plots yet">
+        <EmptyState IsSmall="true" Icon="IconName.Leaf" Title="No plots yet">
             <p class="mb-0">Add one for each thing the money must cover.</p>
         </EmptyState>
     }
@@ -61,7 +52,7 @@
                                 <a class="quiet-link fg-reset position-relative" href="@RecordsAddressOf(plot)" title="The records of @plot.Name">@records</a>
                             }
                         </Note>
-                        <Trailing><span title="What the plot starts with">@(new Money(plot.OpeningBalance, Pool.Currency))</span></Trailing>
+                        <Trailing><span title="What the plot starts with"><Amount Value="new Money(plot.OpeningBalance, Pool.Currency)" /></span></Trailing>
                         <Actions>
                             @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
                             @if (Pool.CanEdit)

@@ -1,0 +1,5 @@
+/* The bar of the ticked records is as tall as its small buttons whether they show or not, so the list below
+   stays where it is, as the bar above Mortar's lists does. */
+.tick-bar {
+    min-height: var(--bs-btn-input-sm-min-height);
+}

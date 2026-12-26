@@ -2,18 +2,22 @@
    what the records say went out of the plot with what its commitments said under it, then what went out
    elsewhere and what nobody explained, and at the foot what went out, what came in, with each income of its
    own under it when its arrow is pressed, what that left and what the transfers moved. The last column adds
-   up the months that have begun, and is marked by those of them the plan covers. Above it, the arrows that
-   step through the years and the order the plots stand in. Below md the table shows one month at a time,
-   beside the total. *@
+   up the months that have begun, and is marked by those of them the plan covers. Above it, what whoever shows
+   it puts at the bar's start, the arrows that step through the years and the order the plots stand in. Below
+   md the table shows one month at a time, beside the total. *@
 @using Allotment.Domain.Records
 @inherits CancellableComponent
 
 @if (_comparison is null)
 {
+    <ControlBar Lead="Lead" Class="mb-5" />
+
     <Loading />
 }
 else if (_comparison.Recorded.First is null)
 {
+    <ControlBar Lead="Lead" Class="mb-5" />
+
     <EmptyState Icon="IconName.Cards" Title="No records yet">
         <p class="mb-0">Add the pool's account and read a statement into it under <a href="@RecordsAddress">Records</a>. The plan is then set beside what really happened here.</p>
     </EmptyState>
@@ -21,7 +25,7 @@ else if (_comparison.Recorded.First is null)
 else
 {
     <div>
-        <PeriodBar IsYear="true" HasSpans="false" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="true" IsAtNow="IsThisYear" OnStep="StepAsync" OnNow="GoToNowAsync">
+        <PeriodBar Lead="Lead" IsYear="true" HasSpans="false" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="true" IsAtNow="IsThisYear" OnStep="StepAsync" OnNow="GoToNowAsync">
             <label class="d-flex align-items-center gap-3 fs-sm fg-2">
                 Sort
                 <select class="form-control form-control-sm w-auto" aria-label="The order of the plots" @onchange="SetOrderAsync">
@@ -54,7 +58,7 @@ else
 
             @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
             <div class="table-responsive overflow-y-hidden">
-                <table class="pool-months table table-sm align-middle text-nowrap font-tabular-nums mb-0">
+                <table class="pool-months table table-sm table-hover align-middle text-nowrap font-tabular-nums mb-0">
                     <caption class="visually-hidden">What the records say went out of each plot in each month of @Label, with what the plan said, in @ShownIn</caption>
 
                     <thead>
@@ -65,7 +69,7 @@ else
                             {
                                 var month = Months[index].Month;
 
-                                <th scope="col" class="text-end fw-semibold @Narrow(index) @(IsAhead(month) ? "fg-2" : null)" @key="month">
+                                <th scope="col" class="text-end fs-sm fw-semibold @Narrow(index) @(IsAhead(month) ? "fg-2" : null)" @key="month">
                                     @month.Abbreviation
 
                                     @if (month == Now)
@@ -75,7 +79,7 @@ else
                                 </th>
                             }
 
-                            <th scope="col" class="position-sticky end-0 text-end fw-semibold">
+                            <th scope="col" class="position-sticky end-0 text-end fs-sm fw-semibold">
                                 Total
 
                                 @if (IsThisYear)
@@ -118,7 +122,7 @@ else
                         }
                     </tbody>
 
-                    <tfoot>
+                    <tfoot class="table-group-divider">
                         @foreach (var line in FootLines)
                         {
                             @LineRow(line)

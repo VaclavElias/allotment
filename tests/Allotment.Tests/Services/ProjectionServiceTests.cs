@@ -159,6 +159,10 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         overview.Months[0].Sums.Should().Be(new OverviewSums(2400m, 1190m, 900m, 1710m, 290m));
         overview.Months[1].Sums.Should().Be(new OverviewSums(2400m, 1190m, 900m, 2920m, 580m));
 
+        // Each pool's own months stand behind the small line on its card, in the pool's own currency.
+        overview.Pools[0].Months.Select(month => month.Sums.Remainder).Should().Equal(1710m, 2920m);
+        overview.Pools[1].Months.Select(month => month.Sums.InPlots).Should().Equal(100m, 200m);
+
         await services.GetRequiredService<UserSettingsService>().SetSummaryCurrencyAsync("EUR", token);
 
         var inEuros = await projections.GetOverviewAsync(1, _january, token);
@@ -183,6 +187,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
 
         var pool = overview.Pools.Should().ContainSingle().Subject;
         (pool.Own, pool.InSummary).Should().Be((null, null));
+        pool.Months.Should().ContainSingle().Which.Month.Should().Be(_january);
         overview.Months.Select(month => month.Sums).Should().Equal(OverviewSums.None, new OverviewSums(2400m, 1100m, 900m, 1800m, 200m));
 
         // Somebody with no pool has an overview with nothing in it, in euros.

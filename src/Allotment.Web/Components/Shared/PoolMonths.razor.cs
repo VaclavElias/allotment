@@ -29,6 +29,12 @@ public partial class PoolMonths
     [Parameter]
     public bool CanStartAgain { get; set; }
 
+    /// <summary>
+    /// What stands at the start of the bar above the table: the switch between the plan and the records.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Lead { get; set; }
+
     private Pool Pool => Projection.Pool;
 
     // A pool with no plot and nothing coming in has no months worth a table.

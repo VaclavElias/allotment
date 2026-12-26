@@ -1,38 +1,47 @@
 @* The months ahead of a pool, as the plan says they go: the months across and the plots down, each cell what
    the plot holds at the month's end with what came in and what went out under it, a row for each other pool
    the allotments give to, and as the last row what came in, what the allotments of the rows above took, what
-   that left of the month and what is not allotted at its end, each line with its name, and as the last column what came in and what went out over all the months shown. Above it, how
-   many months to show, "Start again from this month" and the line of what is not allotted. Below md the table
-   shows one month at a time, beside the total. *@
+   that left of the month and what is not allotted at its end, each line with its name, and as the last column what came in and what went out over all the months shown. Above it, one
+   bar with what whoever shows it puts at its start, how many months to show and "Start again from this month",
+   and the line of what is not allotted. Below md the table shows one month at a time, beside the total. *@
 <div class="vstack gap-7">
     @if (Projection.MissingRate is { } missingRate)
     {
+        <ControlBar Lead="Lead" />
+
         <MissingRateNote Currency="@missingRate" />
     }
     else if (IsEmpty)
     {
+        <ControlBar Lead="Lead" />
+
         <EmptyState Icon="IconName.Leaf" Title="Nothing is planned yet">
             <p class="mb-0">Add the pool's <a href="@($"pools/{Pool.Id}?tab=plots")">plots</a>, what comes in and what must go out under <a href="@($"pools/{Pool.Id}?tab=lines")">Lines</a>, and what each plot is given under <a href="@($"pools/{Pool.Id}?tab=allotments")">Allotments</a>. The months ahead are then worked out here.</p>
         </EmptyState>
     }
     else
     {
-        <div class="d-flex flex-wrap align-items-center gap-3">
-            <label class="d-flex align-items-center gap-3 fs-sm fg-2">
-                Show
-                <select class="form-control form-control-sm w-auto" aria-label="How many months to show" @onchange="ChangeLengthAsync">
-                    @foreach (var length in _lengths)
-                    {
-                        <option value="@length.Months" selected="@(length.Months == Months)" @key="length.Months">@length.Text</option>
-                    }
-                </select>
-            </label>
+        <ControlBar>
+            <Lead>
+                @Lead
 
-            @if (CanStartAgain)
-            {
-                <button type="button" class="btn-outline theme-secondary btn-sm ms-auto" @onclick="() => _isStartingAgain = true">Start again from this month</button>
-            }
-        </div>
+                <label class="d-flex align-items-center gap-3 fs-sm fg-2">
+                    Show
+                    <select class="form-control form-control-sm w-auto" aria-label="How many months to show" @onchange="ChangeLengthAsync">
+                        @foreach (var length in _lengths)
+                        {
+                            <option value="@length.Months" selected="@(length.Months == Months)" @key="length.Months">@length.Text</option>
+                        }
+                    </select>
+                </label>
+            </Lead>
+            <Trail>
+                @if (CanStartAgain)
+                {
+                    <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => _isStartingAgain = true">Start again from this month</button>
+                }
+            </Trail>
+        </ControlBar>
 
         @if (FirstShortMonth is { } shortMonth)
         {
@@ -57,7 +66,7 @@
 
             @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
             <div class="table-responsive overflow-y-hidden">
-                <table class="pool-months table table-sm align-middle text-nowrap font-tabular-nums mb-0">
+                <table class="pool-months table table-sm table-hover align-middle text-nowrap font-tabular-nums mb-0">
                     <caption class="visually-hidden">What each plot holds at the end of each month, in @Projection.Currency</caption>
 
                     <thead>
@@ -68,10 +77,10 @@
                             {
                                 var month = Projection.Months[index];
 
-                                <th scope="col" class="text-end fw-semibold @Narrow(index)" @key="month.Month">@month.Month.ShortName</th>
+                                <th scope="col" class="text-end fs-sm fw-semibold @Narrow(index)" @key="month.Month">@month.Month.ShortName</th>
                             }
 
-                            <th scope="col" class="position-sticky end-0 text-end fw-semibold">Total</th>
+                            <th scope="col" class="position-sticky end-0 text-end fs-sm fw-semibold">Total</th>
                         </tr>
                     </thead>
 
@@ -139,7 +148,7 @@
                         }
                     </tbody>
 
-                    <tfoot>
+                    <tfoot class="table-group-divider">
                         @* Four lines, each with its name, so a line reads across the months and the total alike: the
                            second is the pluses of the rows above added up, the third what the first two leave of the
                            month, and the last what is not allotted at its end, the months before it added up. *@

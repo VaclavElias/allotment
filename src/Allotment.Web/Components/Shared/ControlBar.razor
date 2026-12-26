@@ -1,0 +1,40 @@
+@* The one row of what a tab lets one choose, above what it shows: at its start what is shown and how, in its
+   middle the month or the year with its arrows, at its end what is done seldom. The two sides are as wide as
+   each other (col, which grows from nothing), so the middle stays in the middle whatever stands beside it.
+   With nothing to hold, the row is left out. *@
+@if (Lead is not null || ChildContent is not null || Trail is not null)
+{
+    <div class="d-flex flex-wrap align-items-center gap-3 @Class">
+        <div class="col d-flex flex-wrap align-items-center gap-3">@Lead</div>
+
+        @if (ChildContent is not null)
+        {
+            <div class="d-flex align-items-center gap-3">@ChildContent</div>
+        }
+
+        <div class="col d-flex flex-wrap align-items-center justify-content-end gap-3">@Trail</div>
+    </div>
+}
+
+@code {
+    /// <summary>
+    /// What stands at the start: a <see cref="ChoiceSwitch"/>, a box that picks how much is shown.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Lead { get; set; }
+
+    /// <summary>
+    /// What stands in the middle: the month or the year, with the arrows that step through them.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// What stands at the end: the way back to this month, the order of a table, a button pressed seldom.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Trail { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+}

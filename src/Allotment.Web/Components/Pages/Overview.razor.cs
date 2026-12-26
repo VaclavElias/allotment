@@ -3,23 +3,13 @@ using Allotment.Web.Components.Shared;
 namespace Allotment.Web.Components.Pages;
 
 /// <summary>
-/// The overview: the pools the signed-in user sees with the current month's sums, their total in the summary
-/// currency, which is picked here, and the months ahead of all of them together. A user with no pool is asked
-/// for the first one. The sums are the projection service's, and are asked for again after every change.
+/// The overview: a card for each pool the signed-in user sees, with the current month's sums, one for their
+/// total in the summary currency, which is picked here, and the months ahead of all of them together. A user
+/// with no pool is asked for the first one. The sums are the projection service's, and are asked for again
+/// after every change; which of them are shown, and in what order, is <see cref="OverviewFigure"/>'s.
 /// </summary>
 public partial class Overview(ProjectionService projectionService, UserSettingsService settingsService, ChangeNotifier changes) : CancellableComponent
 {
-    // The sums of a month, in the order of the tables' columns, each with the tab of a pool's page that its
-    // amount comes from. Below md only those that say where the plan stands are shown, so the table has room.
-    private static readonly Column[] _columns =
-    [
-        new("Comes in", sums => sums.Income, "lines", "its incomes, on the Lines tab"),
-        new("Allotted", sums => sums.Allotted, "allotments", "its allotments", IsWide: true),
-        new("Goes out", sums => sums.Spent, "lines", "its commitments, on the Lines tab", IsWide: true),
-        new("Not allotted", sums => sums.Remainder, null, "its months", CanBeShort: true),
-        new("In plots", sums => sums.InPlots, "plots", "its plots", CanBeShort: true)
-    ];
-
     private OverviewProjection? _overview;
     private int _picks;
     private bool _isAddingPool;
@@ -51,12 +41,13 @@ public partial class Overview(ProjectionService projectionService, UserSettingsS
         base.Dispose(isDisposing);
     }
 
-    private static string Amount(decimal amount, string currency) => new Money(amount, currency).AmountText;
+    // Below md the table shows only the sums that say where the plan stands, so it has room.
+    private static string? Narrow(OverviewFigure figure) => figure.IsWide ? "d-none md:d-table-cell" : null;
 
-    private static string? Narrow(Column column) => column.IsWide ? "d-none md:d-table-cell" : null;
-
-    // What is held is below zero when the plan allots or spends more than there is.
-    private static string? Danger(Column column, OverviewSums sums) => column.CanBeShort && column.Of(sums) < 0 ? "fg-danger" : null;
+    // Why a pool's card has no sums: its plan starts later, or a rate it needs is missing, which the page says above.
+    private string? MissingOf(OverviewPool pool) => pool.Own is not null
+        ? null
+        : pool.Pool.StartsOn > Now ? $"Its plan starts in {pool.Pool.StartsOn.Name}." : "Its sums need the rate that is missing.";
 
     private async Task SetCurrencyAsync(ChangeEventArgs change)
     {
@@ -77,11 +68,5 @@ public partial class Overview(ProjectionService projectionService, UserSettingsS
             _overview = await projectionService.GetOverviewAsync(token: DisposalToken);
             StateHasChanged();
         });
-    }
-
-    private sealed record Column(string Title, Func<OverviewSums, decimal> Of, string? Tab, string LeadsTo, bool IsWide = false, bool CanBeShort = false)
-    {
-        // The months are the page's first tab, which needs no name in the address.
-        public string AddressIn(Pool pool) => Tab is null ? $"pools/{pool.Id}" : $"pools/{pool.Id}?tab={Tab}";
     }
 }

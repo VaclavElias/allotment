@@ -1,6 +1,7 @@
-@* The plots of a pool as tabs, by name, above the page of one of them: the next plot is one press away. Each is
-   a link to its page, with the plot's colour. A pool with many plots has rows of them, close together. *@
-<nav class="nav nav-underline row-gap-1 fs-sm @Class" aria-label="Plots of the pool">
+@* The plots of a pool as small pills, by name, above the page of one of them: the next plot is one press away.
+   Each is a link to its page, with the plot's colour. A pool with many plots has lines of them, close together:
+   d-flex, since Bootstrap's pills are as wide as their words alone and would not go on to a further line. *@
+<nav class="nav nav-pills d-flex row-gap-1 fs-sm @Class" aria-label="Plots of the pool">
     @foreach (var plot in Plots)
     {
         <a class="nav-link @(plot.Id == ShownId ? "active" : null)" href="@($"plots/{plot.Id}")" aria-current="@(plot.Id == ShownId ? "page" : null)" @key="plot.Id">

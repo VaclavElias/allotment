@@ -1,0 +1,21 @@
+@* A choice among two or three that is always in sight, as buttons joined in a row: what a tab shows, the plan or
+   the records, which records are listed, the currency of the amounts. Each choice is a SwitchChoice. A choice
+   among more, or one made seldom, is a box or a menu. *@
+<div class="btn-group btn-group-sm flex-shrink-0 @Class" role="group" aria-label="@Label">@ChildContent</div>
+
+@code {
+    /// <summary>
+    /// What the choice is about, for whoever does not see the buttons, as in "What the drawing shows".
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// The choices, each a <see cref="SwitchChoice"/>.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

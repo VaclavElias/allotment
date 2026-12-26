@@ -3,7 +3,7 @@
    menu, where a record with no planned line has "Plan this". A record nobody explained has "Explain" where the others say what they are, as a button that stands
    out, since it is what is left to do. The planned line a record pays leads to the pool's lines, with the
    leaves of the line's plots in their colours before it, and a plot a record is given to leads to its page.
-   Money out has a minus before it. *@
+   Money out has a minus before it, and money in a plus and the colour of what went well. *@
 <ListRow MenuLabel="@($"Settings of {Record.Description}")" ShowMenu="CanEdit" NoteClass="d-flex align-items-center column-gap-2">
     <Lead>
         @if (CanEdit)
@@ -49,7 +49,7 @@
             <span class="text-truncate" title="@Record.Note">· @Rest</span>
         }
     </Note>
-    <Trailing>@(new Money(Record.Amount, Record.Account?.Currency ?? Currencies.Euro))</Trailing>
+    <Trailing><Amount Value="new Money(Record.Amount, Record.Account?.Currency ?? Currencies.Euro)" MarksIncome="true" /></Trailing>
     <Menu>
         <button type="button" class="menu-item" @onclick="OnExplain"><Icon Name="IconName.Tag" /> Explain</button>
 

@@ -1,0 +1,30 @@
+@* One choice of a ChoiceSwitch: a link where the address holds the choice, so the browser's back button goes
+   through the choices, and a button where the component keeps it. *@
+@if (Href is not null)
+{
+    <a class="btn-outline theme-secondary @(IsChosen ? "active" : null)" href="@Href" aria-current="@(IsChosen ? "true" : null)" title="@Title">@ChildContent</a>
+}
+else
+{
+    <button type="button" class="btn-outline theme-secondary @(IsChosen ? "active" : null)" aria-pressed="@(IsChosen ? "true" : "false")" title="@Title" @onclick="OnClick">@ChildContent</button>
+}
+
+@code {
+    [Parameter]
+    public bool IsChosen { get; set; }
+
+    /// <summary>
+    /// Where the choice leads, for a choice the address holds. Without it the choice is a button.
+    /// </summary>
+    [Parameter]
+    public string? Href { get; set; }
+
+    [Parameter]
+    public string? Title { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

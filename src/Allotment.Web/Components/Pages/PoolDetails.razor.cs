@@ -102,6 +102,11 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
 
     private string ShownTab => PoolTabs.KeyOf(Tab);
 
+    /// <summary>
+    /// How wide the page is: the months and the drawings have the room of a table, the lists that of a list.
+    /// </summary>
+    private string WidthClass => ShownTab is MonthsTab or FlowTab or MapTab ? "page-wide" : "page-narrow";
+
     // The tabs that show what the plan works out; the others show what was typed, in the currency it was typed in.
     private bool IsShownTabConvertible => ShownTab is MonthsTab or FlowTab;
 

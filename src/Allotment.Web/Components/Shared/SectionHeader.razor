@@ -1,0 +1,106 @@
+@* The heading of a part of a page: its name, a size under the page's own, how many it holds, the button that
+   adds to it, with its word, and what the page puts beside them. What the part is, in a sentence or two, is
+   behind the information button, and shown outright while the part is empty, when it is of most use. *@
+<div class="d-flex flex-wrap align-items-center gap-3 @(IsExplained ? "mb-1" : "mb-3") @Class">
+    <h2 class="fs-md fw-semibold mb-0 @TitleClass">@Title</h2>
+
+    @if (Count is > 0)
+    {
+        <span class="fs-sm fg-2">@Count</span>
+    }
+
+    @if (Explanation is not null && !IsEmpty)
+    {
+        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-expanded="@(_isOpen ? "true" : "false")" aria-controls="@ExplanationId" aria-label="About @Title" title="About @Title" @onclick="() => _isOpen = !_isOpen">
+            <Icon Name="IconName.Info" />
+        </button>
+    }
+
+    @if (AddText is not null && CanAdd)
+    {
+        <button type="button" class="btn-text theme-secondary btn-sm gap-3" aria-expanded="@(IsAdding is { } isAdding ? isAdding ? "true" : "false" : null)" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : AddTitle)" disabled="@(IsReadOnly || IsAddDisabled)" @onclick="OnAdd">
+            <Icon Name="IconName.Plus" /> @AddText
+        </button>
+    }
+
+    @ChildContent
+</div>
+
+@if (IsExplained)
+{
+    <p class="fs-sm fg-2 mb-3" id="@ExplanationId">@Explanation</p>
+}
+
+@code {
+    private bool _isOpen;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    /// <summary>
+    /// How many the part holds, said beside its name; nothing is said of none.
+    /// </summary>
+    [Parameter]
+    public int? Count { get; set; }
+
+    /// <summary>
+    /// The part holds nothing yet: what it is, is then shown outright and needs no button.
+    /// </summary>
+    [Parameter]
+    public bool IsEmpty { get; set; }
+
+    /// <summary>
+    /// What the part is, in a sentence or two.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Explanation { get; set; }
+
+    /// <summary>
+    /// The word of the button that adds to the part, as in "New plot". With none there is no button.
+    /// </summary>
+    [Parameter]
+    public string? AddText { get; set; }
+
+    /// <summary>
+    /// Whoever looks may add to the part: a viewer of a shared pool has no button.
+    /// </summary>
+    [Parameter]
+    public bool CanAdd { get; set; } = true;
+
+    /// <summary>
+    /// Nothing can be added just now, and <see cref="AddTitle"/> says why.
+    /// </summary>
+    [Parameter]
+    public bool IsAddDisabled { get; set; }
+
+    [Parameter]
+    public string? AddTitle { get; set; }
+
+    /// <summary>
+    /// Where the button shows a box and takes it away again, whether the box is shown; nothing where it opens a dialog.
+    /// </summary>
+    [Parameter]
+    public bool? IsAdding { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public string? TitleClass { get; set; }
+
+    /// <summary>
+    /// What else stands in the heading's row.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
+
+    private bool IsExplained => Explanation is not null && (IsEmpty || _isOpen);
+
+    private string ExplanationId => $"about-{Title.ToLowerInvariant().Replace(' ', '-')}";
+}

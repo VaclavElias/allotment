@@ -1,7 +1,18 @@
-@* One planned line in a list: its name, when it falls and, for a commitment, the plots it goes out of, each with
-   its leaf in its colour as in the list of plots, with its amount at the end and, for whoever may change it, its
-   menu. On a plot's page the amount is the plot's share. *@
+@* One planned line in a list: before its name the leaf of the plot a commitment goes out of first, in the plot's
+   colour, or the tray of what comes in; its name, when it falls and, for a commitment, the plots it goes out
+   of, each with its leaf in its colour as in the list of plots, with its amount at the end and, for whoever may
+   change it, its menu. On a plot's page the amount is the plot's share. *@
 <ListRow MenuLabel="@($"Settings of {Line.Name}")" ShowMenu="CanEdit" NoteClass="d-flex flex-wrap align-items-center column-gap-2">
+    <Lead>
+        @if (Line.Kind == PlannedLineKind.Income)
+        {
+            <span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Inbox" /></span>
+        }
+        else
+        {
+            <ColourIcon Name="IconName.Leaf" Colour="Line.Shares.Count > 0 ? Line.Shares[0].Plot?.Colour : null" />
+        }
+    </Lead>
     <ChildContent>@Line.Name</ChildContent>
     <Note>
         <span>@ScheduleText.Of(Line)</span>
@@ -30,7 +41,7 @@
         }
     </Note>
     <Trailing>
-        <div>@(new Money(Amount, Line.Currency))</div>
+        <div><Amount Value="new Money(Amount, Line.Currency)" /></div>
 
         @if (Amount != Line.Amount)
         {

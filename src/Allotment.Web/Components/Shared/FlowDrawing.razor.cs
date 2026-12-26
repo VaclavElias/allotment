@@ -4,7 +4,9 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// Bands as wide as their amounts between what comes in, a pool's bar in the middle and where it goes. It is
-/// handed the bands of both sides, which add up to the same on each, and gives each its place.
+/// handed the bands of both sides, which add up to the same on each, and gives each its place. Both sides and
+/// the pool's bar start at the top of the drawing, under their headings, so it reads from the top down as the
+/// map does, however many more bands one side has than the other.
 /// </summary>
 public partial class FlowDrawing
 {
@@ -64,9 +66,8 @@ public partial class FlowDrawing
 
         var scale = BarHeight / total;
         var height = Math.Max(BarHeight, Math.Max(HeightOf(ComesIn, scale), HeightOf(GoesTo, scale)));
-        var barTop = (height - BarHeight) / 2;
 
-        return new Drawing(height, barTop, Place(ComesIn, scale, height, barTop), Place(GoesTo, scale, height, barTop));
+        return new Drawing(height, Place(ComesIn, scale), Place(GoesTo, scale));
     }
 
     private static double BarOf(FlowBand band, double scale) => Math.Max((double)band.Amount * scale, LeastHeight);
@@ -74,13 +75,13 @@ public partial class FlowDrawing
     // A column of bands, each in a row that has room for its name.
     private static double HeightOf(IReadOnlyList<FlowBand> bands, double scale) => bands.Sum(band => Math.Max(BarOf(band, scale), RowHeight)) + RowGap * Math.Max(0, bands.Count - 1);
 
-    // The bands of one side from the top down, the column in the middle of the drawing's height, and their
-    // ends at the pool's bar one after another with no gap.
-    private static List<PlacedBand> Place(IReadOnlyList<FlowBand> bands, double scale, double height, double barTop)
+    // The bands of one side from the top of the drawing down, and their ends at the pool's bar one after
+    // another with no gap, from its top down too.
+    private static List<PlacedBand> Place(IReadOnlyList<FlowBand> bands, double scale)
     {
         var placed = new List<PlacedBand>(bands.Count);
-        var rowTop = (height - HeightOf(bands, scale)) / 2;
-        var along = barTop;
+        var rowTop = 0d;
+        var along = 0d;
 
         foreach (var band in bands)
         {
@@ -130,5 +131,5 @@ public partial class FlowDrawing
         public double Middle => Top + Height / 2;
     }
 
-    private sealed record Drawing(double Height, double BarTop, List<PlacedBand> ComesIn, List<PlacedBand> GoesTo);
+    private sealed record Drawing(double Height, List<PlacedBand> ComesIn, List<PlacedBand> GoesTo);
 }

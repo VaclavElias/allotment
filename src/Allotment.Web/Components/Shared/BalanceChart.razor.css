@@ -25,6 +25,11 @@
     height: 11rem;
 }
 
+/* An amount that never leaves nothing is a line on its one mark: the frame is as low as that needs. */
+.balance-chart.is-flat :is(.balance-chart-scale, .balance-chart-plot) {
+    height: 2.5rem;
+}
+
 .balance-chart-plot svg {
     position: absolute;
     inset: 0;

@@ -1,0 +1,125 @@
+@* A card of the overview: a pool, or all pools together, in the month in hand, in the look of Mortar's cards.
+   What is held at the month's end stands large, what is not allotted and what the plots hold; under it, smaller,
+   what moved in the month, what came in, what the allotments took and what went out; and a small line draws
+   where what is not allotted is heading in the months ahead. A pool's amount leads to the tab of its page that
+   it comes from, and one in another currency than the totals' has the same money in that currency under it, in
+   brackets. A pool with no sums says why. *@
+<article class="card card-subtle h-100" aria-label="@Name">
+    <header class="card-header flex-row align-items-center gap-3 @Colour?.ThemeClass()">
+        <Icon Name="@(Pool is null ? IconName.Cards : IconName.Folder)" />
+
+        @if (Pool is not null)
+        {
+            <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"pools/{Pool.Id}")" title="@Name">@Name</a>
+        }
+        else
+        {
+            <span class="fw-semibold min-w-0 text-truncate">@Name</span>
+        }
+
+        @if (Note is not null)
+        {
+            <span class="fs-xs fg-2 flex-shrink-0">@Note</span>
+        }
+
+        <span class="badge theme-secondary ms-auto">@Currency</span>
+    </header>
+
+    <div class="card-body vstack gap-5">
+        @if (Sums is null)
+        {
+            <p class="fs-sm fg-2 mb-0">@Missing</p>
+        }
+        else
+        {
+            <dl class="d-flex flex-wrap column-gap-9 row-gap-3 mb-0">
+                @foreach (var figure in OverviewFigure.Held)
+                {
+                    <div @key="figure.Title">
+                        <dt class="fs-sm fw-normal fg-2">@figure.Title</dt>
+                        <dd class="fs-lg fw-semibold font-tabular-nums mb-0 @figure.DangerClass(Sums)">@AmountOf(figure)</dd>
+
+                        @if (InOther is not null && OtherCurrency is not null)
+                        {
+                            <dd class="fs-xs fg-2 font-tabular-nums mb-0">(@(new Money(figure.Of(InOther), OtherCurrency)))</dd>
+                        }
+                    </div>
+                }
+            </dl>
+
+            <dl class="d-flex flex-wrap column-gap-7 row-gap-3 fs-sm mb-0">
+                @foreach (var figure in OverviewFigure.Moved)
+                {
+                    <div @key="figure.Title">
+                        <dt class="fs-xs fw-normal fg-2">@figure.Title</dt>
+                        <dd class="font-tabular-nums mb-0">@AmountOf(figure)</dd>
+                    </div>
+                }
+            </dl>
+
+            @if (Months.Count > 1)
+            {
+                <Sparkline Values="[.. Months.Select(month => month.Sums.Remainder)]" Colour="Colour" Label="@LineLabel" />
+            }
+        }
+    </div>
+</article>
+
+@code {
+    /// <summary>
+    /// The pool the card is of; null for the card of all pools together, whose amounts lead nowhere.
+    /// </summary>
+    [Parameter]
+    public Pool? Pool { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    /// <summary>
+    /// The currency the card's sums are in.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Currency { get; set; } = "";
+
+    [Parameter]
+    public Colour? Colour { get; set; }
+
+    /// <summary>
+    /// A few words after the name, as in "Shared with you".
+    /// </summary>
+    [Parameter]
+    public string? Note { get; set; }
+
+    /// <summary>
+    /// The month's sums, in <see cref="Currency"/>; null for a pool that has none, of which <see cref="Missing"/> says why.
+    /// </summary>
+    [Parameter]
+    public OverviewSums? Sums { get; set; }
+
+    /// <summary>
+    /// The same sums in <see cref="OtherCurrency"/>, the totals' own, where the pool's is another.
+    /// </summary>
+    [Parameter]
+    public OverviewSums? InOther { get; set; }
+
+    [Parameter]
+    public string? OtherCurrency { get; set; }
+
+    [Parameter]
+    public string? Missing { get; set; }
+
+    /// <summary>
+    /// The months from the one in hand, in <see cref="Currency"/>, which the small line draws.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<OverviewMonth> Months { get; set; } = [];
+
+    private string LineLabel => $"Not allotted at the end of each month: from {new Money(Months[0].Sums.Remainder, Currency)} in {Months[0].Month.Name} to {new Money(Months[^1].Sums.Remainder, Currency)} in {Months[^1].Month.Name}";
+
+    // The amount alone, since the card names its currency once, as a link to where it comes from in a pool.
+    private RenderFragment AmountOf(OverviewFigure figure) => Sums is null
+        ? @<text></text>
+        : Pool is null
+            ? @<text>@(new Money(figure.Of(Sums), Currency).AmountText)</text>
+            : @<a class="quiet-link fg-reset" href="@figure.AddressIn(Pool)" title="@Name: @figure.LeadsTo">@(new Money(figure.Of(Sums), Currency).AmountText)</a>;
+}

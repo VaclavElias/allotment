@@ -4,18 +4,9 @@
 @inherits CancellableComponent
 
 <section>
-    <div class="d-flex align-items-center gap-3 mb-1">
-        <h2 class="fs-lg fw-semibold mb-0">Allotments</h2>
-
-        @if (Pool.CanEdit)
-        {
-            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="New allotment" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : "New allotment")" disabled="@IsReadOnly" @onclick="() => _isAdding = true">
-                <Icon Name="IconName.Plus" />
-            </button>
-        }
-    </div>
-
-    <p class="fs-sm fg-2 mb-3">What the pool gives its plots each month, out of what comes in. What no allotment takes stays in the pool as its remainder. In finance: allocations.</p>
+    <SectionHeader Title="Allotments" Count="OwnRules.Count" IsEmpty="_rules is not null && OwnRules.Count == 0" CanAdd="Pool.CanEdit" AddText="New allotment" OnAdd="() => _isAdding = true">
+        <Explanation>What the pool gives its plots each month, out of what comes in. What no allotment takes stays in the pool as its remainder. In finance: allocations.</Explanation>
+    </SectionHeader>
 
     @if (_rules is null)
     {
@@ -23,7 +14,9 @@
     }
     else if (OwnRules.Count == 0)
     {
-        <p class="fg-2 mb-0">Nothing is allotted yet, so everything that comes in stays in the remainder.</p>
+        <EmptyState IsSmall="true" Title="Nothing is allotted yet">
+            <p class="mb-0">Everything that comes in stays in the remainder.</p>
+        </EmptyState>
     }
     else
     {
@@ -53,8 +46,9 @@
 @if (_rules is not null && OtherRules is { Count: > 0 } otherRules)
 {
     <section>
-        <h2 class="fs-lg fw-semibold mb-1">Allotted from other pools</h2>
-        <p class="fs-sm fg-2 mb-3">What other pools give to a plot of this one. Each is changed in its own pool.@(otherRules.Exists(rule => MovedBy(rule) is { IsInTwoCurrencies: true }) ? " An amount in brackets is what the other pool takes for it, in its currency." : null)</p>
+        <SectionHeader Title="Allotted from other pools" Count="otherRules.Count">
+            <Explanation>What other pools give to a plot of this one. Each is changed in its own pool.@(otherRules.Exists(rule => MovedBy(rule) is { IsInTwoCurrencies: true }) ? " An amount in brackets is what the other pool takes for it, in its currency." : null)</Explanation>
+        </SectionHeader>
 
         <div class="list-group">
             @foreach (var rule in otherRules)

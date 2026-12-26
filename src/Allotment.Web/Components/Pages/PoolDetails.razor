@@ -9,130 +9,130 @@ else if (_pool is not null)
 {
     <PageTitle>@_pool.Name - Allotment</PageTitle>
 
-    @* Keys of siblings must differ, and the rows below have ids as their own. *@
-    <TitleHeader Title="@_pool.Name" Icon="IconName.Folder" NameLabel="Pool name" MaxLength="Pool.NameMaxLength" Colour="_pool.Colour" CanChange="_pool.Role == PoolRole.Owner" Note="@NavMenu.SharedNote(_pool)" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_pool.Id}")">
-        <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")@(_counts.Accounts > 0 ? $", and with {Plural.Of(_counts.Accounts, "account", "accounts")} and {Plural.Of(_counts.Records, "record", "records")}" : null)? This cannot be undone.</DeleteQuestion>
-        <ChildContent>
-            @if (OtherCurrency is { } other && IsShownTabConvertible)
-            {
-                @* The address holds the choice, as it holds the tab, so each of the two is a link. *@
-                <div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="The currency the amounts are shown in">
-                    <a class="btn-outline theme-secondary @(IsInSummary ? null : "active")" href="@Address(ShownTab, false)" aria-current="@(IsInSummary ? null : "true")" title="The pool's own currency">@_pool.Currency</a>
-                    <a class="btn-outline theme-secondary @(IsInSummary ? "active" : null)" href="@Address(ShownTab, true)" aria-current="@(IsInSummary ? "true" : null)" title="The currency of the overview's totals">@other</a>
-                </div>
-            }
-            else
-            {
-                <span class="badge theme-secondary flex-shrink-0">@_pool.Currency</span>
-            }
-        </ChildContent>
-    </TitleHeader>
-
-    @* A tab keeps what the page has in the address besides it, the currency and what Flow and Months showed last. *@
-    <PoolTabs PoolId="_pool.Id" Shown="@ShownTab" Address="TabAddress" Class="mb-7" />
-
-    @if (IsShownTabConvertible && !(IsReal && ShownTab == FlowTab) && _shown is { IsConverted: true } converted)
-    {
-        <p class="fs-sm fg-2 mb-5" role="note">Shown in @converted.Currency to look at, at @RateText.Of(converted.Rates, [_pool.Currency], converted.Currency). The pool keeps its money in @_pool.Currency, and its plots, lines and allotments stay in it. Each amount is converted on its own, so a sum can be 0.01 off.</p>
-    }
-
-    @if (ShownTab == PlotsTab)
-    {
-        <div class="vstack gap-9">
-            <section>
-                <h2 class="fs-lg fw-semibold mb-3">Start</h2>
-
-                @if (_isChangingOpening)
+    <div class="@WidthClass">
+        @* Keys of siblings must differ, and the rows below have ids as their own. *@
+        <TitleHeader Title="@_pool.Name" Icon="IconName.Folder" NameLabel="Pool name" MaxLength="Pool.NameMaxLength" Colour="_pool.Colour" CanChange="_pool.Role == PoolRole.Owner" Note="@NavMenu.SharedNote(_pool)" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_pool.Id}")">
+            <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")@(_counts.Accounts > 0 ? $", and with {Plural.Of(_counts.Accounts, "account", "accounts")} and {Plural.Of(_counts.Records, "record", "records")}" : null)? This cannot be undone.</DeleteQuestion>
+            <ChildContent>
+                @if (OtherCurrency is { } other && IsShownTabConvertible)
                 {
-                    <MonthAmountBox Month="_pool.StartsOn" Amount="_pool.OpeningRemainder" Currency="@_pool.Currency" MonthLabel="First month of the plan" AmountLabel="Not allotted yet" OnSave="SetOpeningAsync" OnCancel="() => _isChangingOpening = false" />
+                    @* The address holds the choice, as it holds the tab, so each of the two is a link. *@
+                    <ChoiceSwitch Label="The currency the amounts are shown in">
+                        <SwitchChoice IsChosen="!IsInSummary" Href="@Address(ShownTab, false)" Title="The pool's own currency">@_pool.Currency</SwitchChoice>
+                        <SwitchChoice IsChosen="IsInSummary" Href="@Address(ShownTab, true)" Title="The currency of the overview's totals">@other</SwitchChoice>
+                    </ChoiceSwitch>
                 }
                 else
                 {
-                    <div class="d-flex flex-wrap align-items-center gap-3">
-                        <p class="mb-0">The plan starts in @_pool.StartsOn.Name with @(new Money(_pool.OpeningRemainder, _pool.Currency)) not allotted to any plot.</p>
-
-                        @if (_pool.CanEdit)
-                        {
-                            <button type="button" class="btn-outline theme-secondary btn-sm" @onclick="() => _isChangingOpening = true">Change</button>
-                        }
-                    </div>
+                    <span class="badge theme-secondary flex-shrink-0">@_pool.Currency</span>
                 }
-            </section>
 
-            <PoolPlots Pool="_pool" @key="@($"plots-{_pool.Id}")" />
-        </div>
-    }
-    else if (ShownTab == LinesTab)
-    {
-        <div class="vstack gap-9">
-            <PoolLines Pool="_pool" @key="@($"lines-{_pool.Id}")" />
-        </div>
-    }
-    else if (ShownTab == AllotmentsTab)
-    {
-        <div class="vstack gap-9">
-            <PoolRules Pool="_pool" MonthInHand="_projection?.Months.FirstOrDefault()" @key="@($"rules-{_pool.Id}")" />
-        </div>
-    }
-    else if (ShownTab == RecordsTab)
-    {
-        <div class="vstack gap-9">
-            <PoolRecords Pool="_pool" Find="@Find" @key="@($"records-{_pool.Id}")" />
-        </div>
-    }
-    else if (ShownTab == RulesTab)
-    {
-        <div class="vstack gap-9">
-            <PoolRecordRules Pool="_pool" @key="@($"record-rules-{_pool.Id}")" />
-        </div>
-    }
-    else if (ShownTab == MapTab)
-    {
-        <PoolMap Pool="_pool" @key="@($"map-{_pool.Id}")" />
-    }
-    else if (ShownTab == FlowTab)
-    {
-        @* The address holds the choice, as it holds the tab, so each of the two is a link, and the month or the
-           year that is drawn goes with it from the one to the other. *@
-        <div class="d-flex justify-content-center mb-5">
-            <div class="btn-group btn-group-sm" role="group" aria-label="What the drawing shows">
-                <a class="btn-outline theme-secondary @(IsReal ? null : "active")" href="@FlowAddress(false)" aria-current="@(IsReal ? null : "true")" title="Where the plan says the money goes">Planned</a>
-                <a class="btn-outline theme-secondary @(IsReal ? "active" : null)" href="@FlowAddress(true)" aria-current="@(IsReal ? "true" : null)" title="Where the records say the money went">Real</a>
-            </div>
-        </div>
+                @* A tab keeps what the page has in the address besides it, the currency and what Flow and Months showed last. *@
+                <PoolTabs PoolId="_pool.Id" Shown="@ShownTab" Address="TabAddress" Class="ms-3" />
+            </ChildContent>
+        </TitleHeader>
 
-        @if (IsReal)
+        @if (IsShownTabConvertible && !(IsReal && ShownTab == FlowTab) && _shown is { IsConverted: true } converted)
         {
-            <PoolRealFlow Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_flowOf" OnPeriod="ShowFlowOf" @key="@($"real-flow-{_pool.Id}")" />
+            <p class="fs-sm fg-2 mb-5" role="note">Shown in @converted.Currency to look at, at @RateText.Of(converted.Rates, [_pool.Currency], converted.Currency). The pool keeps its money in @_pool.Currency, and its plots, lines and allotments stay in it. Each amount is converted on its own, so a sum can be 0.01 off.</p>
         }
-        else if (_shown is not null)
+
+        @if (ShownTab == PlotsTab)
         {
-            <PoolFlow Projection="_shown" Period="_flowOf" OnPeriod="ShowFlowOf" @key="@($"flow-{_pool.Id}")" />
-        }
-    }
-    else
-    {
-        @* The plan by itself, or set beside the records: the address holds the choice, as it does on the Flow
-           tab. A pool with no record has nothing to set its plan beside, and no switch. *@
-        @if (_counts.Records > 0 || IsReal)
-        {
-            <div class="d-flex justify-content-center mb-5">
-                <div class="btn-group btn-group-sm" role="group" aria-label="What the months show">
-                    <a class="btn-outline theme-secondary @(IsReal ? null : "active")" href="@MonthsAddress(false)" aria-current="@(IsReal ? null : "true")" title="The months ahead, as the plan says they go">Planned</a>
-                    <a class="btn-outline theme-secondary @(IsReal ? "active" : null)" href="@MonthsAddress(true)" aria-current="@(IsReal ? "true" : null)" title="What the plan said and what the records say, month by month">Planned and real</a>
-                </div>
+            <div class="vstack gap-9">
+                <section>
+                    <SectionHeader Title="Start" />
+
+                    @if (_isChangingOpening)
+                    {
+                        <MonthAmountBox Month="_pool.StartsOn" Amount="_pool.OpeningRemainder" Currency="@_pool.Currency" MonthLabel="First month of the plan" AmountLabel="Not allotted yet" OnSave="SetOpeningAsync" OnCancel="() => _isChangingOpening = false" />
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <p class="mb-0">The plan starts in @_pool.StartsOn.Name with @(new Money(_pool.OpeningRemainder, _pool.Currency)) not allotted to any plot.</p>
+
+                            @if (_pool.CanEdit)
+                            {
+                                <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => _isChangingOpening = true">Change</button>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <PoolPlots Pool="_pool" @key="@($"plots-{_pool.Id}")" />
             </div>
         }
+        else if (ShownTab == LinesTab)
+        {
+            <div class="vstack gap-9">
+                <PoolLines Pool="_pool" @key="@($"lines-{_pool.Id}")" />
+            </div>
+        }
+        else if (ShownTab == AllotmentsTab)
+        {
+            <div class="vstack gap-9">
+                <PoolRules Pool="_pool" MonthInHand="_projection?.Months.FirstOrDefault()" @key="@($"rules-{_pool.Id}")" />
+            </div>
+        }
+        else if (ShownTab == RecordsTab)
+        {
+            <div class="vstack gap-9">
+                <PoolRecords Pool="_pool" Find="@Find" @key="@($"records-{_pool.Id}")" />
+            </div>
+        }
+        else if (ShownTab == RulesTab)
+        {
+            <div class="vstack gap-9">
+                <PoolRecordRules Pool="_pool" @key="@($"record-rules-{_pool.Id}")" />
+            </div>
+        }
+        else if (ShownTab == MapTab)
+        {
+            <PoolMap Pool="_pool" @key="@($"map-{_pool.Id}")" />
+        }
+        else if (ShownTab == FlowTab)
+        {
+            @* The address holds the choice, as it holds the tab, so each of the two is a link, and the month or the
+               year that is drawn goes with it from the one to the other. The switch stands at the start of the bar
+               the drawing has above it. *@
+            RenderFragment flowSwitch =
+                @<ChoiceSwitch Label="What the drawing shows">
+                    <SwitchChoice IsChosen="!IsReal" Href="@FlowAddress(false)" Title="Where the plan says the money goes">Planned</SwitchChoice>
+                    <SwitchChoice IsChosen="IsReal" Href="@FlowAddress(true)" Title="Where the records say the money went">Real</SwitchChoice>
+                </ChoiceSwitch>;
 
-        @if (IsReal)
-        {
-            <PoolCompared Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_monthsOf" OnPeriod="ShowMonthsOf" Order="@_monthsOrder" OnOrder="ShowMonthsInOrder" ShowsIncomes="_monthsShowsIncomes" OnShowsIncomes="shows => _monthsShowsIncomes = shows" @key="@($"compared-{_pool.Id}")" />
+            @if (IsReal)
+            {
+                <PoolRealFlow Lead="flowSwitch" Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_flowOf" OnPeriod="ShowFlowOf" @key="@($"real-flow-{_pool.Id}")" />
+            }
+            else if (_shown is not null)
+            {
+                <PoolFlow Lead="flowSwitch" Projection="_shown" Period="_flowOf" OnPeriod="ShowFlowOf" @key="@($"flow-{_pool.Id}")" />
+            }
         }
-        else if (_shown is not null)
+        else
         {
-            <PoolMonths Projection="_shown" Months="_months" OnMonths="SetMonthsAsync" CanStartAgain="CanStartAgain && !_shown.IsConverted" @key="@($"months-{_pool.Id}")" />
+            @* The plan by itself, or set beside the records: the address holds the choice, as it does on the Flow
+               tab, and the switch stands at the start of the bar above the months. A pool with no record has
+               nothing to set its plan beside, and no switch. *@
+            RenderFragment monthsSwitch =
+                @<ChoiceSwitch Label="What the months show">
+                    <SwitchChoice IsChosen="!IsReal" Href="@MonthsAddress(false)" Title="The months ahead, as the plan says they go">Planned</SwitchChoice>
+                    <SwitchChoice IsChosen="IsReal" Href="@MonthsAddress(true)" Title="What the plan said and what the records say, month by month">Planned and real</SwitchChoice>
+                </ChoiceSwitch>;
+            var monthsLead = _counts.Records > 0 || IsReal ? monthsSwitch : null;
+
+            @if (IsReal)
+            {
+                <PoolCompared Lead="monthsLead" Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_monthsOf" OnPeriod="ShowMonthsOf" Order="@_monthsOrder" OnOrder="ShowMonthsInOrder" ShowsIncomes="_monthsShowsIncomes" OnShowsIncomes="shows => _monthsShowsIncomes = shows" @key="@($"compared-{_pool.Id}")" />
+            }
+            else if (_shown is not null)
+            {
+                <PoolMonths Lead="monthsLead" Projection="_shown" Months="_months" OnMonths="SetMonthsAsync" CanStartAgain="CanStartAgain && !_shown.IsConverted" @key="@($"months-{_pool.Id}")" />
+            }
         }
-    }
+    </div>
 }
 else
 {

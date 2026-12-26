@@ -1,37 +1,45 @@
-@* What a drawing or a table adds up, a month or a year, with the arrows that step through them and the way back
-   to this month or this year. Whoever shows it keeps the month or the year and says what it is called, and puts
-   what else it has to pick, as the order of a table's rows, at the bar's end as child content. *@
-<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-    @if (HasSpans)
-    {
-        <label class="d-flex align-items-center gap-3 fs-sm fg-2">
-            Show
-            <select class="form-control form-control-sm w-auto" aria-label="What the drawing adds up" @onchange="SetPeriodAsync">
-                <option value="month" selected="@(!IsYear)">A month</option>
-                <option value="year" selected="@IsYear">A year</option>
-            </select>
-        </label>
-    }
+@* What a drawing, a table or a list shows, a month or a year, with the arrows that step through them and the way
+   back to this month or this year: a ControlBar with the month or the year in its middle. Whoever shows it keeps
+   the month or the year and says what it is called, puts what it has to choose first, as a ChoiceSwitch, at the
+   bar's start, and what else there is to pick, as the order of a table's rows, at its end as child content. *@
+<ControlBar Class="mb-3">
+    <Lead>
+        @Lead
 
-    <div class="d-flex align-items-center gap-3 mx-auto">
-        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The @Span before" title="The @Span before" disabled="@(!CanStepBack)" @onclick="() => OnStep.InvokeAsync(-1)">
-            <Icon Name="IconName.ArrowLeft" />
-        </button>
+        @if (HasSpans)
+        {
+            <label class="d-flex align-items-center gap-3 fs-sm fg-2">
+                Show
+                <select class="form-control form-control-sm w-auto" aria-label="What the drawing adds up" @onchange="SetPeriodAsync">
+                    <option value="month" selected="@(!IsYear)">A month</option>
+                    <option value="year" selected="@IsYear">A year</option>
+                </select>
+            </label>
+        }
+    </Lead>
+    <ChildContent>
+        @if (Label is not null)
+        {
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The @Span before" title="The @Span before" disabled="@(!CanStepBack)" @onclick="() => OnStep.InvokeAsync(-1)">
+                <Icon Name="IconName.ArrowLeft" />
+            </button>
 
-        <span class="fw-semibold">@Label</span>
+            <span class="fw-semibold">@Label</span>
 
-        <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The @Span after" title="The @Span after" disabled="@(!CanStepOn)" @onclick="() => OnStep.InvokeAsync(1)">
-            <Icon Name="IconName.ArrowRight" />
-        </button>
-    </div>
+            <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The @Span after" title="The @Span after" disabled="@(!CanStepOn)" @onclick="() => OnStep.InvokeAsync(1)">
+                <Icon Name="IconName.ArrowRight" />
+            </button>
+        }
+    </ChildContent>
+    <Trail>
+        @if (CanGoToNow && Label is not null)
+        {
+            <button type="button" class="btn-text theme-secondary btn-sm" disabled="@IsAtNow" @onclick="OnNow">This @Span</button>
+        }
 
-    @if (CanGoToNow)
-    {
-        <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@IsAtNow" @onclick="OnNow">This @Span</button>
-    }
-
-    @ChildContent
-</div>
+        @ChildContent
+    </Trail>
+</ControlBar>
 
 @code {
     /// <summary>
@@ -47,10 +55,11 @@
     public bool HasSpans { get; set; } = true;
 
     /// <summary>
-    /// What the month or the year shown is called, as in "March 2027".
+    /// What the month or the year shown is called, as in "March 2027". With none, as where a list shows every
+    /// month, the arrows and the way back are left out and the bar holds its two ends alone.
     /// </summary>
     [Parameter, EditorRequired]
-    public string Label { get; set; } = "";
+    public string? Label { get; set; }
 
     [Parameter]
     public bool CanStepBack { get; set; }
@@ -82,6 +91,15 @@
     [Parameter]
     public EventCallback OnNow { get; set; }
 
+    /// <summary>
+    /// What stands at the bar's start, before the box that picks a month or a year.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Lead { get; set; }
+
+    /// <summary>
+    /// What stands at the bar's end, after the way back to this month or this year.
+    /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 

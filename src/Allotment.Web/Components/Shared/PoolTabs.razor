@@ -1,9 +1,10 @@
-@* The parts of a pool as tabs, on the pool's page and above a plot of it: the tab shown is in the address, so
-   each is a link and the browser's back button goes through them. The Records tab says how many records are
+@* The parts of a pool as tabs, pills in the top row of the pool's page and of a plot's, after the pool's name,
+   as Mortar's views are on its cards page: the tab shown is in the address, so each is a link and the browser's
+   back button goes through them. The Records tab says how many records are
    not explained yet, and the Rules tab how many pairs of rules tie. *@
 @inherits CancellableComponent
 
-<nav class="nav nav-underline @Class" aria-label="Parts of the pool">
+<nav class="nav nav-pills @Class" aria-label="Parts of the pool">
     @foreach (var tab in _tabs)
     {
         <a class="nav-link @(tab.Key == Shown ? "active" : null)" href="@AddressOf(tab.Key)" aria-current="@(tab.Key == Shown ? Current : null)" @key="tab.Key">

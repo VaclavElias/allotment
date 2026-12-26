@@ -5,17 +5,17 @@
     // What the rule moved, where the list knows it: nothing stands at the row's end otherwise.
     RenderFragment? movedText = Moved is { } moved
         ? @<text>
-            <div>@(TakesHere ? moved.Taken : moved.Given)</div>
+            <div><Amount Value="TakesHere ? moved.Taken : moved.Given" /></div>
 
             @if (moved.IsInTwoCurrencies)
             {
-                <div class="row-note fg-2">(@(TakesHere ? moved.Given : moved.Taken))</div>
+                <div class="row-note fs-sm fg-2 font-tabular-nums">(@(TakesHere ? moved.Given : moved.Taken))</div>
             }
         </text>
         : null;
 }
 
-<ListRow Trailing="movedText" TrailingClass="fs-sm font-tabular-nums" MenuLabel="@($"Settings of the allotment to {Rule.Plot?.Name}")" ShowMenu="CanEdit">
+<ListRow Trailing="movedText" MenuLabel="@($"Settings of the allotment to {Rule.Plot?.Name}")" ShowMenu="CanEdit">
     <Lead>
         @if (ShowsPool)
         {

@@ -373,6 +373,19 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
 
     private void ChooseAll() => _chosen.UnionWith((_records ?? []).Select(record => record.Id));
 
+    // The tick above the rows: every record listed, or none of them when all are ticked already.
+    private void ToggleAll()
+    {
+        if (_chosen.Count == (_records?.Count ?? 0))
+        {
+            _chosen.Clear();
+        }
+        else
+        {
+            ChooseAll();
+        }
+    }
+
     private void ExplainChosen()
     {
         var chosen = (_records ?? []).Where(record => _chosen.Contains(record.Id)).ToList();

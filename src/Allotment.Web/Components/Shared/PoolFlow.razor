@@ -1,21 +1,27 @@
 @* A month or a year of a pool as the plan has it, as a drawing of where its money goes: what comes in, the
    pool and where it goes, which FlowDrawing draws from the bands made here. Above it, whether a month or a
-   year is added up, the arrows that step through them and the way back to this month or this year. The
-   caption says the sums in words. *@
+   year is added up, the arrows that step through them and the way back to this month or this year, after
+   what whoever shows it puts at the bar's start. The caption says the sums in words. *@
 @inherits CancellableComponent
 
 @if (Projection.MissingRate is { } missingRate)
 {
+    <ControlBar Lead="Lead" Class="mb-5" />
+
     <MissingRateNote Currency="@missingRate" />
 }
 else if (Projection.Months.Count == 0)
 {
+    <ControlBar Lead="Lead" Class="mb-5" />
+
     <EmptyState Icon="IconName.Leaf" Title="Nothing is planned yet">
         <p class="mb-0">Add what comes in under <a href="@($"pools/{Pool.Id}?tab=lines")">Lines</a> and what each plot is given under <a href="@($"pools/{Pool.Id}?tab=allotments")">Allotments</a>. Where the money goes is then drawn here.</p>
     </EmptyState>
 }
 else if (_lines is null || _rules is null)
 {
+    <ControlBar Lead="Lead" Class="mb-5" />
+
     <Loading />
 }
 else
@@ -25,7 +31,7 @@ else
     var goesTo = GoesTo(months);
 
     <figure class="mb-0">
-        <PeriodBar IsYear="_isYear" Label="@(_isYear ? Number(_year) : Projection.Months[_shown].Month.Name)" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="CanGoToNow" IsAtNow="IsAtNow" OnPeriod="SetPeriodAsync" OnStep="StepAsync" OnNow="GoToNowAsync" />
+        <PeriodBar Lead="Lead" IsYear="_isYear" Label="@(_isYear ? Number(_year) : Projection.Months[_shown].Month.Name)" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="CanGoToNow" IsAtNow="IsAtNow" OnPeriod="SetPeriodAsync" OnStep="StepAsync" OnNow="GoToNowAsync" />
 
         <figcaption class="fs-sm fg-2 text-center mb-5">@Summary(months)</figcaption>
 

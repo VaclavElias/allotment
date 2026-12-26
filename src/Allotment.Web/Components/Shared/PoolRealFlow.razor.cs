@@ -42,6 +42,12 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
     [Parameter]
     public EventCallback<Period> OnPeriod { get; set; }
 
+    /// <summary>
+    /// What stands at the start of the bar above the drawing: the switch between the plan and the records.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Lead { get; set; }
+
     private Month Now => Month.Of(DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
 
     // The months that can be shown run from the first record to this month, or to the last record where

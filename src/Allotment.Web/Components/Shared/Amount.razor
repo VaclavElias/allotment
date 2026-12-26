@@ -1,0 +1,22 @@
+@* An amount of money at the end of a row, on a card or in a line of figures: the figure in figures of one
+   width, and after it the currency, smaller and quieter, since a page of one pool says the same three letters
+   on every row. Money that came in can have a plus and the colour of what went well, as the list of records
+   has it. An amount inside a sentence stays Money's own text. *@
+<span class="text-nowrap font-tabular-nums @(IsMarked ? "fg-success" : null) @Class">@(IsMarked ? "+" : null)@Value.AmountText <span class="fs-xs fg-2">@Value.Currency</span></span>
+
+@code {
+    [Parameter, EditorRequired]
+    public Money Value { get; set; }
+
+    /// <summary>
+    /// True where money in is told from money out at a glance: an amount above nothing then has a plus and the
+    /// colour of what went well.
+    /// </summary>
+    [Parameter]
+    public bool MarksIncome { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    private bool IsMarked => MarksIncome && Value.Amount > 0;
+}

@@ -1,15 +1,19 @@
 @* A month or a year of a pool as its records have it, as a drawing of where the money really went: what came
    in, the pool and where it went, which FlowDrawing draws from the bands made here. Above it, whether a month
-   or a year is added up and the arrows that step through them, from the first record to this month. The
-   caption says the sums in words. *@
+   or a year is added up and the arrows that step through them, from the first record to this month, after
+   what whoever shows it puts at the bar's start. The caption says the sums in words. *@
 @inherits CancellableComponent
 
 @if (_recorded is null)
 {
+    <ControlBar Lead="Lead" Class="mb-5" />
+
     <Loading />
 }
 else if (_recorded.First is null)
 {
+    <ControlBar Lead="Lead" Class="mb-5" />
+
     <EmptyState Icon="IconName.Cards" Title="No records yet">
         <p class="mb-0">Add the pool's account and read a statement into it under <a href="@RecordsAddress">Records</a>. Where the money really went is then drawn here.</p>
     </EmptyState>
@@ -20,7 +24,7 @@ else
     var (comesIn, goesTo) = Bands(sums);
 
     <figure class="mb-0">
-        <PeriodBar IsYear="_isYear" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="First <= Now" IsAtNow="IsAtNow" OnPeriod="SetPeriodAsync" OnStep="StepAsync" OnNow="GoToNowAsync" />
+        <PeriodBar Lead="Lead" IsYear="_isYear" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="First <= Now" IsAtNow="IsAtNow" OnPeriod="SetPeriodAsync" OnStep="StepAsync" OnNow="GoToNowAsync" />
 
         @if (_recorded.MissingRate is { } missingRate)
         {

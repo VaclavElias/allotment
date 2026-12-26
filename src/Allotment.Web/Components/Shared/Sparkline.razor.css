@@ -1,0 +1,23 @@
+/* Bootstrap has no component for a drawing: the line's size is set here, and its colour is the theme's, which
+   the pool's colour gives. The line keeps its width however far the drawing is stretched. */
+.sparkline {
+    display: block;
+    width: 100%;
+    height: 2rem;
+    overflow: visible;
+}
+
+.sparkline-line {
+    fill: none;
+    stroke: var(--bs-theme-bg);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.sparkline-zero {
+    stroke: var(--bs-border-color);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}

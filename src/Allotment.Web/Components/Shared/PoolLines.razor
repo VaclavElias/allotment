@@ -8,25 +8,18 @@
     var isIncome = kind == PlannedLineKind.Income;
 
     <section @key="kind">
-        <div class="d-flex align-items-center gap-3 mb-1">
-            <h2 class="fs-lg fw-semibold mb-0">@(isIncome ? "Incomes" : "Commitments")</h2>
-
-            @if (Pool.CanEdit)
-            {
-                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="@(isIncome ? "New income" : "New commitment")" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : isIncome ? "New income" : "New commitment")" disabled="@IsReadOnly" @onclick="() => _addingKind = kind">
-                    <Icon Name="IconName.Plus" />
-                </button>
-            }
-        </div>
-
-        @if (isIncome)
-        {
-            <p class="fs-sm fg-2 mb-3">Money in: what comes into the pool on a schedule, such as a salary, an invoice or a rent. In finance: income, or receipts.</p>
-        }
-        else
-        {
-            <p class="fs-sm fg-2 mb-3">Money out: what the pool pays on a schedule, such as the rent, a bill or a subscription, each out of the plot that holds the money for it. In finance: expenses, or outgoings.</p>
-        }
+        <SectionHeader Title="@(isIncome ? "Incomes" : "Commitments")" Count="lines.Count" IsEmpty="_lines is not null && lines.Count == 0" CanAdd="Pool.CanEdit" AddText="@(isIncome ? "New income" : "New commitment")" OnAdd="() => _addingKind = kind">
+            <Explanation>
+                @if (isIncome)
+                {
+                    <text>Money in: what comes into the pool on a schedule, such as a salary, an invoice or a rent. In finance: income, or receipts.</text>
+                }
+                else
+                {
+                    <text>Money out: what the pool pays on a schedule, such as the rent, a bill or a subscription, each out of the plot that holds the money for it. In finance: expenses, or outgoings.</text>
+                }
+            </Explanation>
+        </SectionHeader>
 
         @if (_lines is null)
         {
@@ -34,7 +27,7 @@
         }
         else if (lines.Count == 0)
         {
-            <p class="fg-2 mb-0">@(isIncome ? "Nothing comes in yet." : "Nothing goes out yet.")</p>
+            <EmptyState IsSmall="true" Title="@(isIncome ? "Nothing comes in yet" : "Nothing goes out yet")" />
         }
         else
         {
@@ -60,8 +53,9 @@
 @if (_lines is not null && OtherLines is { Count: > 0 } otherLines)
 {
     <section>
-        <h2 class="fs-lg fw-semibold mb-1">From other pools</h2>
-        <p class="fs-sm fg-2 mb-3">Commitments of other pools that go out of a plot of this one. Each is changed in its own pool.</p>
+        <SectionHeader Title="From other pools" Count="otherLines.Count">
+            <Explanation>Commitments of other pools that go out of a plot of this one. Each is changed in its own pool.</Explanation>
+        </SectionHeader>
 
         <div class="list-group">
             @foreach (var line in otherLines)

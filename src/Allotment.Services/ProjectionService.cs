@@ -180,11 +180,13 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
 
             return new OverviewProjection(currency, [.. pools.Select(pool =>
             {
-                if (first?.Pools.FirstOrDefault(projected => projected.PoolId == pool.Id) is not { } ofThePool) return new OverviewPool(pool, null, null);
+                var ownMonths = OwnMonths(projected, pool.Id);
+
+                if (first?.Pools.FirstOrDefault(projected => projected.PoolId == pool.Id) is not { } ofThePool) return new OverviewPool(pool, null, null) { Months = ownMonths };
 
                 var own = OverviewSums.Of(ofThePool);
 
-                return new OverviewPool(pool, own, own.In(rates, pool.Currency, currency));
+                return new OverviewPool(pool, own, own.In(rates, pool.Currency, currency)) { Months = ownMonths };
             })], ofAll, plan.Rates);
         }
         catch (MissingRateException missing)
@@ -213,6 +215,22 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
             .ToListAsync(token);
 
         return InTheUsersOrder(pools, userId).FirstOrDefault()?.Currency ?? Currencies.Euro;
+    }
+
+    // A pool's own months, in its own currency: those its plan has started by.
+    private static List<OverviewMonth> OwnMonths(IReadOnlyList<ProjectedMonth> projected, int poolId)
+    {
+        var months = new List<OverviewMonth>(projected.Count);
+
+        foreach (var month in projected)
+        {
+            if (month.Pools.FirstOrDefault(pool => pool.PoolId == poolId) is { } ofThePool)
+            {
+                months.Add(new OverviewMonth(month.Month, OverviewSums.Of(ofThePool)));
+            }
+        }
+
+        return months;
     }
 
     private async Task<string> SummaryCurrencyAsync(List<Pool> poolsInOrder, CancellationToken token)

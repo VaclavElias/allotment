@@ -43,6 +43,12 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     [Parameter]
     public EventCallback<Period> OnPeriod { get; set; }
 
+    /// <summary>
+    /// What stands at the start of the bar above the drawing: the switch between the plan and the records.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Lead { get; set; }
+
     private Pool Pool => Projection.Pool;
 
     private Month Now => projectionService.CurrentMonth;

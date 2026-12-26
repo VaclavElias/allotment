@@ -1,0 +1,53 @@
+@* A small line of amounts by month, with no scale and no labels: where an amount is heading, at a glance, on a
+   card. Its label says the two ends in words, for whoever does not see the line and whoever points at it. The
+   line is inline SVG stretched to the width it is given, in the colour it is given, and a faint line marks
+   nothing where the amounts cross it. *@
+@using System.Globalization
+@if (Values.Count > 1)
+{
+    <svg class="sparkline @(Colour?.ThemeClass() ?? "theme-primary")" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="@Label">
+        <title>@Label</title>
+
+        @if (_lowest < 0 && _highest > 0)
+        {
+            <line class="sparkline-zero" x1="0" x2="100" y1="@Number(Y(0))" y2="@Number(Y(0))" />
+        }
+
+        <polyline class="sparkline-line" points="@Points" />
+    </svg>
+}
+
+@code {
+    private decimal _lowest;
+    private decimal _highest;
+
+    /// <summary>
+    /// The amounts, the first month's first.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<decimal> Values { get; set; } = [];
+
+    /// <summary>
+    /// What the line shows, in words, as in "Not allotted: from 1,200.00 GBP in March 2027 to ...".
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public Colour? Colour { get; set; }
+
+    private string Points => string.Join(' ', Values.Select((value, index) => $"{Number(100m * index / (Values.Count - 1))},{Number(Y(value))}"));
+
+    protected override void OnParametersSet()
+    {
+        _lowest = Values.Count == 0 ? 0 : Values.Min();
+        _highest = Values.Count == 0 ? 0 : Values.Max();
+    }
+
+    // From the top of the drawing, with a little room above the highest and below the lowest, so the line's
+    // own width is not cut. Amounts that are all the same are a line through the middle.
+    private decimal Y(decimal value) => _highest == _lowest ? 50 : 8 + 84 * (_highest - value) / (_highest - _lowest);
+
+    // A number in a drawing has the invariant culture, whatever the user's is.
+    private static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

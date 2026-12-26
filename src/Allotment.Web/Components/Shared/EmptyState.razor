@@ -1,12 +1,14 @@
 @* What stands where there is nothing to show: an icon, a line that says so, and under it whatever helps,
-   a hint, a link or a button. A page that is not found says so with one too, without an icon. *@
-<div class="vstack align-items-center gap-1 py-12 fg-3 text-center">
+   a hint, a link or a button. A page that is not found says so with one too, without an icon. A part of a
+   page that holds nothing yet, one list among several, says so in the small form: less room around it, a
+   smaller icon and a quieter line, so the page's other parts stay in sight. *@
+<div class="vstack align-items-center gap-1 @(IsSmall ? "py-7 fs-sm" : "py-12") fg-3 text-center">
     @if (Icon is { } icon)
     {
-        <Icon Name="icon" Size="40" />
+        <Icon Name="icon" Size="@(IsSmall ? 24 : 40)" />
     }
 
-    <p class="@(Icon is null ? "" : "mt-4") mb-0 fw-semibold fg-body">@Title</p>
+    <p class="@(Icon is null ? "" : IsSmall ? "mt-2" : "mt-4") mb-0 @(IsSmall ? "fs-md fg-2" : "fw-semibold fg-body")">@Title</p>
     @ChildContent
 </div>
 
@@ -19,6 +21,12 @@
     /// </summary>
     [Parameter, EditorRequired]
     public string Title { get; set; } = "";
+
+    /// <summary>
+    /// True for a part of a page that holds nothing, where the whole page is not empty.
+    /// </summary>
+    [Parameter]
+    public bool IsSmall { get; set; }
 
     /// <summary>
     /// What follows the title, as paragraphs with no margin below (<c>mb-0</c>).

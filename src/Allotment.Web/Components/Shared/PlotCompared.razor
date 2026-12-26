@@ -9,7 +9,7 @@
 @if (_comparison is { First: not null } comparison)
 {
     <section>
-        <h2 class="fs-lg fw-semibold mb-3">Planned and real</h2>
+        <SectionHeader Title="Planned and real" />
 
         <PeriodBar IsYear="true" HasSpans="false" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="true" IsAtNow="IsThisYear" OnStep="StepAsync" OnNow="GoToNowAsync" />
 
@@ -34,7 +34,7 @@
 
             @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
             <div class="table-responsive overflow-y-hidden">
-                <table class="pool-months table table-sm align-middle text-nowrap font-tabular-nums mb-0">
+                <table class="pool-months table table-sm table-hover align-middle text-nowrap font-tabular-nums mb-0">
                     <caption class="visually-hidden">What the records say went out of the plot for each commitment in each month of @Label, with what the commitment said, in @comparison.Currency</caption>
 
                     <thead>
@@ -45,7 +45,7 @@
                             {
                                 var month = Months[index].Month;
 
-                                <th scope="col" class="text-end fw-semibold @Narrow(index) @(IsAhead(month) ? "fg-2" : null)" @key="month">
+                                <th scope="col" class="text-end fs-sm fw-semibold @Narrow(index) @(IsAhead(month) ? "fg-2" : null)" @key="month">
                                     @month.Abbreviation
 
                                     @if (month == Now)
@@ -55,7 +55,7 @@
                                 </th>
                             }
 
-                            <th scope="col" class="position-sticky end-0 text-end fw-semibold">
+                            <th scope="col" class="position-sticky end-0 text-end fs-sm fw-semibold">
                                 Total
 
                                 @if (IsThisYear)
@@ -73,7 +73,7 @@
                         }
                     </tbody>
 
-                    <tfoot>
+                    <tfoot class="table-group-divider">
                         @RowOf(WentOut)
                     </tfoot>
                 </table>

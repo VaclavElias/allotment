@@ -6,9 +6,9 @@
 @inherits CancellableComponent
 
 <section>
-    <h2 class="fs-lg fw-semibold mb-1">Rules</h2>
-
-    <p class="fs-sm fg-2 mb-3">What the pool remembers: a record whose description has a rule's words is explained as the rule says, when a statement is read and when the rule is made. A rule holds one phrase or several with commas between them, and takes a record that has any of them. Where two rules find a record, the longest phrase that was found wins. Neither case nor accents matter. A rule is made on the <a href="pools/@Pool.Id?tab=records">Records tab</a>, where a record is explained, with the tick "Do the same for every record with", and its words are changed here.</p>
+    <SectionHeader Title="Rules" Count="_rules?.Count" IsEmpty="_rules is { Count: 0 }">
+        <Explanation>What the pool remembers: a record whose description has a rule's words is explained as the rule says, when a statement is read and when the rule is made. A rule holds one phrase or several with commas between them, and takes a record that has any of them. Where two rules find a record, the longest phrase that was found wins. Neither case nor accents matter. A rule is made on the <a href="pools/@Pool.Id?tab=records">Records tab</a>, where a record is explained, with the tick "Do the same for every record with", and its words are changed here.</Explanation>
+    </SectionHeader>
 
     @if (_rules is null)
     {
@@ -16,7 +16,7 @@
     }
     else if (_rules.Count == 0)
     {
-        <EmptyState Icon="IconName.Tag" Title="No rules yet">
+        <EmptyState IsSmall="true" Icon="IconName.Tag" Title="No rules yet">
             <p class="mb-0">Explain a record on the Records tab and tick "Do the same for every record with".</p>
         </EmptyState>
     }
@@ -65,7 +65,7 @@
                 }
                 else
                 {
-                    <ListRow WrapsName="true" NoteClass="text-truncate" @key="@($"rule-{rule.Id}")">
+                    <ListRow WrapsName="true" NoteClass="text-truncate" MenuLabel="@($"Settings of the rule for {rule.Contains}")" ShowMenu="Pool.CanEdit" @key="@($"rule-{rule.Id}")">
                         <Lead><span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Tag" /></span></Lead>
                         <ChildContent>@rule.Contains</ChildContent>
                         <Note><span title="@CountTitle">@RecordRuleText.Direction(rule) · @Plural.Of(_counts.GetValueOrDefault(rule.Id), "record", "records")</span></Note>
@@ -86,17 +86,10 @@
                                 @RecordRuleText.LeadsTo(rule)
                             }
                         </Trailing>
-                        <Actions>
-                            @if (Pool.CanEdit)
-                            {
-                                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Change the words of the rule for @rule.Contains" title="Change the words" @onclick="() => Edit(rule.Id)">
-                                    <Icon Name="IconName.Pencil" />
-                                </button>
-                                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle flex-shrink-0" aria-label="Delete the rule for @rule.Contains" title="Delete" @onclick="() => _deletingId = rule.Id">
-                                    <Icon Name="IconName.Trash" />
-                                </button>
-                            }
-                        </Actions>
+                        <Menu>
+                            <button type="button" class="menu-item" @onclick="() => Edit(rule.Id)"><Icon Name="IconName.Pencil" /> Change the words</button>
+                            <button type="button" class="menu-item theme-danger" @onclick="() => _deletingId = rule.Id"><Icon Name="IconName.Trash" /> Delete</button>
+                        </Menu>
                     </ListRow>
                 }
             }

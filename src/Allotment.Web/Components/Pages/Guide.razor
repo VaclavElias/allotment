@@ -44,7 +44,7 @@
     </GuideSection>
 
     <GuideSection Id="@_where.Id" Title="@_where.Title" When="@_where.When">
-        <p class="mb-3">A pool's page has eight tabs: <strong>Months</strong>, <strong>Flow</strong>, <strong>Map</strong>, <strong>Plots</strong>, <strong>Lines</strong>, <strong>Allotments</strong>, <strong>Records</strong> and <strong>Rules</strong>. The lines are what is planned: the list of <strong>Incomes</strong> and the list of <strong>Commitments</strong>. The records are what really happened, and the rules remember where a record's description leads.</p>
+        <p class="mb-3">A pool's page has eight tabs: <strong>Months</strong>, <strong>Flow</strong>, <strong>Map</strong>, <strong>Plots</strong>, <strong>Lines</strong>, <strong>Allotments</strong>, <strong>Records</strong> and <strong>Rules</strong>. The lines are what is planned: the list of <strong>Incomes</strong> and the list of <strong>Commitments</strong>. The records are what really happened, and the rules remember where a record's description leads. The tabs stand beside the pool's name, and the heading of each list has the button that adds to it and, behind the "i" beside it, a few words on what the list is.</p>
 
         <ul class="list-group">
             @foreach (var place in _places)
@@ -60,11 +60,11 @@
     <GuideSection Id="@_household.Id" Title="@_household.Title" When="@_household.When">
         <ol class="vstack gap-2 ps-6 mb-3">
             <li>In the sidebar, press <strong>+</strong> beside <strong>Pools</strong>. Name the pool "Home", pick its currency, EUR here, and press <strong>Create</strong>. Its page opens.</li>
-            <li>Open its <strong>Plots</strong> tab. Beside <strong>Plots</strong>, press <strong>+</strong> and type "Rent", then Enter. The box stays open, so go on with "Bills", "Food" and "Holiday".</li>
-            <li>Open the <strong>Lines</strong> tab. Beside <strong>Incomes</strong>, press <strong>+</strong>: name "Salary", amount 2,400, first date the 25th of this month, <strong>Falls</strong>: Every month. Press <strong>Add</strong>.</li>
-            <li>Beside <strong>Commitments</strong>, press <strong>+</strong>: name "Rent", amount 900, first date the 1st of next month, Every month, and under <strong>Goes out of</strong> choose Rent.</li>
+            <li>Open its <strong>Plots</strong> tab. Beside <strong>Plots</strong>, press <strong>New plot</strong> and type "Rent", then Enter. The box stays open, so go on with "Bills", "Food" and "Holiday".</li>
+            <li>Open the <strong>Lines</strong> tab. Beside <strong>Incomes</strong>, press <strong>New income</strong>: name "Salary", amount 2,400, first date the 25th of this month, <strong>Falls</strong>: Every month. Press <strong>Add</strong>.</li>
+            <li>Beside <strong>Commitments</strong>, press <strong>New commitment</strong>: name "Rent", amount 900, first date the 1st of next month, Every month, and under <strong>Goes out of</strong> choose Rent.</li>
             <li>Do the same for what the month costs in each plot: "Food" of 400 out of Food, "Internet" of 35 out of Bills. Food need not be one bill: the commitment is what you mean to spend in a month.</li>
-            <li>Open the <strong>Allotments</strong> tab. Beside <strong>Allotments</strong>, press <strong>+</strong>, pick the plot Rent and leave <strong>What its commitments need</strong> chosen. Add one for Bills and one for Food as well.</li>
+            <li>Open the <strong>Allotments</strong> tab. Beside <strong>Allotments</strong>, press <strong>New allotment</strong>, pick the plot Rent and leave <strong>What its commitments need</strong> chosen. Add one for Bills and one for Food as well.</li>
             <li>Open the <strong>Months</strong> tab to see where it leads.</li>
         </ol>
 
@@ -102,7 +102,7 @@
 
     <GuideSection Id="@_yearlyBill.Id" Title="@_yearlyBill.Title" When="@_yearlyBill.When">
         <ol class="vstack gap-2 ps-6 mb-3">
-            <li>On the pool's <strong>Lines</strong> tab, beside <strong>Commitments</strong>, press <strong>+</strong>: name "Home insurance", amount 360, first date 15 March 2027, <strong>Falls</strong>: Every year, out of Bills.</li>
+            <li>On the pool's <strong>Lines</strong> tab, beside <strong>Commitments</strong>, press <strong>New commitment</strong>: name "Home insurance", amount 360, first date 15 March 2027, <strong>Falls</strong>: Every year, out of Bills.</li>
             <li>For another rhythm pick Every 3 months or Every 6 months, or <strong>Every so many months</strong> and type the number: 2 for a bill every other month.</li>
             <li>Make sure the plot has the allotment <strong>What its commitments need</strong>. One is enough for all the commitments of a plot.</li>
         </ol>
@@ -134,7 +134,7 @@
     <GuideSection Id="@_target.Id" Title="@_target.Title" When="@_target.When">
         <ol class="vstack gap-2 ps-6 mb-3">
             <li>Open the plot, Holiday. Under <strong>Target</strong>, press <strong>Set a target</strong>: <strong>Amount to save</strong> 1,200, <strong>To hold it by</strong> July 2027.</li>
-            <li>Go back to the pool. On its <strong>Allotments</strong> tab, press <strong>+</strong>, pick Holiday and choose <strong>What reaches its target</strong>.</li>
+            <li>Go back to the pool. On its <strong>Allotments</strong> tab, press <strong>New allotment</strong>, pick Holiday and choose <strong>What reaches its target</strong>.</li>
         </ol>
 
         <p class="mb-3"><strong>What it does:</strong> each month the plot takes what is still missing, divided by the months left. From December to July that is eight months, so 150 a month. It is counted again every month: a plot that already holds 300 takes less, and one that has reached its target takes nothing.</p>
@@ -145,7 +145,7 @@
         <ol class="vstack gap-2 ps-6 mb-3">
             <li>Make a pool of its own, "Freelance", with the plots "Tax" and "Pension".</li>
             <li>Add each invoice under <strong>Incomes</strong> with <strong>Falls</strong>: Once and the date you expect it: 1,800 on 14 January, 2,600 on 20 February. Work that pays every month is one income that falls every month.</li>
-            <li>On the <strong>Allotments</strong> tab, press <strong>+</strong>, pick Tax, choose <strong>A part of the income</strong> and type 25 as the per cent. Add another of 10 for Pension.</li>
+            <li>On the <strong>Allotments</strong> tab, press <strong>New allotment</strong>, pick Tax, choose <strong>A part of the income</strong> and type 25 as the per cent. Add another of 10 for Pension.</li>
             <li>Add the tax bill itself as a commitment out of Tax: 3,000 on 31 January, every year.</li>
         </ol>
 
@@ -163,7 +163,7 @@
 
     <GuideSection Id="@_betweenPools.Id" Title="@_betweenPools.Title" When="@_betweenPools.When">
         <ul class="vstack gap-2 ps-6 mb-3">
-            <li><strong>One pool pays into another:</strong> in the pool the money comes from, Freelance, press <strong>+</strong> on the <strong>Allotments</strong> tab. The list of plots has the plots of your other pools too, as "Home: Food". Pick one and choose <strong>An amount each month</strong>, 400.</li>
+            <li><strong>One pool pays into another:</strong> in the pool the money comes from, Freelance, press <strong>New allotment</strong> on the <strong>Allotments</strong> tab. The list of plots has the plots of your other pools too, as "Home: Food". Pick one and choose <strong>An amount each month</strong>, 400.</li>
             <li><strong>Two currencies:</strong> where the two pools keep different currencies, the allotment's row shows the amount in both: what Freelance takes, and under it in brackets what Home is given at the rate in use. The plot's page has the same under <strong>Comes in</strong>, and the <strong>Flow</strong> tab beside the band.</li>
             <li><strong>One pool covers a plot of another whatever it costs:</strong> the same, with <strong>What its commitments need</strong>. A plot takes one such rule, so Home then has none of its own for that plot.</li>
             <li><strong>One bill out of two pools:</strong> in the commitment's dialog, <strong>Goes out of</strong> offers the plots of your other pools as well. Choose "Bills" and "Freelance: Office", and type the parts.</li>
@@ -178,7 +178,7 @@
             <li><strong>A whole pool in another currency:</strong> a flat that is let abroad is a pool of its own, "Flat abroad", created with GBP as its currency. Its plots and what it starts with are in pounds.</li>
             <li><strong>One line in another currency:</strong> in the dialog of an income or a commitment, pick the <strong>Currency</strong> beside the amount. An invoice of 300 USD comes into a pool in euros as what it is worth in euros.</li>
             <li><strong>The rate:</strong> open <strong>Rates</strong> in the sidebar. Every currency your plan uses besides the euro is there, with the European Central Bank's latest rate and its day. The rates are fetched once a day, and when the bank cannot be reached the last rate it gave stands: its day says how old it is.</li>
-            <li><strong>A rate of your own:</strong> press <strong>Set a planning rate</strong> and type how much of the currency one euro buys, 0.9 for the pound. <strong>Clear</strong> goes back to the bank's.</li>
+            <li><strong>A rate of your own:</strong> open the menu at the end of the currency's row, press <strong>Set a planning rate</strong> and type how much of the currency one euro buys, 0.9 for the pound. <strong>Clear the planning rate</strong>, in the same menu, goes back to the bank's.</li>
         </ul>
 
         <p class="mb-0"><strong>What it does:</strong> every amount keeps the currency you typed it in, and is converted only where a sum needs it. A planning rate changes your sums alone, and is the way to plan with a careful rate when the real one moves.</p>
@@ -186,9 +186,9 @@
 
     <GuideSection Id="@_overview.Id" Title="@_overview.Title" When="@_overview.When">
         <ul class="vstack gap-2 ps-6 mb-3">
-            <li><strong>The pools:</strong> open <strong>Overview</strong> in the sidebar. Every pool has a row with this month's <strong>Comes in</strong>, <strong>Allotted</strong>, <strong>Goes out</strong>, <strong>Not allotted</strong> and <strong>In plots</strong>, in its own currency, and the last row is the <strong>Total</strong>. A pool's amount leads to where it comes from: Comes in and Goes out to the pool's Lines tab, Allotted to its Allotments, Not allotted to its Months and In plots to its Plots. A narrow screen leaves out Allotted and Goes out.</li>
-            <li><strong>The currency of the total:</strong> pick it under <strong>Totals in</strong>, beside the title. Until you pick one it is the currency of your first pool. A pool in another currency then has the same money in brackets under each amount: "Flat abroad" with 900.00 not allotted shows (1,000.00 EUR) when one euro buys 0.9 pounds.</li>
-            <li><strong>The months ahead:</strong> below the pools, two lines draw what is not allotted and what the plots hold in all pools together, month by month, and a table under them has the numbers.</li>
+            <li><strong>The pools:</strong> open <strong>Overview</strong> in the sidebar. Every pool has a card with this month's <strong>Not allotted</strong> and <strong>In plots</strong>, which are what it holds, and under them <strong>Comes in</strong>, <strong>Allotted</strong> and <strong>Goes out</strong>, in its own currency, with a small line of what is not allotted in the months ahead; the last card, <strong>All pools</strong>, is the total. A pool's amount leads to where it comes from: Comes in and Goes out to the pool's Lines tab, Allotted to its Allotments, Not allotted to its Months and In plots to its Plots.</li>
+            <li><strong>The currency of the total:</strong> pick it under <strong>Totals in</strong>, beside the title. Until you pick one it is the currency of your first pool. A pool in another currency then has the same money in brackets under what it holds: "Flat abroad" with 900.00 not allotted shows (1,000.00 EUR) when one euro buys 0.9 pounds.</li>
+            <li><strong>The months ahead:</strong> below the pools, two lines draw what is not allotted and what the plots hold in all pools together, month by month, and a table under them has the numbers, without Allotted and Goes out on a narrow screen.</li>
             <li><strong>One pool in that currency:</strong> on the page of a pool in another currency, the <strong>Months</strong> and <strong>Flow</strong> tabs have a switch beside the pool's name, <strong>GBP</strong> and <strong>EUR</strong> for the flat abroad. The second shows the months and the drawing in the currency of the totals, and the first goes back. The switch has these two and no other, and a pool in the currency of the totals has none: with a first pool in euros and a second in yen, the second has <strong>JPY</strong> and <strong>EUR</strong> and the first has no switch.</li>
         </ul>
 
@@ -200,8 +200,8 @@
         <p class="mb-3">Two more words. An <strong>account</strong> is where a pool's money really is: a current account, a savings account, a credit card, cash. <span class="fg-2">In finance: a bank account, or a ledger.</span> A <strong>record</strong> is what really came in or went out of an account on a day. <span class="fg-2">In finance: a transaction.</span></p>
 
         <ol class="vstack gap-2 ps-6 mb-3">
-            <li>On the pool's <strong>Records</strong> tab, press <strong>+</strong> beside <strong>Accounts</strong>. Name it "Current" and type under <strong>Holds</strong> what the bank says it holds, 1,250.40; <strong>At the end of</strong> is the day the bank says so for, and starts as today. The last four digits of its number tell two accounts apart, if you like; no more of the number is kept.</li>
-            <li>Press <strong>+</strong> beside <strong>Records</strong>. Type what it was, "Corner Grocer", leave <strong>Money out</strong> chosen, and give the <strong>Amount</strong>, 41.20, and the <strong>Day</strong>, tomorrow's. Press <strong>Add</strong>.</li>
+            <li>On the pool's <strong>Records</strong> tab, press <strong>New account</strong> beside <strong>Accounts</strong>. Name it "Current" and type under <strong>Holds</strong> what the bank says it holds, 1,250.40; <strong>At the end of</strong> is the day the bank says so for, and starts as today. The last four digits of its number tell two accounts apart, if you like; no more of the number is kept.</li>
+            <li>Press <strong>New record</strong> beside <strong>Records</strong>. Type what it was, "Corner Grocer", leave <strong>Money out</strong> chosen, and give the <strong>Amount</strong>, 41.20, and the <strong>Day</strong>, tomorrow's. Press <strong>Add</strong>.</li>
             <li>Add the salary the same way with <strong>Money in</strong>: 2,400, the day after.</li>
         </ol>
 
@@ -244,11 +244,11 @@
             <li><strong>What is left:</strong> a record that waits has <strong>Explain</strong> under it as a button in another colour. The switch above the list has <strong>All</strong>, the records of every month, <strong>By month</strong> and <strong>Not explained</strong>, with a count that the Records tab carries too: it lists what is left of every month, the newest first. The switch beside it, <strong>All</strong>, <strong>In</strong> and <strong>Out</strong>, lists money in or money out alone.</li>
             <li><strong>Finding a record:</strong> the box under the switch searches among the records listed, and the button with an "i" at its end shows examples made of your own plots and accounts, each of which is tried by pressing it: words of a description or of a note, the name of a line or of a plot, or an amount, "31.50" or "31,50". Every word must be found, and neither case nor accents matter: "cafe" finds "Café". A sign before an amount finds by its size, whichever way the money went: "> 500" lists what is over 500.00, and ">=", "&lt;", "&lt;=" and "=" work the same way, so <strong>In</strong> with "> 500" lists the large amounts that came in. A plot's name after "plot:" lists what is given to that plot or pays a commitment out of it, and not what merely has the word in its description: "plot:food", and with a dash for a space "plot:eating-out"; a part of the name is enough where no plot is called so. An account's name after "account:" lists that account's records alone, "account:credit-card", and <strong>Its records</strong> in an account's menu types it for you, for every month. A year or a month after "date:" lists the records of that time alone, "date:2026" or "date:2026-11", so "plot:food date:2026" is what went out of Food in the year. Under <strong>All</strong> it looks through every month, so the water company's payments of a whole year are one list, with what went out added up above it; <strong>Tick all</strong> and <strong>Explain</strong> then say it of all of them.</li>
             <li><strong>Another amount than planned:</strong> a record pays a line whatever its amount, and the plan is not changed by it: 28.00 one month and 31.50 the next both pay "Water". When a bill changes for good, change the plan: <strong>Change from a date</strong> in the line's menu keeps what was planned before. A payment on top of the bill, such as 75.14 of arrears, is not the bill's month: give it to the line's plot with <strong>Plots</strong>.</li>
-            <li><strong>Several at once:</strong> tick the records, or press <strong>Tick all</strong>, and then <strong>Explain</strong> above the list. What is chosen is said of each record it fits: income is not said of money out. <strong>Note</strong> beside it gives the ticked records the same note, in the place of the one each had, and leaves them ticked.</li>
+            <li><strong>Several at once:</strong> tick the records, or the box above the list for all of them, and then press <strong>Explain</strong> beside that box. What is chosen is said of each record it fits: income is not said of money out. <strong>Note</strong> beside it gives the ticked records the same note, in the place of the one each had, and leaves them ticked.</li>
             <li><strong>Offered by itself:</strong> a record whose amount is a planned line's, or within a tenth of it, around a day the line falls on, is offered that line: "3 records look like the payment of a planned line", with <strong>Show</strong>. The ones with the same amount are ticked; look through them, and <strong>Accept</strong> says it of the ticked ones. Nothing is explained until you accept it. Two lines of the same amount on the same day cannot be told apart, and neither is offered.</li>
             <li><strong>What repeats with no line:</strong> a gym takes 40.00 on the 12th, month after month, and the plan has no commitment for it. Records with the same words that came about a month apart, or every few months, at least three times and until lately, are offered: "2 payments repeat with no planned line", with <strong>Show</strong>. <strong>Plan this</strong> on one of them opens the commitment's dialog filled in with its name, the last amount, the day and how often it falls, and the plot where the records were given to one. <strong>Add</strong> makes the commitment, says of those records that they pay it, and with the tick <strong>Do the same for every record with</strong> makes the rule for the ones that come after. Money in that repeats, a rent, is offered as an income in the same way. Look through what is offered: a shop you go to once a month is no bill.</li>
             <li><strong>Plan this:</strong> the menu of a record that pays no line has <strong>Plan this</strong> too. It opens the same dialog for that one record, every month from its day, or for all of them where the record is one of several that repeat.</li>
-            <li><strong>Rules:</strong> a rule leads to one line, one plot or a transfer, for money out or for money in. It takes only a record nobody explained. The pool's <strong>Rules</strong> tab lists the rules by where they lead, each with the number of records that have its words and are explained as it says. A rule holds several phrases with commas between them, "Corner Grocer, River Cafe", and takes a record that has any of them: the tick adds its words to the rule that leads there already, and words that led elsewhere before leave the rule that had them. Where two rules find a record, the longest phrase that was found wins; where the two are as long, a warning above the rules names them, the Rules tab carries their number, and the rule made first takes the record until one phrase is made longer. Shorten the words to what stays the same from one record to the next: "Corner Grocer", not "Corner Grocer 0412". The pencil on its row changes the words, and the rule then takes every record with them that nobody explained. <strong>Delete</strong> on its row stops it, and the records it explained stay as they are.</li>
+            <li><strong>Rules:</strong> a rule leads to one line, one plot or a transfer, for money out or for money in. It takes only a record nobody explained. The pool's <strong>Rules</strong> tab lists the rules by where they lead, each with the number of records that have its words and are explained as it says. A rule holds several phrases with commas between them, "Corner Grocer, River Cafe", and takes a record that has any of them: the tick adds its words to the rule that leads there already, and words that led elsewhere before leave the rule that had them. Where two rules find a record, the longest phrase that was found wins; where the two are as long, a warning above the rules names them, the Rules tab carries their number, and the rule made first takes the record until one phrase is made longer. Shorten the words to what stays the same from one record to the next: "Corner Grocer", not "Corner Grocer 0412". <strong>Change the words</strong> in the menu at the end of its row does that, and the rule then takes every record with them that nobody explained. <strong>Delete</strong>, in the same menu, stops it, and the records it explained stay as they are.</li>
         </ul>
 
         <p class="fg-2 mb-0">The plan does not change when a record is explained. Setting what was planned against what the records say, by plot and by month, is not built yet.</p>
@@ -302,12 +302,12 @@
     private static readonly Place[] _places =
     [
         new("A pool", "The sidebar: + beside Pools."),
-        new("A plot", "The pool's page, Plots tab: + beside Plots."),
-        new("An income", "The pool's page, Lines tab: + beside Incomes."),
-        new("A commitment", "The pool's page, Lines tab: + beside Commitments. It needs a plot to go out of."),
-        new("An allotment", "The pool's page, Allotments tab: + beside Allotments. It needs a plot to give to."),
-        new("An account at a bank", "The pool's page, Records tab: + beside Accounts."),
-        new("A record", "The pool's page, Records tab: + beside Records. It needs an account to be in."),
+        new("A plot", "The pool's page, Plots tab: New plot, beside Plots."),
+        new("An income", "The pool's page, Lines tab: New income, beside Incomes."),
+        new("A commitment", "The pool's page, Lines tab: New commitment, beside Commitments. It needs a plot to go out of."),
+        new("An allotment", "The pool's page, Allotments tab: New allotment, beside Allotments. It needs a plot to give to."),
+        new("An account at a bank", "The pool's page, Records tab: New account, beside Accounts."),
+        new("A record", "The pool's page, Records tab: New record, beside Records. It needs an account to be in."),
         new("A bank's statement", "The pool's page, Records tab: Statements in the menu of an account's row."),
         new("What a record paid", "The pool's page, Records tab: Explain under a record, or in the menu of its row."),
         new("A record of any month", "The pool's page, Records tab: All, and the search box under it."),
@@ -318,7 +318,7 @@
         new("A new start from what is really there", "The pool's page, Months tab: Start again from this month."),
         new("A target", "The plot's page: Set a target, under Target."),
         new("The currency of the totals", "The overview: Totals in, beside the title."),
-        new("A rate of your own", "Rates, in the sidebar: Set a planning rate.")
+        new("A rate of your own", "Rates, in the sidebar: the menu of the currency's row, Set a planning rate.")
     ];
 
     // A part of the page: the name a link jumps to, its heading, and when it is of use.

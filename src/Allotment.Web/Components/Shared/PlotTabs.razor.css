@@ -1,0 +1,8 @@
+/* The plots are pills with no bar behind them, since they go on to further lines, and the one that is shown is
+   quieter than the pool's tab above it: both through the variables of Bootstrap's pills. */
+.nav-pills {
+    --bs-nav-pills-bg: transparent;
+    --bs-nav-pills-padding: 0;
+    --bs-nav-pills-link-active-bg: var(--bs-bg-3);
+    --bs-nav-pills-link-active-color: var(--bs-fg-body);
+}
