@@ -2,7 +2,7 @@
 
 The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done, a line or two a day. Everything deeper is a link.
 
-**Where it stands**, 2026-12-26, version 0.0.33.3: M0's steps 1 to 3, M1's steps 1 to 8 and M2's steps 1 to 6 are committed, and one small change waits on review. `sql/` has the scripts `001` to `004`, and none waits to be run. Validated last with 0.0.33.1: the build has no warnings and 563 tests pass in the maintainer's terminal.
+**Where it stands**, 2026-12-26, version 0.0.33.4: M0's steps 1 to 3, M1's steps 1 to 8 and M2's steps 1 to 6 are committed, and one small change waits on review. `sql/` has the scripts `001` to `004`, and none waits to be run. Validated last with 0.0.33.1: the build has no warnings and 563 tests pass in the maintainer's terminal.
 
 > **Reprioritised by Vaclav:** 2026-12-23: the import of bank statements, M2, comes before sharing and the demo's household, M1's steps 9 and 10, so the expenses the plan does not know yet can be seen and given to plots.
 
@@ -12,6 +12,7 @@ The one page to open first. Section 0 is what waits on you, Section 1 is the roa
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
+- ⏸ **The look: five questions** ([the plan](plans/visual.md#questions), Q29 to Q33). A look at every page beside Mortar found seven things and proposes seven steps; none is built until you answer, and "as recommended" answers all five.
 - ⏸ **Hosting is yours (D21)**, and not needed to start: the development sign-in works without it. When Allotment goes online it needs a web app, a database, a key vault, and a Google and a Microsoft sign-in registration of its own.
 
 ## 1. Roadmap
@@ -36,13 +37,14 @@ The milestones in the order I think they should go, each with what is built in o
     - Who paid and who owes whom among the members of a pool (Q5).
     - Artwork of Allotment's own for the seasons (Q9).
     - A library shared with Mortar, once both are stable (D2).
+- ⬜ **The look, and then the code** - two rounds over what is built, asked for on 2026-12-26: first how the app looks, beside Mortar ([the plan](plans/visual.md)), then the code, the logic and the tables, with what Mortar has gained since the copy.
 
 ## 2. Done
 
 Newest first, a line or two for each day. A piece of work that waits on review has a line of its own above the days, with what was validated; once it is committed it is folded into its day, since the commit and its plan's "As built" hold the rest.
 
-- 2026-12-26: a plot's records a click away (waits on review), version 0.0.33.3, with no script, asked for by the maintainer. On the pool's Plots tab the count of a plot's records is a link to the Records tab's search for them (`plot:name`), above the row's own link to the plot, and a plot's page has **Records** beside its name, which leads to the same. Validated: the build has no warnings. Not run in the browser, and the tests were not run again.
-- **2026-12-26**, versions 0.0.27.0 to 0.0.33.2: M2's step 6 finished: what repeats with no planned line offered as a commitment or an income, **Plan this**, the plan beside the records on a plot's page, and "Start again" with what the accounts held. Also the reader of Lloyds Bank's credit card file, the records of one account and of a year or a month in the search, examples under the search, the Map tab, **Sort** and each income in Planned and real, and the pool's tabs above a plot, with its pool marked in the sidebar, and a note under the parts of plots that says what the numbers do.
+- 2026-12-26: the tabs' line close under the word (waits on review), version 0.0.33.4, with no script, asked for by the maintainer: one rule in `wwwroot/app.css`. Validated: measured in the browser on a pool's page and on a plot's, on a build of the session's own. The solution was not built again and the tests were not run: no code changed.
+- **2026-12-26**, versions 0.0.27.0 to 0.0.33.3: M2's step 6 finished: what repeats with no planned line offered as a commitment or an income, **Plan this**, the plan beside the records on a plot's page, and "Start again" with what the accounts held. Also the reader of Lloyds Bank's credit card file, the records of one account and of a year or a month in the search, examples under the search, the Map tab, **Sort** and each income in Planned and real, and the pool's tabs above a plot, with its pool marked in the sidebar, and a note under the parts of plots that says what the numbers do, and a plot's records a click away from the Plots tab and from its page.
 - **2026-12-25**, versions 0.0.20.1 to 0.0.26.0: the first parts of M2's step 6, the real flow on the Flow tab and **Planned and real** on the Months tab, with a row for what a pool gives to another. Also several phrases in one record rule with the ties named, the Rules tab, a search by plot and by the size of an amount, a note for the ticked records, `ListRow` and the rows that follow the Rows setting, the seasonal park and the Sunlit A mark.
 - **2026-12-24**, versions 0.0.19.0 and 0.0.20.0: the search of the records, the records of every month, links under a record and an **Explain** that stands out; a rule's words changed in place and found with or without accents.
 - **2026-12-23**, versions 0.0.10.1 to 0.0.18.0: M1's step 8, the overview across pools in the summary currency, and before it the Total column, the second currency of an allotment between pools and the Flow tab. The M2 plan, and M2's steps 1 to 5: the readers of Lloyds Bank's and Slovenská sporiteľňa's files, the schema (scripts `003` and `004`), accounts and records typed in by hand, reading a statement, and explaining.

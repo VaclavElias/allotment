@@ -15,6 +15,7 @@ The folder is public. No real figures, no real bank statement and no secret go i
 | [`plans/foundation.md`](plans/foundation.md) | The concept, the words, the domain model, the decisions D1 to D21, what comes from Mortar, with the park and the mark, and the questions Q1 to Q10 | Kept: the words and the decisions are cited from everywhere |
 | [`plans/m1.md`](plans/m1.md) | Milestone M1, the plan: the foundation's questions settled, the decisions D22 to D38, the model, how a month is worked out, the pages, the steps, of which 9 and 10 are open, what the built steps settled beyond the plan, and the questions Q11 to Q18 | Until M1 is built |
 | [`plans/m2.md`](plans/m2.md) | Milestone M2, the records: the decisions D39 to D49, the model, the pages, the steps, of which 7 and 8 are open, the questions Q19 to Q28, and of the built steps what they settled beyond the plan, what real statements showed and what is still open | Until M2 is built |
+| [`plans/visual.md`](plans/visual.md) | The look: what a look at every page found beside Mortar, the steps proposed, the questions Q29 to Q33, and what waits for the round over the code | Until the round is built |
 
 ## How to use them
 

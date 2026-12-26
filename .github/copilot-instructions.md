@@ -25,7 +25,7 @@ What is marked "planned" in this file is decided and not built. The decisions (D
 What exists:
 
 - `.github/`: this file and [git-commit-instructions.md](git-commit-instructions.md), the full commit message rules.
-- `notes/`: working documents for the maintainer and AI sessions. [notes/now.md](../notes/now.md) is the page to open first; `notes/plans/` holds one document per piece of planned work, so far [m1.md](../notes/plans/m1.md), the plan of milestone M1, [m2.md](../notes/plans/m2.md), the plan of milestone M2, the records, of which steps 1 to 6 are built, and [foundation.md](../notes/plans/foundation.md): the concept, the words, a sketch of the model, the decisions, what comes from Mortar and the open questions.
+- `notes/`: working documents for the maintainer and AI sessions. [notes/now.md](../notes/now.md) is the page to open first; `notes/plans/` holds one document per piece of planned work, so far [m1.md](../notes/plans/m1.md), the plan of milestone M1, [m2.md](../notes/plans/m2.md), the plan of milestone M2, the records, of which steps 1 to 6 are built, [visual.md](../notes/plans/visual.md), the plan of a round over how the app looks, which waits on the maintainer's answers, and [foundation.md](../notes/plans/foundation.md): the concept, the words, a sketch of the model, the decisions, what comes from Mortar and the open questions.
 - `.editorconfig`, `.gitattributes`, `global.json` and `Directory.Build.props`, at the root: the same as Mortar's. `global.json` selects Microsoft Testing Platform as the test runner, and `Directory.Build.props` sets the target framework, nullable and implicit usings once for every project.
 - `README.md` and `LICENSE`, and `CLAUDE.md` and `AGENTS.md`, which point here.
 

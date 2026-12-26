@@ -180,3 +180,11 @@ h1:focus {
 .pool-months :is(th, td):last-child {
     box-shadow: inset 1px 0 0 var(--bs-border-color);
 }
+
+/* Tabs with a line under the one that is shown (nav-underline), a pool's parts and its plots: the line stands
+   close under its word. Bootstrap gives a tab the room of a button above and below, and with no line under the
+   whole row the one under the word then floats away from it. Bootstrap has no utility for a component's
+   variable, so it is set here. */
+.nav-underline {
+    --bs-nav-link-padding-y: 0.125rem;
+}
