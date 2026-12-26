@@ -102,6 +102,39 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
     }
 
     [Fact]
+    public async Task ASearch_FindsByAnAccount_TheRecordsOfThatAccountAlone()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var recordService = services.GetRequiredService<RecordService>();
+        var card = new Account { PoolId = home.PoolId, Name = "Credit Card", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
+
+        await using (var context = database.CreateContext())
+        {
+            context.Add(card);
+            await context.SaveChangesAsync(token);
+        }
+
+        var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
+        var bookshop = await NewRecordAsync(card.Id, new DateOnly(2027, 1, 14), "HILL BOOKSHOP", -12.99m, token);
+        var weekly = await NewRecordAsync(card.Id, new DateOnly(2027, 1, 16), "CURRENT AFFAIRS WEEKLY", -3.50m, token);
+        var paid = await NewRecordAsync(card.Id, new DateOnly(2027, 1, 20), "PAYMENT RECEIVED - THAN", 120.50m, token);
+
+        (await FoundAsync(recordService, home.PoolId, "account:credit-card", token)).Should().Equal(paid, weekly, bookshop);
+        (await FoundAsync(recordService, home.PoolId, "ACCOUNT:Card", token)).Should().Equal(paid, weekly, bookshop);
+        (await FoundAsync(recordService, home.PoolId, RecordSearch.AccountTerm(card.Name), token)).Should().Equal(paid, weekly, bookshop);
+        (await FoundAsync(recordService, home.PoolId, "account:current", token)).Should().Equal([grocer], "a record with the word in its description is not of the account");
+        (await FoundAsync(recordService, home.PoolId, "account:card > 100", token)).Should().Equal(paid);
+        (await FoundAsync(recordService, home.PoolId, "account:card bookshop", token)).Should().Equal(bookshop);
+        (await FoundAsync(recordService, home.PoolId, "account:card account:current", token)).Should().BeEmpty("a record is of one account");
+        (await FoundAsync(recordService, home.PoolId, "account:savings", token)).Should().BeEmpty();
+        (await FoundAsync(recordService, home.PoolId, "account:", token)).Should().HaveCount(4, "a search half typed asks for nothing");
+        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.In, Search = "account:card" }, token)).Should().Equal(paid);
+    }
+
+    [Fact]
     public async Task ASearch_FindsAnAmount_WhicheverWayTheMoneyWent()
     {
         var token = TestContext.Current.CancellationToken;

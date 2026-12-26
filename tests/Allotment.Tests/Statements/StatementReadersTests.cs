@@ -4,7 +4,7 @@ namespace Allotment.Tests.Statements;
 
 public class StatementReadersTests
 {
-    private readonly StatementReaders _readers = new([new LloydsStatementReader(), new SlovenskaSporitelnaStatementReader()]);
+    private readonly StatementReaders _readers = new([new LloydsStatementReader(), new LloydsCreditCardStatementReader(), new SlovenskaSporitelnaStatementReader()]);
 
     [Fact]
     public void AFile_IsReadByTheReaderItBelongsTo()
@@ -17,6 +17,19 @@ public class StatementReadersTests
         statement.Reader.Should().Be("Lloyds Bank");
         statement.Currency.Should().BeNull();
         statement.Rows.Should().ContainSingle().Which.Amount.Should().Be(-17.00m);
+    }
+
+    [Fact]
+    public void ACreditCardsFile_IsReadByItsOwnReader_WithWhatWasSpentBelowZero()
+    {
+        var statement = _readers.Read("""
+            "Transaction Date","Transaction Cleared Date","Transaction Type","Transaction Description","Transaction Amount"
+            "11/01/2027","13/01/2027","Not Available","HILL BOOKSHOP","12.99"
+            """);
+
+        statement.Reader.Should().Be("Lloyds Bank");
+        statement.AccountNumberEnd.Should().BeNull();
+        statement.Rows.Should().ContainSingle().Which.Amount.Should().Be(-12.99m);
     }
 
     [Fact]
@@ -41,6 +54,6 @@ public class StatementReadersTests
     {
         var reading = () => _readers.Read(text);
 
-        reading.Should().Throw<FormatException>().WithMessage("*not a statement file*Lloyds Bank (Export transactions, as CSV); Slovenská sporiteľňa (Export of transactions, as CSV)*");
+        reading.Should().Throw<FormatException>().WithMessage("*not a statement file*Lloyds Bank (Export transactions, as CSV); Lloyds Bank (Export of a credit card's transactions, as CSV); Slovenská sporiteľňa (Export of transactions, as CSV)*");
     }
 }

@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
 
         // The readers of statement files hold nothing, so one of each serves everybody.
         services.AddSingleton<IStatementReader, LloydsStatementReader>();
+        services.AddSingleton<IStatementReader, LloydsCreditCardStatementReader>();
         services.AddSingleton<IStatementReader, SlovenskaSporitelnaStatementReader>();
         services.AddSingleton<StatementReaders>();
 

@@ -301,6 +301,17 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         await ShowAsync(Month.Of(lastDate));
     }
 
+    // The records of one account, of every month: the search says which, so it can be typed on, or emptied.
+    private async Task ShowAccountAsync(Account account)
+    {
+        _search = RecordSearch.AccountTerm(account.Name);
+        _typed++;
+        _shown = RecordsShown.All;
+        _deletingRecordId = null;
+
+        await LoadRecordsAsync();
+    }
+
     private void Choose(int recordId)
     {
         if (!_chosen.Remove(recordId))

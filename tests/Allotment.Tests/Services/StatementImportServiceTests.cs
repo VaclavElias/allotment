@@ -39,6 +39,15 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         SK0000000000000012345678,12.01.2027,"-18,00",EUR,Vodáreň Dolina a.s.,Trvalý príkaz,SEPA platba trvalým príkazom
         """);
 
+    // The shape of Lloyds Bank's export of a credit card, made up: what was spent is above zero, a payment to
+    // the card is below it, and the file has no balance and no number.
+    private static readonly byte[] _card = Encoding.UTF8.GetBytes("""
+        "Transaction Date","Transaction Cleared Date","Transaction Type","Transaction Description","Transaction Amount"
+        "14/01/2027","14/01/2027","","PAYMENT RECEIVED - THAN","-120.5"
+        "13/01/2027","14/01/2027","Not Available","A MADE-UP CHARITY","50"
+        "11/01/2027","13/01/2027","Online/phone/mail order purchase","HILL BOOKSHOP","12.99"
+        """);
+
     [Fact]
     public async Task WhatAFileWouldAdd_IsSaidFirst_AndNothingIsStored()
     {
@@ -64,7 +73,7 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
 
         (await importService.GetAccountImportsAsync(account.Id, token)).Should().BeEmpty();
         (await RecordsAsync(account.Id, token)).Should().BeEmpty();
-        importService.ReadFiles.Should().HaveCount(2).And.Contain(file => file.StartsWith("Lloyds Bank"));
+        importService.ReadFiles.Should().HaveCount(3).And.Contain(file => file.StartsWith("Lloyds Bank"));
     }
 
     [Fact]
@@ -142,6 +151,33 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         standing.Account.Should().BeEquivalentTo(new { NumberEnd = "5678", StatedBalance = 500m, StatedOn = new DateOnly(2027, 1, 13) });
         (await RecordsAsync(account.Id, token)).Select(record => record.Description).Should().Equal(
             "Vodáreň Dolina a.s. - Trvalý príkaz", "Jana Vymyslená - Prijatá platba", "Mlyn a pekáreň, s.r.o. - Odoslané inkaso");
+    }
+
+    [Fact]
+    public async Task ACreditCardsStatement_TakesWhatWasSpentOutOfTheCard_AndPutsWhatWasPaidIntoIt()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var card = await NewAccountAsync(services, balance: -100m, numberEnd: "4321", token: token);
+        var importService = services.GetRequiredService<StatementImportService>();
+
+        var preview = (await importService.GetPreviewAsync(card.Id, _card, token))!;
+        preview.Should().BeEquivalentTo(new { Reader = "Lloyds Bank", RowsRead = 3, HoldsNow = -100m, HoldsAfter = -42.49m, SaysBalance = false });
+
+        await importService.CreateAsync(card.Id, _card, token);
+        await importService.CreateAsync(card.Id, _card, token);
+
+        // The file names no card, so the account keeps the number it was given, and a file read again adds nothing.
+        var standing = (await services.GetRequiredService<BankAccountService>().GetPoolAccountsAsync(card.PoolId, token)).Single();
+        standing.Should().BeEquivalentTo(new { Balance = -42.49m, Records = 3 });
+        standing.Account.NumberEnd.Should().Be("4321");
+        (await RecordsAsync(card.Id, token)).Should().BeEquivalentTo(
+            [
+                new { Date = new DateOnly(2027, 1, 11), Description = "HILL BOOKSHOP", Amount = -12.99m, Explanation = RecordExplanation.None },
+                new { Date = new DateOnly(2027, 1, 13), Description = "A MADE-UP CHARITY", Amount = -50m, Explanation = RecordExplanation.None },
+                new { Date = new DateOnly(2027, 1, 14), Description = "PAYMENT RECEIVED - THAN", Amount = 120.5m, Explanation = RecordExplanation.Income }
+            ],
+            options => options.WithStrictOrdering());
     }
 
     [Fact]

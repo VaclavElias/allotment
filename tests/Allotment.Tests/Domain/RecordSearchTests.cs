@@ -63,6 +63,41 @@ public class RecordSearchTests
     }
 
     [Fact]
+    public void AnAccountIsNamed_AfterAccountAndAColon_AndFound_AsAPlotIs()
+    {
+        Account[] accounts =
+        [
+            new() { Id = 1, Name = "Current", Currency = "GBP" },
+            new() { Id = 2, Name = "Credit Card", Currency = "GBP" },
+            new() { Id = 3, Name = "Savings - Holiday", Currency = "GBP" }
+        ];
+
+        RecordSearch.Accounts("account:credit-card bookshop ACCOUNT:Current account: plot:food > 20").Should().Equal("credit card", "Current");
+        RecordSearch.Words("account:credit-card bookshop plot:food").Should().Equal("bookshop");
+        RecordSearch.Plots("account:credit-card bookshop plot:food").Should().Equal("food");
+        RecordSearch.IsAny("account:current").Should().BeTrue();
+        RecordSearch.IsAny("account:").Should().BeFalse("a search half typed asks for nothing");
+
+        RecordSearch.AccountsNamed("credit card", accounts).Should().Equal(2);
+        RecordSearch.AccountsNamed("card", accounts).Should().Equal(2);
+        RecordSearch.AccountsNamed("c", accounts).Should().Equal(1, 2);
+        RecordSearch.AccountsNamed("savings holiday", accounts).Should().Equal([3], "the dash and the spaces of a name are one space");
+        RecordSearch.AccountsNamed("cash", accounts).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Credit Card", "account:credit-card")]
+    [InlineData("Savings - Holiday", "account:savings-holiday")]
+    [InlineData("  Current ", "account:current")]
+    public void WhatIsTypedForAnAccount_IsItsName_WithADashForItsSpaces_AndFindsIt(string name, string term)
+    {
+        RecordSearch.AccountTerm(name).Should().Be(term);
+
+        var asked = RecordSearch.Accounts(term).Should().ContainSingle().Subject;
+        RecordSearch.AccountsNamed(asked, [new Account { Id = 7, Name = name, Currency = "GBP" }]).Should().Equal(7);
+    }
+
+    [Fact]
     public void ASignBeforeAnAmount_IsALimit_AgainstItOrAfterASpace_AndNoWord()
     {
         RecordSearch.Limits(null).Should().BeEmpty();

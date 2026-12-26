@@ -4,20 +4,21 @@ namespace Allotment.Domain.Records;
 
 /// <summary>
 /// What a search of the records asks for: the words of what was typed, each of which a record must have, the
-/// amount a word is where it is a number, the limits it sets to the amount, as in "> 500", and the plots it
-/// names, as in "plot:food".
+/// amount a word is where it is a number, the limits it sets to the amount, as in "> 500", the plots it
+/// names, as in "plot:food", and the accounts, as in "account:credit-card".
 /// </summary>
 public static class RecordSearch
 {
     /// <summary>
-    /// How many words, limits and plots of a search are looked for: what is typed after them is left out.
+    /// How many words, limits, plots and accounts of a search are looked for: what is typed after them is left out.
     /// </summary>
     public const int MaxWords = 6;
 
-    // What a word that names a plot starts with, in whatever case.
+    // What a word that names a plot or an account starts with, in whatever case.
     private const string PlotPrefix = "plot:";
+    private const string AccountPrefix = "account:";
 
-    // A plot is found by its name whatever the case and the accents, as a word is.
+    // A plot or an account is found by its name whatever the case and the accents, as a word is.
     private const CompareOptions NameOptions = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
 
     private static readonly CompareInfo _names = CultureInfo.InvariantCulture.CompareInfo;
@@ -33,8 +34,8 @@ public static class RecordSearch
     ];
 
     /// <summary>
-    /// The words of a search, in the order they were typed, without its limits and the plots it names; none
-    /// for no text or for spaces alone.
+    /// The words of a search, in the order they were typed, without its limits and the plots and accounts it
+    /// names; none for no text or for spaces alone.
     /// </summary>
     public static IReadOnlyList<string> Words(string? text) => Terms(text).Words;
 
@@ -62,25 +63,42 @@ public static class RecordSearch
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(plots);
 
-        var asked = Spaced(name);
-
-        if (asked.Length == 0) return [];
-
-        var named = plots.Select(plot => (plot.Id, Name: Spaced(plot.Name))).ToList();
-        var called = named.Where(plot => _names.Compare(plot.Name, asked, NameOptions) == 0).ToList();
-
-        if (called.Count == 0)
-        {
-            called = [.. named.Where(plot => _names.IndexOf(plot.Name, asked, NameOptions) >= 0)];
-        }
-
-        return [.. called.Select(plot => plot.Id)];
+        return Named(name, plots.Select(plot => (plot.Id, plot.Name)));
     }
 
     /// <summary>
-    /// True for a search that asks for something: a word, a limit or a plot.
+    /// The accounts a search names, as in "account:current" or "account:credit-card", with a dash for a space
+    /// as a plot has it. A record is of each, so two accounts named find nothing. "account:" with no name
+    /// after it asks for nothing.
     /// </summary>
-    public static bool IsAny(string? text) => Terms(text) is var terms && (terms.Words.Count > 0 || terms.Limits.Count > 0 || terms.Plots.Count > 0);
+    public static IReadOnlyList<string> Accounts(string? text) => Terms(text).Accounts;
+
+    /// <summary>
+    /// The ids of the accounts a name of a search means, found as plots are: those called so, and where none
+    /// is called so, those with it in their name.
+    /// </summary>
+    public static IReadOnlyList<int> AccountsNamed(string name, IEnumerable<Account> accounts)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(accounts);
+
+        return Named(name, accounts.Select(account => (account.Id, account.Name)));
+    }
+
+    /// <summary>
+    /// What is typed to list the records of the account with this name: "account:credit-card" for "Credit Card".
+    /// </summary>
+    public static string AccountTerm(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        return AccountPrefix + Spaced(name).Replace(' ', '-').ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// True for a search that asks for something: a word, a limit, a plot or an account.
+    /// </summary>
+    public static bool IsAny(string? text) => Terms(text) is var terms && (terms.Words.Count > 0 || terms.Limits.Count > 0 || terms.Plots.Count > 0 || terms.Accounts.Count > 0);
 
     /// <summary>
     /// The amount a word of a search is, without its sign, as in "75.14" or "75,14"; null for a word that is
@@ -93,14 +111,15 @@ public static class RecordSearch
         return SizeOf(word) is { } size && size != 0 ? size : null;
     }
 
-    private static (List<string> Words, List<AmountLimit> Limits, List<string> Plots) Terms(string? text)
+    private static (List<string> Words, List<AmountLimit> Limits, List<string> Plots, List<string> Accounts) Terms(string? text)
     {
         var words = new List<string>();
         var limits = new List<AmountLimit>();
         var plots = new List<string>();
+        var accounts = new List<string>();
         var typed = text?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? [];
 
-        for (var index = 0; index < typed.Length && words.Count + limits.Count + plots.Count < MaxWords; index++)
+        for (var index = 0; index < typed.Length && words.Count + limits.Count + plots.Count + accounts.Count < MaxWords; index++)
         {
             var word = typed[index];
 
@@ -109,6 +128,16 @@ public static class RecordSearch
                 if (Spaced(word[PlotPrefix.Length..]) is { Length: > 0 } plot)
                 {
                     plots.Add(plot);
+                }
+
+                continue;
+            }
+
+            if (word.StartsWith(AccountPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                if (Spaced(word[AccountPrefix.Length..]) is { Length: > 0 } account)
+                {
+                    accounts.Add(account);
                 }
 
                 continue;
@@ -138,11 +167,30 @@ public static class RecordSearch
             }
         }
 
-        return (words, limits, plots);
+        return (words, limits, plots, accounts);
     }
 
-    // A name with a space for each dash, as it is compared: a search has no other way to type a space.
-    private static string Spaced(string name) => name.Replace('-', ' ').Trim();
+    // The ids of the things a name means: those called so, and where none is, those with it in their name.
+    private static IReadOnlyList<int> Named(string name, IEnumerable<(int Id, string Name)> things)
+    {
+        var asked = Spaced(name);
+
+        if (asked.Length == 0) return [];
+
+        var named = things.Select(thing => (thing.Id, Name: Spaced(thing.Name))).ToList();
+        var called = named.Where(thing => _names.Compare(thing.Name, asked, NameOptions) == 0).ToList();
+
+        if (called.Count == 0)
+        {
+            called = [.. named.Where(thing => _names.IndexOf(thing.Name, asked, NameOptions) >= 0)];
+        }
+
+        return [.. called.Select(thing => thing.Id)];
+    }
+
+    // A name as it is compared, with one space for its dashes and its spaces: a search has no other way to
+    // type a space, so "Savings - Holiday" is "savings-holiday" there.
+    private static string Spaced(string name) => string.Join(' ', name.Replace('-', ' ').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     // The number a word is, without its sign, zero included; null for a word that is no number.
     private static decimal? SizeOf(string word)

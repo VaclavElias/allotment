@@ -34,7 +34,8 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// Returns the records of the accounts of a pool the user has access to that a filter asks for, the
     /// newest first: those of one month, all of them, or of every month <see cref="MostShown"/> at most; the
     /// unexplained alone, money in alone or money out alone where it says so; and of these the ones its
-    /// search finds, a plot it names being one the record is given to or one its commitment goes out of.
+    /// search finds, a plot it names being one the record is given to or one its commitment goes out of, and
+    /// an account it names the record's own.
     /// Each comes with its
     /// account, the planned line it pays with the line's plots, and the shares the user sees, each with its
     /// plot and its <see cref="RecordShare.Amount"/>.
@@ -97,6 +98,19 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
                 wanted = wanted.Where(record => record.Shares.Any(share => plotIds.Contains(share.PlotId))
                     || (record.Line != null && record.Line.Shares.Any(share => plotIds.Contains(share.PlotId))));
+            }
+        }
+
+        // An account a search names is one of the pool's.
+        if (RecordSearch.Accounts(filter.Search) is { Count: > 0 } accountNames)
+        {
+            var accounts = await context.Accounts.AsNoTracking().VisibleTo(userId).Where(account => account.PoolId == poolId).ToListAsync(token);
+
+            foreach (var name in accountNames)
+            {
+                var accountIds = RecordSearch.AccountsNamed(name, accounts);
+
+                wanted = wanted.Where(record => accountIds.Contains(record.AccountId));
             }
         }
 
