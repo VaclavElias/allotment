@@ -1,0 +1,60 @@
+@inherits CancellableComponent
+
+@* How a pool's plan is connected, as a drawing: what comes in, the pool, the plots its allotments give to and
+   the commitments that go out of them, each a box, joined by lines. A box says under its name what it is and
+   how many records and rules it has, its name leads to where the thing is kept, and pressing it lights up
+   everything it is connected to. The lines are a drawing stretched to the width, and the boxes are text laid
+   over it, as the Flow tab's names are. *@
+<section>
+    <p class="fs-sm fg-2 mb-5">How the pool's plan is connected: what comes in goes to the pool, its allotments give to the plots, and the commitments go out of them. Press a box to see what it is connected to, and press it again to see everything.</p>
+
+    @if (_map is null)
+    {
+        <Loading />
+    }
+    else if (_map.Boxes.Count < 2)
+    {
+        <EmptyState Icon="IconName.Leaf" Title="Nothing is planned yet">
+            <p class="mb-0">Add the pool's <a href="@($"pools/{Pool.Id}?tab=plots")">plots</a>, what comes in and what must go out under <a href="@($"pools/{Pool.Id}?tab=lines")">Lines</a>, and what each plot is given under <a href="@($"pools/{Pool.Id}?tab=allotments")">Allotments</a>. They are then drawn here.</p>
+        </EmptyState>
+    }
+    else
+    {
+        @* A narrow screen scrolls the drawing sideways: four columns need their room. *@
+        <div class="overflow-x-auto">
+            <div class="pool-map" style="height: @(Number(_map.Height))px">
+                <svg viewBox="0 0 @Width @(Number(_map.Height))" preserveAspectRatio="none" aria-hidden="true">
+                    @foreach (var link in _map.Links)
+                    {
+                        <path class="pool-map-link @(link.Colour?.ThemeClass()) @LinkState(link)" d="@link.Path" @key="@($"{link.From}-{link.To}")" />
+                    }
+                </svg>
+
+                @for (var column = 0; column < _headings.Length; column++)
+                {
+                    <div class="pool-map-head fs-xs fg-2 text-truncate" style="@Across(column)" @key="@($"head-{column}")">@_headings[column]</div>
+                }
+
+                @foreach (var box in _map.Boxes)
+                {
+                    <div class="pool-map-box border rounded-3 bg-body @BoxState(box)" style="@Across(box.Column); top: @(Number(box.Top))px" @key="box.Key">
+                        @* The button lies under the text, so the whole box is pressed, and the name above it stays a link. *@
+                        <button type="button" class="pool-map-pick" aria-pressed="@(_picked == box.Key ? "true" : "false")" aria-label="What @box.Name is connected to" title="@($"{box.Name}: {box.Note}")" @onclick="() => Pick(box.Key)"></button>
+
+                        <div class="pool-map-text d-flex align-items-center gap-3 h-100 px-4">
+                            @if (box.Icon is { } icon)
+                            {
+                                <ColourIcon Name="icon" Colour="box.Colour" />
+                            }
+
+                            <div class="min-w-0 flex-fill">
+                                <div class="text-truncate"><a class="quiet-link fg-reset" href="@box.Href">@box.Name</a></div>
+                                <div class="text-truncate fs-xs fg-2">@box.Note</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</section>

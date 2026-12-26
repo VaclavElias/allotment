@@ -28,6 +28,22 @@ internal static class RuleText
         _ => "What reaches its target"
     };
 
+    /// <summary>
+    /// What a rule gives, in the few words a drawing has room for, as in "10% of income".
+    /// </summary>
+    internal static string Short(AllotmentRule rule)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+
+        return rule.Kind switch
+        {
+            AllotmentRuleKind.Fixed when rule.Amount is { } amount && rule.Currency is { } currency => $"{new Money(amount, currency)} a month",
+            AllotmentRuleKind.Percentage when rule.Percentage is { } percentage => $"{percentage.ToString("0.####", CultureInfo.InvariantCulture)}% of income",
+            AllotmentRuleKind.Needs => "What it needs",
+            _ => "To its target"
+        };
+    }
+
     private static string Gives(AllotmentRule rule) => rule.Kind switch
     {
         AllotmentRuleKind.Fixed when rule.Amount is { } amount && rule.Currency is { } currency => $"{new Money(amount, currency)} each month",

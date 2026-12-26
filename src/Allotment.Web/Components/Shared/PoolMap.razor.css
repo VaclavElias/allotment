@@ -1,0 +1,81 @@
+/* Bootstrap has no drawing of boxes joined by lines: the places of the boxes, the lines and what a pressed box
+   does to the others are the map's own. Every colour is one of Bootstrap's variables, so both modes work. */
+.pool-map {
+    position: relative;
+    min-width: 42rem;
+}
+
+/* The lines are stretched to the map's width; a line is a stroke, which keeps its width whatever the stretch. */
+.pool-map svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* A line has the colour of the theme it is given, a plot's or a pool's, and a plain one otherwise. */
+.pool-map-link {
+    --pool-map-colour: var(--bs-fg-3);
+    fill: none;
+    stroke: var(--pool-map-colour);
+    stroke-width: 1.5;
+    opacity: 0.6;
+    vector-effect: non-scaling-stroke;
+}
+
+.pool-map-link[class*=theme-] {
+    --pool-map-colour: var(--bs-theme-bg);
+}
+
+.pool-map-link.is-lit {
+    stroke-width: 2.5;
+    opacity: 1;
+}
+
+.pool-map-link.is-dim {
+    opacity: 0.12;
+}
+
+.pool-map-head {
+    position: absolute;
+    top: 0;
+}
+
+/* A box is as high as the rows are counted in the code, 44px, whatever the Rows setting says. */
+.pool-map-box {
+    position: absolute;
+    height: 44px;
+    line-height: 1.25;
+}
+
+.pool-map-box.is-dim {
+    opacity: 0.35;
+}
+
+.pool-map-box.is-picked {
+    border-color: var(--bs-fg-body) !important;
+}
+
+.pool-map-pick {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    cursor: pointer;
+}
+
+.pool-map-pick:hover {
+    background: var(--bs-bg-1);
+}
+
+/* The text lets a press through to the button under it, all but the name, which is a link. */
+.pool-map-text {
+    position: relative;
+    pointer-events: none;
+}
+
+.pool-map-text a {
+    pointer-events: auto;
+}

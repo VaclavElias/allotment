@@ -3,7 +3,7 @@ using Allotment.Web.Components.Shared;
 namespace Allotment.Web.Components.Pages;
 
 /// <summary>
-/// One pool: its name, colour and currency, and in tabs its months ahead, where a month's money goes, its plots
+/// One pool: its name, colour and currency, and in tabs its months ahead, where a month's money goes, how its plan is connected, its plots
 /// with where its plan starts, its planned lines, its allotments, its accounts with their records and the
 /// rules that explain a record. The months and the drawing can be shown in the summary currency where the
 /// pool's own is another, the address holds what the Flow tab draws and whether the Months tab sets the plan
@@ -15,13 +15,14 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
 {
     private const string MonthsTab = "months";
     private const string FlowTab = "flow";
+    private const string MapTab = "map";
     private const string PlotsTab = "plots";
     private const string LinesTab = "lines";
     private const string AllotmentsTab = "allotments";
     private const string RecordsTab = "records";
     private const string RulesTab = "rules";
 
-    private static readonly (string Key, string Title)[] _tabs = [(MonthsTab, "Months"), (FlowTab, "Flow"), (PlotsTab, "Plots"), (LinesTab, "Lines"), (AllotmentsTab, "Allotments"), (RecordsTab, "Records"), (RulesTab, "Rules")];
+    private static readonly (string Key, string Title)[] _tabs = [(MonthsTab, "Months"), (FlowTab, "Flow"), (MapTab, "Map"), (PlotsTab, "Plots"), (LinesTab, "Lines"), (AllotmentsTab, "Allotments"), (RecordsTab, "Records"), (RulesTab, "Rules")];
 
     private Pool? _pool;
     private PoolProjection? _projection;

@@ -102,6 +102,40 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
     }
 
     [Fact]
+    public async Task TheRecordsOfAPool_AreCounted_ByTheLineEachPays_AndByThePlotEachIsGivenTo()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        await using var strangerServices = await database.SignInNewUserAsync(token);
+        var home = await NewHouseholdAsync(user.Id, token);
+        var recordService = services.GetRequiredService<RecordService>();
+
+        var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
+        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "RIVER CAFE", -6.50m, token);
+        var network = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
+        var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
+        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 28), "HILL BOOKSHOP", -12.99m, token);
+
+        await recordService.ExplainAsync([grocer, cafe], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
+        await recordService.ExplainAsync([network], ExplanationInput.Line(home.InternetId), token);
+        await recordService.ExplainAsync([pay], ExplanationInput.Line(home.SalaryId), token);
+
+        var uses = await recordService.GetUsesAsync(home.PoolId, token);
+
+        uses.ByLine.Should().BeEquivalentTo(new Dictionary<int, int> { [home.InternetId] = 1, [home.SalaryId] = 1 });
+        uses.ByPlot.Should().BeEquivalentTo(new Dictionary<int, int> { [home.FoodId] = 2 });
+        uses.OfPlot(home.FoodId).Should().Be(2);
+        uses.OfLine(home.InternetId).Should().Be(1);
+        uses.OfLine(-1).Should().Be(0, "a line with no record is not in it");
+
+        var forStranger = await strangerServices.GetRequiredService<RecordService>().GetUsesAsync(home.PoolId, token);
+
+        forStranger.ByLine.Should().BeEmpty();
+        forStranger.ByPlot.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ASearch_FindsByAnAccount_TheRecordsOfThatAccountAlone()
     {
         var token = TestContext.Current.CancellationToken;

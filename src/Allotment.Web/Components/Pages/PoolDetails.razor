@@ -105,6 +105,10 @@ else if (_pool is not null)
             <PoolRecordRules Pool="_pool" @key="@($"record-rules-{_pool.Id}")" />
         </div>
     }
+    else if (ShownTab == MapTab)
+    {
+        <PoolMap Pool="_pool" @key="@($"map-{_pool.Id}")" />
+    }
     else if (ShownTab == FlowTab)
     {
         @* The address holds the choice, as it holds the tab, so each of the two is a link, and the month or the

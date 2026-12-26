@@ -146,6 +146,36 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     }
 
     /// <summary>
+    /// Counts the records of a pool's accounts by what they were said to be: by the planned line each pays or
+    /// is, and by each plot one is given to itself, of the plots the user sees. Nothing for a pool that is
+    /// gone or not the user's to see.
+    /// </summary>
+    public async Task<RecordUses> GetUsesAsync(int poolId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var records = context.Records.VisibleTo(userId).Where(record => record.Account!.PoolId == poolId);
+        var plots = context.Plots.VisibleTo(userId);
+
+        var byLine = await records
+            .Where(record => record.PlannedLineId != null)
+            .GroupBy(record => record.PlannedLineId!.Value)
+            .Select(paid => new { LineId = paid.Key, Count = paid.Count() })
+            .ToDictionaryAsync(paid => paid.LineId, paid => paid.Count, token);
+
+        var byPlot = await records
+            .SelectMany(record => record.Shares)
+            .Where(share => plots.Any(plot => plot.Id == share.PlotId))
+            .GroupBy(share => share.PlotId)
+            .Select(given => new { PlotId = given.Key, Count = given.Count() })
+            .ToDictionaryAsync(given => given.PlotId, given => given.Count, token);
+
+        return new RecordUses(byLine, byPlot);
+    }
+
+    /// <summary>
     /// Returns the records of a pool's accounts that look like the payment of one of the pool's planned
     /// lines (D49), the newest first, each with the line. Only a record nobody said anything of is offered
     /// one, and nothing is changed here: <see cref="ExplainByLinesAsync"/> accepts what the user picks.
