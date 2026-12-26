@@ -23,7 +23,7 @@
         {
             @foreach (var share in Record.Shares)
             {
-                <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"plots/{share.PlotId}")" @key="share.PlotId">
+                <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"plots/{share.PlotId}")" title="Given to the plot, and paying no commitment" @key="share.PlotId">
                     <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @PlotName(share)
                 </a>
             }
@@ -36,6 +36,8 @@
                     <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" @key="share.PlotId" />
                 }
 
+                @* The mark of a schedule tells a record that pays a line from one given to a plot of the same name. *@
+                <Icon Name="IconName.Repeat" Size="12" />
                 @line.Name
             </a>
         }
