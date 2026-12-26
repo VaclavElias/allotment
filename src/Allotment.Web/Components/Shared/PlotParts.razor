@@ -30,7 +30,7 @@
 {
     var amounts = ShareAmounts();
 
-    <p class="fs-sm fg-2 mb-0">Shared by parts: 2 and 1 are two thirds and one third.</p>
+    <p class="fs-sm fg-2 mb-0">@Note()</p>
 
     @foreach (var plot in Plots.Where(plot => Parts.ContainsKey(plot.Id)))
     {
@@ -101,6 +101,21 @@
         }
 
         return OnChanged.InvokeAsync();
+    }
+
+    // What the numbers in the boxes do: the whole amount is always shared, so numbers that are meant as amounts
+    // and do not add up to it are told so.
+    private string Note()
+    {
+        const string Example = "2 and 1 are two thirds and one third";
+
+        if (Amount is not { } amount || amount == 0) return $"Shared in proportion to these numbers: {Example}.";
+
+        var whole = new Money(Math.Abs(amount), Currency);
+
+        if (Parts.Values.Sum() == whole.Amount) return $"The numbers add up to {whole}, so each plot takes the amount typed for it.";
+
+        return $"The whole {whole} is shared in proportion to these numbers, with nothing left over: {Example}. To give each plot an amount of its own, type amounts that add up to {whole.AmountText}.";
     }
 
     // What each chosen plot takes, in the order a service works the shares out in, by the plots' ids.

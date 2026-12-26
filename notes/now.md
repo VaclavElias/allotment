@@ -2,7 +2,7 @@
 
 The one page to open first. Section 0 is what waits on you, Section 1 is the roadmap by milestone, Section 2 is what is done, a line or two a day. Everything deeper is a link.
 
-**Where it stands**, 2026-12-26, version 0.0.33.1: M0's steps 1 to 3, M1's steps 1 to 8 and M2's steps 1 to 6 are committed, and nothing waits on review. `sql/` has the scripts `001` to `004`, and none waits to be run. Validated last with 0.0.33.1: the build has no warnings and 563 tests pass in the maintainer's terminal.
+**Where it stands**, 2026-12-26, version 0.0.33.2: M0's steps 1 to 3, M1's steps 1 to 8 and M2's steps 1 to 6 are committed, and one small change waits on review. `sql/` has the scripts `001` to `004`, and none waits to be run. Validated last with 0.0.33.1: the build has no warnings and 563 tests pass in the maintainer's terminal.
 
 > **Reprioritised by Vaclav:** 2026-12-23: the import of bank statements, M2, comes before sharing and the demo's household, M1's steps 9 and 10, so the expenses the plan does not know yet can be seen and given to plots.
 
@@ -41,6 +41,7 @@ The milestones in the order I think they should go, each with what is built in o
 
 Newest first, a line or two for each day. A piece of work that waits on review has a line of its own above the days, with what was validated; once it is committed it is folded into its day, since the commit and its plan's "As built" hold the rest.
 
+- 2026-12-26: the note under the parts of plots says what the numbers do (waits on review), version 0.0.33.2, with no script, asked for by the maintainer. In `PlotParts` the note says that the whole amount is shared in proportion to the numbers, and that amounts which add up to it give each plot its own; where they add up, it says so. Validated: the build has no warnings. Not run in the browser, and the tests were not run again.
 - **2026-12-26**, versions 0.0.27.0 to 0.0.33.1: M2's step 6 finished: what repeats with no planned line offered as a commitment or an income, **Plan this**, the plan beside the records on a plot's page, and "Start again" with what the accounts held. Also the reader of Lloyds Bank's credit card file, the records of one account and of a year or a month in the search, examples under the search, the Map tab, **Sort** and each income in Planned and real, and the pool's tabs above a plot, with its pool marked in the sidebar.
 - **2026-12-25**, versions 0.0.20.1 to 0.0.26.0: the first parts of M2's step 6, the real flow on the Flow tab and **Planned and real** on the Months tab, with a row for what a pool gives to another. Also several phrases in one record rule with the ties named, the Rules tab, a search by plot and by the size of an amount, a note for the ticked records, `ListRow` and the rows that follow the Rows setting, the seasonal park and the Sunlit A mark.
 - **2026-12-24**, versions 0.0.19.0 and 0.0.20.0: the search of the records, the records of every month, links under a record and an **Explain** that stands out; a rule's words changed in place and found with or without accents.
