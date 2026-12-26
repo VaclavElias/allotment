@@ -43,6 +43,10 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     // What the Months tab showed last, the plan or the plan beside the records and of which year, kept likewise.
     private bool _monthsIsReal;
     private Period? _monthsOf;
+
+    // The order the plots stand in where the plan is set beside the records. It is kept from pool to pool,
+    // unlike the year: an order is no pool's own.
+    private string? _monthsOrder;
     private DeletionCounts _counts;
     private int _unexplained;
     private int _ties;
@@ -82,6 +86,13 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     [SupplyParameterFromQuery(Name = "of")]
     private string? Of { get; set; }
 
+    /// <summary>
+    /// The order of the plots where the Months tab sets the plan beside the records, as in
+    /// "pools/4?view=real&amp;sort=name"; the order they were added in when it asks for none.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "sort")]
+    private string? Sort { get; set; }
+
     private string ShownTab => Array.Exists(_tabs, tab => tab.Key == Tab) ? Tab ?? MonthsTab : MonthsTab;
 
     // The tabs that show what the plan works out; the others show what was typed, in the currency it was typed in.
@@ -120,6 +131,12 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
         {
             _monthsIsReal = IsReal;
             _monthsOf = Period.Parse(Of);
+
+            // Only the plan beside the records has an order, so the plan alone says nothing of it.
+            if (IsReal)
+            {
+                _monthsOrder = Sort;
+            }
         }
 
         if (_pool?.Id != PoolId)
@@ -174,7 +191,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
 
     private string Address(string tab, bool inSummary, bool isReal, Period? of)
     {
-        var query = new List<string>(4);
+        var query = new List<string>(5);
 
         if (tab != MonthsTab)
         {
@@ -193,6 +210,11 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
             query.Add($"of={period}");
         }
 
+        if (tab == MonthsTab && isReal && !string.IsNullOrWhiteSpace(_monthsOrder))
+        {
+            query.Add($"sort={Uri.EscapeDataString(_monthsOrder)}");
+        }
+
         if (inSummary && OtherCurrency is { } currency)
         {
             query.Add($"in={currency}");
@@ -207,6 +229,13 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
 
     // The plan beside the records is asked for another year, which the address takes in the same way.
     private void ShowMonthsOf(Period period) => navigation.NavigateTo(Address(MonthsTab, IsInSummary, true, period), replace: true);
+
+    // Another order of the plots is asked for, which the address takes likewise.
+    private void ShowMonthsInOrder(string? order)
+    {
+        _monthsOrder = order;
+        navigation.NavigateTo(Address(MonthsTab, IsInSummary, true, _monthsOf), replace: true);
+    }
 
     // The Flow tab loads its year anew for a new projection, so one is made only when there is something new.
     private void Show()

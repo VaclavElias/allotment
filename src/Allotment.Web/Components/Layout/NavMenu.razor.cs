@@ -12,8 +12,8 @@ namespace Allotment.Web.Components.Layout;
 public partial class NavMenu(PoolService poolService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     // What a pool's page has in its address that another pool's page can show as well: the tab, the plan or
-    // the records, and the month or the year. The currency shown is the pool's own matter and stays behind.
-    private static readonly string[] _kept = ["tab", "view", "of"];
+    // the records, the month or the year, and the order of the plots. The currency shown is the pool's own matter and stays behind.
+    private static readonly string[] _kept = ["tab", "view", "of", "sort"];
 
     private List<Pool> _pools = [];
     private bool _isLoaded;

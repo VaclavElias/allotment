@@ -22,10 +22,10 @@ else
         <PeriodBar IsYear="true" HasSpans="false" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="true" IsAtNow="IsThisYear" OnStep="StepAsync" OnNow="GoToNowAsync">
             <label class="d-flex align-items-center gap-3 fs-sm fg-2">
                 Sort
-                <select class="form-control form-control-sm w-auto" aria-label="The order of the plots" @onchange="SetOrder">
-                    @foreach (var (order, name) in _orders)
+                <select class="form-control form-control-sm w-auto" aria-label="The order of the plots" @onchange="SetOrderAsync">
+                    @foreach (var (order, key, name) in _orders)
                     {
-                        <option value="@order" selected="@(order == _order)" @key="order">@name</option>
+                        <option value="@key" selected="@(order == ShownOrder)" @key="key">@name</option>
                     }
                 </select>
             </label>

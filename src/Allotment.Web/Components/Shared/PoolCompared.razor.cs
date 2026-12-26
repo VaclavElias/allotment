@@ -6,17 +6,18 @@ namespace Allotment.Web.Components.Shared;
 /// <summary>
 /// The plan of a pool set beside the records of its accounts, a year at a time, on the pool's Months tab. The
 /// sums are <see cref="ComparisonService"/>'s, asked anew for every year and after every change; the year is
-/// kept by whoever shows the table, which is told when another is asked for.
+/// kept by whoever shows the table, which is told when another is asked for, and so is the order of the plots.
 /// </summary>
 public partial class PoolCompared(ComparisonService comparisonService, ProjectionService projectionService, ChangeNotifier changes) : CancellableComponent
 {
-    private static readonly (PlotOrder Order, string Name)[] _orders =
+    // The orders the plots can stand in: what an address calls each, and what the box that picks one does.
+    private static readonly (PlotOrder Order, string Key, string Name)[] _orders =
     [
-        (PlotOrder.Added, "As added"),
-        (PlotOrder.Name, "By name"),
-        (PlotOrder.Total, "By total"),
-        (PlotOrder.Plan, "By plan"),
-        (PlotOrder.OverPlan, "By over the plan")
+        (PlotOrder.Added, "added", "As added"),
+        (PlotOrder.Name, "name", "By name"),
+        (PlotOrder.Total, "total", "By total"),
+        (PlotOrder.Plan, "plan", "By plan"),
+        (PlotOrder.OverPlan, "over", "By over the plan")
     ];
 
     private PoolComparison? _comparison;
@@ -25,7 +26,6 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     private Period? _placedBy;
     private int _year;
     private int _shown;
-    private PlotOrder _order;
 
     [Parameter, EditorRequired]
     public required Pool Pool { get; set; }
@@ -48,6 +48,20 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     [Parameter]
     public EventCallback<Period> OnPeriod { get; set; }
 
+    /// <summary>
+    /// The order the plots stand in, as an address says it, "name", "total", "plan" or "over"; with none, or
+    /// one that is not known, the order they were added in.
+    /// </summary>
+    [Parameter]
+    public string? Order { get; set; }
+
+    /// <summary>
+    /// Another order is asked for, or with null the one the plots were added in: whoever shows the table
+    /// hands it back as <see cref="Order"/>.
+    /// </summary>
+    [Parameter]
+    public EventCallback<string?> OnOrder { get; set; }
+
     private Month Now => _comparison?.Now ?? projectionService.CurrentMonth;
 
     private bool IsThisYear => _year == Now.Year;
@@ -57,6 +71,8 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     private int FirstYear => Math.Min(Now.Year, Math.Min(_comparison?.Recorded.First?.Year ?? Now.Year, (_comparison?.Pool ?? Pool).StartsOn.Year));
 
     private IReadOnlyList<ComparedMonth> Months => _comparison?.Months ?? [];
+
+    private PlotOrder ShownOrder => Array.Find(_orders, order => string.Equals(order.Key, Order, StringComparison.OrdinalIgnoreCase)).Order;
 
     // The plots in the order picked: as they were added, by name, or by an amount of the Total column, the
     // largest first, and by name where two are level. Over the plan is what the total is marked by, the months
@@ -68,7 +84,7 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
             var plots = _comparison?.Pool.Plots ?? [];
             var byName = StringComparer.CurrentCultureIgnoreCase;
 
-            return _order switch
+            return ShownOrder switch
             {
                 PlotOrder.Name => plots.OrderBy(plot => plot.Name, byName),
                 PlotOrder.Total => plots.OrderByDescending(plot => Total.Of(plot.Id).Real).ThenBy(plot => plot.Name, byName),
@@ -199,12 +215,11 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     // What the records say beyond the plan, and below zero what they left of it.
     private static decimal Over(ComparedAmount amount) => amount.Real - (amount.Planned ?? 0);
 
-    private void SetOrder(ChangeEventArgs change)
+    private Task SetOrderAsync(ChangeEventArgs change)
     {
-        if (Enum.TryParse<PlotOrder>(change.Value?.ToString(), out var order) && Enum.IsDefined(order))
-        {
-            _order = order;
-        }
+        var picked = Array.Find(_orders, order => order.Key == change.Value?.ToString());
+
+        return OnOrder.InvokeAsync(picked.Order == PlotOrder.Added ? null : picked.Key);
     }
 
     // Below md every month but the one shown is left out.
@@ -222,7 +237,7 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
 
     private static string Number(int year) => year.ToString(CultureInfo.InvariantCulture);
 
-    // The order the plots stand in: the one they were added in until another is picked.
+    // The order the plots stand in: the one they were added in, which comes first, until another is picked.
     private enum PlotOrder
     {
         Added,
