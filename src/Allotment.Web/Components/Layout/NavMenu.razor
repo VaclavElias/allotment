@@ -30,7 +30,7 @@
             else
             {
                 <div class="nav-row position-relative" @key="pool.Id">
-                    <NavLink class="nav-link rounded-pill" href="@($"pools/{pool.Id}")" Match="NavLinkMatch.All">
+                    <NavLink class="nav-link rounded-pill" href="@HrefOf(pool)" Match="NavLinkMatch.All">
                         <ColourIcon Name="IconName.Folder" Colour="pool.Colour" /> <span class="text-truncate">@pool.Name</span>
                     </NavLink>
 

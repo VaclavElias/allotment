@@ -67,6 +67,16 @@ public static class RecordSearch
     }
 
     /// <summary>
+    /// What is typed to find the records of the plot with this name: "plot:eating-out" for "Eating out".
+    /// </summary>
+    public static string PlotTerm(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        return PlotPrefix + Dashed(name);
+    }
+
+    /// <summary>
     /// The accounts a search names, as in "account:current" or "account:credit-card", with a dash for a space
     /// as a plot has it. A record is of each, so two accounts named find nothing. "account:" with no name
     /// after it asks for nothing.
@@ -92,7 +102,7 @@ public static class RecordSearch
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        return AccountPrefix + Spaced(name).Replace(' ', '-').ToLowerInvariant();
+        return AccountPrefix + Dashed(name);
     }
 
     /// <summary>
@@ -193,6 +203,9 @@ public static class RecordSearch
     private static string Spaced(string name) => string.Join(' ', name.Replace('-', ' ').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     // The number a word is, without its sign, zero included; null for a word that is no number.
+    // A name as it is typed in a search: in small letters, with a dash for its spaces.
+    private static string Dashed(string name) => Spaced(name).Replace(' ', '-').ToLowerInvariant();
+
     private static decimal? SizeOf(string word)
     {
         var typed = word.Contains('.') ? word : word.Replace(',', '.');

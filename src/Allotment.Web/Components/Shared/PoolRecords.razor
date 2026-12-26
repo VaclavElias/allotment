@@ -111,9 +111,20 @@
 
     @if (HasAccounts)
     {
-        @* The browser's own search box: it has a cross that empties it, and Escape does the same. *@
+        @* The browser's own search box: it has a cross that empties it, and Escape does the same. The button
+           at its end shows what can be typed, as examples made of the pool's own names. *@
         <div class="mb-3" role="search">
-            <input type="search" class="form-control form-control-sm" placeholder="Search by words or an amount, > 500 or plot:food" aria-label="Search the records listed" title="Words of a description or a note, the name of a line or a plot, or an amount: every word must be found. A sign before an amount finds by its size: > 500, >= 500, < 20, <= 20 or = 41.20. A plot's name after plot: finds what is given to that plot, with a dash for a space: plot:eating-out. An account's name after account: lists that account's records alone: account:credit-card" maxlength="@Record.DescriptionMaxLength" autocomplete="off" spellcheck="false" @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" />
+            <div class="input-group">
+                <input type="search" class="form-control form-control-sm" placeholder="Search by words or an amount, > 500 or plot:food" aria-label="Search the records listed" title="Words, an amount, a limit as > 500, a plot as plot:food or an account as account:current: the button beside it shows examples" maxlength="@Record.DescriptionMaxLength" autocomplete="off" spellcheck="false" @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" />
+                <button type="button" class="btn-outline theme-secondary btn-sm btn-icon input-group-btn" aria-expanded="@(_examples is null ? "false" : "true")" aria-controls="recordSearchExamples" aria-label="Examples of searches" title="Examples of searches" @onclick="ToggleExamples">
+                    <Icon Name="IconName.Info" />
+                </button>
+            </div>
+
+            @if (_examples is not null)
+            {
+                <SearchExamples Id="recordSearchExamples" Class="mt-3" Examples="_examples" OnPick="SearchForAsync" />
+            }
         </div>
     }
 

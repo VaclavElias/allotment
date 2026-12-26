@@ -1,7 +1,7 @@
 @inherits CancellableComponent
 
-@* The plots of a pool, on its page: each row leads to its plot and, for whoever may change the pool, has the
-   plot's menu, the one its own page has beside its name. *@
+@* The plots of a pool, on its page, by name: each row leads to its plot, says under its name what uses it and,
+   for whoever may change the pool, has the plot's menu, the one its own page has beside its name. *@
 <section>
     <div class="d-flex align-items-center gap-3 mb-1">
         <h2 class="fs-lg fw-semibold mb-0">Plots</h2>
@@ -31,7 +31,7 @@
     else
     {
         <div class="list-group">
-            @foreach (var plot in Pool.Plots)
+            @foreach (var plot in Plots)
             {
                 if (_renamingId == plot.Id)
                 {
@@ -52,7 +52,8 @@
                     <ListRow Class="list-group-item-action" TrailingClass="fs-sm fg-2" @key="@($"plot-{plot.Id}")">
                         <Lead><ColourIcon Name="IconName.Leaf" Colour="plot.Colour" /></Lead>
                         <ChildContent><a class="stretched-link fg-reset text-decoration-none" style="--bs-stretched-link-z-index: auto" href="@($"plots/{plot.Id}")">@plot.Name</a></ChildContent>
-                        <Trailing>@(new Money(plot.OpeningBalance, Pool.Currency))</Trailing>
+                        <Note>@UseOf(plot.Id)</Note>
+                        <Trailing><span title="What the plot starts with">@(new Money(plot.OpeningBalance, Pool.Currency))</span></Trailing>
                         <Actions>
                             @* The menu opens upwards: the last row of a page is close to the footer, which would cover a menu below it. *@
                             @if (Pool.CanEdit)

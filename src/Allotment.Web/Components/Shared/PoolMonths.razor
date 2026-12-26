@@ -1,7 +1,7 @@
 @* The months ahead of a pool, as the plan says they go: the months across and the plots down, each cell what
    the plot holds at the month's end with what came in and what went out under it, a row for each other pool
-   the allotments give to, and as the last row what came in, what the allotments of the rows above took and
-   what is not allotted, each line with its name, and as the last column what came in and what went out over all the months shown. Above it, how
+   the allotments give to, and as the last row what came in, what the allotments of the rows above took, what
+   that left of the month and what is not allotted at its end, each line with its name, and as the last column what came in and what went out over all the months shown. Above it, how
    many months to show, "Start again from this month" and the line of what is not allotted. Below md the table
    shows one month at a time, beside the total. *@
 <div class="vstack gap-7">
@@ -130,22 +130,25 @@
                                     </td>
                                 }
 
+                                @* The table's own currency is the lower line, as it is in the months beside it. *@
                                 <td class="position-sticky end-0 text-end fs-sm">
-                                    <div>@Signed('+', Projection.Months.Sum(month => month.GivenTo(other).Taken))</div>
                                     <div class="fg-2">@GivenInItsOwn(other)</div>
+                                    <div>@Signed('+', Projection.Months.Sum(month => month.GivenTo(other).Taken))</div>
                                 </td>
                             </tr>
                         }
                     </tbody>
 
                     <tfoot>
-                        @* Three lines, each with its name, so a line reads across the months and the total alike: the
-                           second is the pluses of the rows above added up, and the third what the first two leave. *@
+                        @* Four lines, each with its name, so a line reads across the months and the total alike: the
+                           second is the pluses of the rows above added up, the third what the first two leave of the
+                           month, and the last what is not allotted at its end, the months before it added up. *@
                         <tr>
                             <th scope="row" class="position-sticky start-0">
                                 <div class="fs-xs fg-2 fw-normal">Comes in</div>
                                 <div class="fs-xs fg-2 fw-normal" title="The pluses of the rows above, added up">Allotted above</div>
-                                <div class="fw-semibold">Not allotted</div>
+                                <div class="fs-xs fg-2 fw-normal" title="What comes in, less what is allotted above">Not allotted, month</div>
+                                <div class="fw-semibold" title="What is not allotted at the end of the month, with the months before it">Not allotted, added up</div>
                             </th>
 
                             @for (var index = 0; index < Projection.Months.Count; index++)
@@ -155,6 +158,7 @@
                                 <td class="text-end @Narrow(index)" @key="month.Month">
                                     <div class="fs-xs fg-2">@Signed('+', month.Sums.Income)</div>
                                     <div class="fs-xs fg-2">@Signed('-', month.Sums.Allotted)</div>
+                                    <div class="fs-xs fg-2">@Change(month.Sums.Income - month.Sums.Allotted)</div>
                                     <div class="fw-semibold @(month.Sums.Remainder < 0 ? "fg-danger" : null)">@Amount(month.Sums.Remainder)</div>
                                 </td>
                             }
@@ -162,6 +166,7 @@
                             <td class="position-sticky end-0 text-end">
                                 <div class="fs-xs fg-2">@Signed('+', Projection.Months.Sum(month => month.Sums.Income))</div>
                                 <div class="fs-xs fg-2">@Signed('-', Projection.Months.Sum(month => month.Sums.Allotted))</div>
+                                <div class="fs-xs fg-2">@Change(Projection.Months.Sum(month => month.Sums.Income - month.Sums.Allotted))</div>
                                 <div class="fw-semibold @(LastRemainder < 0 ? "fg-danger" : null)">@Amount(LastRemainder)</div>
                             </td>
                         </tr>
@@ -169,7 +174,7 @@
                 </table>
             </div>
 
-            <p class="fs-sm fg-2 mt-4 mb-0">An amount is what is held at the end of the month. Under it stand what came in during the month, with a plus, and what went out, with a minus: for a plot what it was allotted and what its commitments took. The last row says it line by line: what comes into the pool, what the allotments of the rows above take, which is their pluses added up, and what that leaves not allotted at the month's end. The last column, Total, adds up what came in and what went out over the months shown, and for what is not allotted says what is left at their end.@(PoolsGivenTo.Count > 0 ? " A row that starts with \"Given to\" is what the allotments give to plots of another pool: the money is held there, so the row says only what was given, and under its total what that is in the other pool's currency where the two differ." : null)</p>
+            <p class="fs-sm fg-2 mt-4 mb-0">An amount is what is held at the end of the month. Under it stand what came in during the month, with a plus, and what went out, with a minus: for a plot what it was allotted and what its commitments took. The last row says it line by line: what comes into the pool, what the allotments of the rows above take, which is their pluses added up, what that leaves not allotted of the month, and what is not allotted at the month's end, with the months before it added up. The last column, Total, adds up what came in and what went out over the months shown, and its last line says what is not allotted at their end.@(PoolsGivenTo.Count > 0 ? " A row that starts with \"Given to\" is what the allotments give to plots of another pool: the money is held there, so the row says only what was given, and above its total what that is in the other pool's currency where the two differ." : null)</p>
         </div>
     }
 </div>

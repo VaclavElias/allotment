@@ -97,6 +97,18 @@ public class RecordSearchTests
         RecordSearch.AccountsNamed(asked, [new Account { Id = 7, Name = name, Currency = "GBP" }]).Should().Equal(7);
     }
 
+    [Theory]
+    [InlineData("Food", "plot:food")]
+    [InlineData("Eating out", "plot:eating-out")]
+    [InlineData("Maintenance + Roof", "plot:maintenance-+-roof")]
+    public void WhatIsTypedForAPlot_IsItsName_WithADashForItsSpaces_AndFindsIt(string name, string term)
+    {
+        RecordSearch.PlotTerm(name).Should().Be(term);
+
+        var asked = RecordSearch.Plots(term).Should().ContainSingle().Subject;
+        RecordSearch.PlotsNamed(asked, [new Plot { Id = 7, Name = name, StartsOn = new Month(2027, 1) }]).Should().Equal(7);
+    }
+
     [Fact]
     public void ASignBeforeAnAmount_IsALimit_AgainstItOrAfterASpace_AndNoWord()
     {

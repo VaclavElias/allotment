@@ -146,6 +146,54 @@ public class PlotServiceTests(DatabaseFixture database) : IClassFixture<Database
     }
 
     [Fact]
+    public async Task WhatUsesAPlot_IsItsCommitments_ItsAllotmentsAndItsRecords_AsFarAsTheUserSeesThem()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        await using var strangerServices = await database.SignInNewUserAsync(token);
+
+        var bills = new Plot { Name = "Bills", StartsOn = _january, CreatedAt = _now };
+        var food = new Plot { Name = "Food", StartsOn = _january, CreatedAt = _now };
+        var idle = new Plot { Name = "Holiday", StartsOn = _january, CreatedAt = _now };
+        var internet = Commitment("Internet", bills);
+        var both = Commitment("From both", bills, food);
+        var account = new Account { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
+        var pool = new Pool { OwnerId = user.Id, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
+        pool.Plots.AddRange([bills, food, idle]);
+        pool.Lines.AddRange([internet, both]);
+        pool.Rules.Add(new AllotmentRule { Plot = bills, Kind = AllotmentRuleKind.Needs, FromMonth = _january });
+        pool.Rules.Add(new AllotmentRule { Plot = food, Kind = AllotmentRuleKind.Fixed, Amount = 200m, Currency = "GBP", FromMonth = _january });
+        pool.Rules.Add(new AllotmentRule { Plot = food, Kind = AllotmentRuleKind.Fixed, Amount = 20m, Currency = "GBP", FromMonth = _january.AddMonths(6) });
+        pool.Accounts.Add(account);
+
+        var paid = new Record { Account = account, Date = new DateOnly(2027, 1, 22), Description = "A MADE-UP NETWORK", Amount = -32m, Explanation = RecordExplanation.Line, Line = internet, CreatedAt = _now };
+        var grocer = new Record { Account = account, Date = new DateOnly(2027, 1, 12), Description = "CORNER GROCER", Amount = -41.20m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
+        grocer.Shares.Add(new RecordShare { Plot = food });
+        var cafe = new Record { Account = account, Date = new DateOnly(2027, 1, 14), Description = "RIVER CAFE", Amount = -6.50m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
+        cafe.Shares.Add(new RecordShare { Plot = food });
+        var open = new Record { Account = account, Date = new DateOnly(2027, 1, 16), Description = "HILL BOOKSHOP", Amount = -12.99m, Explanation = RecordExplanation.None, CreatedAt = _now };
+
+        await using (var context = database.CreateContext())
+        {
+            context.Add(pool);
+            context.AddRange(paid, grocer, cafe, open);
+            await context.SaveChangesAsync(token);
+        }
+
+        var uses = await services.GetRequiredService<PlotService>().GetUsesAsync(pool.Id, token);
+
+        uses.Should().HaveCount(3);
+        uses[bills.Id].Should().Be(new PlotUse(2, 1, 1), "a record that pays a commitment is one of the plot it goes out of");
+        uses[food.Id].Should().Be(new PlotUse(1, 2, 2));
+        uses[idle.Id].Should().Be(new PlotUse(0, 0, 0));
+        uses[idle.Id].IsNone.Should().BeTrue();
+        uses[food.Id].IsNone.Should().BeFalse();
+
+        (await strangerServices.GetRequiredService<PlotService>().GetUsesAsync(pool.Id, token)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task DeletingAPlot_TakesItsRulesAndShares_AndACommitmentLeftWithNoShare()
     {
         var token = TestContext.Current.CancellationToken;

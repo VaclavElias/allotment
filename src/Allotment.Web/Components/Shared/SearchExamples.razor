@@ -1,0 +1,41 @@
+@* The examples of a search, under its box: what can be typed, each with what it finds. An example is a button
+   that types itself into the box, so it is tried by pressing it. *@
+<div class="border rounded-3 px-5 py-4 fs-sm @Class" id="@Id">
+    <p class="fg-2 mb-3">@Intro</p>
+
+    <ul class="mb-0 ps-6">
+        @foreach (var example in Examples)
+        {
+            <li class="mb-2" @key="example.Text">
+                <button type="button" class="btn-subtle theme-secondary btn-xs font-monospace align-baseline me-2" title="Search for this" @onclick="() => OnPick.InvokeAsync(example.Text)">@example.Text</button>
+                <span class="fg-2">@example.Meaning</span>
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<SearchExample> Examples { get; set; }
+
+    /// <summary>
+    /// What stands above the examples.
+    /// </summary>
+    [Parameter]
+    public string Intro { get; set; } = "Press an example to search for it.";
+
+    /// <summary>
+    /// The id the button that shows the examples names as what it controls.
+    /// </summary>
+    [Parameter]
+    public string? Id { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// Raised with an example's text when it is pressed.
+    /// </summary>
+    [Parameter]
+    public EventCallback<string> OnPick { get; set; }
+}

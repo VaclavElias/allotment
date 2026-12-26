@@ -64,6 +64,9 @@ public partial class PoolMonths
     // An amount that came in, with a plus, or went out, with a minus; nothing keeps the line's height.
     private string Signed(char sign, decimal amount) => amount == 0 ? "\u00A0" : $"{sign}{Amount(amount)}";
 
+    // What a month left or took, with its sign.
+    private string Change(decimal amount) => amount < 0 ? $"-{Amount(-amount)}" : amount > 0 ? $"+{Amount(amount)}" : Amount(0);
+
     // What a plot was allotted and what went out of it over the months shown, those before it starts left out.
     private (decimal CameIn, decimal WentOut) TotalOf(int plotId)
     {

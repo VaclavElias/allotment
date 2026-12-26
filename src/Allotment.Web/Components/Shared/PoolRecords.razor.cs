@@ -32,6 +32,10 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     private RecordDirection _direction;
     private string _search = "";
     private int _typed;
+
+    // The examples of searches under the box, while they are shown. They are made when they are asked for and
+    // stay as they are, so the list they are tried on does not change them.
+    private List<SearchExample>? _examples;
     private int _unexplained;
     private List<RecordOffer> _offers = [];
     private bool _isShowingOffers;
@@ -302,15 +306,26 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     }
 
     // The records of one account, of every month: the search says which, so it can be typed on, or emptied.
-    private async Task ShowAccountAsync(Account account)
+    private Task ShowAccountAsync(Account account)
     {
-        _search = RecordSearch.AccountTerm(account.Name);
-        _typed++;
         _shown = RecordsShown.All;
+
+        return SearchForAsync(RecordSearch.AccountTerm(account.Name));
+    }
+
+    // A search that is not typed, an example's or an account's: it stands in the box as if it were.
+    private async Task SearchForAsync(string text)
+    {
+        _search = text;
+        _typed++;
         _deletingRecordId = null;
 
         await LoadRecordsAsync();
     }
+
+    private void ToggleExamples() => _examples = _examples is null
+        ? RecordSearchExamples.For(Pool, [.. (_accounts ?? []).Select(standing => standing.Account)], _records?.FirstOrDefault())
+        : null;
 
     private void Choose(int recordId)
     {

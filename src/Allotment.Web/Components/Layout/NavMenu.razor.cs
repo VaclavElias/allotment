@@ -1,13 +1,20 @@
 using Allotment.Web.Components.Shared;
+using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Allotment.Web.Components.Layout;
 
 /// <summary>
 /// The sidebar: the overview, then the pools the user sees, with a button that asks for a new one and a menu
-/// on every row. It loads the pools again whenever <see cref="ChangeNotifier"/> says they changed.
+/// on every row. It loads the pools again whenever <see cref="ChangeNotifier"/> says they changed. From a
+/// pool's page, the link of another pool leads to the tab that is shown.
 /// </summary>
-public partial class NavMenu(PoolService poolService, ChangeNotifier changes) : CancellableComponent
+public partial class NavMenu(PoolService poolService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
+    // What a pool's page has in its address that another pool's page can show as well: the tab, the plan or
+    // the records, and the month or the year. The currency shown is the pool's own matter and stays behind.
+    private static readonly string[] _kept = ["tab", "view", "of"];
+
     private List<Pool> _pools = [];
     private bool _isLoaded;
 
@@ -29,6 +36,7 @@ public partial class NavMenu(PoolService poolService, ChangeNotifier changes) : 
     protected override async Task OnInitializedAsync()
     {
         changes.Changed += OnChanged;
+        navigation.LocationChanged += OnLocationChanged;
 
         _pools = await poolService.GetPoolsAsync(DisposalToken);
         _isLoaded = true;
@@ -36,12 +44,31 @@ public partial class NavMenu(PoolService poolService, ChangeNotifier changes) : 
 
     protected override void Dispose(bool isDisposing)
     {
-        if (isDisposing) changes.Changed -= OnChanged;
+        if (isDisposing)
+        {
+            changes.Changed -= OnChanged;
+            navigation.LocationChanged -= OnLocationChanged;
+        }
 
         base.Dispose(isDisposing);
     }
 
     internal static string SharedNote(Pool pool) => $"Shared with you to {(pool.CanEdit ? "edit" : "look at")}";
+
+    // Where a pool's link leads: to its page, and from another pool's page to the tab shown there. The link
+    // of the pool on the page leads to its first tab, as it always did.
+    private string HrefOf(Pool pool)
+    {
+        var address = navigation.ToBaseRelativePath(navigation.Uri).Split('#')[0].Split('?', 2);
+        var path = address[0].Split('/');
+
+        if (address.Length < 2 || path is not ["pools", var shown] || !int.TryParse(shown, out var shownId) || shownId == pool.Id) return $"pools/{pool.Id}";
+
+        var query = QueryHelpers.ParseQuery(address[1]);
+        var kept = _kept.Where(query.ContainsKey).ToDictionary(name => name, name => (string?)query[name].ToString());
+
+        return QueryHelpers.AddQueryString($"pools/{pool.Id}", kept);
+    }
 
     private bool IsOpen(int poolId, RowAction action) => _openRow == (poolId, action);
 
@@ -63,6 +90,9 @@ public partial class NavMenu(PoolService poolService, ChangeNotifier changes) : 
         await poolService.DeleteAsync(pool.Id, DisposalToken);
         CloseRow();
     }
+
+    // The links follow the page: the event comes from the navigation, so go back through the renderer.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs location) => _ = InvokeAsync(StateHasChanged);
 
     // A pool of the user's changed, here or on a page: the event comes from that code, so go back through the renderer.
     private void OnChanged(DataChange change)

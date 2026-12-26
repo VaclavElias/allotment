@@ -1,8 +1,9 @@
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// The plots of a pool, on its page: a plot is added, and each is recoloured, renamed and deleted from its row,
-/// through <see cref="PlotService"/>. The page hands over the pool loaded anew after every change.
+/// The plots of a pool, on its page, by name: a plot is added, and each is recoloured, renamed and deleted from
+/// its row, through <see cref="PlotService"/>, and says what uses it. The page hands over the pool loaded anew
+/// after every change of the pool or the plan, and what uses the plots is counted again with it.
 /// </summary>
 public partial class PoolPlots(PlotService plotService) : CancellableComponent
 {
@@ -11,11 +12,53 @@ public partial class PoolPlots(PlotService plotService) : CancellableComponent
     private int? _deletingId;
     private DeletionCounts _counts;
 
+    // What uses each plot, and the pool it was counted for: nothing is said until it is counted.
+    private Dictionary<int, PlotUse>? _uses;
+    private Pool? _countedFor;
+
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
     [Parameter, EditorRequired]
     public required Pool Pool { get; set; }
+
+    // By name, as a list that is looked through is: the Months tab keeps the order the plots were added in.
+    private IEnumerable<Plot> Plots => Pool.Plots.OrderBy(plot => plot.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(plot => plot.Id);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ReferenceEquals(_countedFor, Pool)) return;
+
+        _countedFor = Pool;
+        _uses = await plotService.GetUsesAsync(Pool.Id, DisposalToken);
+    }
+
+    // What uses a plot, in words: only what there is of it, and a plot nothing uses says so.
+    private string? UseOf(int plotId)
+    {
+        if (_uses is null) return "\u00A0";
+
+        if (!_uses.TryGetValue(plotId, out var use) || use.IsNone) return "Not used yet";
+
+        List<string> parts = [];
+
+        if (use.Commitments > 0)
+        {
+            parts.Add(Plural.Of(use.Commitments, "commitment", "commitments"));
+        }
+
+        if (use.Allotments > 0)
+        {
+            parts.Add(Plural.Of(use.Allotments, "allotment", "allotments"));
+        }
+
+        if (use.Records > 0)
+        {
+            parts.Add(Plural.Of(use.Records, "record", "records"));
+        }
+
+        return string.Join(" \u00B7 ", parts);
+    }
 
     private Task AddAsync(string name) => plotService.CreateAsync(Pool.Id, name, DisposalToken);
 

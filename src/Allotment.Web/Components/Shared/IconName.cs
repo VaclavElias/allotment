@@ -30,6 +30,7 @@ public enum IconName
     Notes,
     Exchange,
     Help,
+    Info,
     LabelsHidden,
     LabelsBelow,
     LabelsInline,

@@ -53,6 +53,37 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     }
 
     /// <summary>
+    /// Counts for each plot of a pool the user sees what uses it: the commitments that go out of it, the
+    /// allotments that give to it and the records that are given to it or pay a commitment out of it, of
+    /// whichever pool, as far as the user sees them. A record is counted as the search by "plot:" finds it.
+    /// </summary>
+    public async Task<Dictionary<int, PlotUse>> GetUsesAsync(int poolId, CancellationToken token = default)
+    {
+        var userId = await currentUser.GetIdAsync();
+
+        await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var lines = context.PlannedLines.VisibleTo(userId);
+        var rules = context.AllotmentRules.VisibleTo(userId);
+        var records = context.Records.VisibleTo(userId);
+
+        var uses = await context.Plots.AsNoTracking()
+            .VisibleTo(userId)
+            .Where(plot => plot.PoolId == poolId)
+            .Select(plot => new
+            {
+                plot.Id,
+                Commitments = lines.Count(line => line.Shares.Any(share => share.PlotId == plot.Id)),
+                Allotments = rules.Count(rule => rule.PlotId == plot.Id),
+                Records = records.Count(record => record.Shares.Any(share => share.PlotId == plot.Id)
+                    || (record.Line != null && record.Line.Shares.Any(share => share.PlotId == plot.Id)))
+            })
+            .ToListAsync(token);
+
+        return uses.ToDictionary(use => use.Id, use => new PlotUse(use.Commitments, use.Allotments, use.Records));
+    }
+
+    /// <summary>
     /// Counts what goes with a plot when it is deleted, for the question that is asked first: the commitments
     /// that go out of it alone, and the rules that give to it. Null when the plot is gone or not the user's to change.
     /// </summary>
