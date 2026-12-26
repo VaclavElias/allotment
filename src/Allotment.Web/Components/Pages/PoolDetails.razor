@@ -11,24 +11,26 @@ else if (_pool is not null)
 
     <div class="@WidthClass">
         @* Keys of siblings must differ, and the rows below have ids as their own. *@
-        <TitleHeader Title="@_pool.Name" Icon="IconName.Folder" NameLabel="Pool name" MaxLength="Pool.NameMaxLength" Colour="_pool.Colour" CanChange="_pool.Role == PoolRole.Owner" Note="@NavMenu.SharedNote(_pool)" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_pool.Id}")">
+        <TitleHeader Title="@_pool.Name" NameLabel="Pool name" MaxLength="Pool.NameMaxLength" Colour="_pool.Colour" CanChange="_pool.Role == PoolRole.Owner" Note="@NavMenu.SharedNote(_pool)" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_pool.Id}")">
             <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")@(_counts.Accounts > 0 ? $", and with {Plural.Of(_counts.Accounts, "account", "accounts")} and {Plural.Of(_counts.Records, "record", "records")}" : null)? This cannot be undone.</DeleteQuestion>
             <ChildContent>
+                @* A tab keeps what the page has in the address besides it, the currency and what Flow and Months showed last. *@
+                <PoolTabs PoolId="_pool.Id" Shown="@ShownTab" Address="TabAddress" Class="ms-3" />
+
+                @* The currency stands after the tabs, so they stay where they are when it becomes a switch. The
+                   address holds the choice, as it holds the tab, so each of the two is a link, drawn as the tabs
+                   beside it are. *@
                 @if (OtherCurrency is { } other && IsShownTabConvertible)
                 {
-                    @* The address holds the choice, as it holds the tab, so each of the two is a link. *@
-                    <ChoiceSwitch Label="The currency the amounts are shown in">
-                        <SwitchChoice IsChosen="!IsInSummary" Href="@Address(ShownTab, false)" Title="The pool's own currency">@_pool.Currency</SwitchChoice>
-                        <SwitchChoice IsChosen="IsInSummary" Href="@Address(ShownTab, true)" Title="The currency of the overview's totals">@other</SwitchChoice>
-                    </ChoiceSwitch>
+                    <nav class="nav nav-pills flex-shrink-0" aria-label="The currency the amounts are shown in">
+                        <a class="nav-link @(IsInSummary ? null : "active")" href="@Address(ShownTab, false)" aria-current="@(IsInSummary ? null : "true")" title="The pool's own currency">@_pool.Currency</a>
+                        <a class="nav-link @(IsInSummary ? "active" : null)" href="@Address(ShownTab, true)" aria-current="@(IsInSummary ? "true" : null)" title="The currency of the overview's totals">@other</a>
+                    </nav>
                 }
                 else
                 {
                     <span class="badge theme-secondary flex-shrink-0">@_pool.Currency</span>
                 }
-
-                @* A tab keeps what the page has in the address besides it, the currency and what Flow and Months showed last. *@
-                <PoolTabs PoolId="_pool.Id" Shown="@ShownTab" Address="TabAddress" Class="ms-3" />
             </ChildContent>
         </TitleHeader>
 

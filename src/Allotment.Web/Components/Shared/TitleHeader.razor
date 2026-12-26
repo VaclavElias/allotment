@@ -1,5 +1,6 @@
-@* The top row of the page of something that has a name and a colour, a pool or a plot: its name, what the page
-   puts beside it, as a pool's tabs, and its menu at the end, or the box that renames it. The row goes on to a
+@* The top row of the page of something that has a name and a colour, a pool or a plot: its name, an icon in its
+   colour where the page gives one, what the page puts beside it, as a pool's tabs, and its menu at the end, or
+   the box that renames it. A pool has no icon, as a project of Mortar has none. The row goes on to a
    further line where it has no room. The question before a delete goes under the row. The page gives it a key, so a
    box left open does not follow to another pool or plot. *@
 @if (_isRenaming)
@@ -15,7 +16,11 @@
 else
 {
     <PageHeader Title="@Title" Class="flex-wrap">
-        <ColourIcon Name="Icon" Colour="Colour" />
+        @if (Icon is { } icon)
+        {
+            <ColourIcon Name="icon" Colour="Colour" />
+        }
+
         @ChildContent
 
         <button type="button" class="btn-text theme-secondary btn-icon ms-auto" data-bs-toggle="menu" data-bs-placement="bottom-end" aria-expanded="false" aria-label="Settings of @Title">
@@ -48,10 +53,10 @@ else
     public int MaxLength { get; set; }
 
     /// <summary>
-    /// The icon beside the name, which takes the colour.
+    /// The icon beside the name, which takes the colour; none when it is left out.
     /// </summary>
-    [Parameter, EditorRequired]
-    public IconName Icon { get; set; }
+    [Parameter]
+    public IconName? Icon { get; set; }
 
     [Parameter]
     public Colour? Colour { get; set; }

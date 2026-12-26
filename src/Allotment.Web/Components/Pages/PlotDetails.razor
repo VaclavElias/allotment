@@ -16,9 +16,8 @@ else if (_plot?.Pool is { } pool)
            heading here, since the page's heading is the plot's name, and the pool's menu stays on the pool's page. *@
         <PageHeader Class="flex-wrap">
             <a class="quiet-link fg-reset fs-lg fw-semibold min-w-0 text-truncate" href="@($"pools/{pool.Id}")">@pool.Name</a>
-            <ColourIcon Name="IconName.Folder" Colour="pool.Colour" />
-            <span class="badge theme-secondary flex-shrink-0">@pool.Currency</span>
             <PoolTabs PoolId="pool.Id" Shown="@PoolTabs.Plots" IsAbove="true" Class="ms-3" />
+            <span class="badge theme-secondary flex-shrink-0">@pool.Currency</span>
         </PageHeader>
 
         @if (_pool is not null)

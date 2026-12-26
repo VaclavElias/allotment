@@ -93,8 +93,9 @@ h1:focus {
     line-height: var(--density-line-height, inherit);
 }
 
-    /* A box and a button set their own size, so the smaller one is given to each of them. */
-    [data-density] :is(.item-row, .card-item) .check {
+    /* A box and a button set their own size, so the smaller one is given to each of them. The box that ticks
+       every record, in the bar above the list, stands above the rows' own and is as large as they are. */
+    [data-density] :is(.item-row, .card-item, .tick-bar) .check {
         --bs-check-size: var(--density-check);
         --bs-check-margin-block: 0;
     }
