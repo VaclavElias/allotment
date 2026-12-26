@@ -10,12 +10,22 @@ namespace Allotment.Web.Components.Shared;
 /// </summary>
 public partial class PoolCompared(ComparisonService comparisonService, ProjectionService projectionService, ChangeNotifier changes) : CancellableComponent
 {
+    private static readonly (PlotOrder Order, string Name)[] _orders =
+    [
+        (PlotOrder.Added, "As added"),
+        (PlotOrder.Name, "By name"),
+        (PlotOrder.Total, "By total"),
+        (PlotOrder.Plan, "By plan"),
+        (PlotOrder.OverPlan, "By over the plan")
+    ];
+
     private PoolComparison? _comparison;
     private bool _isPlaced;
     private string? _loadedIn;
     private Period? _placedBy;
     private int _year;
     private int _shown;
+    private PlotOrder _order;
 
     [Parameter, EditorRequired]
     public required Pool Pool { get; set; }
@@ -47,6 +57,30 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     private int FirstYear => Math.Min(Now.Year, Math.Min(_comparison?.Recorded.First?.Year ?? Now.Year, (_comparison?.Pool ?? Pool).StartsOn.Year));
 
     private IReadOnlyList<ComparedMonth> Months => _comparison?.Months ?? [];
+
+    // The plots in the order picked: as they were added, by name, or by an amount of the Total column, the
+    // largest first, and by name where two are level. Over the plan is what the total is marked by, the months
+    // the plan covers, and of the plots level there the one that took the most comes first.
+    private IEnumerable<Plot> Plots
+    {
+        get
+        {
+            var plots = _comparison?.Pool.Plots ?? [];
+            var byName = StringComparer.CurrentCultureIgnoreCase;
+
+            return _order switch
+            {
+                PlotOrder.Name => plots.OrderBy(plot => plot.Name, byName),
+                PlotOrder.Total => plots.OrderByDescending(plot => Total.Of(plot.Id).Real).ThenBy(plot => plot.Name, byName),
+                PlotOrder.Plan => plots.OrderByDescending(plot => Total.Of(plot.Id).Planned ?? 0).ThenBy(plot => plot.Name, byName),
+                PlotOrder.OverPlan => plots
+                    .OrderByDescending(plot => Over(TotalMarkedBy.Of(plot.Id)))
+                    .ThenByDescending(plot => Total.Of(plot.Id).Real)
+                    .ThenBy(plot => plot.Name, byName),
+                _ => plots
+            };
+        }
+    }
 
     private ComparedSums Total => _comparison?.SoFar ?? ComparedSums.None;
 
@@ -162,6 +196,17 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
 
     private bool IsAhead(Month month) => month > Now;
 
+    // What the records say beyond the plan, and below zero what they left of it.
+    private static decimal Over(ComparedAmount amount) => amount.Real - (amount.Planned ?? 0);
+
+    private void SetOrder(ChangeEventArgs change)
+    {
+        if (Enum.TryParse<PlotOrder>(change.Value?.ToString(), out var order) && Enum.IsDefined(order))
+        {
+            _order = order;
+        }
+    }
+
     // Below md every month but the one shown is left out.
     private string? Narrow(int index) => index == _shown ? null : "d-none md:d-table-cell";
 
@@ -176,6 +221,16 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     }
 
     private static string Number(int year) => year.ToString(CultureInfo.InvariantCulture);
+
+    // The order the plots stand in: the one they were added in until another is picked.
+    private enum PlotOrder
+    {
+        Added,
+        Name,
+        Total,
+        Plan,
+        OverPlan
+    }
 
     /// <summary>
     /// A row of the table that is no plot's.

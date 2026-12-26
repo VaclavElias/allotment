@@ -2,7 +2,7 @@
    what the records say went out of the plot with what its commitments said under it, then what went out
    elsewhere and what nobody explained, and at the foot what went out, what came in, what that left and what
    the transfers moved. The last column adds up the months that have begun, and is marked by those of them the plan covers. Above it, the arrows that step
-   through the years. Below md the table shows one month at a time, beside the total. *@
+   through the years and the order the plots stand in. Below md the table shows one month at a time, beside the total. *@
 @using Allotment.Domain.Records
 @inherits CancellableComponent
 
@@ -19,7 +19,17 @@ else if (_comparison.Recorded.First is null)
 else
 {
     <div>
-        <PeriodBar IsYear="true" HasSpans="false" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="true" IsAtNow="IsThisYear" OnStep="StepAsync" OnNow="GoToNowAsync" />
+        <PeriodBar IsYear="true" HasSpans="false" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="true" IsAtNow="IsThisYear" OnStep="StepAsync" OnNow="GoToNowAsync">
+            <label class="d-flex align-items-center gap-3 fs-sm fg-2">
+                Sort
+                <select class="form-control form-control-sm w-auto" aria-label="The order of the plots" @onchange="SetOrder">
+                    @foreach (var (order, name) in _orders)
+                    {
+                        <option value="@order" selected="@(order == _order)" @key="order">@name</option>
+                    }
+                </select>
+            </label>
+        </PeriodBar>
 
         @if (_comparison.MissingRate is { } missingRate)
         {
@@ -75,7 +85,7 @@ else
                     </thead>
 
                     <tbody>
-                        @foreach (var plot in _comparison.Pool.Plots)
+                        @foreach (var plot in Plots)
                         {
                             <tr @key="plot.Id">
                                 <th scope="row" class="position-sticky start-0 fw-normal">
@@ -115,7 +125,7 @@ else
                 </table>
             </div>
 
-            <p class="fs-sm fg-2 mt-4 mb-0">The upper amount is what the records say and the lower what the plan said: for a plot what went out of it, less what came back into it, against its commitments of the month. In red is a plot that took more than its commitments, and what came in or was left where a month that is over brought less than planned. A month ahead has the plan alone, and Total adds up the months that have begun.@StartText@ConvertedText</p>
+            <p class="fs-sm fg-2 mt-4 mb-0">The upper amount is what the records say and the lower what the plan said: for a plot what went out of it, less what came back into it, against its commitments of the month. In red is a plot that took more than its commitments, and what came in or was left where a month that is over brought less than planned; "not planned" stands where money went out of a plot that had no commitment in the month. A month ahead has the plan alone, and Total adds up the months that have begun.@StartText@ConvertedText</p>
         }
     </div>
 }

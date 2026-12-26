@@ -1,5 +1,6 @@
 @* What a drawing or a table adds up, a month or a year, with the arrows that step through them and the way back
-   to this month or this year. Whoever shows it keeps the month or the year and says what it is called. *@
+   to this month or this year. Whoever shows it keeps the month or the year and says what it is called, and puts
+   what else it has to pick, as the order of a table's rows, at the bar's end as child content. *@
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
     @if (HasSpans)
     {
@@ -28,6 +29,8 @@
     {
         <button type="button" class="btn-outline theme-secondary btn-sm" disabled="@IsAtNow" @onclick="OnNow">This @Span</button>
     }
+
+    @ChildContent
 </div>
 
 @code {
@@ -78,6 +81,9 @@
 
     [Parameter]
     public EventCallback OnNow { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
 
     private string Span => IsYear ? "year" : "month";
 

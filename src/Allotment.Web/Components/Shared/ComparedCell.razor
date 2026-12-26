@@ -1,12 +1,13 @@
 @* A cell of the table that sets a plan beside its records: what the records say, and under it what the plan
-   said. A cell with nothing planned and nothing recorded stays empty, so the table shows what there is. *@
+   said, or "not planned", in the colour of a notice, where money went out and the plan said nothing. A cell
+   with nothing planned and nothing recorded stays empty, so the table shows what there is. *@
 @using Allotment.Domain.Records
 
 <div class="@(IsStrong ? "fw-semibold" : null) @Tone">@RealText</div>
 
 @if (!IsRealAlone)
 {
-    <div class="fs-xs fg-2">@PlannedText</div>
+    <div class="fs-xs @(IsUnplanned ? "fg-info" : "fg-2")">@PlannedText</div>
 }
 
 @code {
@@ -72,11 +73,13 @@
     // Nothing keeps the line's height.
     private string RealText => IsAhead || Amount.IsNone ? "\u00A0" : IsSigned && Amount.Real > 0 ? $"+{Text(Amount.Real)}" : Text(Amount.Real);
 
+    // The records say something of a month that has begun, and the plan had nothing for it.
+    private bool IsUnplanned => Amount.Planned == 0 && Amount.Real != 0 && !IsAhead;
+
     private string PlannedText => Amount.Planned switch
     {
-        null => "\u00A0",
-        0m when Amount.Real == 0 || IsAhead => "\u00A0",
-        0m => "not planned",
+        _ when IsUnplanned => "not planned",
+        null or 0m => "\u00A0",
         { } planned => $"plan {Text(planned)}{PlannedNote}"
     };
 
