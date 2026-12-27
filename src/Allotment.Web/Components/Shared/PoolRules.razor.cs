@@ -78,9 +78,9 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
     }
 
     // A rule changed, or a plot that one names: the event comes from that code, so go back through the renderer.
-    private void OnChanged(DataChange change)
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is not (DataChange.Plan or DataChange.Plots)) return;
+        if (!notice.IsAny(DataChange.Plan, DataChange.Plots)) return;
 
         _ = InvokeAsync(async () =>
         {

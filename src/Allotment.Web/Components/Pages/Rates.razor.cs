@@ -51,9 +51,9 @@ public partial class Rates(RateService rateService, ChangeNotifier changes) : Ca
     private Task ClearAsync(CurrencyRate rate) => rateService.ClearPlanningRateAsync(rate.Currency, DisposalToken);
 
     // A rate changed, or what uses a currency did: the event comes from that code, so go back through the renderer.
-    private void OnChanged(DataChange change)
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is not (DataChange.Rates or DataChange.Plan or DataChange.Pools)) return;
+        if (!notice.IsAny(DataChange.Rates, DataChange.Plan, DataChange.Pools)) return;
 
         _ = InvokeAsync(async () =>
         {

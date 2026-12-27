@@ -87,31 +87,28 @@ public partial class PoolRecordRules(RecordRuleService ruleService, ChangeNotifi
         _error = null;
     }
 
-    // A phrase another rule of the pool has already is refused, and the box stays open with what the service said.
+    // A phrase another rule of the pool has already is refused, and the box stays open with what the
+    // service said. A change the user made takes no token: it is stored whatever page is shown by then.
     private async Task SetTextAsync(int ruleId, string words)
     {
-        try
-        {
-            await ruleService.SetTextAsync(ruleId, words, DisposalToken);
-            StopEditing();
-        }
-        catch (ArgumentException exception)
-        {
-            _error = RefusalText.Of(exception);
-        }
+        var result = await ruleService.SetTextAsync(ruleId, words);
+
+        _error = ChangeText.Of(result);
+
+        if (_error is null) StopEditing();
     }
 
     private async Task DeleteAsync(int ruleId)
     {
-        await ruleService.DeleteAsync(ruleId, DisposalToken);
+        await ruleService.DeleteAsync(ruleId);
         _deletingId = null;
     }
 
-    // A record or a rule changed, or a planned line or a plot that a rule names: the event comes from that
-    // code, so go back through the renderer.
-    private void OnChanged(DataChange change)
+    // A record or a rule changed, or a planned line or a plot that a rule names, of this pool or of one that
+    // is not said (D54): the event comes from that code, so go back through the renderer.
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is not (DataChange.Records or DataChange.Plan or DataChange.Plots)) return;
+        if (!notice.IsAny(DataChange.Records, DataChange.Plan, DataChange.Plots) || !notice.MayConcern(_loadedPoolId)) return;
 
         _ = InvokeAsync(async () =>
         {

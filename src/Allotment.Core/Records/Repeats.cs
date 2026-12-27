@@ -86,7 +86,7 @@ public static class Repeats
 
         var plotId = record is { HasPartElsewhere: false, Shares.Count: 1 } ? record.Shares[0].PlotId : (int?)null;
 
-        return new Repeat(KindOf(record.Amount), WordsOf(record.Description), Math.Abs(record.Amount), record.Currency, 1, record.Date, [new RepeatedRecord(record.Id, record.Date, record.Amount)], plotId);
+        return new Repeat(KindOf(record.Amount), WordsOf(record.Description), Math.Abs(record.Amount), record.Currency, 1, record.Date, [new RepeatedRecord(record.Id, record.Date, record.Amount, record.Explanation)], plotId);
     }
 
     /// <summary>
@@ -157,7 +157,7 @@ public static class Repeats
         var last = records[^1];
         var day = records.GroupBy(record => record.Date.Day).OrderByDescending(days => days.Count()).ThenBy(days => days.Key).First().Key;
 
-        return new Repeat(KindOf(last.Amount), WordsOf(last.Description), Math.Abs(last.Amount), last.Currency, interval, Month.Of(records[0].Date).Day(day), [.. records.Select(record => new RepeatedRecord(record.Id, record.Date, record.Amount))], PlotOf(records));
+        return new Repeat(KindOf(last.Amount), WordsOf(last.Description), Math.Abs(last.Amount), last.Currency, interval, Month.Of(records[0].Date).Day(day), [.. records.Select(record => new RepeatedRecord(record.Id, record.Date, record.Amount, record.Explanation))], PlotOf(records));
     }
 
     // How many months lie between two of the records, the oldest first, where they come at a regular

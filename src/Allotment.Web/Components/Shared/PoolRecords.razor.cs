@@ -6,8 +6,8 @@ namespace Allotment.Web.Components.Shared;
 /// through <see cref="BankAccountService"/> and <see cref="RecordQueries"/>, changes them through
 /// <see cref="BankAccountService"/> and <see cref="RecordService"/>, and loads them again whenever
 /// <see cref="ChangeNotifier"/> says a record changed, or the plan or a plot, since a record names the line it
-/// pays and the plots it is given to. How many records are not explained is counted by the tabs and handed
-/// over (<see cref="Unexplained"/>).
+/// pays and the plots it is given to: a change that names its pools is heard only where it names this one
+/// (D54). How many records are not explained is counted by the tabs and handed over (<see cref="Unexplained"/>).
 /// </summary>
 public partial class PoolRecords(BankAccountService accountService, RecordQueries recordQueries, RecordService recordService, ChangeNotifier changes, Today today) : CancellableComponent
 {
@@ -59,6 +59,9 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     private readonly HashSet<int> _chosen = [];
     private IReadOnlyList<RecordSummary>? _explaining;
     private bool _isNoting;
+
+    // What a change of the list said that the user must hear, as a note being left on records that are gone.
+    private string? _said;
 
     // The account the last record was typed into, which the next one starts in: kept while the tab is shown.
     private int? _lastAccountId;
@@ -371,10 +374,8 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     }
 
     // What was read is shown: the month of the statement's last row, with no search that could hide it.
-    private async Task ShowImportedAsync(StatementImport import)
+    private async Task ShowImportedAsync(DateOnly lastDate)
     {
-        if (import.LastDate is not { } lastDate) return;
-
         _search = "";
         _typed++;
 
@@ -435,7 +436,14 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
         _explaining = chosen;
     }
 
-    // The ticks stay after the note, since the same records are often explained next.
+    private void StartNoting()
+    {
+        _isNoting = true;
+        _said = null;
+    }
+
+    // The ticks stay after the note, since the same records are often explained next. A change the user
+    // made takes no token: it is stored whatever page is shown by then.
     private async Task NoteChosenAsync(string note)
     {
         var chosen = (_records ?? []).Where(record => _chosen.Contains(record.Id)).Select(record => record.Id).ToList();
@@ -443,7 +451,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
 
         if (chosen.Count == 0) return;
 
-        await recordService.SetNotesAsync(chosen, note, DisposalToken);
+        _said = ChangeText.OfRecords(await recordService.SetNotesAsync(chosen, note));
     }
 
     // A planned line for one record: where the record is one of several that repeat, the line is made of
@@ -477,21 +485,22 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
 
     private async Task DeleteAccountAsync(int accountId)
     {
-        await accountService.DeleteAsync(accountId, DisposalToken);
+        await accountService.DeleteAsync(accountId);
         _deletingAccountId = null;
     }
 
+    // A record that is gone already is what was asked for, and says nothing.
     private async Task DeleteRecordAsync(int recordId)
     {
-        await recordService.DeleteAsync(recordId, DisposalToken);
+        await recordService.DeleteAsync(recordId);
         _deletingRecordId = null;
     }
 
-    // An account or a record changed, or a planned line or a plot that a record names: the event comes
-    // from that code, so go back through the renderer.
-    private void OnChanged(DataChange change)
+    // An account or a record changed, or a planned line or a plot that a record names, of this pool or of
+    // one that is not said (D54): the event comes from that code, so go back through the renderer.
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is not (DataChange.Records or DataChange.Plan or DataChange.Plots)) return;
+        if (!notice.IsAny(DataChange.Records, DataChange.Plan, DataChange.Plots) || !notice.MayConcern(_loadedPoolId)) return;
 
         _ = InvokeAsync(async () =>
         {

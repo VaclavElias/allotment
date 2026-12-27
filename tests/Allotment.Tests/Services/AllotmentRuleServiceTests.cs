@@ -16,7 +16,7 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
         var holiday = (await plotService.CreateAsync(pool.Id, "Holiday", token))!;
         var ruleService = services.GetRequiredService<AllotmentRuleService>();
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Plan ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Plan) ? 1 : 0;
 
         // What a kind has no use for is left out of what is stored, whatever the input holds.
         await ruleService.CreateAsync(pool.Id, Input(bills.Id, AllotmentRuleKind.Needs) with { Amount = 5m, Currency = "GBP", Percentage = 5m }, token);

@@ -172,9 +172,9 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     }
 
     // A line, a rule or a plot changed: the event comes from that code, so go back through the renderer.
-    private void OnChanged(DataChange change)
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is not (DataChange.Plan or DataChange.Plots or DataChange.Pools)) return;
+        if (!notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools)) return;
 
         _ = InvokeAsync(async () =>
         {

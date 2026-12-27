@@ -110,33 +110,58 @@ public class HouseholdMembersTests(HouseholdDatabase shared, DatabaseFixture dat
     }
 
     [Fact]
-    public async Task AnEditorsSaveOfARecordsPlots_TakesAwayThePartInAPoolTheEditorDoesNotSee()
+    public async Task AnEditorsSaveOfARecordsPlots_IsRefused_WhereAPartIsInAPoolTheEditorDoesNotSee_AndTheNoteIsTheirs()
     {
         var token = TestContext.Current.CancellationToken;
         var household = await Household.CreateAsync(database, token);
         var record = household.RecordOf("HARDWARE STORE");
+        var deposit = household.RecordOf("FERRY DEPOSIT");
         await using var owners = household.SignIn(household.Owner);
         await using var editors = household.SignIn(household.Editor);
+        var explaining = editors.GetRequiredService<ExplainingService>();
+        var notTheirs = ChangeResult.Refused(ExplainingService.DivisionIsNotYours);
 
         (await PartsOfAsync(owners, household, record, token)).Should().Equal(("Car", -22.51m), ("House", -22.50m));
 
-        // The editor is shown House alone, and saves what is shown.
-        await editors.GetRequiredService<RecordService>().ExplainAsync([record.Id], ExplanationInput.Plots(new RecordShareInput(household.House.Id)), token);
+        // The editor is shown House alone, and saves what is shown: how the record is divided is not theirs
+        // to change, since the part they do not see would go (D66).
+        (await explaining.ExplainAsync([record.Id], ExplanationInput.Plots(new RecordShareInput(household.House.Id)), token)).Should().Be(notTheirs);
+        (await explaining.ExplainAsync([record.Id], ExplanationInput.Of(RecordExplanation.Transfer), token)).Should().Be(notTheirs);
+        (await explaining.ExplainAsync([record.Id], ExplanationInput.Line(household.Cottage.Id), token)).Should().Be(notTheirs);
 
-        (await PartsOfAsync(owners, household, record, token)).Should().Equal(("House", -45.01m));
+        (await PartsOfAsync(owners, household, record, token)).Should().Equal(("Car", -22.51m), ("House", -22.50m));
+
+        // The note is the editor's to write (Q46).
+        (await editors.GetRequiredService<RecordService>().SetNoteAsync(record.Id, "Paint and brushes", token)).Should().Be(ChangeResult.Stored);
+
+        // A part that came after the editor's dialog opened is asked too: the stored parts are what counts.
+        (await PartsOfAsync(editors, household, deposit, token)).Should().Equal(("Holiday", -20.03m));
+        await owners.GetRequiredService<ExplainingService>().ExplainAsync([deposit.Id], ExplanationInput.Plots(new RecordShareInput(household.Holiday.Id), new RecordShareInput(household.Car.Id)), token);
+
+        (await explaining.ExplainAsync([deposit.Id], ExplanationInput.Plots(new RecordShareInput(household.Holiday.Id, 3)), token)).Should().Be(notTheirs);
+        (await PartsOfAsync(owners, household, deposit, token)).Should().HaveCount(2);
+
+        // Among several records, the one that is the editor's to divide is changed and the other is counted.
+        var garage = household.RecordOf("VILLAGE GARAGE");
+        var fromEveryday = household.RecordOf("FROM EVERYDAY");
+
+        (await explaining.ExplainAsync([fromEveryday.Id, garage.Id], ExplanationInput.Plots(new RecordShareInput(household.House.Id)), token)).Should().BeEquivalentTo(new { Outcome = ChangeOutcome.Stored, Changed = 1, Left = 1 });
+        (await PartsOfAsync(owners, household, garage, token)).Should().Equal(("Car", -18.40m));
     }
 
     [Fact]
-    public async Task AnEditorsSaveOfALinesParts_KeepsTheWeightOfThePartNotSeen_AndMovesWhatItComesTo()
+    public async Task AnEditorsSaveOfALinesParts_IsRefused_WhereAPartIsInAPoolTheEditorDoesNotSee_AndTheNameTheAmountAndTheDaysAreTheirs()
     {
         var token = TestContext.Current.CancellationToken;
         var household = await Household.CreateAsync(database, token);
         var cottage = household.Cottage;
         await using var owners = household.SignIn(household.Owner);
         await using var editors = household.SignIn(household.Editor);
+        var lines = editors.GetRequiredService<PlannedLineService>();
 
         (await PartsOfAsync(owners, household, cottage, token)).Should().Equal(("Car", 1m, 15m), ("House", 1m, 15m));
 
+        // The editor is shown House alone, with its weight.
         var asShown = new PlannedLineInput
         {
             Name = cottage.Name,
@@ -144,11 +169,36 @@ public class HouseholdMembersTests(HouseholdDatabase shared, DatabaseFixture dat
             Currency = cottage.Currency,
             StartsOn = cottage.StartsOn,
             IntervalMonths = cottage.IntervalMonths,
-            Shares = [new PlannedShareInput(household.House.Id, 2)]
+            Shares = [new PlannedShareInput(household.House.Id)]
         };
-        await editors.GetRequiredService<PlannedLineService>().UpdateAsync(cottage.Id, asShown, token);
 
-        // Car's weight is as it was, and Car's part is 10 where it was 15.
+        // Another weight would make Car's part 10 where it is 15, and another plot in House's place or beside
+        // it would move it too: how the line is divided is not the editor's to change (D66).
+        PlannedShareInput[][] otherDivisions =
+        [
+            [new PlannedShareInput(household.House.Id, 2)],
+            [new PlannedShareInput(household.Holiday.Id)],
+            [new PlannedShareInput(household.House.Id), new PlannedShareInput(household.Holiday.Id)]
+        ];
+
+        foreach (var shares in otherDivisions)
+        {
+            var save = () => lines.UpdateAsync(cottage.Id, asShown with { Shares = shares }, token);
+
+            (await save.Should().ThrowAsync<ArgumentException>()).WithMessage($"{ExplainingService.DivisionIsNotYours}*");
+        }
+
+        (await PartsOfAsync(owners, household, cottage, token)).Should().Equal(("Car", 1m, 15m), ("House", 1m, 15m));
+
+        // Its name, its amount and its days are the editor's (Q46), with the division as it was shown.
+        await lines.UpdateAsync(cottage.Id, asShown with { Name = "The cottage's rent", Amount = 40m, StartsOn = cottage.StartsOn.AddDays(1) }, token);
+
+        (await PartsOfAsync(owners, household, cottage, token)).Should().Equal(("Car", 1m, 20m), ("House", 1m, 20m));
+        (await PartsOfAsync(editors, household, cottage, token)).Should().Equal(("House", 1m, 20m));
+
+        // The owner, who may change both plots, divides it as they like.
+        await owners.GetRequiredService<PlannedLineService>().UpdateAsync(cottage.Id, asShown with { Shares = [new PlannedShareInput(household.House.Id, 2), new PlannedShareInput(household.Car.Id)] }, token);
+
         (await PartsOfAsync(owners, household, cottage, token)).Should().Equal(("Car", 1m, 10m), ("House", 2m, 20m));
     }
 

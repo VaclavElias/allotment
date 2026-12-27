@@ -56,7 +56,7 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         var account = await NewAccountAsync(services, balance: 100m, token: token);
         var importService = services.GetRequiredService<StatementImportService>();
 
-        var preview = (await importService.GetPreviewAsync(account.Id, _january, token))!;
+        var preview = (await importService.GetPreviewAsync(account.Id, _january, token)).Preview!;
 
         preview.Should().BeEquivalentTo(new
         {
@@ -85,9 +85,9 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         var account = await NewAccountAsync(services, balance: 100m, token: token);
         var importService = services.GetRequiredService<StatementImportService>();
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Records ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Records) ? 1 : 0;
 
-        var import = (await importService.CreateAsync(account.Id, _january, token))!;
+        var import = await database.MadeImportAsync(importService.ReadInAsync(account.Id, _january, token), token);
 
         import.Should().BeEquivalentTo(new { AccountId = account.Id, UserId = (int?)user.Id, Reader = "Lloyds Bank", RowsRead = 4, RowsNew = 4, FirstDate = (DateOnly?)new DateOnly(2027, 1, 12), LastDate = (DateOnly?)new DateOnly(2027, 1, 14) });
         changes.Should().Be(1);
@@ -116,18 +116,18 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         await using var services = await database.SignInNewUserAsync(token);
         var account = await NewAccountAsync(services, token: token);
         var importService = services.GetRequiredService<StatementImportService>();
-        await importService.CreateAsync(account.Id, _january, token);
+        await importService.ReadInAsync(account.Id, _january, token);
 
-        var preview = (await importService.GetPreviewAsync(account.Id, _januaryAndMore, token))!;
+        var preview = (await importService.GetPreviewAsync(account.Id, _januaryAndMore, token)).Preview!;
         preview.Should().BeEquivalentTo(new { RowsRead = 6, HoldsNow = 301.59m, HoldsAfter = 2692.00m });
         preview.NewRows.Select(row => row.Description).Should().Equal("CORNER GROCER", "SALARY");
 
-        var second = (await importService.CreateAsync(account.Id, _januaryAndMore, token))!;
+        var second = await database.MadeImportAsync(importService.ReadInAsync(account.Id, _januaryAndMore, token), token);
         second.Should().BeEquivalentTo(new { RowsRead = 6, RowsNew = 2 });
         (await RecordsAsync(account.Id, token)).Should().HaveCount(6);
 
-        (await importService.GetPreviewAsync(account.Id, _januaryAndMore, token))!.NewRows.Should().BeEmpty();
-        (await importService.CreateAsync(account.Id, _januaryAndMore, token)).Should().BeNull("nothing in the file is new");
+        (await importService.GetPreviewAsync(account.Id, _januaryAndMore, token)).Preview!.NewRows.Should().BeEmpty();
+        (await importService.ReadInAsync(account.Id, _januaryAndMore, token)).Result.Should().Be(ChangeResult.Unchanged, "nothing in the file is new");
         (await importService.GetAccountImportsAsync(account.Id, token)).Select(listed => listed.Records).Should().Equal(2, 4);
         (await RecordsAsync(account.Id, token)).Should().HaveCount(6);
     }
@@ -140,10 +140,10 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         var account = await NewAccountAsync(services, "EUR", 500m, new DateOnly(2027, 1, 13), token: token);
         var importService = services.GetRequiredService<StatementImportService>();
 
-        var preview = (await importService.GetPreviewAsync(account.Id, _slovak, token))!;
+        var preview = (await importService.GetPreviewAsync(account.Id, _slovak, token)).Preview!;
         preview.Should().BeEquivalentTo(new { Reader = "Slovenská sporiteľňa", RowsRead = 3, HoldsNow = 500m, HoldsAfter = 458.80m, SaysBalance = false });
 
-        await importService.CreateAsync(account.Id, _slovak, token);
+        await importService.ReadInAsync(account.Id, _slovak, token);
 
         // The rows of 12 and 13 January are in what was said for the 13th, and the one of the 14th is added to it.
         var standing = (await services.GetRequiredService<BankAccountService>().GetPoolAccountsAsync(account.PoolId, token)).Single();
@@ -161,11 +161,11 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         var card = await NewAccountAsync(services, balance: -100m, numberEnd: "4321", token: token);
         var importService = services.GetRequiredService<StatementImportService>();
 
-        var preview = (await importService.GetPreviewAsync(card.Id, _card, token))!;
+        var preview = (await importService.GetPreviewAsync(card.Id, _card, token)).Preview!;
         preview.Should().BeEquivalentTo(new { Reader = "Lloyds Bank", RowsRead = 3, HoldsNow = -100m, HoldsAfter = -42.49m, SaysBalance = false });
 
-        await importService.CreateAsync(card.Id, _card, token);
-        await importService.CreateAsync(card.Id, _card, token);
+        await importService.ReadInAsync(card.Id, _card, token);
+        await importService.ReadInAsync(card.Id, _card, token);
 
         // The file names no card, so the account keeps the number it was given, and a file read again adds nothing.
         var standing = (await services.GetRequiredService<BankAccountService>().GetPoolAccountsAsync(card.PoolId, token)).Single();
@@ -189,15 +189,15 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         var recordService = services.GetRequiredService<RecordService>();
         var importService = services.GetRequiredService<StatementImportService>();
 
-        var coffee = (await recordService.CreateAsync(account.Id, new RecordInput { Date = new DateOnly(2027, 1, 10), Description = "Coffee by the river", Amount = -17m, Note = "With a friend" }, token))!;
-        var groceries = (await recordService.CreateAsync(account.Id, new RecordInput { Date = new DateOnly(2027, 1, 13), Description = "corner grocer", Amount = -4.34m }, token))!;
-        var cash = (await recordService.CreateAsync(account.Id, new RecordInput { Date = new DateOnly(2027, 1, 13), Description = "Cash taken out", Amount = -99m }, token))!;
+        var coffee = await database.MadeRecordAsync(recordService.CreateAsync(account.Id, new RecordInput { Date = new DateOnly(2027, 1, 10), Description = "Coffee by the river", Amount = -17m, Note = "With a friend" }, token), token);
+        var groceries = await database.MadeRecordAsync(recordService.CreateAsync(account.Id, new RecordInput { Date = new DateOnly(2027, 1, 13), Description = "corner grocer", Amount = -4.34m }, token), token);
+        var cash = await database.MadeRecordAsync(recordService.CreateAsync(account.Id, new RecordInput { Date = new DateOnly(2027, 1, 13), Description = "Cash taken out", Amount = -99m }, token), token);
 
-        var preview = (await importService.GetPreviewAsync(account.Id, _january, token))!;
+        var preview = (await importService.GetPreviewAsync(account.Id, _january, token)).Preview!;
         preview.Should().BeEquivalentTo(new { RowsRead = 4, Typed = 2, HoldsNow = 192.63m, HoldsAfter = 301.59m });
         preview.NewRows.Should().HaveCount(4);
 
-        var import = (await importService.CreateAsync(account.Id, _january, token))!;
+        var import = await database.MadeImportAsync(importService.ReadInAsync(account.Id, _january, token), token);
         import.RowsNew.Should().Be(4);
 
         var records = await RecordsAsync(account.Id, token);
@@ -221,23 +221,23 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         await using var services = await database.SignInNewUserAsync(token);
         var account = await NewAccountAsync(services, token: token);
         var importService = services.GetRequiredService<StatementImportService>();
-        var first = (await importService.CreateAsync(account.Id, _january, token))!;
-        var second = (await importService.CreateAsync(account.Id, _januaryAndMore, token))!;
+        var first = await database.MadeImportAsync(importService.ReadInAsync(account.Id, _january, token), token);
+        var second = await database.MadeImportAsync(importService.ReadInAsync(account.Id, _januaryAndMore, token), token);
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Records ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Records) ? 1 : 0;
 
         // A record deleted on its own is no longer the import's, and its row is new again.
         var cafe = (await RecordsAsync(account.Id, token)).Single(record => record.Description == "RIVER CAFE");
         await services.GetRequiredService<RecordService>().DeleteAsync(cafe.Id, token);
         (await importService.GetAccountImportsAsync(account.Id, token)).Single(listed => listed.Id == first.Id).Records.Should().Be(3);
-        (await importService.GetPreviewAsync(account.Id, _january, token))!.NewRows.Select(row => row.Description).Should().Equal("RIVER CAFE");
+        (await importService.GetPreviewAsync(account.Id, _january, token)).Preview!.NewRows.Select(row => row.Description).Should().Equal("RIVER CAFE");
 
         await importService.DeleteAsync(first.Id, token);
 
         changes.Should().Be(2);
         (await RecordsAsync(account.Id, token)).Select(record => record.Description).Should().Equal("CORNER GROCER", "SALARY");
         (await importService.GetAccountImportsAsync(account.Id, token)).Should().ContainSingle().Which.Id.Should().Be(second.Id);
-        (await importService.GetPreviewAsync(account.Id, _january, token))!.NewRows.Should().HaveCount(4);
+        (await importService.GetPreviewAsync(account.Id, _january, token)).Preview!.NewRows.Should().HaveCount(4);
     }
 
     [Fact]
@@ -260,13 +260,16 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
             (pounds.Id, tooManyRows, "*20,001 rows*at most 20,000*")
         ];
 
+        var seen = (await importService.GetPreviewAsync(pounds.Id, _january, token)).Preview!;
+
         foreach (var (accountId, file, reason) in refused)
         {
-            var preview = () => importService.GetPreviewAsync(accountId, file, token);
-            var create = () => importService.CreateAsync(accountId, file, token);
+            var shown = await importService.GetPreviewAsync(accountId, file, token);
+            var stored = await importService.CreateAsync(accountId, file, seen, token);
 
-            (await preview.Should().ThrowAsync<StatementRefusedException>()).WithMessage(reason);
-            (await create.Should().ThrowAsync<StatementRefusedException>()).WithMessage(reason);
+            shown.Preview.Should().BeNull();
+            shown.Result.Refusal.Should().Match(reason);
+            stored.Should().Be(shown, "storing refuses what the preview refused, with the same sentence");
         }
 
         (await RecordsAsync(pounds.Id, token)).Should().BeEmpty();
@@ -302,24 +305,177 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         var viewerImports = viewerServices.GetRequiredService<StatementImportService>();
         var strangerImports = strangerServices.GetRequiredService<StatementImportService>();
 
-        var import = (await editorImports.CreateAsync(account.Id, _january, token))!;
+        var import = await database.MadeImportAsync(editorImports.ReadInAsync(account.Id, _january, token), token);
         import.UserId.Should().Be(editor.Id);
 
-        (await viewerImports.GetPreviewAsync(account.Id, _januaryAndMore, token)).Should().BeNull();
-        (await viewerImports.CreateAsync(account.Id, _januaryAndMore, token)).Should().BeNull();
-        await viewerImports.DeleteAsync(import.Id, token);
+        var shownToEditor = (await editorImports.GetPreviewAsync(account.Id, _januaryAndMore, token)).Preview!;
+        var notTheirs = new StatementAnswer(ChangeResult.Gone);
+
+        (await viewerImports.GetPreviewAsync(account.Id, _januaryAndMore, token)).Should().Be(notTheirs);
+        (await viewerImports.CreateAsync(account.Id, _januaryAndMore, shownToEditor, token)).Should().Be(notTheirs);
+        (await viewerImports.DeleteAsync(import.Id, token)).Should().Be(ChangeResult.Gone);
         (await viewerImports.GetAccountImportsAsync(account.Id, token)).Should().ContainSingle().Which.Records.Should().Be(4);
 
-        (await strangerImports.GetPreviewAsync(account.Id, _januaryAndMore, token)).Should().BeNull();
-        (await strangerImports.CreateAsync(account.Id, _januaryAndMore, token)).Should().BeNull();
-        await strangerImports.DeleteAsync(import.Id, token);
+        (await strangerImports.GetPreviewAsync(account.Id, _januaryAndMore, token)).Should().Be(notTheirs);
+        (await strangerImports.CreateAsync(account.Id, _januaryAndMore, shownToEditor, token)).Should().Be(notTheirs);
+        (await strangerImports.DeleteAsync(import.Id, token)).Should().Be(ChangeResult.Gone);
         (await strangerImports.GetAccountImportsAsync(account.Id, token)).Should().BeEmpty();
 
         (await RecordsAsync(account.Id, token)).Should().HaveCount(4);
 
-        await ownerServices.GetRequiredService<StatementImportService>().DeleteAsync(import.Id, token);
+        (await ownerServices.GetRequiredService<StatementImportService>().DeleteAsync(import.Id, token)).Should().Be(ChangeResult.Stored);
 
         (await RecordsAsync(account.Id, token)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TwoReadingsOfOneFileAtOnce_LeaveItsRowsOnce_AndTwoRowsAlikeStayTwo()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherWindow;
+        var card = await NewAccountAsync(otherWindow, numberEnd: "4321", token: token);
+        var otherImports = otherWindow.GetRequiredService<StatementImportService>();
+
+        // Two coffees of one day, which the file says in two rows that are alike, and a book.
+        var file = Encoding.UTF8.GetBytes("""
+            "Transaction Date","Transaction Cleared Date","Transaction Type","Transaction Description","Transaction Amount"
+            "13/01/2027","14/01/2027","Not Available","RIVER CAFE","3"
+            "13/01/2027","14/01/2027","Not Available","RIVER CAFE","3"
+            "11/01/2027","13/01/2027","Online/phone/mail order purchase","HILL BOOKSHOP","12.99"
+            """);
+
+        var shown = (await otherImports.GetPreviewAsync(card.Id, file, token)).Preview!;
+        shown.NewRows.Should().HaveCount(3);
+
+        // Both windows were shown the same and both add: the second starts while the first is storing.
+        Task<StatementAnswer>? second = null;
+        var meanwhile = new BeforeCommand(BeforeCommand.InsertsInto("StatementImports"), async () =>
+        {
+            second = otherImports.CreateAsync(card.Id, file, shown, token);
+            await database.WaitUntilBlockedAsync(second, token);
+
+            second.IsCompleted.Should().BeFalse("the second reading waits for the account's row, which the first holds");
+        });
+        await using var services = database.CreateServicesFor(user, meanwhile);
+
+        var first = await services.GetRequiredService<StatementImportService>().CreateAsync(card.Id, file, shown, token);
+        var late = await second!;
+
+        first.Result.IsStored.Should().BeTrue();
+        late.Result.Should().Be(ChangeResult.ChangedMeanwhile);
+        late.Preview!.NewRows.Should().BeEmpty("it read the account again under the lock, and the rows were there");
+        (await RecordsAsync(card.Id, token)).Select(record => record.Description).Should().Equal("HILL BOOKSHOP", "RIVER CAFE", "RIVER CAFE");
+        (await otherImports.GetAccountImportsAsync(card.Id, token)).Should().ContainSingle().Which.Records.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task ATypedRecordChangedAfterThePreview_StoresNothing_AndTheNewPreviewComesBack()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var services = await database.SignInNewUserAsync(token);
+        var account = await NewAccountAsync(services, balance: 312.97m, token: token);
+        var recordService = services.GetRequiredService<RecordService>();
+        var importService = services.GetRequiredService<StatementImportService>();
+        var coffee = TestChanges.MadeIdOf(await recordService.CreateAsync(account.Id, new RecordInput { Date = new DateOnly(2027, 1, 10), Description = "Coffee by the river", Amount = -17m }, token));
+        var changes = 0;
+
+        var shown = (await importService.GetPreviewAsync(account.Id, _january, token)).Preview!;
+        shown.Typed.Should().Be(1);
+        shown.IsSameAs((await importService.GetPreviewAsync(account.Id, _january, token)).Preview!).Should().BeTrue("the account is as it was");
+
+        // The coffee is given another amount before the file is added: it is no longer the bank's row.
+        await recordService.UpdateAsync(coffee, new RecordInput { Date = new DateOnly(2027, 1, 10), Description = "Coffee by the river", Amount = -18m }, token);
+        services.GetRequiredService<ChangeNotifier>().Changed += _ => changes++;
+
+        var late = await importService.CreateAsync(account.Id, _january, shown, token);
+
+        late.Result.Should().Be(ChangeResult.ChangedMeanwhile);
+        late.Preview!.Typed.Should().Be(0);
+        late.Preview.HoldsAfter.Should().Be(shown.HoldsAfter, "the statement says what the account holds");
+        changes.Should().Be(0);
+        (await importService.GetAccountImportsAsync(account.Id, token)).Should().BeEmpty();
+        (await RecordsAsync(account.Id, token)).Should().ContainSingle("nothing was stored").Which.Description.Should().Be("Coffee by the river");
+
+        // What is shown now is what is stored.
+        (await importService.CreateAsync(account.Id, _january, late.Preview, token)).Result.IsStored.Should().BeTrue();
+        (await RecordsAsync(account.Id, token)).Should().HaveCount(5);
+        changes.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AnEditAndADeletionOfTypedRecords_WaitForTheReadingThatTakesThem()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherWindow;
+        var account = await NewAccountAsync(otherWindow, balance: 312.97m, token: token);
+        var otherRecords = otherWindow.GetRequiredService<RecordService>();
+        var coffee = TestChanges.MadeIdOf(await otherRecords.CreateAsync(account.Id, new RecordInput { Date = new DateOnly(2027, 1, 10), Description = "Coffee by the river", Amount = -17m }, token));
+        var groceries = TestChanges.MadeIdOf(await otherRecords.CreateAsync(account.Id, new RecordInput { Date = new DateOnly(2027, 1, 13), Description = "corner grocer", Amount = -4.34m }, token));
+
+        var shown = (await otherWindow.GetRequiredService<StatementImportService>().GetPreviewAsync(account.Id, _january, token)).Preview!;
+        shown.Typed.Should().Be(2);
+
+        // While the reading stores, a second window changes one of the typed records and deletes the other.
+        Task<ChangeResult>? edit = null;
+        Task<ChangeResult>? deletion = null;
+        var meanwhile = new BeforeCommand(BeforeCommand.InsertsInto("StatementImports"), async () =>
+        {
+            edit = otherRecords.UpdateAsync(coffee, new RecordInput { Date = new DateOnly(2027, 1, 10), Description = "Coffee by the river", Amount = -18m }, token);
+            await database.WaitUntilBlockedAsync(edit, token);
+            deletion = otherRecords.DeleteAsync(groceries, token);
+            await database.WaitUntilBlockedAsync(deletion, token);
+
+            edit.IsCompleted.Should().BeFalse("the edit waits for the account's row, which the reading holds");
+            deletion.IsCompleted.Should().BeFalse("and so does the deletion");
+        });
+        await using var services = database.CreateServicesFor(user, meanwhile);
+
+        var read = await services.GetRequiredService<StatementImportService>().CreateAsync(account.Id, _january, shown, token);
+        var edited = await edit!;
+        var deleted = await deletion!;
+
+        read.Result.IsStored.Should().BeTrue("the typed records were there for it, as the preview said");
+        edited.Refusal.Should().Match("*the bank's*", "the record took the bank's row, so it is no longer changed by hand");
+        deleted.Should().Be(ChangeResult.Stored, "a record of a statement is deleted like any other");
+
+        var records = await RecordsAsync(account.Id, token);
+        records.Should().HaveCount(3);
+        records.Single(record => record.Id == coffee).Should().BeEquivalentTo(new { Description = "RIVER CAFE", Amount = -17m, Note = "Coffee by the river", ImportId = read.Result.MadeId });
+    }
+
+    [Fact]
+    public async Task AReadingThatMeetsAnImportBeingTakenBack_WaitsForIt_AndStoresNothing()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherWindow;
+        var account = await NewAccountAsync(otherWindow, token: token);
+        var otherImports = otherWindow.GetRequiredService<StatementImportService>();
+        var first = TestChanges.MadeIdOf((await otherImports.ReadInAsync(account.Id, _january, token)).Result);
+
+        var shown = (await otherImports.GetPreviewAsync(account.Id, _januaryAndMore, token)).Preview!;
+        shown.NewRows.Should().HaveCount(2);
+
+        // The first import is taken back, and before its records go a second window adds the later file.
+        Task<StatementAnswer>? reading = null;
+        var meanwhile = new BeforeCommand(BeforeCommand.DeletesFrom("Records"), async () =>
+        {
+            reading = otherImports.CreateAsync(account.Id, _januaryAndMore, shown, token);
+            await database.WaitUntilBlockedAsync(reading, token);
+
+            reading.IsCompleted.Should().BeFalse("the reading waits for the account's row, which the deletion holds");
+        });
+        await using var services = database.CreateServicesFor(user, meanwhile);
+
+        (await services.GetRequiredService<StatementImportService>().DeleteAsync(first, token)).Should().Be(ChangeResult.Stored);
+        var late = await reading!;
+
+        late.Result.Should().Be(ChangeResult.ChangedMeanwhile);
+        late.Preview!.NewRows.Should().HaveCount(6, "every row of the file is new now");
+        (await RecordsAsync(account.Id, token)).Should().BeEmpty("two rows that were shown as new are not added to an account that lost the other four");
+        (await otherImports.GetAccountImportsAsync(account.Id, token)).Should().BeEmpty();
     }
 
     private static byte[] Lloyds(string[] rows) => Encoding.UTF8.GetBytes(string.Join('\n', rows.Prepend(LloydsHeadings)));

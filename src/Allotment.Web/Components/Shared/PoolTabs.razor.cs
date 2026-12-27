@@ -54,11 +54,12 @@ public partial class PoolTabs(RecordQueries recordQueries, RecordRuleService rul
     public string? Class { get; set; }
 
     /// <summary>
-    /// Raised with how many records of the pool are not explained yet, once it is counted and whenever it
-    /// is another number, for a page that shows the number elsewhere too.
+    /// Raised with how many records of a pool are not explained yet, once it is counted and whenever it is
+    /// another number, for a page that shows the number elsewhere too. The count says its pool, so a page
+    /// that went on to another pool does not take it for that one's (D54).
     /// </summary>
     [Parameter]
-    public EventCallback<int> OnUnexplained { get; set; }
+    public EventCallback<(int PoolId, int Unexplained)> OnUnexplained { get; set; }
 
     private string Current => IsAbove ? "true" : "page";
 
@@ -110,19 +111,19 @@ public partial class PoolTabs(RecordQueries recordQueries, RecordRuleService rul
         if (_told == (poolId, unexplained)) return;
 
         _told = (poolId, unexplained);
-        await OnUnexplained.InvokeAsync(unexplained);
+        await OnUnexplained.InvokeAsync((poolId, unexplained));
     }
 
-    // A record, a rule, a line or a plot changed: the event comes from that code, so go back through the renderer.
-    private void OnChanged(DataChange change)
+    // A record, a rule, a line or a plot changed, of this pool or of one that is not said: the event comes
+    // from that code, so go back through the renderer.
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is DataChange.Records or DataChange.Pools or DataChange.Plots or DataChange.Plan)
+        if (!notice.IsAny(DataChange.Records, DataChange.Pools, DataChange.Plots, DataChange.Plan) || !notice.MayConcern(_countedPoolId)) return;
+
+        _ = InvokeAsync(async () =>
         {
-            _ = InvokeAsync(async () =>
-            {
-                await CountAsync();
-                StateHasChanged();
-            });
-        }
+            await CountAsync();
+            StateHasChanged();
+        });
     }
 }

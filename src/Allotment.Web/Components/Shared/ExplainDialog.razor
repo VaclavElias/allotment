@@ -101,6 +101,11 @@
                 </div>
             }
 
+            @if (Held > 0)
+            {
+                <p class="fs-sm fg-2 mb-0">@HeldText</p>
+            }
+
             @if (_error is not null)
             {
                 <div class="alert theme-danger mb-0" role="alert">@_error</div>

@@ -61,7 +61,7 @@ public partial class Overview(ProjectionService projectionService, UserSettingsS
 
     // A pool, a plot, the plan or a rate changed, in the sidebar or in the dialog: the event comes from that
     // code, so go back through the renderer.
-    private void OnChanged(DataChange change)
+    private void OnChanged(ChangeNotice notice)
     {
         _ = InvokeAsync(async () =>
         {

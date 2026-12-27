@@ -18,6 +18,28 @@ public class RecordPatternTests
     }
 
     [Theory]
+    [InlineData("corner grocer", true)]
+    [InlineData(" noodle bar ,, river cafe, ", true)]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    [InlineData(" , ,", false)]
+    public void ARulesText_HasWordsToLookFor(string? text, bool isTaken)
+    {
+        (RecordPattern.Refusal(text) is null).Should().Be(isTaken);
+    }
+
+    [Fact]
+    public void ARulesText_IsNoLongerThanItsColumn_OnceItsPhrasesAreJoined()
+    {
+        var longest = new string('w', RecordRule.ContainsMaxLength);
+
+        RecordPattern.Refusal(longest).Should().BeNull();
+        RecordPattern.Refusal($"  {longest} ,, ").Should().BeNull("blanks and empty phrases do not count");
+        RecordPattern.Refusal(longest + "w").Should().Match("*words to look for*200 characters at most*");
+    }
+
+    [Theory]
     [InlineData("noodle bar, river cafe", "RIVER CAFE 0001", true)]
     [InlineData("noodle bar , ,river  cafe,", "THE NOODLE BAR", true)]
     [InlineData("noodle bar, river cafe", "NOODLE CAFE", false)]

@@ -52,6 +52,16 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
+    /// <summary>
+    /// A bank account read so that its row stays locked until the transaction ends, which the caller must
+    /// have begun. Whoever reads it this way waits for everybody else who did, and no plain read waits: it is
+    /// SQL Server's update lock. An account that is gone gives nothing. A statement is read into an account
+    /// under it, and a record typed by hand is changed or deleted and an import taken back under it too, so
+    /// none of them decides on rows another is changing (D55).
+    /// </summary>
+    public IQueryable<Account> LockedBankAccount(int accountId) =>
+        Accounts.FromSql($"SELECT * FROM dbo.Accounts WITH (UPDLOCK, ROWLOCK) WHERE Id = {accountId}");
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<DateTime>()

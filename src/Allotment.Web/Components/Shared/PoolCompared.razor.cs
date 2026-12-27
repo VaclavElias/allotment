@@ -281,7 +281,7 @@ public partial class PoolCompared(ComparisonService comparisonService, ChangeNot
     private string? Narrow(int index) => index == _shown ? null : "d-none md:d-table-cell";
 
     // A record, a line, a plot or a rate changed: the event comes from that code, so go back through the renderer.
-    private void OnChanged(DataChange change)
+    private void OnChanged(ChangeNotice notice)
     {
         _ = InvokeAsync(async () =>
         {

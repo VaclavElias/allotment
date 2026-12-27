@@ -1,8 +1,9 @@
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// A dialog that types a record into an account, or changes one. Whoever shows it takes it away when
-/// <see cref="OnClosed"/> is raised; the change reaches the pages as <see cref="DataChange.Records"/>.
+/// A dialog that types a record into an account, or changes one. Where the change was refused, the dialog
+/// stays open with what was typed and says why. Whoever shows it takes it away when <see cref="OnClosed"/>
+/// is raised; the change reaches the pages as <see cref="DataChange.Records"/>.
 /// </summary>
 public partial class RecordDialog(RecordService recordService) : CancellableComponent
 {
@@ -88,36 +89,34 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
         _isSaving = true;
         _error = null;
 
-        try
+        // What the service refuses says what is wrong, such as an amount that rounds to nothing, and the
+        // dialog stays with what was typed.
+        if (ChangeText.Of(await StoreAsync()) is { } text)
         {
-            if (IsFromStatement && Record is { } read)
-            {
-                await recordService.SetNoteAsync(read.Id, _note, DisposalToken);
-            }
-            else if (_amount is { } amount)
-            {
-                var input = new RecordInput { Date = _date, Description = _description, Amount = _isIn ? amount : -amount, Note = _note };
-
-                if (Record is { } record)
-                {
-                    await recordService.UpdateAsync(record.Id, input, DisposalToken);
-                }
-                else
-                {
-                    await recordService.CreateAsync(_accountId, input, DisposalToken);
-                    await OnAdded.InvokeAsync(_accountId);
-                }
-            }
-        }
-        catch (ArgumentException exception)
-        {
-            // What the service refuses says what is wrong, such as an amount that rounds to nothing.
-            _error = RefusalText.Of(exception);
+            _error = text;
             _isSaving = false;
             return;
         }
 
         await CloseAsync();
+    }
+
+    // A change the user made takes no token: it is stored whatever page is shown by then.
+    private async Task<ChangeResult> StoreAsync()
+    {
+        if (IsFromStatement && Record is { } read) return await recordService.SetNoteAsync(read.Id, _note);
+
+        if (_amount is not { } amount) return ChangeResult.Unchanged;
+
+        var input = new RecordInput { Date = _date, Description = _description, Amount = _isIn ? amount : -amount, Note = _note };
+
+        if (Record is { } record) return await recordService.UpdateAsync(record.Id, input);
+
+        var result = await recordService.CreateAsync(_accountId, input);
+
+        if (result.IsStored) await OnAdded.InvokeAsync(_accountId);
+
+        return result;
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;

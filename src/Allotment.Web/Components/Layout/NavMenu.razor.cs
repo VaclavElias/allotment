@@ -138,9 +138,9 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
     }
 
     // A pool of the user's changed, here or on a page: the event comes from that code, so go back through the renderer.
-    private void OnChanged(DataChange change)
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change != DataChange.Pools) return;
+        if (!notice.Is(DataChange.Pools)) return;
 
         _ = InvokeAsync(async () =>
         {

@@ -13,7 +13,7 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var lineService = services.GetRequiredService<PlannedLineService>();
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Plan ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Plan) ? 1 : 0;
 
         var salary = await lineService.CreateAsync(pool.Id, PlannedLineKind.Income, Input("  Salary  ", 2400.456m, new DateOnly(2027, 1, 25)), token);
 
@@ -231,7 +231,7 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
     }
 
     [Fact]
-    public async Task AnUpdate_LeavesTheSharesInPlotsTheUserMayNotChange()
+    public async Task AnUpdate_LeavesTheSharesInPlotsTheUserMayNotChange_AndRefusesAnotherDivisionOfSuchALine()
     {
         var token = TestContext.Current.CancellationToken;
         var (ownerServices, owner) = await database.CreateServicesForNewUserAsync(token);
@@ -259,11 +259,16 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         var editorLines = editorServices.GetRequiredService<PlannedLineService>();
         (await editorLines.GetPoolLinesAsync(shared.Id, token)).Should().ContainSingle().Which.Shares.Should().ContainSingle().Which.Amount.Should().Be(50m);
 
-        await editorLines.UpdateAsync(line.Id, Input("Energy", 120m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 3)]), token);
+        // Another weight for the plot the editor sees would move the part of the one they do not (D66).
+        var reweigh = () => editorLines.UpdateAsync(line.Id, Input("Energy", 120m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 3)]), token);
+
+        (await reweigh.Should().ThrowAsync<ArgumentException>()).WithMessage("*not yours to change*");
+
+        await editorLines.UpdateAsync(line.Id, Input("Energy", 120m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 1)]), token);
 
         var forOwner = (await ownerServices.GetRequiredService<PlannedLineService>().GetPoolLinesAsync(shared.Id, token)).Should().ContainSingle().Subject;
         forOwner.Amount.Should().Be(120m);
-        forOwner.Shares.Select(share => (share.PlotId, share.Parts, share.Amount)).Should().BeEquivalentTo([(sharedPlot.Id, 3m, 90m), (privatePlot.Id, 1m, 30m)]);
+        forOwner.Shares.Select(share => (share.PlotId, share.Parts, share.Amount)).Should().BeEquivalentTo([(sharedPlot.Id, 1m, 60m), (privatePlot.Id, 1m, 60m)]);
     }
 
     [Fact]

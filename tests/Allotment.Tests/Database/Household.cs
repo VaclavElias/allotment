@@ -156,7 +156,7 @@ public sealed class Household
         var joint = Made(await accounts.CreateAsync(together.Id, new AccountInput { Name = "Joint", Currency = "GBP", Balance = 900m, BalanceDate = _rateDay }, token));
         var euroCard = Made(await accounts.CreateAsync(together.Id, new AccountInput { Name = "Euro card", Currency = "EUR", Balance = -20.03m, BalanceDate = _rateDay }, token));
 
-        var book = new Book(services.GetRequiredService<RecordService>(), token);
+        var book = new Book(services.GetRequiredService<RecordService>(), services.GetRequiredService<ExplainingService>(), token);
 
         // Everyday's account: what the plan says, a transfer to the joint account, and what was said by hand.
         await book.AddAsync(current, "ACME PAYROLL", 2000m, ExplanationInput.Line(salary.Id), Monthly(25, 1, 5));
@@ -180,9 +180,9 @@ public sealed class Household
 
         // The rules for records come last: the one of the garage finds its record and gives it to Car.
         var recordRules = services.GetRequiredService<RecordRuleService>();
-        Made(await recordRules.CreateAsync(everyday.Id, new RecordRuleInput { Contains = "grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = groceries.Id }, token));
-        Made(await recordRules.CreateAsync(together.Id, new RecordRuleInput { Contains = "cottage co", Direction = RecordDirection.Out, Explanation = RecordExplanation.Line, PlannedLineId = cottage.Id }, token));
-        Made(await recordRules.CreateAsync(together.Id, new RecordRuleInput { Contains = "garage", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = car.Id }, token));
+        TestChanges.MadeIdOf(await recordRules.CreateAsync(everyday.Id, new RecordRuleInput { Contains = "grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = groceries.Id }, token));
+        TestChanges.MadeIdOf(await recordRules.CreateAsync(together.Id, new RecordRuleInput { Contains = "cottage co", Direction = RecordDirection.Out, Explanation = RecordExplanation.Line, PlannedLineId = cottage.Id }, token));
+        TestChanges.MadeIdOf(await recordRules.CreateAsync(together.Id, new RecordRuleInput { Contains = "garage", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = car.Id }, token));
 
         await database.AddMemberAsync(together.Id, editor.Id, PoolRole.Editor, token);
         await database.AddMemberAsync(together.Id, viewer.Id, PoolRole.Viewer, token);
@@ -194,6 +194,14 @@ public sealed class Household
         var travel = await editors.GetRequiredService<PoolService>().CreateAsync("Travel", "EUR", token);
         var tickets = Made(await editors.GetRequiredService<PlotService>().CreateAsync(travel.Id, "Tickets", token));
         var royalties = Made(await editors.GetRequiredService<PlannedLineService>().CreateAsync(travel.Id, PlannedLineKind.Income, Line("Royalties", 50m, "USD", Day(1, 20), 1), token));
+
+        // The records as they are stored, in the order they were added.
+        List<Record> records;
+
+        await using (var context = database.CreateContext())
+        {
+            records = await context.Records.AsNoTracking().Where(record => book.RecordIds.Contains(record.Id)).OrderBy(record => record.Id).ToListAsync(token);
+        }
 
         return new Household(database)
         {
@@ -220,7 +228,7 @@ public sealed class Household
             Joint = joint,
             EuroCard = euroCard,
             Rules = allotted,
-            Records = book.Records
+            Records = records
         };
     }
 
@@ -303,9 +311,9 @@ public sealed class Household
         made ?? throw new InvalidOperationException($"A service refused to add a {typeof(T).Name} to the household. Read the lines above the one that threw: what it adds to must be there and be its user's to change.");
 
     // Adds records to an account as typed by hand, and says of them what the household said.
-    private sealed class Book(RecordService records, CancellationToken token)
+    private sealed class Book(RecordService records, ExplainingService explaining, CancellationToken token)
     {
-        public List<Record> Records { get; } = [];
+        public List<int> RecordIds { get; } = [];
 
         public async Task AddAsync(Account account, string description, decimal amount, ExplanationInput? said, params DateOnly[] days)
         {
@@ -313,13 +321,12 @@ public sealed class Household
 
             foreach (var day in days)
             {
-                var record = Made(await records.CreateAsync(account.Id, new RecordInput { Date = day, Description = description, Amount = amount }, token));
-
-                Records.Add(record);
-                added.Add(record.Id);
+                added.Add(TestChanges.MadeIdOf(await records.CreateAsync(account.Id, new RecordInput { Date = day, Description = description, Amount = amount }, token)));
             }
 
-            if (said is not null) await records.ExplainAsync(added, said, token);
+            RecordIds.AddRange(added);
+
+            if (said is not null) await explaining.ExplainAsync(added, said, token);
         }
     }
 }

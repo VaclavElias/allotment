@@ -13,7 +13,7 @@ public class PoolServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var disposal = services;
         var poolService = services.GetRequiredService<PoolService>();
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Pools ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Pools) ? 1 : 0;
 
         var home = await poolService.CreateAsync("  Home  ", "GBP", token);
         var personal = await poolService.CreateAsync("Personal", "EUR", token);

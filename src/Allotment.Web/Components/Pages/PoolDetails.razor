@@ -15,7 +15,7 @@ else if (_pool is not null)
             <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")@(_counts.Accounts > 0 ? $", and with {Plural.Of(_counts.Accounts, "account", "accounts")} and {Plural.Of(_counts.Records, "record", "records")}" : null)? This cannot be undone.</DeleteQuestion>
             <ChildContent>
                 @* A tab keeps what the page has in the address besides it, the currency and what Flow and Months showed last. *@
-                <PoolTabs PoolId="_pool.Id" Shown="@ShownTab" Address="TabAddress" Class="ms-3" OnUnexplained="count => _unexplained = count" />
+                <PoolTabs PoolId="_pool.Id" Shown="@ShownTab" Address="TabAddress" Class="ms-3" OnUnexplained="counted => _unexplained = counted" />
 
                 @* The currency stands after the tabs, so they stay where they are when it becomes a switch. The
                    address holds the choice, as it holds the tab, so each of the two is a link, drawn as the tabs
@@ -80,7 +80,7 @@ else if (_pool is not null)
         else if (ShownTab == RecordsTab)
         {
             <div class="vstack gap-9">
-                <PoolRecords Pool="_pool" Find="@Find" Unexplained="_unexplained" @key="@($"records-{_pool.Id}")" />
+                <PoolRecords Pool="_pool" Find="@Find" Unexplained="Unexplained" @key="@($"records-{_pool.Id}")" />
             </div>
         }
         else if (ShownTab == RulesTab)

@@ -301,7 +301,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         var projections = services.GetRequiredService<ProjectionService>();
         var pools = services.GetRequiredService<PoolService>();
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Plan ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Plan) ? 1 : 0;
 
         var atItsStart = await projections.GetStandingAsync(pool.Id, _january, token);
         var inMarch = await projections.GetStandingAsync(pool.Id, _march, token);

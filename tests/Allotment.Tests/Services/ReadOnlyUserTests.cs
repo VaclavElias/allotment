@@ -10,7 +10,7 @@ namespace Allotment.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(UserSettingsService), typeof(AccountService), typeof(BankAccountService), typeof(RecordService), typeof(RecordRuleService), typeof(StatementImportService)];
+    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(UserSettingsService), typeof(AccountService), typeof(BankAccountService), typeof(RecordService), typeof(ExplainingService), typeof(RecordRuleService), typeof(StatementImportService)];
 
     // A made-up statement in the shape of Lloyds Bank's export, with one row the seed's account does not have.
     private static readonly byte[] _statement = Encoding.UTF8.GetBytes("""
@@ -56,12 +56,13 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["RecordService.SetNoteAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().SetNoteAsync(seed.RecordId, "A note", token),
         ["RecordService.SetNotesAsync(IReadOnlyCollection`1, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().SetNotesAsync([seed.RecordId], "A note", token),
         ["RecordService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().DeleteAsync(seed.RecordId, token),
-        ["RecordService.ExplainAsync(IReadOnlyCollection`1, ExplanationInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().ExplainAsync([seed.RecordId], ExplanationInput.Plots(new RecordShareInput(seed.PlotId)), token),
-        ["RecordService.ExplainByLinesAsync(IReadOnlyDictionary`2, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().ExplainByLinesAsync(new Dictionary<int, int> { [seed.PayId] = seed.LineId }, token),
+        ["ExplainingService.ExplainAsync(IReadOnlyCollection`1, ExplanationInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ExplainingService>().ExplainAsync([seed.RecordId], ExplanationInput.Plots(new RecordShareInput(seed.PlotId)), token),
+        ["ExplainingService.ExplainByLinesAsync(IReadOnlyDictionary`2, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ExplainingService>().ExplainByLinesAsync(new Dictionary<int, int> { [seed.PayId] = seed.LineId }, token),
+        ["ExplainingService.PlanAsync(Int32, PlanInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<ExplainingService>().PlanAsync(seed.PoolId, PlanInput(seed), token),
         ["RecordRuleService.CreateAsync(Int32, RecordRuleInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordRuleService>().CreateAsync(seed.PoolId, new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Transfer }, token),
         ["RecordRuleService.SetTextAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordRuleService>().SetTextAsync(seed.RecordRuleId, "grocer", token),
         ["RecordRuleService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordRuleService>().DeleteAsync(seed.RecordRuleId, token),
-        ["StatementImportService.CreateAsync(Int32, Byte[], CancellationToken)"] = (seed, services, token) => services.GetRequiredService<StatementImportService>().CreateAsync(seed.AccountId, _statement, token),
+        ["StatementImportService.CreateAsync(Int32, Byte[], StatementPreview, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<StatementImportService>().ReadInAsync(seed.AccountId, _statement, token),
         ["StatementImportService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<StatementImportService>().DeleteAsync(seed.ImportId, token)
     };
 
@@ -108,16 +109,21 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         services.GetRequiredService<CurrentUser>().ChangeRefused += () => refusals++;
         services.GetRequiredService<ChangeNotifier>().Changed += _ => notices++;
 
-        var act = () => _calls[call](seed, services, token);
+        var work = () => _calls[call](seed, services, token);
 
-        // A method that returns what it creates cannot quietly do nothing, so it throws; every other one returns.
-        if (call.Contains(".CreateAsync(", StringComparison.Ordinal))
+        // A change that says how it ended says that the user is read only. Of the others, a method that
+        // returns what it creates cannot quietly do nothing, so it throws; every other one returns.
+        if (SaysHowItEnded(call))
         {
-            await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*read only*");
+            (await EndOfAsync(work())).Should().Be(ChangeResult.ReadOnly);
+        }
+        else if (call.Contains(".CreateAsync(", StringComparison.Ordinal))
+        {
+            await work.Should().ThrowAsync<InvalidOperationException>().WithMessage("*read only*");
         }
         else
         {
-            await act.Should().NotThrowAsync();
+            await work.Should().NotThrowAsync();
         }
 
         refusals.Should().Be(1);
@@ -169,6 +175,21 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         (await readOnly.GetRequiredService<UserSettingsService>().GetAsync(token)).PrimaryColour.Should().Be(Colour.Heather);
     }
 
+    // Whether the method a call stands for answers with how the change ended: by its name and its parameters,
+    // as the keys are written.
+    private static bool SaysHowItEnded(string call) => _services
+        .SelectMany(service => service.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+        .Single(method => call == $"{method.DeclaringType!.Name}.{method.Name}({string.Join(", ", method.GetParameters().Select(parameter => parameter.ParameterType.Name))})")
+        .ReturnType is var returned && (returned == typeof(Task<ChangeResult>) || returned == typeof(Task<StatementAnswer>));
+
+    // How a change that says so ended.
+    private static async Task<ChangeResult?> EndOfAsync(Task work) => work switch
+    {
+        Task<ChangeResult> change => await change,
+        Task<StatementAnswer> reading => (await reading).Result,
+        _ => null
+    };
+
     private async Task<User> NewUserAsync(CancellationToken token)
     {
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
@@ -184,6 +205,14 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
     private static AccountInput BankAccountInput(string name, decimal balance) => new() { Name = name, Currency = "GBP", Balance = balance };
 
     private static RecordInput RecordInput(string description, decimal amount) => new() { Date = new DateOnly(2027, 1, 12), Description = description, Amount = amount };
+
+    // "Plan this" for the seed's record of money out, which nobody said anything of.
+    private static PlanInput PlanInput(Seed seed) => new()
+    {
+        Kind = PlannedLineKind.Commitment,
+        Line = LineInput("Groceries", 41.20m) with { Shares = [new PlannedShareInput(seed.PlotId)] },
+        Records = [new RepeatedRecord(seed.RecordId, new DateOnly(2027, 1, 12), -41.20m, RecordExplanation.None)]
+    };
 
     // A user with a pool, a plot in it, an income, an allotment, an account with two records typed by hand,
     // money out and money in, and one read from a statement, a record rule that finds none of them, and a

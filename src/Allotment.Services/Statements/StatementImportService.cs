@@ -6,7 +6,8 @@ namespace Allotment.Services;
 /// <summary>
 /// Reads a bank's statement file into an account of a pool the signed-in user may change, says first what
 /// that would add, and takes an import back. The file is bytes in memory for as long as a call lasts and is
-/// not kept: only its rows are (D48).
+/// not kept: only its rows are (D48). What is stored is decided under the lock of the account's row, and
+/// every change says how it ended (D53, D55).
 /// </summary>
 public class StatementImportService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider, StatementReaders readers)
 {
@@ -45,35 +46,31 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
     }
 
     /// <summary>
-    /// Says what reading the file into the account would do, and stores nothing. Returns null when the account
-    /// is gone or not the user's to change, and throws <see cref="StatementRefusedException"/> when the file
-    /// is not read: no reader knows it, a row cannot be read, it is another account's, or it is too large.
+    /// Says what reading the file into the account would do, and stores nothing: the answer is unchanged,
+    /// with the preview. A file that is not read is refused with the sentence that says why: no reader knows
+    /// it, a row cannot be read, it is another account's, or it is too large. An account that is gone or not
+    /// the user's to change answers so.
     /// </summary>
-    public async Task<StatementPreview?> GetPreviewAsync(int accountId, byte[] file, CancellationToken token = default)
+    public async Task<StatementAnswer> GetPreviewAsync(int accountId, byte[] file, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(file);
 
         var userId = currentUser.GetId();
+        var (statement, unread) = StatementOf(file);
+
+        if (statement is null) return new(ChangeResult.Refused(unread));
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var account = await context.Accounts.AsNoTracking().EditableBy(userId).SingleOrDefaultAsync(account => account.Id == accountId, token);
 
-        if (account is null) return null;
+        if (account is null) return new(ChangeResult.Gone);
 
-        var reading = await ReadAsync(context, account, file, token);
-        var rows = reading.Statement.Rows;
+        if (RefusalFor(statement, account) is { } refusal) return new(ChangeResult.Refused(refusal));
 
-        return new StatementPreview(
-            reading.Statement.Reader,
-            rows.Count,
-            rows.Count > 0 ? rows[0].Date : null,
-            rows.Count > 0 ? rows[^1].Date : null,
-            reading.NewRows,
-            reading.TypedIds.Count(id => id is not null),
-            reading.HoldsNow,
-            reading.HoldsAfter,
-            reading.Stated is not null);
+        var reading = await ReadAsync(context, account, statement, token);
+
+        return new(ChangeResult.Unchanged, reading.Preview);
     }
 
     /// <summary>
@@ -81,33 +78,50 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
     /// first, money in as the pool's income and money out not explained. A row that the user typed in by
     /// hand already is not added twice: the typed record takes the bank's words, and what was typed stays as
     /// its note. Where the statement says what the account held after its last row, the account holds that.
-    /// Returns the import, or null when nothing in the file is new or the account is gone or not the user's
-    /// to change, and throws <see cref="StatementRefusedException"/> when the file is not read.
+    /// <para>
+    /// The file is parsed first. Then the account's row is locked and everything the reading decides on is
+    /// read again under the lock (D55): the account, how many of each row it has, the typed records the rows
+    /// would take and the day of the balance. So two readings of one file leave its rows once, and two rows
+    /// that are alike stay two. <paramref name="expected"/> is what the preview said: where storing would no
+    /// longer do that, nothing is stored, and the answer is <see cref="ChangeOutcome.ChangedMeanwhile"/>
+    /// with the new preview. A file with nothing new answers unchanged, and what is stored says the import's id.
+    /// </para>
     /// </summary>
-    public async Task<StatementImport?> CreateAsync(int accountId, byte[] file, CancellationToken token = default)
+    public async Task<StatementAnswer> CreateAsync(int accountId, byte[] file, StatementPreview expected, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(expected);
 
-        var userId = currentUser.GetIdForCreating();
+        if (currentUser.GetIdForWriting() is not { } userId) return new(ChangeResult.ReadOnly);
+
+        var (statement, unread) = StatementOf(file);
+
+        if (statement is null) return new(ChangeResult.Refused(unread));
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var account = await context.Accounts.EditableBy(userId).SingleOrDefaultAsync(account => account.Id == accountId, token);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
 
-        if (account is null) return null;
+        var account = await context.LockedBankAccount(accountId).EditableBy(userId).SingleOrDefaultAsync(token);
 
-        var reading = await ReadAsync(context, account, file, token);
+        if (account is null) return new(ChangeResult.Gone);
 
-        if (reading.NewRows.Count == 0) return null;
+        if (RefusalFor(statement, account) is { } refusal) return new(ChangeResult.Refused(refusal));
 
-        var rows = reading.Statement.Rows;
+        var reading = await ReadAsync(context, account, statement, token);
+
+        if (!reading.Preview.IsSameAs(expected)) return new(ChangeResult.ChangedMeanwhile, reading.Preview);
+
+        if (reading.NewRows.Count == 0) return new(ChangeResult.Unchanged, reading.Preview);
+
+        var rows = statement.Rows;
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
         var import = new StatementImport
         {
             AccountId = accountId,
             UserId = userId,
-            Reader = reading.Statement.Reader,
+            Reader = statement.Reader,
             RowsRead = rows.Count,
             RowsNew = reading.NewRows.Count,
             FirstDate = rows[0].Date,
@@ -116,7 +130,9 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
         };
 
         var typedIds = reading.TypedIds.OfType<int>().ToList();
-        var typed = await context.Records.Where(record => record.AccountId == accountId && typedIds.Contains(record.Id)).ToDictionaryAsync(record => record.Id, token);
+        var typed = typedIds.Count == 0
+            ? []
+            : await context.Records.Where(record => record.AccountId == accountId && typedIds.Contains(record.Id)).ToDictionaryAsync(record => record.Id, token);
 
         for (var index = 0; index < reading.NewRows.Count; index++)
         {
@@ -150,10 +166,11 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
         }
 
         // D45: the pool's rules explain what they find among the new rows, and a typed record nobody explained.
-        await RecordRuleService.ExplainAsync(context, account.PoolId, [.. import.Records, .. typed.Values], token);
+        HashSet<int> touched = [account.PoolId];
+        await RecordRules.ExplainAsync(context, account.PoolId, [.. import.Records, .. typed.Values], touched, token);
 
         // D39: the digits a statement shows are the account's where nobody gave them.
-        account.NumberEnd ??= reading.Statement.AccountNumberEnd;
+        account.NumberEnd ??= statement.AccountNumberEnd;
 
         if (reading.Stated is { } stated)
         {
@@ -163,49 +180,66 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
 
         context.StatementImports.Add(import);
         await context.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
 
-        changes.Notify(DataChange.Records);
+        changes.Notify(DataChange.Records, touched);
 
-        return import;
+        return new(ChangeResult.Made(import.Id), reading.Preview);
     }
 
     /// <summary>
     /// Takes an import back: deletes it with the records it still has, those typed by hand that took one of
-    /// its rows among them. One that is gone or not the user's to change is left alone.
+    /// its rows among them, under the lock a statement is read under (D55).
     /// </summary>
-    public async Task DeleteAsync(int importId, CancellationToken token = default)
+    public async Task<ChangeResult> DeleteAsync(int importId, CancellationToken token = default)
     {
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        if (!await context.StatementImports.EditableBy(userId).AnyAsync(import => import.Id == importId, token)) return;
+        var place = await context.StatementImports.AsNoTracking()
+            .EditableBy(userId)
+            .Where(import => import.Id == importId)
+            .Select(import => new { import.AccountId, import.Account!.PoolId })
+            .SingleOrDefaultAsync(token);
+
+        if (place is null) return ChangeResult.Gone;
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
 
+        await context.LockedBankAccount(place.AccountId).Select(account => account.Id).ToListAsync(token);
+
+        // The pools of the plots its records are given to hear of it too.
+        var plotPoolIds = await context.RecordShares.Where(share => share.Record!.ImportId == importId).Select(share => share.Plot!.PoolId).Distinct().ToListAsync(token);
+
         // The records first: they do not go with their import in the database.
         await context.Records.Where(record => record.ImportId == importId).ExecuteDeleteAsync(token);
-        await context.StatementImports.Where(import => import.Id == importId).ExecuteDeleteAsync(token);
+        var deleted = await context.StatementImports.Where(import => import.Id == importId).ExecuteDeleteAsync(token);
         await transaction.CommitAsync(token);
 
-        changes.Notify(DataChange.Records);
+        if (deleted == 0) return ChangeResult.Gone;
+
+        changes.Notify(DataChange.Records, plotPoolIds.Prepend(place.PoolId));
+
+        return ChangeResult.Stored;
     }
 
-    // What the file is and what it would do to the account, worked out from the account's records as they are.
-    private async Task<Reading> ReadAsync(AllotmentDbContext context, Account account, byte[] file, CancellationToken token)
+    // Why a statement that was read is not this account's, as a sentence, or null where it can be read into it.
+    private static string? RefusalFor(Statement statement, Account account)
     {
-        var statement = StatementOf(file);
-
         if (statement.AccountNumberEnd is { } fileEnd && account.NumberEnd is { } accountEnd && fileEnd != accountEnd)
         {
-            throw new StatementRefusedException($"This file is of an account whose number ends in {fileEnd}, and \"{account.Name}\" ends in {accountEnd}. Read it into its own account, or change the digits of this one if they are wrong.");
+            return $"This file is of an account whose number ends in {fileEnd}, and \"{account.Name}\" ends in {accountEnd}. Read it into its own account, or change the digits of this one if they are wrong.";
         }
 
-        if (statement.Currency is { } currency && currency != account.Currency)
-        {
-            throw new StatementRefusedException($"The file's amounts are in {currency}, and \"{account.Name}\" keeps {account.Currency}. Read it into an account in {currency}.");
-        }
+        return statement.Currency is { } currency && currency != account.Currency
+            ? $"The file's amounts are in {currency}, and \"{account.Name}\" keeps {account.Currency}. Read it into an account in {currency}."
+            : null;
+    }
 
+    // What the statement would do to the account, worked out from the account's records as they are.
+    private static async Task<Reading> ReadAsync(AllotmentDbContext context, Account account, Statement statement, CancellationToken token)
+    {
         var held = await context.Records.AsNoTracking()
             .Where(record => record.AccountId == account.Id)
             .Select(record => new HeldRecord(record.Id, record.Date, record.Amount, record.RowKey))
@@ -245,35 +279,30 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
             + held.Where(record => (takenRows.TryGetValue(record.Id, out var row) ? row.Date : record.Date) > after.On).Sum(record => record.Amount)
             + added.Where(row => row.Date > after.On).Sum(row => row.Amount);
 
-        return new Reading(statement, newRows, typedIds, stated, holdsNow, holdsAfter);
+        var rows = statement.Rows;
+        var preview = new StatementPreview(statement.Reader, rows.Count, rows.Count > 0 ? rows[0].Date : null, rows.Count > 0 ? rows[^1].Date : null, newRows, typedIds, holdsNow, holdsAfter, stated is not null);
+
+        return new Reading(preview, stated);
     }
 
-    // The statement in the file, or the refusal that says why it is not read.
-    private Statement StatementOf(byte[] file)
+    // The statement in the file, or the sentence that says why it is not read. No database is asked.
+    private (Statement? Statement, string Unread) StatementOf(byte[] file)
     {
-        if (file.Length > MaxFileBytes)
-        {
-            throw new StatementRefusedException($"The file is larger than {MaxFileBytes / (1024 * 1024)} MB. Export a shorter time from the bank, a year at most, and read it in parts.");
-        }
-
-        Statement statement;
+        if (file.Length > MaxFileBytes) return (null, $"The file is larger than {MaxFileBytes / (1024 * 1024)} MB. Export a shorter time from the bank, a year at most, and read it in parts.");
 
         try
         {
-            statement = readers.Read(file);
+            var statement = readers.Read(file);
+
+            return statement.Rows.Count > MaxRows
+                ? (null, string.Create(CultureInfo.InvariantCulture, $"The file has {statement.Rows.Count:N0} rows, and at most {MaxRows:N0} are read at once. Export a shorter time from the bank and read it in parts."))
+                : (statement, "");
         }
         catch (FormatException exception)
         {
             // What a reader says of a file it cannot read names the row, or the files that are read.
-            throw new StatementRefusedException(exception.Message, exception);
+            return (null, exception.Message);
         }
-
-        if (statement.Rows.Count > MaxRows)
-        {
-            throw new StatementRefusedException(string.Create(CultureInfo.InvariantCulture, $"The file has {statement.Rows.Count:N0} rows, and at most {MaxRows:N0} are read at once. Export a shorter time from the bank and read it in parts."));
-        }
-
-        return statement;
     }
 
     // What the user typed stays as the note, before a note the record had, when the bank's words take its place.
@@ -290,5 +319,11 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
 
     private sealed record StatedBalance(decimal Balance, DateOnly On);
 
-    private sealed record Reading(Statement Statement, IReadOnlyList<StatementRow> NewRows, IReadOnlyList<int?> TypedIds, StatedBalance? Stated, decimal HoldsNow, decimal HoldsAfter);
+    // What a statement would do to an account: what the user is shown of it, and the balance it says, where it says one.
+    private sealed record Reading(StatementPreview Preview, StatedBalance? Stated)
+    {
+        internal IReadOnlyList<StatementRow> NewRows => Preview.NewRows;
+
+        internal IReadOnlyList<int?> TypedIds => Preview.TypedIds;
+    }
 }

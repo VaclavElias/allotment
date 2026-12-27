@@ -3,7 +3,8 @@ using System.Runtime.CompilerServices;
 namespace Allotment.Services;
 
 /// <summary>
-/// The rule of a name and of a title: trimmed, not empty and no longer than its column.
+/// The rule of a name and of a title, for the services whose changes do not say how they ended yet: trimmed,
+/// not empty and no longer than its column, as <see cref="TypedText"/> says it.
 /// </summary>
 internal static class RequiredText
 {
@@ -15,13 +16,11 @@ internal static class RequiredText
     {
         ArgumentNullException.ThrowIfNull(text, parameterName);
 
-        var trimmed = text.Trim();
-
-        if (trimmed.Length == 0 || trimmed.Length > maxLength)
+        if (TypedText.Refusal(text, maxLength, what) is { } refusal)
         {
-            throw new ArgumentException($"A {what} has between 1 and {maxLength} characters.", parameterName);
+            throw new ArgumentException(refusal, parameterName);
         }
 
-        return trimmed;
+        return text.Trim();
     }
 }

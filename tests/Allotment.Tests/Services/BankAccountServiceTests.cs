@@ -16,7 +16,7 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var accountService = services.GetRequiredService<BankAccountService>();
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Records ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Records) ? 1 : 0;
 
         var current = (await accountService.CreateAsync(pool.Id, Input("  Current  ", balance: 1250.456m, numberEnd: " 5678 "), token))!;
         var savings = (await accountService.CreateAsync(pool.Id, Input("Savings", currency: "EUR", numberEnd: "  "), token))!;

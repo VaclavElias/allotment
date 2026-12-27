@@ -3,9 +3,9 @@ namespace Allotment.Services;
 /// <summary>
 /// Reads the records of the accounts of the pools the signed-in user has access to, as read models: the list
 /// a filter asks for, how many are not explained, what they and the pool's rules lead to, the planned lines
-/// they are offered and what repeats among them. It changes nothing: <see cref="RecordService"/> does. What
-/// the user sees of a record's plots is decided here and in <see cref="Summaries"/>, so no page is handed
-/// the name of a plot of a pool the user has no access to (D66).
+/// they are offered and what repeats among them. It changes nothing: <see cref="RecordService"/> and
+/// <see cref="ExplainingService"/> do. What the user sees of a record's plots is decided here and in
+/// <see cref="Summaries"/>, so no page is handed the name of a plot of a pool the user has no access to (D66).
 /// </summary>
 public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, Today today)
 {
@@ -234,7 +234,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// <summary>
     /// Returns the records of a pool's accounts that look like the payment of one of the pool's planned
     /// lines (D49), the newest first, each with the line. Only a record nobody said anything of is offered
-    /// one, and nothing is changed here: <see cref="RecordService.ExplainByLinesAsync"/> accepts what the
+    /// one, and nothing is changed here: <see cref="ExplainingService.ExplainByLinesAsync"/> accepts what the
     /// user picks.
     /// </summary>
     public async Task<List<RecordOffer>> GetLineOffersAsync(int poolId, CancellationToken token = default)
@@ -249,7 +249,8 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         var open = await context.Records.AsNoTracking()
             .VisibleTo(userId)
-            .Where(record => record.Account!.PoolId == poolId && (record.Explanation == RecordExplanation.None || (record.Explanation == RecordExplanation.Income && record.Amount > 0)))
+            .Open()
+            .Where(record => record.Account!.PoolId == poolId)
             .OrderByDescending(record => record.Date)
             .ThenByDescending(record => record.Id)
             .Select(record => new CandidateRecord(record.Id, record.Date, record.Description, record.Amount, record.Account!.Currency, record.Explanation))
@@ -270,8 +271,8 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// Returns what repeats in the records of a pool's accounts with no planned line (D49), the largest in a
     /// year first: money out that pays no line and money in that is no line's, with the same words about a
     /// month or a few months apart, up to today. Each is offered as a commitment or an income and nothing
-    /// is changed here: a line is made of one by <see cref="PlannedLineService"/>, and its records are then
-    /// said to be it. One names the plot its records are given to only where the user sees every part of theirs.
+    /// is changed here: a line is made of one, with its records, by <see cref="ExplainingService.PlanAsync"/>.
+    /// One names the plot its records are given to only where the user sees every part of theirs.
     /// </summary>
     public async Task<List<Repeat>> GetRepeatsAsync(int poolId, CancellationToken token = default)
     {

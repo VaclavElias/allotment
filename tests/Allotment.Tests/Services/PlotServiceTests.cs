@@ -15,7 +15,7 @@ public class PlotServiceTests(DatabaseFixture database) : IClassFixture<Database
         var pool = await poolService.CreateAsync("Home", "GBP", token);
         var later = Month.Of(DateOnly.FromDateTime(DateTime.UtcNow)).AddMonths(6);
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Plots ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Plots) ? 1 : 0;
 
         var rent = (await plotService.CreateAsync(pool.Id, "  Rent  ", token))!;
         await poolService.SetOpeningAsync(pool.Id, later, 0m, token);

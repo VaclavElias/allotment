@@ -2,12 +2,13 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// A dialog that adds an income or a commitment to a pool, or changes one. A new line can be made of records
-/// (<see cref="From"/>): it then starts with what they say, and once it is added the records are said to pay
-/// it, or to be it, with a record rule for those that come after where one is asked for. Whoever shows it
-/// takes it away when <see cref="OnClosed"/> is raised; the change reaches the pages as
+/// (<see cref="From"/>): it then starts with what they say, and the line, the records that pay it or are it
+/// and the record rule for those that come after, where one is asked for, are one change of
+/// <see cref="ExplainingService"/>, which is refused as a whole where a record is no longer as it was seen.
+/// Whoever shows it takes it away when <see cref="OnClosed"/> is raised; the change reaches the pages as
 /// <see cref="DataChange.Plan"/>.
 /// </summary>
-public partial class LineDialog(PlannedLineService lineService, PlotService plotService, RecordService recordService, RecordRuleService ruleService, Today today) : CancellableComponent
+public partial class LineDialog(PlannedLineService lineService, PlotService plotService, ExplainingService explainingService, Today today) : CancellableComponent
 {
     // The value of the choice that asks for a number of months of its own.
     private const int OtherInterval = -1;
@@ -27,11 +28,10 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     private string? _error;
     private bool _isSaving;
 
-    // For a line made of records: whether a rule is made for the records that come after, the words it
-    // looks for, and the line once it is added, so that a second try after a refusal adds no second one.
+    // For a line made of records: whether a rule is made for the records that come after, and the words it
+    // looks for.
     private bool _makesRule;
     private string _ruleText = "";
-    private PlannedLine? _added;
 
     /// <summary>
     /// The pool the line is in.
@@ -170,26 +170,31 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
             Shares = [.. ChosenPlots.Select(plot => new PlannedShareInput(plot.Id, _parts[plot.Id]))]
         };
 
+        // A change the user made takes no token: it is stored whatever page is shown by then.
         try
         {
             if (Line is { } line)
             {
-                await lineService.UpdateAsync(line.Id, input, DisposalToken);
+                await lineService.UpdateAsync(line.Id, input);
+            }
+            else if (From is { } from)
+            {
+                _error = ChangeText.Of(await PlanAsync(input, from));
             }
             else
             {
-                _added ??= await lineService.CreateAsync(Pool.Id, Kind, input, DisposalToken);
-
-                if (_added is { } added && From is { } from)
-                {
-                    await TakeRecordsAsync(added, from);
-                }
+                await lineService.CreateAsync(Pool.Id, Kind, input);
             }
         }
         catch (ArgumentException exception)
         {
-            // What the service refuses says what is wrong, such as a last date before the first.
+            // What the line's service refuses says what is wrong, such as a last date before the first.
             _error = RefusalText.Of(exception);
+        }
+
+        // What was refused is said, and the dialog stays with what was typed.
+        if (_error is not null)
+        {
             _isSaving = false;
             return;
         }
@@ -197,24 +202,15 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
         await CloseAsync();
     }
 
-    // The records the line was made of are said to pay it, or to be it, and a rule says the same of those
-    // that come after, where one is asked for.
-    private async Task TakeRecordsAsync(PlannedLine added, Repeat from)
+    // The line, the records it was made of, which pay it or are it, and the rule that says the same of those
+    // that come after, where one is asked for: one change, which leaves nothing behind where it is refused.
+    private Task<ChangeResult> PlanAsync(PlannedLineInput line, Repeat from) => explainingService.PlanAsync(Pool.Id, new PlanInput
     {
-        await recordService.ExplainAsync([.. from.Records.Select(record => record.Id)], ExplanationInput.Line(added.Id), DisposalToken);
-
-        if (!_makesRule || string.IsNullOrWhiteSpace(_ruleText)) return;
-
-        var rule = new RecordRuleInput
-        {
-            Contains = _ruleText,
-            Direction = Kind == PlannedLineKind.Income ? RecordDirection.In : RecordDirection.Out,
-            Explanation = RecordExplanation.Line,
-            PlannedLineId = added.Id
-        };
-
-        await ruleService.CreateAsync(Pool.Id, rule, DisposalToken);
-    }
+        Kind = Kind,
+        Line = line,
+        Records = from.Records,
+        RuleText = _makesRule && !string.IsNullOrWhiteSpace(_ruleText) ? _ruleText : null
+    });
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;
 }

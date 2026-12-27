@@ -139,7 +139,7 @@
                     <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="ExplainChosen">
                         <Icon Name="IconName.Tag" /> Explain
                     </button>
-                    <button type="button" class="btn-subtle theme-secondary btn-sm" title="Give the ticked records the same note" @onclick="() => _isNoting = true">
+                    <button type="button" class="btn-subtle theme-secondary btn-sm" title="Give the ticked records the same note" @onclick="StartNoting">
                         <Icon Name="IconName.Pencil" /> Note
                     </button>
                     <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => _chosen.Clear()">Clear</button>
@@ -150,6 +150,12 @@
             @if (_isNoting && _chosen.Count > 0)
             {
                 <NameBox Label="@($"A note for the {Plural.Of(_chosen.Count, "record", "records")} ticked, in the place of the one each has")" MaxLength="Record.NoteMaxLength" SaveText="Set the note" Class="mb-3" OnSave="NoteChosenAsync" OnCancel="() => _isNoting = false" />
+            }
+
+            @* What a note that could not be given to every ticked record said. *@
+            @if (_said is not null)
+            {
+                <p class="fs-sm fg-danger mb-3" role="alert">@_said</p>
             }
         }
 

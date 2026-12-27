@@ -10,7 +10,7 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     /// <summary>
     /// The longest interval a schedule takes: ten years.
     /// </summary>
-    public const int MaxIntervalMonths = 120;
+    public const int MaxIntervalMonths = PlannedLineInput.MaxIntervalMonths;
 
     /// <summary>
     /// Returns the lines of a pool the user has access to, and the commitments of other pools that go out of
@@ -49,7 +49,7 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     /// </summary>
     public async Task<PlannedLine?> CreateAsync(int poolId, PlannedLineKind kind, PlannedLineInput input, CancellationToken token = default)
     {
-        var name = Check(input);
+        Check(input);
         CheckShares(kind, input);
 
         var userId = currentUser.GetIdForCreating();
@@ -63,20 +63,7 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
 
         if (editablePlots != plotIds.Count) return null;
 
-        var line = new PlannedLine
-        {
-            PoolId = poolId,
-            Kind = kind,
-            Name = name,
-            Amount = Currencies.Round(input.Amount, input.Currency),
-            Currency = input.Currency,
-            StartsOn = input.StartsOn,
-            IntervalMonths = input.IntervalMonths,
-            EndsOn = input.EndsOn,
-            CreatedAt = timeProvider.GetUtcNow().UtcDateTime
-        };
-
-        line.Shares.AddRange(input.Shares.Select(share => new PlannedLineShare { PlotId = share.PlotId, Parts = share.Parts }));
+        var line = NewLine(poolId, kind, input, timeProvider.GetUtcNow().UtcDateTime);
 
         context.PlannedLines.Add(line);
         await context.SaveChangesAsync(token);
@@ -88,8 +75,10 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
 
     /// <summary>
     /// Changes a line: its name, its amount, its schedule and its shares. The shares in plots the user may not
-    /// change stay as they are. A line that is gone or not the user's to change is left alone, and so is one
-    /// whose new shares name a plot the user may not change.
+    /// change stay as they are, and where the line has one, how it is divided is not the user's to change,
+    /// since another weight moves that plot's part (D66): the shares sent are then those the user was shown,
+    /// or the change is refused with a sentence. A line that is gone or not the user's to change is left
+    /// alone, and so is one whose new shares name a plot the user may not change.
     /// </summary>
     public async Task UpdateAsync(int lineId, PlannedLineInput input, CancellationToken token = default)
     {
@@ -109,6 +98,13 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
         var editablePlotIds = await context.Plots.EditableBy(userId).Where(plot => plotIds.Contains(plot.Id)).Select(plot => plot.Id).ToListAsync(token);
 
         if (input.Shares.Any(share => !editablePlotIds.Contains(share.PlotId))) return;
+
+        var shown = line.Shares.Where(share => editablePlotIds.Contains(share.PlotId)).ToList();
+
+        if (shown.Count < line.Shares.Count && !IsDividedAs(shown, input.Shares))
+        {
+            throw new ArgumentException(ExplainingService.DivisionIsNotYours, nameof(input));
+        }
 
         line.Name = name;
         line.Amount = Currencies.Round(input.Amount, input.Currency);
@@ -217,56 +213,53 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
         if (deleted > 0) changes.Notify(DataChange.Plan);
     }
 
-    // What every line must hold to, whatever its kind. Returns the name, trimmed.
+    /// <summary>
+    /// A line of a pool as the input says it, with its shares, for whoever adds it to a context: this
+    /// service, and "Plan this", which makes a line and gives it its records in one change. The input has
+    /// been checked (<see cref="PlannedLineInput.Refusal(PlannedLineKind)"/>).
+    /// </summary>
+    internal static PlannedLine NewLine(int poolId, PlannedLineKind kind, PlannedLineInput input, DateTime now)
+    {
+        var line = new PlannedLine
+        {
+            PoolId = poolId,
+            Kind = kind,
+            Name = input.Name.Trim(),
+            Amount = Currencies.Round(input.Amount, input.Currency),
+            Currency = input.Currency,
+            StartsOn = input.StartsOn,
+            IntervalMonths = input.IntervalMonths,
+            EndsOn = input.EndsOn,
+            CreatedAt = now
+        };
+
+        line.Shares.AddRange(input.Shares.Select(share => new PlannedLineShare { PlotId = share.PlotId, Parts = share.Parts }));
+
+        return line;
+    }
+
+    // Whether the shares sent are the shares the user was shown: the same plots with the same weights.
+    private static bool IsDividedAs(List<PlannedLineShare> shown, IReadOnlyList<PlannedShareInput> sent) =>
+        shown.Count == sent.Count && shown.TrueForAll(share => sent.Any(wanted => wanted.PlotId == share.PlotId && wanted.Parts == share.Parts));
+
+    // What every line must hold to, whatever its kind, as the input says it of itself. Returns the name, trimmed.
     private static string Check(PlannedLineInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var name = RequiredText.Trim(input.Name, PlannedLine.NameMaxLength, "line name");
-
-        if (input.Amount <= 0)
+        if (input.Refusal() is { } refusal)
         {
-            throw new ArgumentException("A planned line has an amount above zero.", nameof(input));
+            throw new ArgumentException(refusal, nameof(input));
         }
 
-        if (!Currencies.IsKnown(input.Currency))
-        {
-            throw new ArgumentException($"'{input.Currency}' is not a currency Allotment offers. Use one of Currencies.Codes.", nameof(input));
-        }
-
-        if (input.IntervalMonths is < 0 or > MaxIntervalMonths)
-        {
-            throw new ArgumentException($"A line falls once, which is an interval of 0, or every 1 to {MaxIntervalMonths} months.", nameof(input));
-        }
-
-        if (input.EndsOn < input.StartsOn)
-        {
-            throw new ArgumentException("A line's last date is not before its first.", nameof(input));
-        }
-
-        if (input.Shares.Any(share => share.Parts <= 0))
-        {
-            throw new ArgumentException("Every share has parts above zero.", nameof(input));
-        }
-
-        if (input.Shares.Select(share => share.PlotId).Distinct().Count() != input.Shares.Count)
-        {
-            throw new ArgumentException("A plot has one share of a line at most.", nameof(input));
-        }
-
-        return name;
+        return input.Name.Trim();
     }
 
     private static void CheckShares(PlannedLineKind kind, PlannedLineInput input)
     {
-        if (kind == PlannedLineKind.Income && input.Shares.Count > 0)
+        if (input.Refusal(kind) is { } refusal)
         {
-            throw new ArgumentException("An income comes into its pool and has no shares.", nameof(input));
-        }
-
-        if (kind == PlannedLineKind.Commitment && input.Shares.Count == 0)
-        {
-            throw new ArgumentException("A commitment goes out of at least one plot.", nameof(input));
+            throw new ArgumentException(refusal, nameof(input));
         }
     }
 

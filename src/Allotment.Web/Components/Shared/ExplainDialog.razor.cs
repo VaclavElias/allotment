@@ -1,11 +1,12 @@
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// A dialog that says what a record is, or several records at once, and can make a rule of it. Whoever shows
-/// it takes it away when <see cref="OnClosed"/> is raised; the change reaches the pages as
-/// <see cref="DataChange.Records"/>.
+/// A dialog that says what a record is, or several records at once, and can make a rule of it, as one change
+/// of <see cref="ExplainingService"/>. Where the change was refused or left a record as it was, the dialog
+/// stays open and says so. Whoever shows it takes it away when <see cref="OnClosed"/> is raised; the change
+/// reaches the pages as <see cref="DataChange.Records"/>.
 /// </summary>
-public partial class ExplainDialog(RecordService recordService, RecordRuleService ruleService, PlannedLineService lineService, PlotService plotService) : CancellableComponent
+public partial class ExplainDialog(ExplainingService explainingService, PlannedLineService lineService, PlotService plotService) : CancellableComponent
 {
     private ModalDialog? _dialog;
     private List<PlannedLine>? _lines;
@@ -87,6 +88,16 @@ public partial class ExplainDialog(RecordService recordService, RecordRuleServic
         RecordExplanation.Plots => _parts.Count > 0,
         _ => true
     } && (!CanMakeRule || !_makesRule || !string.IsNullOrWhiteSpace(_ruleText));
+
+    // How many of the records have a part in a plot the user may not change: how such a record is divided
+    // is not the user's to change (D66), so the dialog says it before anything is chosen.
+    private int Held => _plots is { } plots
+        ? Records.Count(record => record.HasPartElsewhere || record.Shares.Any(share => !plots.Exists(plot => plot.Id == share.PlotId)))
+        : 0;
+
+    private string HeldText => IsOne
+        ? ExplainingService.DivisionIsNotYours
+        : $"{Plural.Of(Held, "record has", "records have")} a part in a plot that is not yours to change: how {(Held == 1 ? "it is" : "they are")} divided stays as it is.";
 
     // The values are taken once, so a parent that renders again does not undo what is being chosen.
     protected override async Task OnInitializedAsync()
@@ -190,26 +201,18 @@ public partial class ExplainDialog(RecordService recordService, RecordRuleServic
             _ => ExplanationInput.Of(_way)
         };
 
-        try
+        if (CanMakeRule && _makesRule)
         {
-            await recordService.ExplainAsync([.. Records.Select(record => record.Id)], said, DisposalToken);
-
-            if (CanMakeRule && _makesRule)
-            {
-                await ruleService.CreateAsync(Pool.Id, new RecordRuleInput
-                {
-                    Contains = _ruleText,
-                    Direction = IsIn ? RecordDirection.In : RecordDirection.Out,
-                    Explanation = _way,
-                    PlannedLineId = _way == RecordExplanation.Line ? _lineId : null,
-                    PlotId = _way == RecordExplanation.Plots ? _parts.Keys.Single() : null
-                }, DisposalToken);
-            }
+            said = said with { RuleText = _ruleText };
         }
-        catch (ArgumentException exception)
+
+        // A change the user made takes no token: it is stored whatever page is shown by then.
+        var result = await explainingService.ExplainAsync([.. Records.Select(record => record.Id)], said);
+
+        // What was refused, or left a record as it was, is said, and the dialog stays with what was chosen.
+        if (ChangeText.OfRecords(result) is { } text)
         {
-            // What the service refuses says what is wrong, such as a rule's text that is too long.
-            _error = RefusalText.Of(exception);
+            _error = text;
             _isSaving = false;
             return;
         }

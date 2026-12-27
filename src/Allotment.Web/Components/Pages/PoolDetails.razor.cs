@@ -53,11 +53,15 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private bool _isMissing;
     private bool _isChangingOpening;
 
-    // How many records of the pool are not explained, as the tabs counted them, for the Records tab.
-    private int? _unexplained;
+    // How many records of a pool are not explained, as the tabs counted them and for the pool they counted,
+    // for the Records tab.
+    private (int PoolId, int Unexplained)? _unexplained;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
+
+    // The count is this pool's only where it says so: one that came for the pool before is not shown.
+    private int? Unexplained => _unexplained is { } counted && counted.PoolId == _pool?.Id ? counted.Unexplained : null;
 
     [Parameter]
     public int PoolId { get; set; }
@@ -135,7 +139,6 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
             _flowOf = null;
             _monthsIsReal = false;
             _monthsOf = null;
-            _unexplained = null;
         }
 
         if (ShownTab == FlowTab)
@@ -273,14 +276,15 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     }
 
     // The pool, a plot of it or the plan changed, here or in the sidebar: the event comes from that code, so go
-    // back through the renderer. The records change no month: only what goes with the pool is counted again.
-    private void OnChanged(DataChange change)
+    // back through the renderer. The records change no month: only what goes with the pool is counted again,
+    // and only where the change may be of this pool (D54).
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is DataChange.Pools or DataChange.Plots or DataChange.Plan)
+        if (notice.IsAny(DataChange.Pools, DataChange.Plots, DataChange.Plan))
         {
             _ = InvokeAsync(FollowAsync);
         }
-        else if (change is DataChange.Records)
+        else if (notice.Is(DataChange.Records) && notice.MayConcern(PoolId))
         {
             _ = InvokeAsync(CountAsync);
         }

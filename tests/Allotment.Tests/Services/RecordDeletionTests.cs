@@ -116,6 +116,57 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
         (await context.Users.AnyAsync(user => user.Id == world.UserId, token)).Should().BeTrue();
     }
 
+    [Fact]
+    public async Task MoneyInThatLosesWhatWasSaidOfIt_IsThePoolsIncomeAgain_AndIsOpenInTheOneWay()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+
+        var bills = new Plot { Name = "Bills", StartsOn = _january, CreatedAt = _now };
+        var food = new Plot { Name = "Food", StartsOn = _january, CreatedAt = _now };
+        var wages = new PlannedLine { Kind = PlannedLineKind.Income, Name = "Wages", Amount = 2000m, Currency = "GBP", StartsOn = _day, IntervalMonths = 1, CreatedAt = _now };
+        var account = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        account.Records.AddRange([
+            Read(null, "WAGES", 2000m, RecordExplanation.Line, wages),
+            Read(null, "A REFUND", 15m, RecordExplanation.Plots, null, bills),
+            Read(null, "A BILL", -20m, RecordExplanation.Plots, null, bills),
+            Read(null, "A REFUND FOR TWO", 8m, RecordExplanation.Plots, null, bills, food),
+            Read(null, "INTEREST", 1m, RecordExplanation.Income),
+            Read(null, "A SHOP", -5m, RecordExplanation.None),
+            Read(null, "MOVED", 100m, RecordExplanation.Transfer)]);
+        var home = new Pool { OwnerId = user.Id, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
+        home.Plots.AddRange([bills, food]);
+        home.Lines.Add(wages);
+        home.Accounts.Add(account);
+
+        await using (var seeding = database.CreateContext())
+        {
+            seeding.Add(home);
+            await seeding.SaveChangesAsync(token);
+        }
+
+        await services.GetRequiredService<PlannedLineService>().DeleteAsync(wages.Id, token);
+        await services.GetRequiredService<PlotService>().DeleteAsync(bills.Id, token);
+
+        await using var context = database.CreateContext();
+        var records = await context.Records.AsNoTracking().Where(record => record.AccountId == account.Id).Include(record => record.Shares).ToDictionaryAsync(record => record.Description, token);
+
+        records["WAGES"].Should().BeEquivalentTo(new { Explanation = RecordExplanation.Income, PlannedLineId = (int?)null }, "money in whose line is deleted is the pool's income, as it started (D67)");
+        records["A REFUND"].Explanation.Should().Be(RecordExplanation.Income, "a refund whose last plot goes is the pool's income");
+        records["A BILL"].Explanation.Should().Be(RecordExplanation.None);
+        records["A REFUND FOR TWO"].Explanation.Should().Be(RecordExplanation.Plots, "it has a plot left");
+        records["A REFUND FOR TWO"].Shares.Should().ContainSingle().Which.PlotId.Should().Be(food.Id);
+
+        // The one definition, in code and in the database: what the code calls open is what a query finds open.
+        var openInTheDatabase = await context.Records.Where(record => record.AccountId == account.Id).Open().Select(record => record.Description).ToListAsync(token);
+        var openInCode = records.Values.Where(record => RecordExplaining.IsOpen(record.Explanation, record.Amount)).Select(record => record.Description);
+
+        openInTheDatabase.Should().BeEquivalentTo(openInCode);
+        openInTheDatabase.Should().BeEquivalentTo(["WAGES", "A REFUND", "A BILL", "INTEREST", "A SHOP"]);
+        records.Values.Where(record => record.Shares.Count == 0 && record.Explanation != RecordExplanation.Transfer).Should().OnlyContain(record => record.Explanation == RecordExplaining.StartsAs(record.Amount), "what took an explanation away put the record back where it starts");
+    }
+
     private static async Task TheHomeIsGoneAndTheFriendsRecordsAreLeftAsync(AllotmentDbContext context, World world, CancellationToken token)
     {
         (await context.Pools.AnyAsync(pool => pool.Id == world.HomeId, token)).Should().BeFalse();

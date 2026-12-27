@@ -49,6 +49,19 @@ public sealed record RecordPattern(string Contains, RecordDirection Direction = 
     }
 
     /// <summary>
+    /// The sentence that refuses what was typed as a rule's text, or null where it can be one: it has at
+    /// least one phrase, and its phrases put together fit a rule.
+    /// </summary>
+    public static string? Refusal(string? text)
+    {
+        var phrases = Phrases(text ?? "");
+
+        return phrases.Count == 0 || Join(phrases).Length > RecordRule.ContainsMaxLength
+            ? $"A rule's text has words to look for, with commas between them, in {RecordRule.ContainsMaxLength} characters at most."
+            : null;
+    }
+
+    /// <summary>
     /// Phrases as the one text a rule keeps, as in "corner grocer, river cafe".
     /// </summary>
     public static string Join(IEnumerable<string> phrases) => string.Join($"{Separator} ", phrases);

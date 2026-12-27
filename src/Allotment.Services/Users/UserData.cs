@@ -44,7 +44,8 @@ internal static class UserData
     /// <summary>
     /// Deletes what must go before the plots can: the rules that give to them, the record rules that lead to
     /// them and the shares that go out of them, of other pools' lines and records too. With its last share
-    /// a commitment goes, and a record is unexplained again.
+    /// a commitment goes, and a record is as it started again: money out not explained, money in the pool's
+    /// income (D67).
     /// </summary>
     internal static async Task DeleteLinksToPlotsAsync(AllotmentDbContext context, IQueryable<Plot> plots, CancellationToken token)
     {
@@ -57,7 +58,7 @@ internal static class UserData
         // Before its shares go, so that a record with every share in these plots is still known by them.
         await context.Records
             .Where(record => record.Shares.Any() && record.Shares.All(share => plotIds.Contains(share.PlotId)))
-            .ExecuteUpdateAsync(change => change.SetProperty(record => record.Explanation, RecordExplanation.None), token);
+            .ExecuteUpdateAsync(change => change.SetProperty(record => record.Explanation, OpenRecords.StartsAs), token);
         await context.RecordShares.Where(share => plotIds.Contains(share.PlotId)).ExecuteDeleteAsync(token);
 
         await context.PlannedLineShares.Where(share => plotIds.Contains(share.PlotId)).ExecuteDeleteAsync(token);
@@ -70,7 +71,8 @@ internal static class UserData
 
     /// <summary>
     /// Deletes what must go before the planned lines can: the record rules that lead to them, and of the
-    /// records that pay them the explanation, so those are unexplained again.
+    /// records that pay them the explanation, so those are as they started again: money out not explained,
+    /// money in the pool's income (D67).
     /// </summary>
     internal static async Task DeleteLinksToLinesAsync(AllotmentDbContext context, IQueryable<PlannedLine> lines, CancellationToken token)
     {
@@ -78,7 +80,7 @@ internal static class UserData
         await context.Records
             .Where(record => lines.Any(line => line.Id == record.PlannedLineId))
             .ExecuteUpdateAsync(change => change
-                .SetProperty(record => record.Explanation, RecordExplanation.None)
+                .SetProperty(record => record.Explanation, OpenRecords.StartsAs)
                 .SetProperty(record => record.PlannedLineId, (int?)null), token);
     }
 }

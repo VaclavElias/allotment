@@ -1,12 +1,18 @@
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// A component whose work stops when it is taken off the page: pass <see cref="DisposalToken"/> to every call
-/// of a service. It is for cancellation only; a component that listens to a service overrides
+/// A component whose loading stops when it is taken off the page: pass <see cref="DisposalToken"/> to every call
+/// that loads something, and to none that changes something, since a change the user made is stored whatever page
+/// is shown by then (D58). It is for cancellation only; a component that listens to a service overrides
 /// <see cref="Dispose(bool)"/> to stop listening and calls the base. The <c>.razor</c> file needs
 /// <c>@inherits CancellableComponent</c>, or its two halves disagree about the base class.
 /// </summary>
-public abstract class CancellableComponent : ComponentBase, IDisposable
+/// <remarks>
+/// Blazor ignores a cancelled task, but SQL Server's client can report a query cancelled while it runs as an error
+/// of the database, which would end the circuit. Such an error of a component that is gone is dropped here, for what
+/// it loads and for what it does on an event. Any other error is not: a change that failed must not pass unnoticed.
+/// </remarks>
+public abstract class CancellableComponent : ComponentBase, IHandleEvent, IDisposable
 {
     private readonly CancellationTokenSource _disposal = new();
     private bool _isDisposed;
@@ -18,6 +24,21 @@ public abstract class CancellableComponent : ComponentBase, IDisposable
     /// which the source cannot.
     /// </summary>
     protected CancellationToken DisposalToken { get; }
+
+    public override Task SetParametersAsync(ParameterView parameters) => DropErrorOfCancelledQueryAsync(base.SetParametersAsync(parameters));
+
+    // As ComponentBase handles an event, which cannot be called from here: it draws the component at once,
+    // and again when the handler took its time.
+    async Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg)
+    {
+        var handling = DropErrorOfCancelledQueryAsync(callback.InvokeAsync(arg));
+        var isRunning = !handling.IsCompleted;
+        StateHasChanged();
+
+        await handling;
+
+        if (isRunning) StateHasChanged();
+    }
 
     public void Dispose()
     {
@@ -32,5 +53,17 @@ public abstract class CancellableComponent : ComponentBase, IDisposable
         _disposal.Cancel();
         _disposal.Dispose();
         _isDisposed = true;
+    }
+
+    private async Task DropErrorOfCancelledQueryAsync(Task work)
+    {
+        try
+        {
+            await work;
+        }
+        catch (Exception exception) when (DisposalToken.IsCancellationRequested && DatabaseErrors.IsCancelledQuery(exception))
+        {
+            // The component is gone, and nobody waits for what it asked for.
+        }
     }
 }

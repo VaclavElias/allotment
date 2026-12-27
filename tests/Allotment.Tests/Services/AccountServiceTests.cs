@@ -116,7 +116,7 @@ public class AccountServiceTests(DatabaseFixture database) : IClassFixture<Datab
         }
 
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Pools ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Pools) ? 1 : 0;
 
         await services.GetRequiredService<AccountService>().DeleteDataAsync(token);
 

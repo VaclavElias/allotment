@@ -5,8 +5,9 @@ namespace Allotment.Web.Components.Shared;
 /// <summary>
 /// A dialog that reads a bank's statement file into an account and takes back what was read before. The file's
 /// bytes are held while the dialog is open, between what is shown and what is stored, and are gone with it (D48).
-/// Whoever shows it takes it away when <see cref="OnClosed"/> is raised; the change reaches the pages as
-/// <see cref="DataChange.Records"/>.
+/// Storing sends what was shown: where the account is no longer as that said, nothing is stored, and the
+/// dialog shows what the file would do now (D55). Whoever shows it takes it away when <see cref="OnClosed"/>
+/// is raised; the change reaches the pages as <see cref="DataChange.Records"/>.
 /// </summary>
 public partial class StatementDialog(StatementImportService importService, Today today) : CancellableComponent
 {
@@ -33,10 +34,10 @@ public partial class StatementDialog(StatementImportService importService, Today
     public required BankAccountSummary BankAccount { get; set; }
 
     /// <summary>
-    /// Raised with the import when a statement's rows were added.
+    /// Raised with the day of the statement's last row when its rows were added.
     /// </summary>
     [Parameter]
-    public EventCallback<StatementImport> OnAdded { get; set; }
+    public EventCallback<DateOnly> OnAdded { get; set; }
 
     [Parameter]
     public EventCallback OnClosed { get; set; }
@@ -109,20 +110,15 @@ public partial class StatementDialog(StatementImportService importService, Today
             await stream.CopyToAsync(memory, DisposalToken);
 
             var file = memory.ToArray();
-            _preview = await importService.GetPreviewAsync(BankAccount.Id, file, DisposalToken);
+            var answer = await importService.GetPreviewAsync(BankAccount.Id, file, DisposalToken);
 
-            if (_preview is null)
-            {
-                _error = "This account is not yours to read a statement into.";
-            }
-            else
+            _preview = answer.Preview;
+            _error = ChangeText.Of(answer.Result);
+
+            if (answer.Preview is not null)
             {
                 _file = file;
             }
-        }
-        catch (StatementRefusedException exception)
-        {
-            _error = exception.Message;
         }
         finally
         {
@@ -133,23 +129,32 @@ public partial class StatementDialog(StatementImportService importService, Today
     // A second click while the first is being stored adds nothing.
     private async Task AddAsync()
     {
-        if (!CanAdd || _file is not { } file) return;
+        if (!CanAdd || _file is not { } file || _preview is not { } shown) return;
 
         _isAdding = true;
         _error = null;
 
-        try
-        {
-            var import = await importService.CreateAsync(BankAccount.Id, file, DisposalToken);
+        // A change the user made takes no token: it is stored whatever page is shown by then.
+        var answer = await importService.CreateAsync(BankAccount.Id, file, shown);
 
-            if (import is not null) await OnAdded.InvokeAsync(import);
-        }
-        catch (StatementRefusedException exception)
+        // The account is no longer as the dialog said: nothing is stored, and what the file would do now is
+        // shown for the user to look at and add again.
+        if (answer.Result.Outcome == ChangeOutcome.ChangedMeanwhile && answer.Preview is { } now)
         {
-            _error = exception.Message;
+            _preview = now;
+            _error = "The account changed meanwhile, here or in another window, and nothing was stored. This is what the file would add now.";
             _isAdding = false;
             return;
         }
+
+        if (ChangeText.Of(answer.Result) is { } text)
+        {
+            _error = text;
+            _isAdding = false;
+            return;
+        }
+
+        if (answer.Result.IsStored && answer.Preview?.LastDate is { } lastDate) await OnAdded.InvokeAsync(lastDate);
 
         await CloseAsync();
     }
@@ -157,22 +162,17 @@ public partial class StatementDialog(StatementImportService importService, Today
     // The rows of a file that is still chosen are new again once their import is taken back.
     private async Task TakeBackAsync(int importId)
     {
-        await importService.DeleteAsync(importId, DisposalToken);
+        await importService.DeleteAsync(importId);
 
         _takingBackId = null;
         _imports = await importService.GetAccountImportsAsync(BankAccount.Id, DisposalToken);
 
         if (_file is not { } file) return;
 
-        try
-        {
-            _preview = await importService.GetPreviewAsync(BankAccount.Id, file, DisposalToken);
-        }
-        catch (StatementRefusedException exception)
-        {
-            _preview = null;
-            _error = exception.Message;
-        }
+        var answer = await importService.GetPreviewAsync(BankAccount.Id, file, DisposalToken);
+
+        _preview = answer.Preview;
+        _error = ChangeText.Of(answer.Result);
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;

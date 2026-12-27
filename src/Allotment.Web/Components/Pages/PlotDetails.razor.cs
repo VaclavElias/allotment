@@ -80,9 +80,9 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
 
     // The plot or its pool changed, here or in the sidebar: the event comes from that code, so go back
     // through the renderer.
-    private void OnChanged(DataChange change)
+    private void OnChanged(ChangeNotice notice)
     {
-        if (change is DataChange.Pools or DataChange.Plots or DataChange.Plan) _ = InvokeAsync(FollowAsync);
+        if (notice.IsAny(DataChange.Pools, DataChange.Plots, DataChange.Plan)) _ = InvokeAsync(FollowAsync);
     }
 
     // A plot that was here and is gone was deleted, alone or with its pool: the page leaves for the pool,

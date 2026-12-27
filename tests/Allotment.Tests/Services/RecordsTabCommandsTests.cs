@@ -104,17 +104,44 @@ public class RecordsTabCommandsTests(HouseholdDatabase shared, DatabaseFixture d
         var count = new CommandCount();
         await using var services = household.SignIn(household.Owner, count);
         var records = services.GetRequiredService<RecordService>();
+        var explaining = services.GetRequiredService<ExplainingService>();
         var gym = household.Records.Where(record => record.Description == "GYM CLUB").Select(record => record.Id).ToList();
+        var toHouse = ExplanationInput.Plots(new RecordShareInput(household.House.Id));
+        var typed = new RecordInput { Date = new DateOnly(Household.Year, 6, 2), Description = "A made-up kiosk", Amount = -3m };
+        var typedId = 0;
+
+        // The gym's two records as "Plan this" saw them, given to House by then.
+        var plan = new PlanInput
+        {
+            Kind = PlannedLineKind.Commitment,
+            Line = new PlannedLineInput { Name = "Gym", Amount = 25m, Currency = "GBP", StartsOn = new DateOnly(Household.Year, 7, 3), IntervalMonths = 1, Shares = [new PlannedShareInput(household.House.Id)] },
+            Records = [.. household.Records.Where(record => record.Description == "GYM CLUB").Select(record => new RepeatedRecord(record.Id, record.Date, record.Amount, RecordExplanation.Plots))],
+            RuleText = "gym club"
+        };
 
         List<string> sent =
         [
             await CountedAsync(count, "a note on two records", () => records.SetNotesAsync(gym, "made up", token)),
-            await CountedAsync(count, "two records given to a plot", () => records.ExplainAsync(gym, ExplanationInput.Plots(new RecordShareInput(household.House.Id)), token))
+            await CountedAsync(count, "the same note again", () => records.SetNotesAsync(gym, "made up", token)),
+            await CountedAsync(count, "two records given to a plot", () => explaining.ExplainAsync(gym, toHouse, token)),
+            await CountedAsync(count, "the same plot again", () => explaining.ExplainAsync(gym, toHouse, token)),
+            await CountedAsync(count, "a line made of two records, with its rule", () => explaining.PlanAsync(household.Together.Id, plan, token)),
+            await CountedAsync(count, "a record typed", async () => typedId = TestChanges.MadeIdOf(await records.CreateAsync(household.Joint.Id, typed, token))),
+            await CountedAsync(count, "a typed record changed", () => records.UpdateAsync(typedId, typed with { Amount = -4m }, token)),
+            await CountedAsync(count, "a typed record deleted", () => records.DeleteAsync(typedId, token))
         ];
 
+        // A change that had nothing to change reads and writes nothing. What is changed under the account's
+        // lock, a typed record, finds its account first and then locks its row.
         sent.Should().Equal(
             "a note on two records: 2",
-            "two records given to a plot: 3");
+            "the same note again: 1",
+            "two records given to a plot: 3",
+            "the same plot again: 2",
+            "a line made of two records, with its rule: 10",
+            "a record typed: 2",
+            "a typed record changed: 4",
+            "a typed record deleted: 3");
     }
 
     // Does a piece of work and says how many commands it sent.

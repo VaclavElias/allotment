@@ -99,7 +99,7 @@ public class RateTests(DatabaseFixture database) : IClassFixture<DatabaseFixture
 
         var rateService = services.GetRequiredService<RateService>();
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Rates ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Rates) ? 1 : 0;
 
         await rateService.SetPlanningRateAsync("USD", 1.1m, token);
         await rateService.SetPlanningRateAsync("USD", 1.3m, token);

@@ -37,6 +37,11 @@
                 </label>
             }
         </div>
+
+        @if (_said is not null)
+        {
+            <div class="alert theme-danger mb-0" role="alert">@_said</div>
+        }
     </div>
 
     <div class="dialog-footer">

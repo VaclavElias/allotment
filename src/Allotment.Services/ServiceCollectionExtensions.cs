@@ -50,6 +50,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CurrentUser>();
         services.AddScoped<DemoService>();
         services.AddScoped<ExchangeRateUpdater>();
+        services.AddScoped<ExplainingService>();
         services.AddScoped<PlannedLineService>();
         services.AddScoped<PlotService>();
         services.AddScoped<PoolService>();

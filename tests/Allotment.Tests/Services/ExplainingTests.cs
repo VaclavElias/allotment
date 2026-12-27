@@ -1,7 +1,8 @@
 namespace Allotment.Tests.Services;
 
 /// <summary>
-/// What a record is: <see cref="RecordService.ExplainAsync"/>, the unexplained and the planned lines offered.
+/// What a record is: <see cref="ExplainingService"/> by hand, by the lines that were offered and by a line
+/// made of records, with how each ended, and the unexplained and the planned lines offered.
 /// </summary>
 public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
@@ -15,13 +16,13 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
-        var recordService = services.GetRequiredService<RecordService>();
+        var explaining = services.GetRequiredService<ExplainingService>();
         var recordQueries = services.GetRequiredService<RecordQueries>();
         var bill = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
         var changes = 0;
-        services.GetRequiredService<ChangeNotifier>().Changed += change => changes += change == DataChange.Records ? 1 : 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Records) ? 1 : 0;
 
-        await recordService.ExplainAsync([bill], ExplanationInput.Line(home.InternetId), token);
+        (await explaining.ExplainAsync([bill], ExplanationInput.Line(home.InternetId), token)).Should().Be(ChangeResult.Stored);
 
         var paid = (await recordQueries.GetPoolRecordsAsync(home.PoolId, new RecordFilter { Month = _january }, token)).Single();
         paid.Explanation.Should().Be(RecordExplanation.Line);
@@ -29,7 +30,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         paid.Line!.Plots.Select(plot => plot.Name).Should().Equal("Bills");
         paid.Shares.Should().BeEmpty("a record that pays a line goes where the line goes");
 
-        await recordService.ExplainAsync([bill], ExplanationInput.Plots(new RecordShareInput(home.FoodId, 2), new RecordShareInput(home.BillsId)), token);
+        await explaining.ExplainAsync([bill], ExplanationInput.Plots(new RecordShareInput(home.FoodId, 2), new RecordShareInput(home.BillsId)), token);
 
         var shared = (await recordQueries.GetPoolRecordsAsync(home.PoolId, new RecordFilter { Month = _january }, token)).Single();
         shared.Explanation.Should().Be(RecordExplanation.Plots);
@@ -37,20 +38,23 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         shared.HasPartElsewhere.Should().BeFalse();
         shared.Shares.Select(share => (share.Plot.Name, share.Parts, share.Amount)).Should().BeEquivalentTo([("Food", 2m, -21.33m), ("Bills", 1m, -10.67m)]);
 
-        await recordService.ExplainAsync([bill], ExplanationInput.Plots(new RecordShareInput(home.BillsId, 3)), token);
+        await explaining.ExplainAsync([bill], ExplanationInput.Plots(new RecordShareInput(home.BillsId, 3)), token);
 
         (await recordQueries.GetPoolRecordsAsync(home.PoolId, new RecordFilter { Month = _january }, token)).Single().Shares.Select(share => (share.PlotId, share.Parts, share.Amount)).Should().Equal((home.BillsId, 3m, -32m));
 
-        await recordService.ExplainAsync([bill], ExplanationInput.Of(RecordExplanation.Transfer), token);
+        await explaining.ExplainAsync([bill], ExplanationInput.Of(RecordExplanation.Transfer), token);
 
         var moved = (await recordQueries.GetPoolRecordsAsync(home.PoolId, new RecordFilter { Month = _january }, token)).Single();
         moved.Explanation.Should().Be(RecordExplanation.Transfer);
         moved.Shares.Should().BeEmpty();
 
-        await recordService.ExplainAsync([bill], ExplanationInput.Of(RecordExplanation.None), token);
+        await explaining.ExplainAsync([bill], ExplanationInput.Of(RecordExplanation.None), token);
 
         (await recordQueries.GetPoolRecordsAsync(home.PoolId, new RecordFilter { Month = _january }, token)).Single().Explanation.Should().Be(RecordExplanation.None);
         changes.Should().Be(5);
+
+        (await explaining.ExplainAsync([bill], ExplanationInput.Of(RecordExplanation.None), token)).Should().Be(ChangeResult.Unchanged, "a record that is as said already is not written");
+        changes.Should().Be(5, "what changed nothing tells nobody");
     }
 
     [Fact]
@@ -60,40 +64,46 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
-        var recordService = services.GetRequiredService<RecordService>();
+        var explaining = services.GetRequiredService<ExplainingService>();
         var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
 
-        await recordService.ExplainAsync([pay], ExplanationInput.Line(home.SalaryId), token);
+        await explaining.ExplainAsync([pay], ExplanationInput.Line(home.SalaryId), token);
         (await ExplanationAsync(pay, token)).Should().Be((RecordExplanation.Line, home.SalaryId));
 
-        await recordService.ExplainAsync([pay], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
+        await explaining.ExplainAsync([pay], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
         (await ExplanationAsync(pay, token)).Should().Be((RecordExplanation.Plots, null));
 
-        await recordService.ExplainAsync([pay], ExplanationInput.Of(RecordExplanation.None), token);
+        await explaining.ExplainAsync([pay], ExplanationInput.Of(RecordExplanation.None), token);
         (await ExplanationAsync(pay, token)).Should().Be((RecordExplanation.Income, null), "money in is income until something else is said");
     }
 
     [Fact]
-    public async Task WhatDoesNotFitARecord_LeavesItAsItIs_AndWhatIsNoExplanationIsRefused()
+    public async Task WhatDoesNotFitARecord_IsRefusedWithASentence_AndWhatIsNoExplanationIsAMistakeOfTheCode()
     {
         var token = TestContext.Current.CancellationToken;
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
         var elsewhere = await NewHouseholdAsync(user.Id, token);
-        var recordService = services.GetRequiredService<RecordService>();
+        var explaining = services.GetRequiredService<ExplainingService>();
         var shop = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, token);
         var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
 
-        await recordService.ExplainAsync([shop], ExplanationInput.Of(RecordExplanation.Income), token);
-        await recordService.ExplainAsync([shop], ExplanationInput.Line(home.SalaryId), token);
-        await recordService.ExplainAsync([pay], ExplanationInput.Line(home.InternetId), token);
-        await recordService.ExplainAsync([shop], ExplanationInput.Line(elsewhere.InternetId), token);
-        await recordService.ExplainAsync([shop], ExplanationInput.Line(int.MaxValue), token);
-        await recordService.ExplainAsync([shop], ExplanationInput.Plots(new RecordShareInput(home.FoodId), new RecordShareInput(int.MaxValue)), token);
+        const string DoesNotFit = "*does not fit the record*";
+        var changes = 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += _ => changes++;
+
+        (await explaining.ExplainAsync([shop], ExplanationInput.Of(RecordExplanation.Income), token)).Refusal.Should().Match(DoesNotFit);
+        (await explaining.ExplainAsync([shop], ExplanationInput.Line(home.SalaryId), token)).Refusal.Should().Match(DoesNotFit);
+        (await explaining.ExplainAsync([pay], ExplanationInput.Line(home.InternetId), token)).Refusal.Should().Match(DoesNotFit);
+        (await explaining.ExplainAsync([shop], ExplanationInput.Line(elsewhere.InternetId), token)).Refusal.Should().Match(DoesNotFit, "a record pays a line of its own pool");
+        (await explaining.ExplainAsync([shop], ExplanationInput.Line(int.MaxValue), token)).Should().Be(ChangeResult.Gone);
+        (await explaining.ExplainAsync([shop], ExplanationInput.Plots(new RecordShareInput(home.FoodId), new RecordShareInput(int.MaxValue)), token)).Should().Be(ChangeResult.Gone);
+        (await explaining.ExplainAsync([int.MaxValue], ExplanationInput.Of(RecordExplanation.Transfer), token)).Should().Be(ChangeResult.Gone);
 
         (await ExplanationAsync(shop, token)).Should().Be((RecordExplanation.None, null));
         (await ExplanationAsync(pay, token)).Should().Be((RecordExplanation.Income, null));
+        changes.Should().Be(0);
 
         ExplanationInput[] refused =
         [
@@ -106,7 +116,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
 
         foreach (var said in refused)
         {
-            var explain = () => recordService.ExplainAsync([shop], said, token);
+            var explain = () => explaining.ExplainAsync([shop], said, token);
 
             await explain.Should().ThrowAsync<ArgumentException>();
         }
@@ -119,7 +129,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
-        var recordService = services.GetRequiredService<RecordService>();
+        var explaining = services.GetRequiredService<ExplainingService>();
         var recordQueries = services.GetRequiredService<RecordQueries>();
         var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2026, 11, 12), "CORNER GROCER", -4.34m, token);
         var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "RIVER CAFE", -17m, token);
@@ -129,15 +139,20 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         (await recordQueries.GetUnexplainedCountAsync(home.PoolId, token)).Should().Be(3, "money in is income and waits for nobody");
         (await recordQueries.GetPoolRecordsAsync(home.PoolId, new RecordFilter { IsUnexplained = true }, token)).Select(record => record.Id).Should().Equal(books, cafe, grocer);
 
-        // Income fits the money in alone, and plots fit all four.
-        await recordService.ExplainAsync([grocer, cafe, pay], ExplanationInput.Of(RecordExplanation.Income), token);
+        // Income fits the money in alone, which is income already, and plots fit all four.
+        (await explaining.ExplainAsync([grocer, cafe, pay], ExplanationInput.Of(RecordExplanation.Income), token)).Outcome.Should().Be(ChangeOutcome.Refused);
         (await recordQueries.GetUnexplainedCountAsync(home.PoolId, token)).Should().Be(3);
 
-        await recordService.ExplainAsync([grocer, cafe], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
+        (await explaining.ExplainAsync([grocer, cafe], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token)).Should().BeEquivalentTo(new { Outcome = ChangeOutcome.Stored, Changed = 2, Left = 0 });
 
         (await recordQueries.GetUnexplainedCountAsync(home.PoolId, token)).Should().Be(1);
         (await recordQueries.GetPoolRecordsAsync(home.PoolId, new RecordFilter { IsUnexplained = true }, token)).Should().ContainSingle().Which.Description.Should().Be("HILL BOOKSHOP");
         (await ExplanationAsync(cafe, token)).Should().Be((RecordExplanation.Plots, null));
+
+        // A commitment is the line of money out: the one it fits takes it, and the answer counts the others.
+        (await explaining.ExplainAsync([books, pay, int.MaxValue], ExplanationInput.Line(home.InternetId), token)).Should().BeEquivalentTo(new { Outcome = ChangeOutcome.Stored, Changed = 1, Left = 2 });
+        (await ExplanationAsync(books, token)).Should().Be((RecordExplanation.Line, home.InternetId));
+        (await ExplanationAsync(pay, token)).Should().Be((RecordExplanation.Income, null));
     }
 
     [Fact]
@@ -148,7 +163,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
         var elsewhere = await NewHouseholdAsync(user.Id, token);
-        var recordService = services.GetRequiredService<RecordService>();
+        var explaining = services.GetRequiredService<ExplainingService>();
         var recordQueries = services.GetRequiredService<RecordQueries>();
         var bill = await NewRecordAsync(home.AccountId, new DateOnly(2026, 11, 20), "A MADE-UP NETWORK", -32m, token);
         var dearerBill = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -33.5m, token);
@@ -162,7 +177,9 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         (await ExplanationAsync(bill, token)).Should().Be((RecordExplanation.None, null), "an offer changes nothing");
 
         // The shop is given a line it was not offered, which is the user's to say; a line of another pool is not.
-        await recordService.ExplainByLinesAsync(new Dictionary<int, int> { [bill] = home.InternetId, [pay] = home.SalaryId, [shop] = home.InternetId, [dearerBill] = elsewhere.InternetId }, token);
+        var accepted = await explaining.ExplainByLinesAsync(new Dictionary<int, int> { [bill] = home.InternetId, [pay] = home.SalaryId, [shop] = home.InternetId, [dearerBill] = elsewhere.InternetId }, token);
+
+        accepted.Should().BeEquivalentTo(new { Outcome = ChangeOutcome.Stored, Changed = 3, Left = 1 });
 
         (await ExplanationAsync(bill, token)).Should().Be((RecordExplanation.Line, home.InternetId));
         (await ExplanationAsync(pay, token)).Should().Be((RecordExplanation.Line, home.SalaryId));
@@ -180,7 +197,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var (strangerServices, _) = await database.CreateServicesForNewUserAsync(token);
         await using var strangerDisposal = strangerServices;
         var home = await NewHouseholdAsync(user.Id, token);
-        var recordService = services.GetRequiredService<RecordService>();
+        var explaining = services.GetRequiredService<ExplainingService>();
         var recordQueries = services.GetRequiredService<RecordQueries>();
         var lastMonth = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-3);
         var gym = new List<int>();
@@ -194,7 +211,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         }
 
         await NewRecordAsync(home.AccountId, lastMonth.AddDays(-1), "CORNER GROCER", -4.34m, token);
-        await recordService.ExplainAsync([gym[0]], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
+        await explaining.ExplainAsync([gym[0]], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
 
         var repeat = (await recordQueries.GetRepeatsAsync(home.PoolId, token)).Should().ContainSingle("the bill has its line, and the shop came once").Which;
 
@@ -202,7 +219,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         repeat.Records.Select(record => record.Id).Should().Equal(gym);
         (await strangerServices.GetRequiredService<RecordQueries>().GetRepeatsAsync(home.PoolId, token)).Should().BeEmpty("the pool is not shared with them");
 
-        await recordService.ExplainAsync(gym, ExplanationInput.Line(home.InternetId), token);
+        await explaining.ExplainAsync(gym, ExplanationInput.Line(home.InternetId), token);
 
         (await recordQueries.GetRepeatsAsync(home.PoolId, token)).Should().BeEmpty("the records pay a line now");
     }
@@ -224,10 +241,10 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var shop = await NewRecordAsync(shared.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, token);
         var transfer = ExplanationInput.Of(RecordExplanation.Transfer);
 
-        await viewerServices.GetRequiredService<RecordService>().ExplainAsync([shop], transfer, token);
-        await strangerServices.GetRequiredService<RecordService>().ExplainAsync([shop], transfer, token);
-        await viewerServices.GetRequiredService<RecordService>().ExplainByLinesAsync(new Dictionary<int, int> { [shop] = shared.InternetId }, token);
-        await editorServices.GetRequiredService<RecordService>().ExplainAsync([shop], ExplanationInput.Plots(new RecordShareInput(ownersOwn.FoodId)), token);
+        (await viewerServices.GetRequiredService<ExplainingService>().ExplainAsync([shop], transfer, token)).Should().Be(ChangeResult.Gone);
+        (await strangerServices.GetRequiredService<ExplainingService>().ExplainAsync([shop], transfer, token)).Should().Be(ChangeResult.Gone);
+        (await viewerServices.GetRequiredService<ExplainingService>().ExplainByLinesAsync(new Dictionary<int, int> { [shop] = shared.InternetId }, token)).Should().BeEquivalentTo(new { Outcome = ChangeOutcome.Gone, Changed = 0, Left = 1 });
+        (await editorServices.GetRequiredService<ExplainingService>().ExplainAsync([shop], ExplanationInput.Plots(new RecordShareInput(ownersOwn.FoodId)), token)).Should().Be(ChangeResult.Gone, "a plot of a pool the editor has no part in is not there for them");
 
         (await ExplanationAsync(shop, token)).Should().Be((RecordExplanation.None, null));
         (await strangerServices.GetRequiredService<RecordQueries>().GetUnexplainedCountAsync(shared.PoolId, token)).Should().Be(0);
@@ -235,11 +252,11 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         (await strangerServices.GetRequiredService<RecordQueries>().GetLineOffersAsync(shared.PoolId, token)).Should().BeEmpty();
         (await viewerServices.GetRequiredService<RecordQueries>().GetUnexplainedCountAsync(shared.PoolId, token)).Should().Be(1);
 
-        await editorServices.GetRequiredService<RecordService>().ExplainAsync([shop], ExplanationInput.Plots(new RecordShareInput(shared.FoodId)), token);
+        await editorServices.GetRequiredService<ExplainingService>().ExplainAsync([shop], ExplanationInput.Plots(new RecordShareInput(shared.FoodId)), token);
         (await ExplanationAsync(shop, token)).Should().Be((RecordExplanation.Plots, null));
 
         // The owner gives it to a plot of a pool the viewer does not see: the viewer sees the record without that share.
-        await ownerServices.GetRequiredService<RecordService>().ExplainAsync([shop], ExplanationInput.Plots(new RecordShareInput(shared.FoodId), new RecordShareInput(ownersOwn.FoodId)), token);
+        await ownerServices.GetRequiredService<ExplainingService>().ExplainAsync([shop], ExplanationInput.Plots(new RecordShareInput(shared.FoodId), new RecordShareInput(ownersOwn.FoodId)), token);
 
         var seen = (await viewerServices.GetRequiredService<RecordQueries>().GetPoolRecordsAsync(shared.PoolId, new RecordFilter { Month = _january }, token)).Single();
         seen.Shares.Select(share => (share.PlotId, share.Amount)).Should().Equal((shared.FoodId, -2.17m));
@@ -249,6 +266,193 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         forOwner.Shares.Select(share => share.Amount).Should().BeEquivalentTo([-2.17m, -2.17m]);
         forOwner.HasPartElsewhere.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task ARuleAskedForWithAnExplanation_IsJoinedAndRunInTheSameChange_WhichTellsOnce()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var explaining = services.GetRequiredService<ExplainingService>();
+        var first = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER 0001", -4.34m, token);
+        var second = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 19), "CORNER GROCER 0002", -9.10m, token);
+        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "RIVER CAFE", -17m, token);
+        var toFood = ExplanationInput.Plots(new RecordShareInput(home.FoodId)) with { RuleText = " corner grocer " };
+        List<ChangeNotice> notices = [];
+        services.GetRequiredService<ChangeNotifier>().Changed += notices.Add;
+
+        (await explaining.ExplainAsync([first], toFood, token)).Should().Be(ChangeResult.Stored);
+
+        (await ExplanationAsync(second, token)).Should().Be((RecordExplanation.Plots, null), "the rule was run, and found the record with the same words");
+        (await services.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(home.PoolId, token)).Rules.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Contains = "corner grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, Plot = new { Id = home.FoodId } });
+        notices.Should().ContainSingle("one change is one notice").Which.PoolIds.Should().Equal(home.PoolId);
+        notices[0].Kinds.Should().Equal(DataChange.Records);
+
+        (await explaining.ExplainAsync([first], toFood, token)).Should().Be(ChangeResult.Unchanged, "the record is as said and the rule has the words");
+        notices.Should().ContainSingle();
+
+        // Words that cannot be a rule's refuse the whole: the record is not explained either.
+        (await explaining.ExplainAsync([cafe], ExplanationInput.Of(RecordExplanation.Transfer) with { RuleText = " , " }, token)).Refusal.Should().Match("*words to look for*");
+        (await ExplanationAsync(cafe, token)).Should().Be((RecordExplanation.None, null));
+        notices.Should().ContainSingle();
+
+        // A rule that would lead nowhere, or to several plots, is what no dialog sends.
+        var toTwoPlots = () => explaining.ExplainAsync([cafe], ExplanationInput.Plots(new RecordShareInput(home.FoodId), new RecordShareInput(home.BillsId)) with { RuleText = "cafe" }, token);
+        var toNothing = () => explaining.ExplainAsync([cafe], ExplanationInput.Of(RecordExplanation.None) with { RuleText = "cafe" }, token);
+
+        await toTwoPlots.Should().ThrowAsync<ArgumentException>();
+        await toNothing.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
+    public async Task PlanThis_MakesTheLine_GivesItTheRecords_AndJoinsTheRule_AsOneChange()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var explaining = services.GetRequiredService<ExplainingService>();
+        var gym = await NewGymRecordsAsync(home.AccountId, token);
+        var later = await NewRecordAsync(home.AccountId, new DateOnly(2027, 4, 3), "A MADE-UP GYM REF 13", -40m, token);
+
+        // One of the three was given to a plot by hand, which a line made of it takes the place of.
+        await explaining.ExplainAsync([gym[0].Id], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
+        gym[0] = gym[0] with { Explanation = RecordExplanation.Plots };
+
+        List<ChangeNotice> notices = [];
+        services.GetRequiredService<ChangeNotifier>().Changed += notices.Add;
+
+        var planned = await explaining.PlanAsync(home.PoolId, GymPlan(home, gym, "a made-up gym"), token);
+
+        planned.IsStored.Should().BeTrue();
+        var lineId = TestChanges.MadeIdOf(planned);
+
+        foreach (var record in gym)
+        {
+            (await ExplanationAsync(record.Id, token)).Should().Be((RecordExplanation.Line, lineId));
+        }
+
+        (await ExplanationAsync(later, token)).Should().Be((RecordExplanation.Line, lineId), "the rule that was joined found the record that came after");
+
+        var notice = notices.Should().ContainSingle("the line, its records and its rule are one change").Subject;
+        notice.Kinds.Should().BeEquivalentTo([DataChange.Plan, DataChange.Records]);
+        notice.PoolIds.Should().Equal(home.PoolId);
+
+        await using var context = database.CreateContext();
+
+        (await context.PlannedLines.AsNoTracking().Include(line => line.Shares).SingleAsync(line => line.Id == lineId, token)).Should().BeEquivalentTo(new { PoolId = home.PoolId, Kind = PlannedLineKind.Commitment, Name = "Gym", Amount = 40m, IntervalMonths = 1 });
+        (await context.RecordShares.CountAsync(share => share.RecordId == gym[0].Id, token)).Should().Be(0, "a record that pays a line goes where the line goes");
+        (await context.RecordRules.AsNoTracking().SingleAsync(rule => rule.PoolId == home.PoolId, token)).Should().BeEquivalentTo(new { Contains = "a made-up gym", Direction = RecordDirection.Out, Explanation = RecordExplanation.Line, PlannedLineId = (int?)lineId });
+    }
+
+    [Fact]
+    public async Task PlanThis_WhenARecordWasChangedMeanwhile_IsRefusedAsAWhole_AndLeavesNoLineAndNoRule()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherWindow;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var gym = await NewGymRecordsAsync(home.AccountId, token);
+
+        // The line is added, and before its records are given to it a second window says that one is a transfer.
+        var meanwhile = new BeforeCommand(BeforeCommand.Updates("Records"), () => otherWindow.GetRequiredService<ExplainingService>().ExplainAsync([gym[1].Id], ExplanationInput.Of(RecordExplanation.Transfer), token));
+        await using var services = database.CreateServicesFor(user, meanwhile);
+        var notices = 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += _ => notices++;
+
+        var planned = await services.GetRequiredService<ExplainingService>().PlanAsync(home.PoolId, GymPlan(home, gym, "a made-up gym"), token);
+
+        planned.Should().Be(ChangeResult.ChangedMeanwhile);
+        meanwhile.Matches.Should().BeGreaterThan(0, "the second window's change came between the line and its records");
+        notices.Should().Be(0);
+        (await ExplanationAsync(gym[0].Id, token)).Should().Be((RecordExplanation.None, null), "a record that was taken is given back with the rest");
+        (await ExplanationAsync(gym[1].Id, token)).Should().Be((RecordExplanation.Transfer, null));
+        (await ExplanationAsync(gym[2].Id, token)).Should().Be((RecordExplanation.None, null));
+
+        await using var context = database.CreateContext();
+
+        (await context.PlannedLines.Where(line => line.PoolId == home.PoolId).Select(line => line.Name).ToListAsync(token)).Should().BeEquivalentTo(["Salary", "Internet"], "no line is left behind");
+        (await context.RecordRules.AnyAsync(rule => rule.PoolId == home.PoolId, token)).Should().BeFalse("and no rule");
+    }
+
+    [Fact]
+    public async Task PlanThis_TakesARecordThatWasGivenANoteMeanwhile_AndIsRefusedForWhatCannotBeALine()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherWindow;
+        await using var strangerServices = await database.SignInNewUserAsync(token);
+        var home = await NewHouseholdAsync(user.Id, token);
+        var gym = await NewGymRecordsAsync(home.AccountId, token);
+
+        // A note written meanwhile refuses nothing: what the line expects of a record is what it was said to be.
+        var meanwhile = new BeforeCommand(BeforeCommand.Updates("Records"), () => otherWindow.GetRequiredService<RecordService>().SetNoteAsync(gym[1].Id, "The yearly fee is in it", token));
+        await using var services = database.CreateServicesFor(user, meanwhile);
+        var explaining = services.GetRequiredService<ExplainingService>();
+
+        (await explaining.PlanAsync(home.PoolId, GymPlan(home, gym) with { Line = GymPlan(home, gym).Line with { Name = "  " } }, token)).Refusal.Should().Match("*line name*");
+        (await explaining.PlanAsync(home.PoolId, GymPlan(home, gym) with { Kind = PlannedLineKind.Income }, token)).Refusal.Should().Match("*income*no shares*");
+        (await explaining.PlanAsync(home.PoolId, GymPlan(home, gym, " , "), token)).Refusal.Should().Match("*words to look for*");
+        (await strangerServices.GetRequiredService<ExplainingService>().PlanAsync(home.PoolId, GymPlan(home, gym), token)).Should().Be(ChangeResult.Gone);
+        meanwhile.Matches.Should().Be(0, "nothing was written so far");
+
+        var planned = await explaining.PlanAsync(home.PoolId, GymPlan(home, gym), token);
+
+        planned.IsStored.Should().BeTrue();
+        meanwhile.Matches.Should().BeGreaterThan(0);
+        (await ExplanationAsync(gym[1].Id, token)).Should().Be((RecordExplanation.Line, TestChanges.MadeIdOf(planned)));
+
+        var withNoRecords = () => explaining.PlanAsync(home.PoolId, GymPlan(home, []), token);
+
+        await withNoRecords.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
+    public async Task AnOfferAcceptedLate_LeavesTheRecordThatWasExplainedMeanwhile()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherWindow;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var bill = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
+        var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
+
+        // The offers were made of the records as they were: before they are written, the bill is said to be a transfer.
+        var meanwhile = new BeforeCommand(BeforeCommand.Updates("Records"), () => otherWindow.GetRequiredService<ExplainingService>().ExplainAsync([bill], ExplanationInput.Of(RecordExplanation.Transfer), token));
+        await using var services = database.CreateServicesFor(user, meanwhile);
+
+        var accepted = await services.GetRequiredService<ExplainingService>().ExplainByLinesAsync(new Dictionary<int, int> { [bill] = home.InternetId, [pay] = home.SalaryId }, token);
+
+        accepted.Should().BeEquivalentTo(new { Outcome = ChangeOutcome.Stored, Changed = 1, Left = 1 });
+        meanwhile.Matches.Should().BeGreaterThan(0);
+        (await ExplanationAsync(bill, token)).Should().Be((RecordExplanation.Transfer, null), "what was said by hand meanwhile stays");
+        (await ExplanationAsync(pay, token)).Should().Be((RecordExplanation.Line, home.SalaryId));
+    }
+
+    // Three payments a month apart that nobody said anything of, as something that repeats was seen with them.
+    private async Task<List<RepeatedRecord>> NewGymRecordsAsync(int accountId, CancellationToken token)
+    {
+        List<RepeatedRecord> gym = [];
+
+        foreach (var month in new[] { 1, 2, 3 })
+        {
+            var day = new DateOnly(2027, month, 3);
+
+            gym.Add(new RepeatedRecord(await NewRecordAsync(accountId, day, $"A MADE-UP GYM REF {month + 9}", -40m, token), day, -40m, RecordExplanation.None));
+        }
+
+        return gym;
+    }
+
+    // What "Plan this" sends for those records: a commitment out of Bills every month, with a rule where words are given.
+    private static PlanInput GymPlan(Household home, IReadOnlyList<RepeatedRecord> records, string? ruleText = null) => new()
+    {
+        Kind = PlannedLineKind.Commitment,
+        Line = new PlannedLineInput { Name = "Gym", Amount = 40m, Currency = "GBP", StartsOn = new DateOnly(2027, 4, 3), IntervalMonths = 1, Shares = [new PlannedShareInput(home.BillsId)] },
+        Records = records,
+        RuleText = ruleText
+    };
 
     // A pool in pounds with two plots, a salary, a commitment for the internet out of Bills, and an account.
     private async Task<Household> NewHouseholdAsync(int ownerId, CancellationToken token, params (int UserId, PoolRole Role)[] members)
