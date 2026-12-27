@@ -39,7 +39,7 @@ public static class Recorded
 
         foreach (var record in records)
         {
-            var wentOut = -rates.Convert(record.Amount, record.Account?.Currency ?? currency, currency);
+            var wentOut = -rates.Convert(record.Amount, record.BankAccount?.Currency ?? currency, currency);
             var line = record.Explanation == RecordExplanation.Line ? record.Line : null;
 
             if (line is null && record.Explanation != RecordExplanation.Plots) continue;
@@ -75,7 +75,7 @@ public static class Recorded
 
         foreach (var record in records)
         {
-            var amount = rates.Convert(record.Amount, record.Account?.Currency ?? currency, currency);
+            var amount = rates.Convert(record.Amount, record.BankAccount?.Currency ?? currency, currency);
             count++;
 
             if (record.Explanation == RecordExplanation.Transfer)

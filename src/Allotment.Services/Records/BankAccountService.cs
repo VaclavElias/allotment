@@ -18,7 +18,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        return await context.Accounts.AsNoTracking()
+        return await context.BankAccounts.AsNoTracking()
             .VisibleTo(userId)
             .Where(account => account.PoolId == poolId)
             .OrderBy(account => account.Position)
@@ -56,7 +56,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 
         if (pool is null) return null;
 
-        var accounts = await context.Accounts.AsNoTracking()
+        var accounts = await context.BankAccounts.AsNoTracking()
             .VisibleTo(userId)
             .Where(account => account.PoolId == poolId)
             .Select(account => new
@@ -86,7 +86,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
     /// Creates an account, last in its pool, that holds what the user says, on the day the user says it for.
     /// Returns null when the pool is gone or not the user's to change.
     /// </summary>
-    public async Task<Account?> CreateAsync(int poolId, AccountInput input, CancellationToken token = default)
+    public async Task<BankAccount?> CreateAsync(int poolId, BankAccountInput input, CancellationToken token = default)
     {
         var said = Checked(input);
         var userId = currentUser.GetIdForCreating();
@@ -95,9 +95,9 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 
         if (!await context.Pools.EditableBy(userId).AnyAsync(pool => pool.Id == poolId, token)) return null;
 
-        var lastPosition = await context.Accounts.Where(account => account.PoolId == poolId).MaxAsync(account => (int?)account.Position, token) ?? 0;
+        var lastPosition = await context.BankAccounts.Where(account => account.PoolId == poolId).MaxAsync(account => (int?)account.Position, token) ?? 0;
 
-        var account = new Account
+        var account = new BankAccount
         {
             PoolId = poolId,
             Name = said.Name,
@@ -109,7 +109,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime
         };
 
-        context.Accounts.Add(account);
+        context.BankAccounts.Add(account);
         await context.SaveChangesAsync(token);
 
         changes.Notify(DataChange.Records);
@@ -122,7 +122,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
     /// Its currency is changed only while it has no record: a record is an amount in it. An account that is
     /// gone or not the user's to change is left alone.
     /// </summary>
-    public async Task UpdateAsync(int accountId, AccountInput input, CancellationToken token = default)
+    public async Task UpdateAsync(int accountId, BankAccountInput input, CancellationToken token = default)
     {
         var said = Checked(input);
 
@@ -130,11 +130,11 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var account = await context.Accounts.EditableBy(userId).SingleOrDefaultAsync(account => account.Id == accountId, token);
+        var account = await context.BankAccounts.EditableBy(userId).SingleOrDefaultAsync(account => account.Id == accountId, token);
 
         if (account is null) return;
 
-        if (account.Currency != said.Currency && await context.Records.AnyAsync(record => record.AccountId == accountId, token))
+        if (account.Currency != said.Currency && await context.Records.AnyAsync(record => record.BankAccountId == accountId, token))
         {
             throw new ArgumentException($"An account with records keeps its currency: its records are amounts in {account.Currency}.", nameof(input));
         }
@@ -159,13 +159,13 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        if (!await context.Accounts.EditableBy(userId).AnyAsync(account => account.Id == accountId, token)) return;
+        if (!await context.BankAccounts.EditableBy(userId).AnyAsync(account => account.Id == accountId, token)) return;
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
 
         // The records first: they hang on the account and on its imports, and only the account's side cascades.
-        await context.Records.Where(record => record.AccountId == accountId).ExecuteDeleteAsync(token);
-        await context.Accounts.Where(account => account.Id == accountId).ExecuteDeleteAsync(token);
+        await context.Records.Where(record => record.BankAccountId == accountId).ExecuteDeleteAsync(token);
+        await context.BankAccounts.Where(account => account.Id == accountId).ExecuteDeleteAsync(token);
         await transaction.CommitAsync(token);
 
         changes.Notify(DataChange.Records);
@@ -173,11 +173,11 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 
     // What the user said, with the name trimmed, the balance rounded to the currency and an empty end of the
     // number as none; it throws when something of it cannot be stored.
-    private static AccountInput Checked(AccountInput input)
+    private static BankAccountInput Checked(BankAccountInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var name = RequiredText.Trim(input.Name, Account.NameMaxLength, "name of an account");
+        var name = RequiredText.Trim(input.Name, BankAccount.NameMaxLength, "name of an account");
 
         if (!Currencies.IsKnown(input.Currency))
         {
@@ -186,7 +186,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 
         var numberEnd = string.IsNullOrWhiteSpace(input.NumberEnd) ? null : input.NumberEnd.Trim();
 
-        if (numberEnd is not null && (numberEnd.Length != Account.NumberEndLength || !numberEnd.All(char.IsAsciiDigit)))
+        if (numberEnd is not null && (numberEnd.Length != BankAccount.NumberEndLength || !numberEnd.All(char.IsAsciiDigit)))
         {
             throw new ArgumentException("Of an account's number only its last four digits are kept: type four digits, or nothing.", nameof(input));
         }

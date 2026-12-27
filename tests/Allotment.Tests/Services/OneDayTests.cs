@@ -23,7 +23,7 @@ public class OneDayTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
 
         made.Pool.StartsOn.Should().Be(january);
         made.Plot.StartsOn.Should().Be(january);
-        made.Account.StatedOn.Should().Be(new DateOnly(2027, 1, 1));
+        made.BankAccount.StatedOn.Should().Be(new DateOnly(2027, 1, 1));
         made.Pool.CreatedAt.Should().Be(_yearsEnd.UtcDateTime);
 
         var months = await MonthsNowAsync(services, made.Pool.Id, made.Plot.Id, 2027, token);
@@ -43,7 +43,7 @@ public class OneDayTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
 
         made.Pool.StartsOn.Should().Be(december);
         made.Plot.StartsOn.Should().Be(december);
-        made.Account.StatedOn.Should().Be(new DateOnly(2026, 12, 31));
+        made.BankAccount.StatedOn.Should().Be(new DateOnly(2026, 12, 31));
         made.Pool.CreatedAt.Should().Be(_yearsEnd.UtcDateTime);
 
         var months = await MonthsNowAsync(services, made.Pool.Id, made.Plot.Id, 2026, token);
@@ -79,11 +79,11 @@ public class OneDayTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
             .AddAllotmentServices("Server=never-opened", timeZone)
             .BuildServiceProvider();
 
-    private static async Task<(Pool Pool, Plot Plot, Account Account)> MakeAsync(IServiceProvider services, CancellationToken token)
+    private static async Task<(Pool Pool, Plot Plot, BankAccount BankAccount)> MakeAsync(IServiceProvider services, CancellationToken token)
     {
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var plot = (await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Food", token))!;
-        var account = (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new AccountInput { Name = "Current", Currency = "GBP", Balance = 100m }, token))!;
+        var account = (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new BankAccountInput { Name = "Current", Currency = "GBP", Balance = 100m }, token))!;
 
         return (pool, plot, account);
     }

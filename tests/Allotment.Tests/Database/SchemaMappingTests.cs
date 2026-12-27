@@ -15,7 +15,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     {
         var version = await database.ScalarAsync<int>("SELECT MAX(Version) FROM dbo.SchemaVersions");
 
-        version.Should().Be(4);
+        version.Should().Be(5);
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             insurance.Shares.Add(new PlannedLineShare { Plot = bills });
             pool.Lines.Add(insurance);
 
-            var account = new Account { Name = "Current", Currency = "GBP", NumberEnd = "5678", StatedBalance = 1500.25m, StatedOn = new DateOnly(2027, 1, 11), Position = 2, CreatedAt = _now };
+            var account = new BankAccount { Name = "Current", Currency = "GBP", NumberEnd = "5678", StatedBalance = 1500.25m, StatedOn = new DateOnly(2027, 1, 11), Position = 2, CreatedAt = _now };
             var import = new StatementImport { User = owner, Reader = "Lloyds Bank", RowsRead = 12, RowsNew = 9, FirstDate = new DateOnly(2027, 1, 2), LastDate = new DateOnly(2027, 1, 14), ImportedAt = _now };
             account.Imports.Add(import);
 
@@ -172,7 +172,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
                 new Record { Import = import, Date = new DateOnly(2027, 1, 12), Description = "A MADE-UP INSURER", BankType = "DD", Amount = -310.5m, Balance = 1189.75m, Note = "The yearly one", RowKey = key, Explanation = RecordExplanation.Line, Line = insurance, CreatedAt = _now },
                 shared,
                 new Record { Date = new DateOnly(2027, 1, 14), Description = "Typed by hand", Amount = 250m, CreatedAt = _now }]);
-            pool.Accounts.Add(account);
+            pool.BankAccounts.Add(account);
 
             pool.RecordRules.Add(new RecordRule { Contains = "INSURER", Direction = RecordDirection.Out, Explanation = RecordExplanation.Line, Line = insurance });
             pool.RecordRules.Add(new RecordRule { Contains = "GROCER", Explanation = RecordExplanation.Plots, Plot = bills, Position = 1 });
@@ -189,8 +189,8 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             var pool = await context.Pools
                 .Include(p => p.Plots)
                 .Include(p => p.Lines)
-                .Include(p => p.Accounts).ThenInclude(a => a.Imports)
-                .Include(p => p.Accounts).ThenInclude(a => a.Records).ThenInclude(r => r.Shares)
+                .Include(p => p.BankAccounts).ThenInclude(a => a.Imports)
+                .Include(p => p.BankAccounts).ThenInclude(a => a.Records).ThenInclude(r => r.Shares)
                 .Include(p => p.RecordRules)
                 .AsSplitQuery()
                 .SingleAsync(p => p.Id == poolId, token);
@@ -199,7 +199,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
             var upkeep = pool.Plots.Single(p => p.Name == "Upkeep");
             var insurance = pool.Lines.Single();
 
-            var account = pool.Accounts.Should().ContainSingle().Subject;
+            var account = pool.BankAccounts.Should().ContainSingle().Subject;
             account.Should().BeEquivalentTo(new { Name = "Current", Currency = "GBP", NumberEnd = "5678", StatedBalance = 1500.25m, StatedOn = new DateOnly(2027, 1, 11), Position = 2, CreatedAt = _now });
 
             var import = account.Imports.Should().ContainSingle().Subject;
@@ -276,7 +276,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
 
         var save = () => context.SaveChangesAsync(token);
 
-        (await save.Should().ThrowAsync<DbUpdateException>()).WithInnerException<SqlException>().WithMessage("*CK_Accounts_NumberEnd*");
+        (await save.Should().ThrowAsync<DbUpdateException>()).WithInnerException<SqlException>().WithMessage("*CK_BankAccounts_NumberEnd*");
     }
 
     [Fact]
@@ -298,14 +298,76 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
         await save.Should().ThrowAsync<DbUpdateException>();
     }
 
-    private static (Pool Pool, Account Account) PoolWithAnAccount(string name)
+    private static (Pool Pool, BankAccount BankAccount) PoolWithAnAccount(string name)
     {
         var owner = new User { DisplayName = name, Email = "records@example.com", CreatedAt = _now };
         var pool = new Pool { Owner = owner, Name = "Personal", Currency = "GBP", StartsOn = new Month(2027, 1), CreatedAt = _now };
-        var account = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
-        pool.Accounts.Add(account);
+        var account = new BankAccount { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        pool.BankAccounts.Add(account);
 
         return (pool, account);
+    }
+
+    [Fact]
+    public async Task ARowsVersion_IsWrittenByTheDatabase_AndMovesWithEveryChange_AndRefusesNoSave()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (pool, account) = PoolWithAnAccount("versions");
+        var plot = new Plot { Name = "Bills", StartsOn = new Month(2027, 1), CreatedAt = _now };
+        var line = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Rent", Amount = 800m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 1), IntervalMonths = 1, CreatedAt = _now };
+        var rule = new AllotmentRule { Plot = plot, Kind = AllotmentRuleKind.Fixed, Amount = 100m, Currency = "GBP", FromMonth = new Month(2027, 1) };
+        var record = new Record { Date = new DateOnly(2027, 1, 12), Description = "Corner Grocer", Amount = -12m, CreatedAt = _now };
+        var recordRule = new RecordRule { Contains = "grocer", Explanation = RecordExplanation.Transfer };
+        line.Shares.Add(new PlannedLineShare { Plot = plot });
+        pool.Plots.Add(plot);
+        pool.Lines.Add(line);
+        pool.Rules.Add(rule);
+        pool.RecordRules.Add(recordRule);
+        account.Records.Add(record);
+
+        await using (var context = database.CreateContext())
+        {
+            context.Add(pool);
+            await context.SaveChangesAsync(token);
+        }
+
+        // Each of the seven has a version the database wrote, which the save read back, and no two are the same.
+        string[] written = [.. new[] { pool.Version, plot.Version, line.Version, rule.Version, account.Version, record.Version, recordRule.Version }.Select(Convert.ToHexString)];
+        written.Should().OnlyContain(version => version.Length == 16).And.OnlyHaveUniqueItems();
+
+        await using (var context = database.CreateContext())
+        {
+            var stored = await context.PlannedLines.SingleAsync(l => l.Id == line.Id, token);
+            stored.Version.Should().Equal(line.Version);
+
+            stored.Name = "The rent";
+            await context.SaveChangesAsync(token);
+
+            stored.Version.Should().NotEqual(line.Version, "a change moves the version, and the save reads the new one back");
+        }
+
+        // It is no concurrency token: a save of a row that was changed since it was read is stored all the same.
+        await using (var first = database.CreateContext())
+        await using (var second = database.CreateContext())
+        {
+            var noted = await first.Records.SingleAsync(r => r.Id == record.Id, token);
+            var described = await second.Records.SingleAsync(r => r.Id == record.Id, token);
+
+            noted.Note = "The first save";
+            await first.SaveChangesAsync(token);
+            described.Description = "The second save";
+            await second.SaveChangesAsync(token);
+
+            described.Version.Should().NotEqual(noted.Version);
+        }
+
+        await using (var context = database.CreateContext())
+        {
+            var stored = await context.Records.AsNoTracking().SingleAsync(r => r.Id == record.Id, token);
+
+            stored.Should().Match<Record>(r => r.Note == "The first save" && r.Description == "The second save");
+            stored.Version.Should().NotEqual(record.Version);
+        }
     }
 
     [Fact]

@@ -46,7 +46,7 @@ public class ExplainingService(IDbContextFactory<AllotmentDbContext> contextFact
         var records = await context.Records
             .EditableBy(userId)
             .Where(record => recordIds.Contains(record.Id))
-            .Include(record => record.Account)
+            .Include(record => record.BankAccount)
             .Include(record => record.Shares)
             .ToListAsync(token);
 
@@ -69,7 +69,7 @@ public class ExplainingService(IDbContextFactory<AllotmentDbContext> contextFact
 
         // Of the records it fits, those that are not as said already are changed, but for those that reach
         // a plot the user may not change.
-        var fitting = records.Where(record => RecordExplaining.Fits(said.Explanation, record.Amount, line?.Kind) && (line is null || line.PoolId == record.Account?.PoolId)).ToList();
+        var fitting = records.Where(record => RecordExplaining.Fits(said.Explanation, record.Amount, line?.Kind) && (line is null || line.PoolId == record.BankAccount?.PoolId)).ToList();
         var differing = fitting.Where(record => !IsAs(record, said)).ToList();
         var free = differing.Where(record => record.Shares.TrueForAll(share => poolOfPlot.ContainsKey(share.PlotId))).ToList();
         var unfitting = records.Count - fitting.Count;
@@ -84,7 +84,7 @@ public class ExplainingService(IDbContextFactory<AllotmentDbContext> contextFact
 
         foreach (var record in free)
         {
-            touched.Add(record.Account!.PoolId);
+            touched.Add(record.BankAccount!.PoolId);
             touched.UnionWith(record.Shares.Select(share => share.PlotId).Concat(said.Shares.Select(share => share.PlotId)).Select(plotId => poolOfPlot[plotId]));
 
             Set(record, said);
@@ -139,7 +139,7 @@ public class ExplainingService(IDbContextFactory<AllotmentDbContext> contextFact
             var taken = await context.Records
                 .EditableBy(userId)
                 .Open()
-                .Where(record => recordIds.Contains(record.Id) && record.Account!.PoolId == line.PoolId && record.Amount > 0 == isIncome)
+                .Where(record => recordIds.Contains(record.Id) && record.BankAccount!.PoolId == line.PoolId && record.Amount > 0 == isIncome)
                 .ExecuteUpdateAsync(change => change
                     .SetProperty(record => record.Explanation, RecordExplanation.Line)
                     .SetProperty(record => record.PlannedLineId, line.Id), token);
@@ -256,7 +256,7 @@ public class ExplainingService(IDbContextFactory<AllotmentDbContext> contextFact
             taken += await context.Records
                 .EditableBy(userId)
                 .Where(record => recordIds.Contains(record.Id)
-                    && record.Account!.PoolId == line.PoolId
+                    && record.BankAccount!.PoolId == line.PoolId
                     && record.Explanation == seenAs
                     && record.PlannedLineId == null
                     && record.Amount > 0 == isIncome)
@@ -272,7 +272,7 @@ public class ExplainingService(IDbContextFactory<AllotmentDbContext> contextFact
     // rules. Returns whether anything was written.
     private static async Task<bool> JoinRuleAsync(AllotmentDbContext context, int userId, List<Record> records, ExplanationInput said, string words, HashSet<int> touched, CancellationToken token)
     {
-        var poolIds = records.Select(record => record.Account!.PoolId).Distinct().ToList();
+        var poolIds = records.Select(record => record.BankAccount!.PoolId).Distinct().ToList();
 
         if (poolIds.Count != 1)
         {

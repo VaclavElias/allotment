@@ -203,5 +203,5 @@ public class FaultsOfTheSumsTests
 
     // A record of an account in the given currency that pays the line.
     private static Record Paid(decimal amount, string currency, PlannedLine line) =>
-        new() { Amount = amount, Date = _day, Explanation = RecordExplanation.Line, Line = line, Description = "made up", Account = new Account { Name = "made up", Currency = currency } };
+        new() { Amount = amount, Date = _day, Explanation = RecordExplanation.Line, Line = line, Description = "made up", BankAccount = new BankAccount { Name = "made up", Currency = currency } };
 }

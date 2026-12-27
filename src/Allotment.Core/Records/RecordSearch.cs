@@ -83,13 +83,13 @@ public static class RecordSearch
     /// as a plot has it. A record is of each, so two accounts named find nothing. "account:" with no name
     /// after it asks for nothing.
     /// </summary>
-    public static IReadOnlyList<string> Accounts(string? text) => Terms(text).Accounts;
+    public static IReadOnlyList<string> BankAccounts(string? text) => Terms(text).BankAccounts;
 
     /// <summary>
     /// The ids of the accounts a name of a search means, found as plots are: those called so, and where none
     /// is called so, those with it in their name.
     /// </summary>
-    public static IReadOnlyList<int> AccountsNamed(string name, IEnumerable<Account> accounts)
+    public static IReadOnlyList<int> BankAccountsNamed(string name, IEnumerable<BankAccount> accounts)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(accounts);
@@ -122,7 +122,7 @@ public static class RecordSearch
     /// <summary>
     /// True for a search that asks for something: a word, a limit, a plot, an account, or a month or a year.
     /// </summary>
-    public static bool IsAny(string? text) => Terms(text) is var terms && (terms.Words.Count > 0 || terms.Limits.Count > 0 || terms.Plots.Count > 0 || terms.Accounts.Count > 0 || terms.Periods.Count > 0);
+    public static bool IsAny(string? text) => Terms(text) is var terms && (terms.Words.Count > 0 || terms.Limits.Count > 0 || terms.Plots.Count > 0 || terms.BankAccounts.Count > 0 || terms.Periods.Count > 0);
 
     /// <summary>
     /// The amount a word of a search is, without its sign, as in "75.14" or "75,14"; null for a word that is
@@ -135,7 +135,7 @@ public static class RecordSearch
         return SizeOf(word) is { } size && size != 0 ? size : null;
     }
 
-    private static (List<string> Words, List<AmountLimit> Limits, List<string> Plots, List<string> Accounts, List<Period> Periods) Terms(string? text)
+    private static (List<string> Words, List<AmountLimit> Limits, List<string> Plots, List<string> BankAccounts, List<Period> Periods) Terms(string? text)
     {
         var words = new List<string>();
         var limits = new List<AmountLimit>();

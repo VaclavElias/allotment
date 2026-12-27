@@ -7,7 +7,7 @@
     @* The form is around the dialog's three parts and has no box of its own, so they stay the dialog's rows. *@
     <form class="d-contents" @onsubmit="SaveAsync">
         <div class="dialog-header gap-3">
-            <input type="text" class="form-control w-auto flex-fill min-w-0 fw-semibold" placeholder="@Title" aria-label="Name" maxlength="@Account.NameMaxLength" autofocus @bind="_name" @bind:event="oninput" />
+            <input type="text" class="form-control w-auto flex-fill min-w-0 fw-semibold" placeholder="@Title" aria-label="Name" maxlength="@Domain.BankAccount.NameMaxLength" autofocus @bind="_name" @bind:event="oninput" />
 
             <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
                 <Icon Name="IconName.Close" />
@@ -43,7 +43,7 @@
 
             <label class="d-flex flex-column gap-1 fs-sm fg-2">
                 Last four digits of its number, if you like
-                <input type="text" class="form-control" inputmode="numeric" pattern="[0-9]{4}" maxlength="@Account.NumberEndLength" placeholder="1234" @bind="_numberEnd" @bind:event="oninput" />
+                <input type="text" class="form-control" inputmode="numeric" pattern="[0-9]{4}" maxlength="@Domain.BankAccount.NumberEndLength" placeholder="1234" @bind="_numberEnd" @bind:event="oninput" />
             </label>
 
             <p class="fs-sm fg-2 mb-0">They tell two accounts apart, and no more of the number is kept.</p>

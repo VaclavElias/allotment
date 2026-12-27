@@ -13,9 +13,9 @@ public class Record
 
     public int Id { get; set; }
 
-    public int AccountId { get; set; }
+    public int BankAccountId { get; set; }
 
-    public Account? Account { get; set; }
+    public BankAccount? BankAccount { get; set; }
 
     /// <summary>
     /// The import the record came with; null for one typed by hand.
@@ -67,6 +67,12 @@ public class Record
     public PlannedLine? Line { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// What the database writes with every change of the row, for a save that depends on what it read to
+    /// name. None does yet: of two saves the last one wins.
+    /// </summary>
+    public byte[] Version { get; set; } = [];
 
     /// <summary>
     /// The plots the record is given to, where <see cref="Explanation"/> is <see cref="RecordExplanation.Plots"/>.

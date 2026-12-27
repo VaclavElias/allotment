@@ -6,7 +6,7 @@
 @inherits CancellableComponent
 @inject ProjectionService Projections
 @inject PoolService Pools
-@inject BankAccountService Accounts
+@inject BankAccountService BankAccounts
 <ModalDialog Label="Start again from this month" OnClosed="OnClosed" @ref="_dialog">
     <DemoRefusal />
 
@@ -100,7 +100,7 @@
     private decimal Total => (_remainder ?? 0) + _balances.Values.Sum(balance => balance ?? 0);
 
     // The pool has accounts, and what they held is known.
-    private bool HasHeld => _held is { Accounts: > 0, MissingRate: null };
+    private bool HasHeld => _held is { BankAccounts: > 0, MissingRate: null };
 
     // What the accounts held beyond what the boxes add up to: below zero where the boxes say more.
     private decimal Difference => HasHeld ? Currencies.Round(_held!.Total - Total, Pool.Currency) : 0;
@@ -111,7 +111,7 @@
         {
             if (_held is not { } held || _standing is not { } standing) return "";
 
-            var accounts = held.Accounts == 1 ? "the pool's account" : $"the pool's {Plural.Of(held.Accounts, "account", "accounts")} together";
+            var accounts = held.BankAccounts == 1 ? "the pool's account" : $"the pool's {Plural.Of(held.BankAccounts, "account", "accounts")} together";
             var compared = Difference switch
             {
                 0 => ", which is what the boxes add up to",
@@ -147,7 +147,7 @@
         }
 
         // What the accounts held at the end of the day before the month starts.
-        _held = await Accounts.GetPoolHeldAsync(Pool.Id, standing.Month.FirstDay.AddDays(-1), DisposalToken);
+        _held = await BankAccounts.GetPoolHeldAsync(Pool.Id, standing.Month.FirstDay.AddDays(-1), DisposalToken);
         _standing = standing;
     }
 

@@ -6,4 +6,4 @@ namespace Allotment.Core;
 /// accounts at a bank and their records. A plot takes no record with it: a record given to it alone is
 /// unexplained again.
 /// </summary>
-public readonly record struct DeletionCounts(int Plots, int Lines, int Rules, int Accounts = 0, int Records = 0);
+public readonly record struct DeletionCounts(int Plots, int Lines, int Rules, int BankAccounts = 0, int Records = 0);

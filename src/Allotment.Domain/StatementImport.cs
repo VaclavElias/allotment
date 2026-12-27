@@ -10,9 +10,9 @@ public class StatementImport
 
     public int Id { get; set; }
 
-    public int AccountId { get; set; }
+    public int BankAccountId { get; set; }
 
-    public Account? Account { get; set; }
+    public BankAccount? BankAccount { get; set; }
 
     /// <summary>
     /// The user who read the file; null once that user is gone.

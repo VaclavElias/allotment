@@ -158,21 +158,21 @@ public class PlotServiceTests(DatabaseFixture database) : IClassFixture<Database
         var idle = new Plot { Name = "Holiday", StartsOn = _january, CreatedAt = _now };
         var internet = Commitment("Internet", bills);
         var both = Commitment("From both", bills, food);
-        var account = new Account { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
         var pool = new Pool { OwnerId = user.Id, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         pool.Plots.AddRange([bills, food, idle]);
         pool.Lines.AddRange([internet, both]);
         pool.Rules.Add(new AllotmentRule { Plot = bills, Kind = AllotmentRuleKind.Needs, FromMonth = _january });
         pool.Rules.Add(new AllotmentRule { Plot = food, Kind = AllotmentRuleKind.Fixed, Amount = 200m, Currency = "GBP", FromMonth = _january });
         pool.Rules.Add(new AllotmentRule { Plot = food, Kind = AllotmentRuleKind.Fixed, Amount = 20m, Currency = "GBP", FromMonth = _january.AddMonths(6) });
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
 
-        var paid = new Record { Account = account, Date = new DateOnly(2027, 1, 22), Description = "A MADE-UP NETWORK", Amount = -32m, Explanation = RecordExplanation.Line, Line = internet, CreatedAt = _now };
-        var grocer = new Record { Account = account, Date = new DateOnly(2027, 1, 12), Description = "CORNER GROCER", Amount = -41.20m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
+        var paid = new Record { BankAccount = account, Date = new DateOnly(2027, 1, 22), Description = "A MADE-UP NETWORK", Amount = -32m, Explanation = RecordExplanation.Line, Line = internet, CreatedAt = _now };
+        var grocer = new Record { BankAccount = account, Date = new DateOnly(2027, 1, 12), Description = "CORNER GROCER", Amount = -41.20m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
         grocer.Shares.Add(new RecordShare { Plot = food });
-        var cafe = new Record { Account = account, Date = new DateOnly(2027, 1, 14), Description = "RIVER CAFE", Amount = -6.50m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
+        var cafe = new Record { BankAccount = account, Date = new DateOnly(2027, 1, 14), Description = "RIVER CAFE", Amount = -6.50m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
         cafe.Shares.Add(new RecordShare { Plot = food });
-        var open = new Record { Account = account, Date = new DateOnly(2027, 1, 16), Description = "HILL BOOKSHOP", Amount = -12.99m, Explanation = RecordExplanation.None, CreatedAt = _now };
+        var open = new Record { BankAccount = account, Date = new DateOnly(2027, 1, 16), Description = "HILL BOOKSHOP", Amount = -12.99m, Explanation = RecordExplanation.None, CreatedAt = _now };
 
         await using (var context = database.CreateContext())
         {

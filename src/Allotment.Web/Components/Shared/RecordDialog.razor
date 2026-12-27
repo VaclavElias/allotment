@@ -46,12 +46,12 @@
                     </label>
                 </div>
 
-                @if (Record is null && Accounts.Count > 1)
+                @if (Record is null && BankAccounts.Count > 1)
                 {
                     <label class="d-flex flex-column gap-1 fs-sm fg-2">
                         Account
                         <select class="form-control" @bind="_accountId">
-                            @foreach (var account in Accounts)
+                            @foreach (var account in BankAccounts)
                             {
                                 <option value="@account.Id" @key="account.Id">@account.Name (@account.Currency)</option>
                             }

@@ -108,7 +108,7 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         var token = TestContext.Current.CancellationToken;
         var household = await CreateHouseholdAsync(token);
         await using var context = database.CreateContext();
-        var account = context.Accounts.Where(account => account.Id == household.AccountId);
+        var account = context.BankAccounts.Where(account => account.Id == household.BankAccountId);
 
         (await account.VisibleTo(household.ViewerId).AnyAsync(token)).Should().BeTrue();
         (await account.VisibleTo(household.StrangerId).AnyAsync(token)).Should().BeFalse();
@@ -174,9 +174,9 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         record.Shares.Add(new RecordShare { Plot = plot, Parts = 2 });
         record.Shares.Add(new RecordShare { Plot = strangersPlot, Parts = 1 });
 
-        var account = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", CreatedAt = _now };
         account.Records.Add(record);
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
 
         await using var context = database.CreateContext();
 
@@ -194,5 +194,5 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         return user.Id;
     }
 
-    private sealed record Household(int OwnerId, int EditorId, int ViewerId, int StrangerId, int PoolId, int PlotId, int StrangersPlotId, int LineId, int RuleId, int AccountId, int RecordId);
+    private sealed record Household(int OwnerId, int EditorId, int ViewerId, int StrangerId, int PoolId, int PlotId, int StrangersPlotId, int LineId, int RuleId, int BankAccountId, int RecordId);
 }

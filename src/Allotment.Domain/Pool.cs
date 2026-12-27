@@ -40,6 +40,12 @@ public class Pool
     public DateTime CreatedAt { get; set; }
 
     /// <summary>
+    /// What the database writes with every change of the row, for a save that depends on what it read to
+    /// name. None does yet: of two saves the last one wins.
+    /// </summary>
+    public byte[] Version { get; set; } = [];
+
+    /// <summary>
     /// What the signed-in user may do in the pool. It is not stored: the service that loads a pool sets it,
     /// and a pool nobody set it for has the least role.
     /// </summary>
@@ -64,7 +70,7 @@ public class Pool
     /// </summary>
     public List<AllotmentRule> Rules { get; } = [];
 
-    public List<Account> Accounts { get; } = [];
+    public List<BankAccount> BankAccounts { get; } = [];
 
     /// <summary>
     /// The pool's memory of where a description goes.

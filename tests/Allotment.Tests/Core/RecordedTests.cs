@@ -6,8 +6,8 @@ public class RecordedTests
     private const int Bills = 2;
     private const int Fun = 3;
 
-    private static readonly Account _current = new() { Id = 1, Name = "Current", Currency = "GBP" };
-    private static readonly Account _abroad = new() { Id = 2, Name = "Abroad", Currency = "EUR" };
+    private static readonly BankAccount _current = new() { Id = 1, Name = "Current", Currency = "GBP" };
+    private static readonly BankAccount _abroad = new() { Id = 2, Name = "Abroad", Currency = "EUR" };
     private static readonly ExchangeRates _rates = new(new Dictionary<string, decimal> { ["GBP"] = 0.8m });
 
     [Fact]
@@ -106,13 +106,13 @@ public class RecordedTests
     }
 
     private static Record Of(DateOnly date, decimal amount, RecordExplanation explanation, PlannedLine? line = null) =>
-        new() { Account = _current, Date = date, Description = "A MADE-UP ROW", Amount = amount, Explanation = explanation, Line = line, PlannedLineId = line?.Id };
+        new() { BankAccount = _current, Date = date, Description = "A MADE-UP ROW", Amount = amount, Explanation = explanation, Line = line, PlannedLineId = line?.Id };
 
     private static Record Given(DateOnly date, decimal amount, params (int PlotId, decimal Parts)[] shares) => Given(date, amount, _current, shares);
 
-    private static Record Given(DateOnly date, decimal amount, Account account, params (int PlotId, decimal Parts)[] shares)
+    private static Record Given(DateOnly date, decimal amount, BankAccount account, params (int PlotId, decimal Parts)[] shares)
     {
-        var record = new Record { Account = account, Date = date, Description = "A MADE-UP ROW", Amount = amount, Explanation = RecordExplanation.Plots };
+        var record = new Record { BankAccount = account, Date = date, Description = "A MADE-UP ROW", Amount = amount, Explanation = RecordExplanation.Plots };
         record.Shares.AddRange(shares.Select(share => new RecordShare { PlotId = share.PlotId, Parts = share.Parts }));
 
         return record;

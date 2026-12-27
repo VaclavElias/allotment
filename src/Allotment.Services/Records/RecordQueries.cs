@@ -33,7 +33,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var seenPlots = context.Plots.VisibleTo(userId);
-        var wanted = context.Records.AsNoTracking().VisibleTo(userId).Where(record => record.Account!.PoolId == poolId);
+        var wanted = context.Records.AsNoTracking().VisibleTo(userId).Where(record => record.BankAccount!.PoolId == poolId);
 
         if (filter.Month is { } month)
         {
@@ -86,15 +86,15 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
         }
 
         // An account a search names is one of the pool's.
-        if (RecordSearch.Accounts(filter.Search) is { Count: > 0 } accountNames)
+        if (RecordSearch.BankAccounts(filter.Search) is { Count: > 0 } accountNames)
         {
-            var accounts = await context.Accounts.AsNoTracking().VisibleTo(userId).Where(account => account.PoolId == poolId).ToListAsync(token);
+            var accounts = await context.BankAccounts.AsNoTracking().VisibleTo(userId).Where(account => account.PoolId == poolId).ToListAsync(token);
 
             foreach (var name in accountNames)
             {
-                var accountIds = RecordSearch.AccountsNamed(name, accounts);
+                var accountIds = RecordSearch.BankAccountsNamed(name, accounts);
 
-                wanted = wanted.Where(record => accountIds.Contains(record.AccountId));
+                wanted = wanted.Where(record => accountIds.Contains(record.BankAccountId));
             }
         }
 
@@ -135,10 +135,10 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
             .Select(record => new
             {
                 record.Id,
-                record.AccountId,
-                AccountName = record.Account!.Name,
-                record.Account.PoolId,
-                record.Account.Currency,
+                record.BankAccountId,
+                AccountName = record.BankAccount!.Name,
+                record.BankAccount.PoolId,
+                record.BankAccount.Currency,
                 record.Date,
                 record.Description,
                 record.Amount,
@@ -159,7 +159,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
         return [.. rows.Select(row => new RecordSummary
         {
             Id = row.Id,
-            BankAccountId = row.AccountId,
+            BankAccountId = row.BankAccountId,
             BankAccountName = row.AccountName,
             PoolId = row.PoolId,
             Currency = row.Currency,
@@ -187,7 +187,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        return await context.Records.VisibleTo(userId).CountAsync(record => record.Account!.PoolId == poolId && record.Explanation == RecordExplanation.None, token);
+        return await context.Records.VisibleTo(userId).CountAsync(record => record.BankAccount!.PoolId == poolId && record.Explanation == RecordExplanation.None, token);
     }
 
     /// <summary>
@@ -202,7 +202,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var records = context.Records.VisibleTo(userId).Where(record => record.Account!.PoolId == poolId);
+        var records = context.Records.VisibleTo(userId).Where(record => record.BankAccount!.PoolId == poolId);
         var plots = context.Plots.VisibleTo(userId);
 
         var byLine = await records
@@ -250,10 +250,10 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
         var open = await context.Records.AsNoTracking()
             .VisibleTo(userId)
             .Open()
-            .Where(record => record.Account!.PoolId == poolId)
+            .Where(record => record.BankAccount!.PoolId == poolId)
             .OrderByDescending(record => record.Date)
             .ThenByDescending(record => record.Id)
-            .Select(record => new CandidateRecord(record.Id, record.Date, record.Description, record.Amount, record.Account!.Currency, record.Explanation))
+            .Select(record => new CandidateRecord(record.Id, record.Date, record.Description, record.Amount, record.BankAccount!.Currency, record.Explanation))
             .ToListAsync(token);
 
         return [.. LineOffers.Among(open, lines).Select(found => new RecordOffer(
@@ -285,7 +285,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         var plannable = await context.Records.AsNoTracking()
             .VisibleTo(userId)
-            .Where(record => record.Account!.PoolId == poolId
+            .Where(record => record.BankAccount!.PoolId == poolId
                 && ((record.Amount < 0 && (record.Explanation == RecordExplanation.None || record.Explanation == RecordExplanation.Plots))
                     || (record.Amount > 0 && record.Explanation == RecordExplanation.Income)))
             .Select(record => new
@@ -294,7 +294,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
                 record.Date,
                 record.Description,
                 record.Amount,
-                record.Account!.Currency,
+                record.BankAccount!.Currency,
                 record.Explanation,
                 Shares = record.Shares.Select(share => new { share.PlotId, IsSeen = seenPlots.Any(plot => plot.Id == share.PlotId) }).ToList()
             })

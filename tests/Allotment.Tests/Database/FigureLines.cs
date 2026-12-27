@@ -91,7 +91,7 @@ public sealed class FigureLines(Household household)
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(accounts);
 
-        yield return $"On {Said(held.Day)} the {held.Accounts} accounts of {pool.Name} hold {Said(held.Total)} {held.Currency}, converted from {Listed(held.ConvertedFrom)}{Missing(held.MissingRate)}";
+        yield return $"On {Said(held.Day)} the {held.BankAccounts} accounts of {pool.Name} hold {Said(held.Total)} {held.Currency}, converted from {Listed(held.ConvertedFrom)}{Missing(held.MissingRate)}";
 
         foreach (var account in accounts)
         {

@@ -38,14 +38,15 @@ internal static class UserData
 
         await DeleteLinksToPlotsAsync(context, context.Plots.Where(plot => poolIds.Contains(plot.PoolId)), token);
         await DeleteLinksToLinesAsync(context, context.PlannedLines.Where(line => poolIds.Contains(line.PoolId)), token);
-        await context.Records.Where(record => poolIds.Contains(record.Account!.PoolId)).ExecuteDeleteAsync(token);
+        await context.Records.Where(record => poolIds.Contains(record.BankAccount!.PoolId)).ExecuteDeleteAsync(token);
     }
 
     /// <summary>
     /// Deletes what must go before the plots can: the rules that give to them, the record rules that lead to
     /// them and the shares that go out of them, of other pools' lines and records too. With its last share
-    /// a commitment goes, and a record is as it started again: money out not explained, money in the pool's
-    /// income (D67).
+    /// a commitment goes, and one that keeps another share has moved, so its row is written
+    /// (<see cref="LineVersion"/>). A record is as it started again: money out not explained, money in the
+    /// pool's income (D67).
     /// </summary>
     internal static async Task DeleteLinksToPlotsAsync(AllotmentDbContext context, IQueryable<Plot> plots, CancellationToken token)
     {
@@ -61,6 +62,7 @@ internal static class UserData
             .ExecuteUpdateAsync(change => change.SetProperty(record => record.Explanation, OpenRecords.StartsAs), token);
         await context.RecordShares.Where(share => plotIds.Contains(share.PlotId)).ExecuteDeleteAsync(token);
 
+        await LineVersion.MoveAsync(context.PlannedLines.Where(line => lineIds.Contains(line.Id)), token);
         await context.PlannedLineShares.Where(share => plotIds.Contains(share.PlotId)).ExecuteDeleteAsync(token);
 
         var linesLeftEmpty = context.PlannedLines.Where(line => lineIds.Contains(line.Id) && !line.Shares.Any());

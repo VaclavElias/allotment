@@ -73,7 +73,7 @@
 
 @if (_editing is { } editing)
 {
-    <LineDialog Pool="Pool" Kind="editing.Kind" Line="editing" OnClosed="() => _editing = null" />
+    <LineDialog Pool="Pool" Kind="editing.Kind" Line="editing" OnChangedMeanwhile="LoadAsync" OnClosed="() => _editing = null" />
 }
 
 @if (_changing is { } changing)

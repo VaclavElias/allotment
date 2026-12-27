@@ -24,11 +24,11 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
         var ruleService = services.GetRequiredService<RecordRuleService>();
-        var first = await NewRecordAsync(home.AccountId, new DateOnly(2026, 11, 12), "CORNER GROCER CD 0001", -4.34m, RecordExplanation.None, token);
-        var second = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "Corner  Grocer", -9.10m, RecordExplanation.None, token);
-        var saidBefore = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 13), "CORNER GROCER", -2m, RecordExplanation.Transfer, token);
-        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "RIVER CAFE", -17m, RecordExplanation.None, token);
-        var refund = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 15), "CORNER GROCER REFUND", 4.34m, RecordExplanation.Income, token);
+        var first = await NewRecordAsync(home.BankAccountId, new DateOnly(2026, 11, 12), "CORNER GROCER CD 0001", -4.34m, RecordExplanation.None, token);
+        var second = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 12), "Corner  Grocer", -9.10m, RecordExplanation.None, token);
+        var saidBefore = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 13), "CORNER GROCER", -2m, RecordExplanation.Transfer, token);
+        var cafe = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 14), "RIVER CAFE", -17m, RecordExplanation.None, token);
+        var refund = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 15), "CORNER GROCER REFUND", 4.34m, RecordExplanation.Income, token);
         var changes = 0;
         services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Records) ? 1 : 0;
 
@@ -83,7 +83,7 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
         var ruleService = services.GetRequiredService<RecordRuleService>();
-        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "RIVER CAFE 0001", -17m, RecordExplanation.None, token);
+        var cafe = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 14), "RIVER CAFE 0001", -17m, RecordExplanation.None, token);
         RecordRuleInput ToFood(string contains, RecordDirection direction = RecordDirection.Out) => new() { Contains = contains, Direction = direction, Explanation = RecordExplanation.Plots, PlotId = home.FoodId };
         RecordRuleInput ToBills(string contains) => new() { Contains = contains, Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.BillsId };
 
@@ -139,9 +139,9 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
 
         var home = await NewHouseholdAsync(owner.Id, token, (viewer.Id, PoolRole.Viewer));
         var ruleService = ownerServices.GetRequiredService<RecordRuleService>();
-        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "NEST FOOD HALL", -4m, RecordExplanation.None, token);
-        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 13), "NEST FOOD HALL", -5m, RecordExplanation.Transfer, token);
-        var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "CORNER GROCER", -4.34m, RecordExplanation.None, token);
+        await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 12), "NEST FOOD HALL", -4m, RecordExplanation.None, token);
+        await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 13), "NEST FOOD HALL", -5m, RecordExplanation.Transfer, token);
+        var grocer = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 14), "CORNER GROCER", -4.34m, RecordExplanation.None, token);
 
         await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "food, grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token);
 
@@ -181,11 +181,11 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
 
         var home = await NewHouseholdAsync(owner.Id, token, (viewer.Id, PoolRole.Viewer));
         var ruleService = ownerServices.GetRequiredService<RecordRuleService>();
-        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER 0412", -4.34m, RecordExplanation.None, token);
-        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 19), "CORNER GROCER 0519", -6m, RecordExplanation.None, token);
-        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "CORNER GROCER 0601", -7m, RecordExplanation.Transfer, token);
-        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 22), "A MADE-UP NETWORK LTD", -32m, RecordExplanation.None, token);
-        await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 23), "RIVER CAFE", -3m, RecordExplanation.None, token);
+        await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 12), "CORNER GROCER 0412", -4.34m, RecordExplanation.None, token);
+        await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 19), "CORNER GROCER 0519", -6m, RecordExplanation.None, token);
+        await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 20), "CORNER GROCER 0601", -7m, RecordExplanation.Transfer, token);
+        await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 22), "A MADE-UP NETWORK LTD", -32m, RecordExplanation.None, token);
+        await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 23), "RIVER CAFE", -3m, RecordExplanation.None, token);
 
         (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Should().BeEquivalentTo(RecordRuleList.Empty);
 
@@ -212,7 +212,7 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
         var ruleService = services.GetRequiredService<RecordRuleService>();
-        var typed = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "Spare change", -0.66m, RecordExplanation.None, token);
+        var typed = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 14), "Spare change", -0.66m, RecordExplanation.None, token);
 
         await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token);
         await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "corner grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.BillsId }, token);
@@ -221,7 +221,7 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
 
         (await SharesAsync(typed, token)).Should().Be((RecordExplanation.None, null), "what was typed has other words than the bank's");
 
-        (await services.GetRequiredService<StatementImportService>().ReadInAsync(home.AccountId, _statement, token)).Result.IsStored.Should().BeTrue();
+        (await services.GetRequiredService<StatementImportService>().ReadInAsync(home.BankAccountId, _statement, token)).Result.IsStored.Should().BeTrue();
 
         var records = await services.GetRequiredService<RecordQueries>().GetPoolRecordsAsync(home.PoolId, new RecordFilter { Month = _january }, token);
 
@@ -292,7 +292,7 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         await using var strangerServices = await database.SignInNewUserAsync(token);
 
         var shared = await NewHouseholdAsync(owner.Id, token, (editor.Id, PoolRole.Editor), (viewer.Id, PoolRole.Viewer));
-        var shop = await NewRecordAsync(shared.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, RecordExplanation.None, token);
+        var shop = await NewRecordAsync(shared.BankAccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, RecordExplanation.None, token);
         var input = new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Transfer };
 
         (await viewerServices.GetRequiredService<RecordRuleService>().CreateAsync(shared.PoolId, input, token)).Should().Be(ChangeResult.Gone);
@@ -328,9 +328,9 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
 
         var home = await NewHouseholdAsync(owner.Id, token, (viewer.Id, PoolRole.Viewer));
         var ruleService = ownerServices.GetRequiredService<RecordRuleService>();
-        var newer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 5), "A MADE-UP INSURER - STANDING ORDER - VS 0001", -45m, RecordExplanation.None, token);
-        var older = await NewRecordAsync(home.AccountId, new DateOnly(2026, 12, 5), "A Made-Up Insurér - VS 0001", -45m, RecordExplanation.None, token);
-        var byHand = await NewRecordAsync(home.AccountId, new DateOnly(2026, 11, 5), "A MADE-UP INSURER - VS 0001", -45m, RecordExplanation.Transfer, token);
+        var newer = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 5), "A MADE-UP INSURER - STANDING ORDER - VS 0001", -45m, RecordExplanation.None, token);
+        var older = await NewRecordAsync(home.BankAccountId, new DateOnly(2026, 12, 5), "A Made-Up Insurér - VS 0001", -45m, RecordExplanation.None, token);
+        var byHand = await NewRecordAsync(home.BankAccountId, new DateOnly(2026, 11, 5), "A MADE-UP INSURER - VS 0001", -45m, RecordExplanation.Transfer, token);
 
         var rule = await database.MadeRuleAsync(ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "A MADE-UP INSURER - STANDING ORDER - VS 0001", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token), token);
         var cafe = await database.MadeRuleAsync(ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "river cafe", Direction = RecordDirection.Out, Explanation = RecordExplanation.Transfer }, token), token);
@@ -388,11 +388,11 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         var bills = new Plot { Name = "Bills", StartsOn = _january, CreatedAt = _now };
         var internet = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Internet", Amount = 32m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 22), IntervalMonths = 1, CreatedAt = _now };
         internet.Shares.Add(new PlannedLineShare { Plot = bills });
-        var account = new Account { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
         var pool = new Pool { OwnerId = ownerId, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         pool.Plots.AddRange([food, bills]);
         pool.Lines.Add(internet);
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
         pool.Members.AddRange(members.Select(member => new PoolMember { UserId = member.UserId, Role = member.Role, AddedAt = _now }));
 
         await using var context = database.CreateContext();
@@ -405,7 +405,7 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
 
     private async Task<int> NewRecordAsync(int accountId, DateOnly date, string description, decimal amount, RecordExplanation explanation, CancellationToken token)
     {
-        var record = new Record { AccountId = accountId, Date = date, Description = description, Amount = amount, Explanation = explanation, CreatedAt = _now };
+        var record = new Record { BankAccountId = accountId, Date = date, Description = description, Amount = amount, Explanation = explanation, CreatedAt = _now };
 
         await using var context = database.CreateContext();
 
@@ -425,5 +425,5 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         return (record.Explanation, record.Shares.SingleOrDefault()?.PlotId);
     }
 
-    private sealed record Household(int PoolId, int AccountId, int FoodId, int BillsId, int InternetId);
+    private sealed record Household(int PoolId, int BankAccountId, int FoodId, int BillsId, int InternetId);
 }

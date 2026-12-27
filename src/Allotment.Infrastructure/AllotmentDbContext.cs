@@ -1,6 +1,7 @@
 using Allotment.Domain;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Allotment.Infrastructure;
 
@@ -36,7 +37,7 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
 
     public DbSet<AllotmentRule> AllotmentRules => Set<AllotmentRule>();
 
-    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
 
     public DbSet<StatementImport> StatementImports => Set<StatementImport>();
 
@@ -59,8 +60,8 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
     /// under it, and a record typed by hand is changed or deleted and an import taken back under it too, so
     /// none of them decides on rows another is changing (D55).
     /// </summary>
-    public IQueryable<Account> LockedBankAccount(int accountId) =>
-        Accounts.FromSql($"SELECT * FROM dbo.Accounts WITH (UPDLOCK, ROWLOCK) WHERE Id = {accountId}");
+    public IQueryable<BankAccount> LockedBankAccount(int accountId) =>
+        BankAccounts.FromSql($"SELECT * FROM dbo.BankAccounts WITH (UPDLOCK, ROWLOCK) WHERE Id = {accountId}");
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -104,6 +105,7 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             pool.Property(p => p.Name).HasMaxLength(Pool.NameMaxLength);
             pool.Property(p => p.Currency).HasColumnType(CurrencyColumn);
             pool.Property(p => p.Colour).HasConversion<string>().HasMaxLength(20);
+            MapVersion(pool.Property(p => p.Version));
             pool.HasOne(p => p.Owner).WithMany(u => u.Pools).HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.NoAction);
 
             // The signed-in user's role is worked out by the service that loads the pool.
@@ -129,6 +131,7 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
         {
             plot.Property(p => p.Name).HasMaxLength(Plot.NameMaxLength);
             plot.Property(p => p.Colour).HasConversion<string>().HasMaxLength(20);
+            MapVersion(plot.Property(p => p.Version));
             plot.HasOne(p => p.Pool).WithMany(p => p.Plots).HasForeignKey(p => p.PoolId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -137,6 +140,7 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             line.Property(l => l.Kind).HasConversion<string>().HasMaxLength(20);
             line.Property(l => l.Name).HasMaxLength(PlannedLine.NameMaxLength);
             line.Property(l => l.Currency).HasColumnType(CurrencyColumn);
+            MapVersion(line.Property(l => l.Version));
             line.HasOne(l => l.Pool).WithMany(p => p.Lines).HasForeignKey(l => l.PoolId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -156,23 +160,25 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             rule.Property(r => r.Kind).HasConversion<string>().HasMaxLength(20);
             rule.Property(r => r.Currency).HasColumnType(CurrencyColumn);
             rule.Property(r => r.Percentage).HasPrecision(7, 4);
+            MapVersion(rule.Property(r => r.Version));
             rule.HasOne(r => r.Pool).WithMany(p => p.Rules).HasForeignKey(r => r.PoolId).OnDelete(DeleteBehavior.Cascade);
             rule.HasOne(r => r.Plot).WithMany(p => p.Rules).HasForeignKey(r => r.PlotId).OnDelete(DeleteBehavior.NoAction);
         });
 
-        modelBuilder.Entity<Account>(account =>
+        modelBuilder.Entity<BankAccount>(account =>
         {
-            account.Property(a => a.Name).HasMaxLength(Account.NameMaxLength);
+            account.Property(a => a.Name).HasMaxLength(BankAccount.NameMaxLength);
             account.Property(a => a.Currency).HasColumnType(CurrencyColumn);
             account.Property(a => a.NumberEnd).HasColumnType("char(4)");
-            account.HasOne(a => a.Pool).WithMany(p => p.Accounts).HasForeignKey(a => a.PoolId).OnDelete(DeleteBehavior.Cascade);
+            MapVersion(account.Property(a => a.Version));
+            account.HasOne(a => a.Pool).WithMany(p => p.BankAccounts).HasForeignKey(a => a.PoolId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // An import stays when the user who read it goes.
         modelBuilder.Entity<StatementImport>(import =>
         {
             import.Property(i => i.Reader).HasMaxLength(StatementImport.ReaderMaxLength);
-            import.HasOne(i => i.Account).WithMany(a => a.Imports).HasForeignKey(i => i.AccountId).OnDelete(DeleteBehavior.Cascade);
+            import.HasOne(i => i.BankAccount).WithMany(a => a.Imports).HasForeignKey(i => i.BankAccountId).OnDelete(DeleteBehavior.Cascade);
             import.HasOne(i => i.User).WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.SetNull);
         });
 
@@ -185,7 +191,8 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             record.Property(r => r.Note).HasMaxLength(Record.NoteMaxLength);
             record.Property(r => r.RowKey).HasColumnType("char(64)");
             record.Property(r => r.Explanation).HasConversion<string>().HasMaxLength(20);
-            record.HasOne(r => r.Account).WithMany(a => a.Records).HasForeignKey(r => r.AccountId).OnDelete(DeleteBehavior.Cascade);
+            MapVersion(record.Property(r => r.Version));
+            record.HasOne(r => r.BankAccount).WithMany(a => a.Records).HasForeignKey(r => r.BankAccountId).OnDelete(DeleteBehavior.Cascade);
             record.HasOne(r => r.Import).WithMany(i => i.Records).HasForeignKey(r => r.ImportId).OnDelete(DeleteBehavior.NoAction);
             record.HasOne(r => r.Line).WithMany().HasForeignKey(r => r.PlannedLineId).OnDelete(DeleteBehavior.NoAction);
         });
@@ -204,6 +211,7 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             rule.Property(r => r.Contains).HasMaxLength(RecordRule.ContainsMaxLength);
             rule.Property(r => r.Direction).HasConversion<string>().HasMaxLength(20);
             rule.Property(r => r.Explanation).HasConversion<string>().HasMaxLength(20);
+            MapVersion(rule.Property(r => r.Version));
             rule.HasOne(r => r.Pool).WithMany(p => p.RecordRules).HasForeignKey(r => r.PoolId).OnDelete(DeleteBehavior.Cascade);
             rule.HasOne(r => r.Line).WithMany().HasForeignKey(r => r.PlannedLineId).OnDelete(DeleteBehavior.NoAction);
             rule.HasOne(r => r.Plot).WithMany().HasForeignKey(r => r.PlotId).OnDelete(DeleteBehavior.NoAction);
@@ -224,4 +232,10 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             rate.HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
+
+    // A row's version is written by the database with every change of the row and read back after a save.
+    // It is no concurrency token: only a save that depends on what it read names the version, in its own
+    // WHERE, so that a change that does not, such as explaining a hundred records, is never refused because
+    // one of them was noted meanwhile.
+    private static void MapVersion(PropertyBuilder<byte[]> version) => version.HasColumnType("rowversion").ValueGeneratedOnAddOrUpdate();
 }

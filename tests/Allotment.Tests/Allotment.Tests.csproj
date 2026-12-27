@@ -4,9 +4,16 @@
     <ProjectReference Include="..\..\src\Allotment.Services\Allotment.Services.csproj" />
   </ItemGroup>
 
-  <!-- The schema scripts travel with the tests, so a test database is built from the same files the maintainer runs. -->
+  <!-- The schema scripts travel with the tests, so a test database is built from the same files the maintainer runs.
+       So do the checks the maintainer runs before a script, which a test holds against what the script does. -->
   <ItemGroup>
     <Content Include="..\..\sql\*.sql" Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\sql\checks\*.sql" Link="sql\checks\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The rows a database held before the later scripts: UpgradeTests run the scripts over them. -->
+  <ItemGroup>
+    <None Update="Database\version-4-data.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- What the sums gave and what each person was handed, written down: FiguresFile compares a test's lines with these. -->

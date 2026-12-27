@@ -183,21 +183,22 @@ public class HouseholdMembersTests(HouseholdDatabase shared, DatabaseFixture dat
 
         foreach (var shares in otherDivisions)
         {
-            var save = () => lines.UpdateAsync(cottage.Id, asShown with { Shares = shares }, token);
-
-            (await save.Should().ThrowAsync<ArgumentException>()).WithMessage($"{ExplainingService.DivisionIsNotYours}*");
+            (await lines.UpdateAsync(cottage.Id, asShown with { Shares = shares }, cottage.Version, token)).Should().Be(ChangeResult.Refused(ExplainingService.DivisionIsNotYours));
         }
 
         (await PartsOfAsync(owners, household, cottage, token)).Should().Equal(("Car", 1m, 15m), ("House", 1m, 15m));
 
         // Its name, its amount and its days are the editor's (Q46), with the division as it was shown.
-        await lines.UpdateAsync(cottage.Id, asShown with { Name = "The cottage's rent", Amount = 40m, StartsOn = cottage.StartsOn.AddDays(1) }, token);
+        (await lines.UpdateAsync(cottage.Id, asShown with { Name = "The cottage's rent", Amount = 40m, StartsOn = cottage.StartsOn.AddDays(1) }, cottage.Version, token)).Should().Be(ChangeResult.Stored);
 
         (await PartsOfAsync(owners, household, cottage, token)).Should().Equal(("Car", 1m, 20m), ("House", 1m, 20m));
         (await PartsOfAsync(editors, household, cottage, token)).Should().Equal(("House", 1m, 20m));
 
-        // The owner, who may change both plots, divides it as they like.
-        await owners.GetRequiredService<PlannedLineService>().UpdateAsync(cottage.Id, asShown with { Shares = [new PlannedShareInput(household.House.Id, 2), new PlannedShareInput(household.Car.Id)] }, token);
+        // The owner, who may change both plots, divides it as they like, over the line as the editor left it.
+        var ownerLines = owners.GetRequiredService<PlannedLineService>();
+        var asLeft = (await ownerLines.GetPoolLinesAsync(household.Together.Id, token)).Single(line => line.Id == cottage.Id);
+
+        (await ownerLines.UpdateAsync(cottage.Id, asShown with { Shares = [new PlannedShareInput(household.House.Id, 2), new PlannedShareInput(household.Car.Id)] }, asLeft.Version, token)).Should().Be(ChangeResult.Stored);
 
         (await PartsOfAsync(owners, household, cottage, token)).Should().Equal(("Car", 1m, 10m), ("House", 2m, 20m));
     }

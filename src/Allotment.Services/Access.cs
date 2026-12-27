@@ -1,9 +1,11 @@
 namespace Allotment.Services;
 
 /// <summary>
-/// Who may see and who may change what, in one place: a pool is its owner's and its members', and a plot,
-/// a planned line, a rule, an account and a record are seen and changed through their pool. Every query of
-/// a service starts from one of these, so none reaches a row the signed-in user has no access to.
+/// Who may see and who may change what, in one place: a plot, a planned line, a rule, a bank account and a
+/// record are seen and changed through their pool, and who sees and who changes a pool is said once, in
+/// <see cref="PoolAccess"/>, which every rule here asks. Every query of a service starts from one of these,
+/// so none reaches a row the signed-in user has no access to. A pool's place among the user's pools is read
+/// here too, and nowhere else.
 /// </summary>
 internal static class Access
 {
@@ -11,13 +13,13 @@ internal static class Access
     /// The pools the user owns or is a member of.
     /// </summary>
     internal static IQueryable<Pool> VisibleTo(this IQueryable<Pool> pools, int userId) =>
-        pools.Where(pool => pool.OwnerId == userId || pool.Members.Any(member => member.UserId == userId));
+        pools.Allowed(pool => pool.IsSeenBy(userId));
 
     /// <summary>
     /// The pools the user owns or is an editor of.
     /// </summary>
     internal static IQueryable<Pool> EditableBy(this IQueryable<Pool> pools, int userId) =>
-        pools.Where(pool => pool.OwnerId == userId || pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+        pools.Allowed(pool => pool.IsChangedBy(userId));
 
     /// <summary>
     /// The pools the user owns: what only an owner does, a rename, an invitation or a delete, starts here.
@@ -35,106 +37,94 @@ internal static class Access
     /// The plots of the pools the user owns or is a member of.
     /// </summary>
     internal static IQueryable<Plot> VisibleTo(this IQueryable<Plot> plots, int userId) =>
-        plots.Where(plot => plot.Pool!.OwnerId == userId || plot.Pool.Members.Any(member => member.UserId == userId));
+        plots.Allowed(plot => plot.Pool!.IsSeenBy(userId));
 
     /// <summary>
     /// The plots of the pools the user owns or is an editor of.
     /// </summary>
     internal static IQueryable<Plot> EditableBy(this IQueryable<Plot> plots, int userId) =>
-        plots.Where(plot => plot.Pool!.OwnerId == userId
-            || plot.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+        plots.Allowed(plot => plot.Pool!.IsChangedBy(userId));
 
     /// <summary>
     /// The planned lines of the pools the user has access to, and the commitments of other pools that have a
     /// share in a plot of one: of such a line the user sees that share and no other.
     /// </summary>
     internal static IQueryable<PlannedLine> VisibleTo(this IQueryable<PlannedLine> lines, int userId) =>
-        lines.Where(line => line.Pool!.OwnerId == userId
-            || line.Pool.Members.Any(member => member.UserId == userId)
-            || line.Shares.Any(share => share.Plot!.Pool!.OwnerId == userId || share.Plot.Pool.Members.Any(member => member.UserId == userId)));
+        lines.Allowed(line => line.Pool!.IsSeenBy(userId) || line.Shares.Any(share => share.Plot!.Pool!.IsSeenBy(userId)));
 
     /// <summary>
     /// The planned lines of the pools the user owns or is an editor of. A share in a plot of the user's gives
     /// no right to change the line.
     /// </summary>
     internal static IQueryable<PlannedLine> EditableBy(this IQueryable<PlannedLine> lines, int userId) =>
-        lines.Where(line => line.Pool!.OwnerId == userId
-            || line.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+        lines.Allowed(line => line.Pool!.IsChangedBy(userId));
 
     /// <summary>
     /// Loads a line's shares as the user sees them: those in plots of pools the user has access to.
     /// </summary>
     internal static IQueryable<PlannedLine> WithSharesFor(this IQueryable<PlannedLine> lines, int userId) =>
-        lines.Include(line => line.Shares.Where(share => share.Plot!.Pool!.OwnerId == userId || share.Plot.Pool.Members.Any(member => member.UserId == userId)));
+        lines.Include(PoolAccess.Written((PlannedLine line) => line.Shares.Where(share => share.Plot!.Pool!.IsSeenBy(userId))));
 
     /// <summary>
     /// The rules that take from a pool the user has access to or give to a plot of one.
     /// </summary>
     internal static IQueryable<AllotmentRule> VisibleTo(this IQueryable<AllotmentRule> rules, int userId) =>
-        rules.Where(rule => rule.Pool!.OwnerId == userId
-            || rule.Pool.Members.Any(member => member.UserId == userId)
-            || rule.Plot!.Pool!.OwnerId == userId
-            || rule.Plot.Pool.Members.Any(member => member.UserId == userId));
+        rules.Allowed(rule => rule.Pool!.IsSeenBy(userId) || rule.Plot!.Pool!.IsSeenBy(userId));
 
     /// <summary>
     /// The rules that take from a pool the user owns or is an editor of: a rule is changed where its money comes from.
     /// </summary>
     internal static IQueryable<AllotmentRule> EditableBy(this IQueryable<AllotmentRule> rules, int userId) =>
-        rules.Where(rule => rule.Pool!.OwnerId == userId
-            || rule.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+        rules.Allowed(rule => rule.Pool!.IsChangedBy(userId));
 
     /// <summary>
-    /// The accounts of the pools the user owns or is a member of.
+    /// The bank accounts of the pools the user owns or is a member of.
     /// </summary>
-    internal static IQueryable<Account> VisibleTo(this IQueryable<Account> accounts, int userId) =>
-        accounts.Where(account => account.Pool!.OwnerId == userId || account.Pool.Members.Any(member => member.UserId == userId));
+    internal static IQueryable<BankAccount> VisibleTo(this IQueryable<BankAccount> accounts, int userId) =>
+        accounts.Allowed(account => account.Pool!.IsSeenBy(userId));
 
     /// <summary>
-    /// The accounts of the pools the user owns or is an editor of.
+    /// The bank accounts of the pools the user owns or is an editor of.
     /// </summary>
-    internal static IQueryable<Account> EditableBy(this IQueryable<Account> accounts, int userId) =>
-        accounts.Where(account => account.Pool!.OwnerId == userId
-            || account.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+    internal static IQueryable<BankAccount> EditableBy(this IQueryable<BankAccount> accounts, int userId) =>
+        accounts.Allowed(account => account.Pool!.IsChangedBy(userId));
 
     /// <summary>
-    /// The records of the accounts of the pools the user owns or is a member of. A share in a plot of the
-    /// user's does not show a record of another pool's account.
+    /// The records of the bank accounts of the pools the user owns or is a member of. A share in a plot of
+    /// the user's does not show a record of another pool's account.
     /// </summary>
     internal static IQueryable<Record> VisibleTo(this IQueryable<Record> records, int userId) =>
-        records.Where(record => record.Account!.Pool!.OwnerId == userId || record.Account.Pool.Members.Any(member => member.UserId == userId));
+        records.Allowed(record => record.BankAccount!.Pool!.IsSeenBy(userId));
 
     /// <summary>
-    /// The records of the accounts of the pools the user owns or is an editor of.
+    /// The records of the bank accounts of the pools the user owns or is an editor of.
     /// </summary>
     internal static IQueryable<Record> EditableBy(this IQueryable<Record> records, int userId) =>
-        records.Where(record => record.Account!.Pool!.OwnerId == userId
-            || record.Account.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+        records.Allowed(record => record.BankAccount!.Pool!.IsChangedBy(userId));
 
     /// <summary>
     /// The record rules of the pools the user owns or is a member of.
     /// </summary>
     internal static IQueryable<RecordRule> VisibleTo(this IQueryable<RecordRule> rules, int userId) =>
-        rules.Where(rule => rule.Pool!.OwnerId == userId || rule.Pool.Members.Any(member => member.UserId == userId));
+        rules.Allowed(rule => rule.Pool!.IsSeenBy(userId));
 
     /// <summary>
     /// The record rules of the pools the user owns or is an editor of.
     /// </summary>
     internal static IQueryable<RecordRule> EditableBy(this IQueryable<RecordRule> rules, int userId) =>
-        rules.Where(rule => rule.Pool!.OwnerId == userId
-            || rule.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+        rules.Allowed(rule => rule.Pool!.IsChangedBy(userId));
 
     /// <summary>
-    /// The imports of statements into the accounts of the pools the user owns or is a member of.
+    /// The imports of statements into the bank accounts of the pools the user owns or is a member of.
     /// </summary>
     internal static IQueryable<StatementImport> VisibleTo(this IQueryable<StatementImport> imports, int userId) =>
-        imports.Where(import => import.Account!.Pool!.OwnerId == userId || import.Account.Pool.Members.Any(member => member.UserId == userId));
+        imports.Allowed(import => import.BankAccount!.Pool!.IsSeenBy(userId));
 
     /// <summary>
-    /// The imports of statements into the accounts of the pools the user owns or is an editor of.
+    /// The imports of statements into the bank accounts of the pools the user owns or is an editor of.
     /// </summary>
     internal static IQueryable<StatementImport> EditableBy(this IQueryable<StatementImport> imports, int userId) =>
-        imports.Where(import => import.Account!.Pool!.OwnerId == userId
-            || import.Account.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
+        imports.Allowed(import => import.BankAccount!.Pool!.IsChangedBy(userId));
 
     /// <summary>
     /// Says on each pool what the user may do in it. The pools must have been loaded with the user's own membership.
@@ -154,6 +144,13 @@ internal static class Access
     /// </summary>
     internal static int PositionFor(Pool pool, int userId) =>
         pool.OwnerId == userId ? pool.Position : pool.Members.Find(member => member.UserId == userId)?.Position ?? 0;
+
+    /// <summary>
+    /// The pools in the user's order. A shared pool's place is the member's own, so the order is made here
+    /// and not by the database; the pools must have been loaded with the user's own membership.
+    /// </summary>
+    internal static List<Pool> InTheUsersOrder(IEnumerable<Pool> pools, int userId) =>
+        [.. pools.OrderBy(pool => PositionFor(pool, userId)).ThenBy(pool => pool.Id)];
 
     /// <summary>
     /// The place after the last of the user's pools, the user's own and those shared with the user alike,

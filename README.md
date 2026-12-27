@@ -45,6 +45,7 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\001-initial.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\002-pools-and-plan.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\003-records.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\004-account-balance-day.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\005-bank-accounts-and-versions.sql
 dotnet run --project src/Allotment.Web --launch-profile http
 ```
 

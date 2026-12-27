@@ -4,7 +4,7 @@ namespace Allotment.Domain;
 /// An account of a pool at a bank: a current account, a savings account or a card. Its records are what really
 /// came in and went out.
 /// </summary>
-public class Account
+public class BankAccount
 {
     public const int NameMaxLength = 200;
 
@@ -47,6 +47,12 @@ public class Account
     public int Position { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// What the database writes with every change of the row, for a save that depends on what it read to
+    /// name. None does yet: of two saves the last one wins.
+    /// </summary>
+    public byte[] Version { get; set; } = [];
 
     public List<Record> Records { get; } = [];
 

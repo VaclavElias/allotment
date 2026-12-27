@@ -80,24 +80,24 @@ public class RecordSearchTests
     [Fact]
     public void AnAccountIsNamed_AfterAccountAndAColon_AndFound_AsAPlotIs()
     {
-        Account[] accounts =
+        BankAccount[] accounts =
         [
             new() { Id = 1, Name = "Current", Currency = "GBP" },
             new() { Id = 2, Name = "Credit Card", Currency = "GBP" },
             new() { Id = 3, Name = "Savings - Holiday", Currency = "GBP" }
         ];
 
-        RecordSearch.Accounts("account:credit-card bookshop ACCOUNT:Current account: plot:food > 20").Should().Equal("credit card", "Current");
+        RecordSearch.BankAccounts("account:credit-card bookshop ACCOUNT:Current account: plot:food > 20").Should().Equal("credit card", "Current");
         RecordSearch.Words("account:credit-card bookshop plot:food").Should().Equal("bookshop");
         RecordSearch.Plots("account:credit-card bookshop plot:food").Should().Equal("food");
         RecordSearch.IsAny("account:current").Should().BeTrue();
         RecordSearch.IsAny("account:").Should().BeFalse("a search half typed asks for nothing");
 
-        RecordSearch.AccountsNamed("credit card", accounts).Should().Equal(2);
-        RecordSearch.AccountsNamed("card", accounts).Should().Equal(2);
-        RecordSearch.AccountsNamed("c", accounts).Should().Equal(1, 2);
-        RecordSearch.AccountsNamed("savings holiday", accounts).Should().Equal([3], "the dash and the spaces of a name are one space");
-        RecordSearch.AccountsNamed("cash", accounts).Should().BeEmpty();
+        RecordSearch.BankAccountsNamed("credit card", accounts).Should().Equal(2);
+        RecordSearch.BankAccountsNamed("card", accounts).Should().Equal(2);
+        RecordSearch.BankAccountsNamed("c", accounts).Should().Equal(1, 2);
+        RecordSearch.BankAccountsNamed("savings holiday", accounts).Should().Equal([3], "the dash and the spaces of a name are one space");
+        RecordSearch.BankAccountsNamed("cash", accounts).Should().BeEmpty();
     }
 
     [Theory]
@@ -108,8 +108,8 @@ public class RecordSearchTests
     {
         RecordSearch.AccountTerm(name).Should().Be(term);
 
-        var asked = RecordSearch.Accounts(term).Should().ContainSingle().Subject;
-        RecordSearch.AccountsNamed(asked, [new Account { Id = 7, Name = name, Currency = "GBP" }]).Should().Equal(7);
+        var asked = RecordSearch.BankAccounts(term).Should().ContainSingle().Subject;
+        RecordSearch.BankAccountsNamed(asked, [new BankAccount { Id = 7, Name = name, Currency = "GBP" }]).Should().Equal(7);
     }
 
     [Theory]

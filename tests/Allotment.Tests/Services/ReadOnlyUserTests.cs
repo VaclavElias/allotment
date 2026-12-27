@@ -34,7 +34,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["PlotService.SetTargetAsync(Int32, Nullable`1, Nullable`1, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlotService>().SetTargetAsync(seed.PlotId, 900m, new Month(2027, 9), token),
         ["PlotService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlotService>().DeleteAsync(seed.PlotId, token),
         ["PlannedLineService.CreateAsync(Int32, PlannedLineKind, PlannedLineInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlannedLineService>().CreateAsync(seed.PoolId, PlannedLineKind.Income, LineInput("New", 100m), token),
-        ["PlannedLineService.UpdateAsync(Int32, PlannedLineInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlannedLineService>().UpdateAsync(seed.LineId, LineInput("Changed", 45m), token),
+        ["PlannedLineService.UpdateAsync(Int32, PlannedLineInput, Byte[], CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlannedLineService>().UpdateAsync(seed.LineId, LineInput("Changed", 45m), seed.LineVersion, token),
         ["PlannedLineService.ChangeFromAsync(Int32, DateOnly, Decimal, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlannedLineService>().ChangeFromAsync(seed.LineId, new DateOnly(2027, 6, 1), 1000m, token),
         ["PlannedLineService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<PlannedLineService>().DeleteAsync(seed.LineId, token),
         ["AllotmentRuleService.CreateAsync(Int32, AllotmentRuleInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<AllotmentRuleService>().CreateAsync(seed.PoolId, RuleInput(seed, AllotmentRuleKind.Target), token),
@@ -48,10 +48,10 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["UserSettingsService.SetSeasonAsync(Season, Boolean, CancellationToken)"] = (_, services, token) => services.GetRequiredService<UserSettingsService>().SetSeasonAsync(Season.Spring, true, token),
         ["AccountService.DeleteDataAsync(CancellationToken)"] = (_, services, token) => services.GetRequiredService<AccountService>().DeleteDataAsync(token),
         ["AccountService.DeleteAccountAsync(CancellationToken)"] = (_, services, token) => services.GetRequiredService<AccountService>().DeleteAccountAsync(token),
-        ["BankAccountService.CreateAsync(Int32, AccountInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<BankAccountService>().CreateAsync(seed.PoolId, BankAccountInput("New", 10m), token),
-        ["BankAccountService.UpdateAsync(Int32, AccountInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<BankAccountService>().UpdateAsync(seed.AccountId, BankAccountInput("Changed", 75m), token),
-        ["BankAccountService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<BankAccountService>().DeleteAsync(seed.AccountId, token),
-        ["RecordService.CreateAsync(Int32, RecordInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().CreateAsync(seed.AccountId, RecordInput("New", -12m), token),
+        ["BankAccountService.CreateAsync(Int32, BankAccountInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<BankAccountService>().CreateAsync(seed.PoolId, BankAccountInput("New", 10m), token),
+        ["BankAccountService.UpdateAsync(Int32, BankAccountInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<BankAccountService>().UpdateAsync(seed.BankAccountId, BankAccountInput("Changed", 75m), token),
+        ["BankAccountService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<BankAccountService>().DeleteAsync(seed.BankAccountId, token),
+        ["RecordService.CreateAsync(Int32, RecordInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().CreateAsync(seed.BankAccountId, RecordInput("New", -12m), token),
         ["RecordService.UpdateAsync(Int32, RecordInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().UpdateAsync(seed.RecordId, RecordInput("Changed", -7m), token),
         ["RecordService.SetNoteAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().SetNoteAsync(seed.RecordId, "A note", token),
         ["RecordService.SetNotesAsync(IReadOnlyCollection`1, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordService>().SetNotesAsync([seed.RecordId], "A note", token),
@@ -62,7 +62,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         ["RecordRuleService.CreateAsync(Int32, RecordRuleInput, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordRuleService>().CreateAsync(seed.PoolId, new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Transfer }, token),
         ["RecordRuleService.SetTextAsync(Int32, String, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordRuleService>().SetTextAsync(seed.RecordRuleId, "grocer", token),
         ["RecordRuleService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<RecordRuleService>().DeleteAsync(seed.RecordRuleId, token),
-        ["StatementImportService.CreateAsync(Int32, Byte[], StatementPreview, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<StatementImportService>().ReadInAsync(seed.AccountId, _statement, token),
+        ["StatementImportService.CreateAsync(Int32, Byte[], StatementPreview, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<StatementImportService>().ReadInAsync(seed.BankAccountId, _statement, token),
         ["StatementImportService.DeleteAsync(Int32, CancellationToken)"] = (seed, services, token) => services.GetRequiredService<StatementImportService>().DeleteAsync(seed.ImportId, token)
     };
 
@@ -202,7 +202,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
     private static AllotmentRuleInput RuleInput(Seed seed, AllotmentRuleKind kind) => new() { PlotId = seed.PlotId, Kind = kind, FromMonth = new Month(2027, 1) };
 
-    private static AccountInput BankAccountInput(string name, decimal balance) => new() { Name = name, Currency = "GBP", Balance = balance };
+    private static BankAccountInput BankAccountInput(string name, decimal balance) => new() { Name = name, Currency = "GBP", Balance = balance };
 
     private static RecordInput RecordInput(string description, decimal amount) => new() { Date = new DateOnly(2027, 1, 12), Description = description, Amount = amount };
 
@@ -233,7 +233,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         pool.Rules.Add(rule);
 
         var record = new Record { Date = new DateOnly(2027, 1, 12), Description = "Corner Grocer", Amount = -41.20m, CreatedAt = now };
-        var account = new Account { Name = "Current", Currency = "GBP", StatedBalance = 500m, StatedOn = new DateOnly(2026, 12, 31), CreatedAt = now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", StatedBalance = 500m, StatedOn = new DateOnly(2026, 12, 31), CreatedAt = now };
         var import = new StatementImport { UserId = user.Id, Reader = "Made-up Bank", RowsRead = 1, RowsNew = 1, FirstDate = new DateOnly(2027, 1, 14), LastDate = new DateOnly(2027, 1, 14), ImportedAt = now };
         var pay = new Record { Date = new DateOnly(2027, 1, 25), Description = "A MADE-UP EMPLOYER", Amount = 2400m, Explanation = RecordExplanation.Income, CreatedAt = now };
         var recordRule = new RecordRule { Contains = "no record has these words", Explanation = RecordExplanation.Transfer };
@@ -242,7 +242,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         pool.RecordRules.Add(recordRule);
         account.Records.Add(new Record { Import = import, Date = new DateOnly(2027, 1, 14), Description = "WATER CO", Amount = -18m, RowKey = new string('b', 64), CreatedAt = now });
         account.Imports.Add(import);
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
 
         await using var context = database.CreateContext();
 
@@ -250,7 +250,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         context.Add(new PlanningRate { UserId = user.Id, Currency = "USD", Rate = 1.2m });
         await context.SaveChangesAsync(token);
 
-        return new Seed(user, pool.Id, plot.Id, line.Id, rule.Id, account.Id, record.Id, import.Id, pay.Id, recordRule.Id);
+        return new Seed(user, pool.Id, plot.Id, line.Id, line.Version, rule.Id, account.Id, record.Id, import.Id, pay.Id, recordRule.Id);
     }
 
     // Everything the user owns, as text: two snapshots are equal only when nothing of theirs differs.
@@ -268,7 +268,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
             .Include(pool => pool.Lines)
             .Include(pool => pool.Rules)
             .Include(pool => pool.RecordRules)
-            .Include(pool => pool.Accounts)
+            .Include(pool => pool.BankAccounts)
             .ThenInclude(account => account.Records)
             .ThenInclude(record => record.Shares)
             .AsSplitQuery()
@@ -280,8 +280,8 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
             .Select(plot => $"plot {plot.Name} {plot.Colour} {plot.StartsOn} {plot.OpeningBalance} {plot.Target} {plot.TargetMonth}")
             .Concat(pool.Lines.OrderBy(line => line.Id).Select(line => $"line {line.Name} {line.Amount} {line.Currency} {line.StartsOn} {line.IntervalMonths} {line.EndsOn}"))
             .Concat(pool.Rules.OrderBy(rule => rule.Id).Select(rule => $"rule {rule.PlotId} {rule.Kind} {rule.Amount} {rule.Currency} {rule.Percentage} {rule.FromMonth} {rule.UntilMonth}"))
-            .Concat(pool.Accounts.OrderBy(account => account.Id).Select(account => $"account {account.Name} {account.Currency} {account.NumberEnd} {account.StatedBalance} {account.StatedOn}"))
-            .Concat(pool.Accounts.SelectMany(account => account.Records).OrderBy(record => record.Id).Select(record => $"record {record.Date} {record.Description} {record.Amount} {record.Note} {record.Explanation} {record.PlannedLineId} {string.Join(',', record.Shares.Select(share => share.PlotId))}"))
+            .Concat(pool.BankAccounts.OrderBy(account => account.Id).Select(account => $"account {account.Name} {account.Currency} {account.NumberEnd} {account.StatedBalance} {account.StatedOn}"))
+            .Concat(pool.BankAccounts.SelectMany(account => account.Records).OrderBy(record => record.Id).Select(record => $"record {record.Date} {record.Description} {record.Amount} {record.Note} {record.Explanation} {record.PlannedLineId} {string.Join(',', record.Shares.Select(share => share.PlotId))}"))
             .Concat(pool.RecordRules.OrderBy(rule => rule.Id).Select(rule => $"record rule {rule.Contains} {rule.Direction} {rule.Explanation} {rule.PlannedLineId} {rule.PlotId}"))
             .Prepend($"pool {pool.Name} {pool.Currency} {pool.Colour} {pool.StartsOn} {pool.OpeningRemainder}"));
 
@@ -294,5 +294,5 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         return string.Join('\n', lines.Concat(rates).Prepend($"settings {user.Settings.PrimaryColour} {user.Settings.Density} {user.Settings.SummaryCurrency} {user.Settings.Season} {user.Settings.ReduceMotion}"));
     }
 
-    private sealed record Seed(User User, int PoolId, int PlotId, int LineId, int RuleId, int AccountId, int RecordId, int ImportId, int PayId, int RecordRuleId);
+    private sealed record Seed(User User, int PoolId, int PlotId, int LineId, byte[] LineVersion, int RuleId, int BankAccountId, int RecordId, int ImportId, int PayId, int RecordRuleId);
 }

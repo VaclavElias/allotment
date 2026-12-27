@@ -209,12 +209,12 @@
 
 @if (_isAddingRecord && _accounts is not null)
 {
-    <RecordDialog Accounts="_accounts" Day="NewRecordDay" AccountId="_lastAccountId" OnAdded="accountId => _lastAccountId = accountId" OnClosed="() => _isAddingRecord = false" />
+    <RecordDialog BankAccounts="_accounts" Day="NewRecordDay" BankAccountId="_lastAccountId" OnAdded="accountId => _lastAccountId = accountId" OnClosed="() => _isAddingRecord = false" />
 }
 
 @if (_editingRecord is { } editingRecord && _accounts is not null)
 {
-    <RecordDialog Accounts="_accounts" Record="editingRecord" OnClosed="() => _editingRecord = null" />
+    <RecordDialog BankAccounts="_accounts" Record="editingRecord" OnClosed="() => _editingRecord = null" />
 }
 
 @if (_readingInto is { } readingInto)

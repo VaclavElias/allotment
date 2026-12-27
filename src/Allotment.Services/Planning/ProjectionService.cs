@@ -146,7 +146,7 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
 
         var userId = currentUser.GetId();
         var plan = await LoadAsync(token);
-        var pools = InTheUsersOrder(plan.Pools, userId);
+        var pools = Access.InTheUsersOrder(plan.Pools, userId);
         var currency = await SummaryCurrencyAsync(pools, token);
         var rates = plan.Rates.Rates;
 
@@ -207,7 +207,7 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
             .WithMembershipOf(userId)
             .ToListAsync(token);
 
-        return InTheUsersOrder(pools, userId).FirstOrDefault()?.Currency ?? Currencies.Euro;
+        return Access.InTheUsersOrder(pools, userId).FirstOrDefault()?.Currency ?? Currencies.Euro;
     }
 
     // A pool's own months, in its own currency: those its plan has started by.
@@ -232,9 +232,6 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
 
         return settings.SummaryCurrency ?? poolsInOrder.FirstOrDefault()?.Currency ?? Currencies.Euro;
     }
-
-    // A shared pool's place is the member's own, so the order is made here and not by the database.
-    private static List<Pool> InTheUsersOrder(List<Pool> pools, int userId) => [.. pools.OrderBy(pool => Access.PositionFor(pool, userId)).ThenBy(pool => pool.Id)];
 
     private static void CheckLength(int months)
     {

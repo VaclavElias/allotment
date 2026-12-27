@@ -103,7 +103,7 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         var line = (await lineService.CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Energy", 100m, new DateOnly(2027, 1, 12), shares: [new(bills.Id, 2), new(office.Id, 1)]), token))!;
 
         var changed = Input(" Gas and electricity ", 90m, new DateOnly(2027, 2, 1), interval: 3, shares: [new(office.Id, 1), new(food.Id, 1)]) with { Currency = "EUR", EndsOn = new DateOnly(2027, 12, 31) };
-        await lineService.UpdateAsync(line.Id, changed, token);
+        (await lineService.UpdateAsync(line.Id, changed, line.Version, token)).Should().Be(ChangeResult.Stored);
 
         var stored = (await lineService.GetPoolLinesAsync(pool.Id, token)).Should().ContainSingle().Subject;
         stored.Name.Should().Be("Gas and electricity");
@@ -216,7 +216,7 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         (await friendLines.GetPoolLinesAsync(home.Id, token)).Should().BeEmpty("the friend does not see the home");
         (await friendLines.GetPlotLinesAsync(homePlot.Id, token)).Should().BeEmpty();
 
-        await friendLines.UpdateAsync(line.Id, Input("Taken over", 1m, new DateOnly(2027, 1, 12), shares: [new(friendsPlot.Id)]), token);
+        (await friendLines.UpdateAsync(line.Id, Input("Taken over", 1m, new DateOnly(2027, 1, 12), shares: [new(friendsPlot.Id)]), line.Version, token)).Should().Be(ChangeResult.Gone);
         await friendLines.ChangeFromAsync(line.Id, new DateOnly(2027, 6, 1), 1m, token);
         await friendLines.DeleteAsync(line.Id, token);
 
@@ -260,11 +260,9 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         (await editorLines.GetPoolLinesAsync(shared.Id, token)).Should().ContainSingle().Which.Shares.Should().ContainSingle().Which.Amount.Should().Be(50m);
 
         // Another weight for the plot the editor sees would move the part of the one they do not (D66).
-        var reweigh = () => editorLines.UpdateAsync(line.Id, Input("Energy", 120m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 3)]), token);
+        (await editorLines.UpdateAsync(line.Id, Input("Energy", 120m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 3)]), line.Version, token)).Should().Be(ChangeResult.Refused(ExplainingService.DivisionIsNotYours));
 
-        (await reweigh.Should().ThrowAsync<ArgumentException>()).WithMessage("*not yours to change*");
-
-        await editorLines.UpdateAsync(line.Id, Input("Energy", 120m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 1)]), token);
+        (await editorLines.UpdateAsync(line.Id, Input("Energy", 120m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 1)]), line.Version, token)).Should().Be(ChangeResult.Stored);
 
         var forOwner = (await ownerServices.GetRequiredService<PlannedLineService>().GetPoolLinesAsync(shared.Id, token)).Should().ContainSingle().Subject;
         forOwner.Amount.Should().Be(120m);

@@ -116,13 +116,13 @@ public class ComparedTests
     {
         var december = _january.AddMonths(-1);
         var february = _january.AddMonths(1);
-        var account = new Account { Id = 1, Name = "Current", Currency = "GBP" };
+        var account = new BankAccount { Id = 1, Name = "Current", Currency = "GBP" };
         var water = new PlannedLine { Id = 20, Kind = PlannedLineKind.Commitment, Name = "Water", Amount = 30m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 10), IntervalMonths = 1 };
         water.Shares.AddRange([new PlannedLineShare { PlotId = Bills, Parts = 1 }, new PlannedLineShare { PlotId = Food, Parts = 2 }]);
 
         Record Given(DateOnly date, decimal amount, int plotId)
         {
-            var record = new Record { Date = date, Description = "A MADE-UP SHOP", Amount = amount, Account = account, Explanation = RecordExplanation.Plots };
+            var record = new Record { Date = date, Description = "A MADE-UP SHOP", Amount = amount, BankAccount = account, Explanation = RecordExplanation.Plots };
             record.Shares.Add(new RecordShare { PlotId = plotId });
 
             return record;
@@ -131,11 +131,11 @@ public class ComparedTests
         Record[] records =
         [
             Given(new DateOnly(2026, 12, 28), -4m, Bills),
-            new() { Date = new DateOnly(2027, 1, 10), Description = "A MADE-UP WATERWORKS", Amount = -30m, Account = account, Explanation = RecordExplanation.Line, Line = water },
+            new() { Date = new DateOnly(2027, 1, 10), Description = "A MADE-UP WATERWORKS", Amount = -30m, BankAccount = account, Explanation = RecordExplanation.Line, Line = water },
             Given(new DateOnly(2027, 1, 15), -9m, Bills),
             Given(new DateOnly(2027, 1, 20), 3m, Bills),
             Given(new DateOnly(2027, 1, 22), -50m, Food),
-            new() { Date = new DateOnly(2027, 2, 1), Description = "RIVER CAFE", Amount = -12m, Account = account }
+            new() { Date = new DateOnly(2027, 2, 1), Description = "RIVER CAFE", Amount = -12m, BankAccount = account }
         ];
         var plan = new ProjectedPlot(Bills, 0, 10m, 0, [], [new ProjectedLine(20, new DateOnly(2027, 1, 10), 10m)]);
         var planned = new Dictionary<Month, ProjectedPlot> { [_january] = plan, [february] = plan };

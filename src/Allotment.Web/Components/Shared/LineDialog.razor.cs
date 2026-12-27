@@ -5,8 +5,10 @@ namespace Allotment.Web.Components.Shared;
 /// (<see cref="From"/>): it then starts with what they say, and the line, the records that pay it or are it
 /// and the record rule for those that come after, where one is asked for, are one change of
 /// <see cref="ExplainingService"/>, which is refused as a whole where a record is no longer as it was seen.
-/// Whoever shows it takes it away when <see cref="OnClosed"/> is raised; the change reaches the pages as
-/// <see cref="DataChange.Plan"/>.
+/// A line that is changed is saved by the version it was opened with (Q36): where the line has moved
+/// since, nothing is stored, the dialog says so and stays with what was typed, and
+/// <see cref="OnChangedMeanwhile"/> lets whoever shows the lines read them again. Whoever shows it takes it
+/// away when <see cref="OnClosed"/> is raised; the change reaches the pages as <see cref="DataChange.Plan"/>.
 /// </summary>
 public partial class LineDialog(PlannedLineService lineService, PlotService plotService, ExplainingService explainingService, Today today) : CancellableComponent
 {
@@ -25,6 +27,7 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     private int _interval = 1;
     private int _otherInterval = 2;
     private DateOnly? _endsOn;
+    private byte[] _version = [];
     private string? _error;
     private bool _isSaving;
 
@@ -54,6 +57,13 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     /// </summary>
     [Parameter]
     public Repeat? From { get; set; }
+
+    /// <summary>
+    /// Raised when a save found the line changed or gone since the dialog was opened: the list behind is
+    /// read again, so that it shows the line as it is once the dialog is closed.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnChangedMeanwhile { get; set; }
 
     [Parameter]
     public EventCallback OnClosed { get; set; }
@@ -128,6 +138,10 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
             _interval = _offeredIntervals.Contains(line.IntervalMonths) ? line.IntervalMonths : OtherInterval;
             _otherInterval = _interval == OtherInterval ? line.IntervalMonths : _otherInterval;
 
+            // The version too is taken once: a list read again behind the dialog hands it the line as it is
+            // by then, and what was typed here was typed over the line as it was.
+            _version = line.Version;
+
             foreach (var share in line.Shares)
             {
                 _parts[share.PlotId] = share.Parts;
@@ -175,7 +189,10 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
         {
             if (Line is { } line)
             {
-                await lineService.UpdateAsync(line.Id, input);
+                var result = await lineService.UpdateAsync(line.Id, input, _version);
+                _error = ChangeText.Of(result);
+
+                if (result.Outcome is ChangeOutcome.ChangedMeanwhile or ChangeOutcome.Gone) await OnChangedMeanwhile.InvokeAsync();
             }
             else if (From is { } from)
             {
@@ -188,7 +205,7 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
         }
         catch (ArgumentException exception)
         {
-            // What the line's service refuses says what is wrong, such as a last date before the first.
+            // What the line's service refuses of a new line says what is wrong, such as a last date before the first.
             _error = RefusalText.Of(exception);
         }
 

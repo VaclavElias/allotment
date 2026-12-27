@@ -74,44 +74,71 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     }
 
     /// <summary>
-    /// Changes a line: its name, its amount, its schedule and its shares. The shares in plots the user may not
-    /// change stay as they are, and where the line has one, how it is divided is not the user's to change,
-    /// since another weight moves that plot's part (D66): the shares sent are then those the user was shown,
-    /// or the change is refused with a sentence. A line that is gone or not the user's to change is left
-    /// alone, and so is one whose new shares name a plot the user may not change.
+    /// Changes a line: its name, its amount, its schedule and its shares, as one change that names the
+    /// version the line was shown with (Q36). The line's row is written with its shares, also where only
+    /// they change, so the version moves with either; where the line has moved since it was shown, by
+    /// another save or by a plot that was deleted with a share of it, nothing is stored and the answer is
+    /// <see cref="ChangeOutcome.ChangedMeanwhile"/>. A save that asks for what is stored already writes
+    /// nothing and leaves the version.
+    /// <para>
+    /// The shares in plots the user may not change stay as they are, and where the line has one, how it is
+    /// divided is not the user's to change, since another weight moves that plot's part (D66): the shares
+    /// sent are then those the user was shown, or the change is refused with a sentence, as what was typed
+    /// wrong is. A line that is gone or not the user's to change is <see cref="ChangeOutcome.Gone"/>, and so
+    /// is one whose new shares name a plot that is.
+    /// </para>
     /// </summary>
-    public async Task UpdateAsync(int lineId, PlannedLineInput input, CancellationToken token = default)
+    public async Task<ChangeResult> UpdateAsync(int lineId, PlannedLineInput input, byte[] version, CancellationToken token = default)
     {
-        var name = Check(input);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(version);
 
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var line = await context.PlannedLines.EditableBy(userId).Include(line => line.Shares).SingleOrDefaultAsync(line => line.Id == lineId, token);
 
-        if (line is null) return;
+        if (line is null) return ChangeResult.Gone;
 
-        CheckShares(line.Kind, input);
+        if (input.Refusal(line.Kind) is { } refusal) return ChangeResult.Refused(refusal);
 
         var plotIds = line.Shares.Select(share => share.PlotId).Union(input.Shares.Select(share => share.PlotId)).ToList();
         var editablePlotIds = await context.Plots.EditableBy(userId).Where(plot => plotIds.Contains(plot.Id)).Select(plot => plot.Id).ToListAsync(token);
 
-        if (input.Shares.Any(share => !editablePlotIds.Contains(share.PlotId))) return;
-
+        var name = input.Name.Trim();
+        var amount = Currencies.Round(input.Amount, input.Currency);
         var shown = line.Shares.Where(share => editablePlotIds.Contains(share.PlotId)).ToList();
+        var isDividedAsShown = IsDividedAs(shown, input.Shares);
 
-        if (shown.Count < line.Shares.Count && !IsDividedAs(shown, input.Shares))
+        if (isDividedAsShown && IsAs(line, input, name, amount)) return ChangeResult.Unchanged;
+
+        // Asked before the plots and the division are: of a line that moved, what the user was shown is no
+        // longer what there is, a plot that went with one of its shares included.
+        if (!line.Version.AsSpan().SequenceEqual(version)) return ChangeResult.ChangedMeanwhile;
+
+        if (input.Shares.Any(share => !editablePlotIds.Contains(share.PlotId))) return ChangeResult.Gone;
+
+        if (shown.Count < line.Shares.Count && !isDividedAsShown) return ChangeResult.Refused(ExplainingService.DivisionIsNotYours);
+
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+
+        // The line's own row first, and always: its write is what moves the version, and it names the one
+        // the line was read with, so a save that came between leaves no row to write.
+        var written = await context.PlannedLines
+            .Where(stored => stored.Id == lineId && stored.Version == version)
+            .ExecuteUpdateAsync(change => change
+                .SetProperty(stored => stored.Name, name)
+                .SetProperty(stored => stored.Amount, amount)
+                .SetProperty(stored => stored.Currency, input.Currency)
+                .SetProperty(stored => stored.StartsOn, input.StartsOn)
+                .SetProperty(stored => stored.IntervalMonths, input.IntervalMonths)
+                .SetProperty(stored => stored.EndsOn, input.EndsOn), token);
+
+        if (written == 0)
         {
-            throw new ArgumentException(ExplainingService.DivisionIsNotYours, nameof(input));
+            return await context.PlannedLines.AnyAsync(stored => stored.Id == lineId, token) ? ChangeResult.ChangedMeanwhile : ChangeResult.Gone;
         }
-
-        line.Name = name;
-        line.Amount = Currencies.Round(input.Amount, input.Currency);
-        line.Currency = input.Currency;
-        line.StartsOn = input.StartsOn;
-        line.IntervalMonths = input.IntervalMonths;
-        line.EndsOn = input.EndsOn;
 
         line.Shares.RemoveAll(share => editablePlotIds.Contains(share.PlotId) && !input.Shares.Any(wanted => wanted.PlotId == share.PlotId));
 
@@ -128,8 +155,11 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
         }
 
         await context.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
 
         changes.Notify(DataChange.Plan);
+
+        return ChangeResult.Stored;
     }
 
     /// <summary>
@@ -237,6 +267,15 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
 
         return line;
     }
+
+    // Whether the line is as the input says it, its shares apart.
+    private static bool IsAs(PlannedLine line, PlannedLineInput input, string name, decimal amount) =>
+        line.Name == name
+        && line.Amount == amount
+        && line.Currency == input.Currency
+        && line.StartsOn == input.StartsOn
+        && line.IntervalMonths == input.IntervalMonths
+        && line.EndsOn == input.EndsOn;
 
     // Whether the shares sent are the shares the user was shown: the same plots with the same weights.
     private static bool IsDividedAs(List<PlannedLineShare> shown, IReadOnlyList<PlannedShareInput> sent) =>

@@ -24,7 +24,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var account = await context.Accounts.AsNoTracking().EditableBy(userId).SingleOrDefaultAsync(account => account.Id == accountId, token);
+        var account = await context.BankAccounts.AsNoTracking().EditableBy(userId).SingleOrDefaultAsync(account => account.Id == accountId, token);
 
         if (account is null) return ChangeResult.Gone;
 
@@ -34,7 +34,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         var record = new Record
         {
-            AccountId = accountId,
+            BankAccountId = accountId,
             Date = input.Date,
             Description = input.Description.Trim(),
             Amount = amount,
@@ -70,8 +70,8 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
 
-        var currency = await context.LockedBankAccount(place.AccountId).Select(account => account.Currency).SingleOrDefaultAsync(token);
-        var record = await context.Records.SingleOrDefaultAsync(record => record.Id == recordId && record.AccountId == place.AccountId, token);
+        var currency = await context.LockedBankAccount(place.BankAccountId).Select(account => account.Currency).SingleOrDefaultAsync(token);
+        var record = await context.Records.SingleOrDefaultAsync(record => record.Id == recordId && record.BankAccountId == place.BankAccountId, token);
 
         if (currency is null || record is null) return ChangeResult.Gone;
 
@@ -130,7 +130,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var records = await context.Records.EditableBy(userId).Where(record => recordIds.Contains(record.Id)).Include(record => record.Account).ToListAsync(token);
+        var records = await context.Records.EditableBy(userId).Where(record => recordIds.Contains(record.Id)).Include(record => record.BankAccount).ToListAsync(token);
         var left = recordIds.Distinct().Count() - records.Count;
         var noted = records.Where(record => record.Note != trimmedNote).ToList();
 
@@ -143,7 +143,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await context.SaveChangesAsync(token);
 
-        changes.Notify(DataChange.Records, noted.Select(record => record.Account!.PoolId));
+        changes.Notify(DataChange.Records, noted.Select(record => record.BankAccount!.PoolId));
 
         return ChangeResult.Of(noted.Count, left);
     }
@@ -162,8 +162,8 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
 
-        await context.LockedBankAccount(place.AccountId).Select(account => account.Id).ToListAsync(token);
-        var deleted = await context.Records.Where(record => record.Id == recordId && record.AccountId == place.AccountId).ExecuteDeleteAsync(token);
+        await context.LockedBankAccount(place.BankAccountId).Select(account => account.Id).ToListAsync(token);
+        var deleted = await context.Records.Where(record => record.Id == recordId && record.BankAccountId == place.BankAccountId).ExecuteDeleteAsync(token);
         await transaction.CommitAsync(token);
 
         if (deleted == 0) return ChangeResult.Gone;
@@ -180,11 +180,11 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
         var found = await context.Records.AsNoTracking()
             .EditableBy(userId)
             .Where(record => record.Id == recordId)
-            .Select(record => new { record.AccountId, record.Account!.PoolId, PlotPoolIds = record.Shares.Select(share => share.Plot!.PoolId).ToList() })
+            .Select(record => new { record.BankAccountId, record.BankAccount!.PoolId, PlotPoolIds = record.Shares.Select(share => share.Plot!.PoolId).ToList() })
             .SingleOrDefaultAsync(token);
 
-        return found is null ? null : new Place(found.AccountId, [found.PoolId, .. found.PlotPoolIds]);
+        return found is null ? null : new Place(found.BankAccountId, [found.PoolId, .. found.PlotPoolIds]);
     }
 
-    private sealed record Place(int AccountId, int[] PoolIds);
+    private sealed record Place(int BankAccountId, int[] PoolIds);
 }

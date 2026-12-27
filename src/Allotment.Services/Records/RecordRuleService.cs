@@ -28,7 +28,7 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
 
         var records = await context.Records.AsNoTracking()
             .VisibleTo(userId)
-            .Where(record => record.Account!.PoolId == poolId)
+            .Where(record => record.BankAccount!.PoolId == poolId)
             .Select(record => new { record.Description, record.Amount, record.Explanation, record.PlannedLineId, PlotIds = record.Shares.Select(share => share.PlotId).ToList() })
             .ToListAsync(token);
 
@@ -73,7 +73,7 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
 
         var records = await context.Records.AsNoTracking()
             .VisibleTo(userId)
-            .Where(record => record.Account!.PoolId == poolId)
+            .Where(record => record.BankAccount!.PoolId == poolId)
             .Select(record => new { record.Description, record.Amount })
             .ToListAsync(token);
 

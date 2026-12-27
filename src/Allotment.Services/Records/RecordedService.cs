@@ -29,13 +29,13 @@ public class RecordedService(IDbContextFactory<AllotmentDbContext> contextFactor
 
         if (pool is null) return null;
 
-        var ofThePool = context.Records.AsNoTracking().VisibleTo(userId).Where(record => record.Account!.PoolId == poolId);
+        var ofThePool = context.Records.AsNoTracking().VisibleTo(userId).Where(record => record.BankAccount!.PoolId == poolId);
         var firstDay = first.FirstDay;
         var nextMonth = last.AddMonths(1).FirstDay;
 
         var records = await ofThePool
             .Where(record => record.Date >= firstDay && record.Date < nextMonth)
-            .Include(record => record.Account)
+            .Include(record => record.BankAccount)
             .Include(record => record.Line!)
             .ThenInclude(line => line.Shares)
             .ThenInclude(share => share.Plot)
@@ -49,7 +49,7 @@ public class RecordedService(IDbContextFactory<AllotmentDbContext> contextFactor
 
         var shownIn = currency ?? pool.Currency;
         var lineNames = records.Select(record => record.Line).OfType<PlannedLine>().Where(line => line.Kind == PlannedLineKind.Income).DistinctBy(line => line.Id).ToDictionary(line => line.Id, line => line.Name);
-        var convertedFrom = records.Select(record => record.Account!.Currency).Where(from => from != shownIn).Distinct().Order(StringComparer.Ordinal).ToList();
+        var convertedFrom = records.Select(record => record.BankAccount!.Currency).Where(from => from != shownIn).Distinct().Order(StringComparer.Ordinal).ToList();
 
         // Every share is added up, and of the plots only those of the pools the user sees are named.
         var plots = records
@@ -108,7 +108,7 @@ public class RecordedService(IDbContextFactory<AllotmentDbContext> contextFactor
 
         var records = await ofThePlot
             .Where(record => record.Date >= firstDay && record.Date < nextMonth)
-            .Include(record => record.Account)
+            .Include(record => record.BankAccount)
             .Include(record => record.Line!)
             .ThenInclude(line => line.Shares)
             .Include(record => record.Shares)

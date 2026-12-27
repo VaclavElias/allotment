@@ -126,7 +126,7 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
         var bills = new Plot { Name = "Bills", StartsOn = _january, CreatedAt = _now };
         var food = new Plot { Name = "Food", StartsOn = _january, CreatedAt = _now };
         var wages = new PlannedLine { Kind = PlannedLineKind.Income, Name = "Wages", Amount = 2000m, Currency = "GBP", StartsOn = _day, IntervalMonths = 1, CreatedAt = _now };
-        var account = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", CreatedAt = _now };
         account.Records.AddRange([
             Read(null, "WAGES", 2000m, RecordExplanation.Line, wages),
             Read(null, "A REFUND", 15m, RecordExplanation.Plots, null, bills),
@@ -138,7 +138,7 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
         var home = new Pool { OwnerId = user.Id, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         home.Plots.AddRange([bills, food]);
         home.Lines.Add(wages);
-        home.Accounts.Add(account);
+        home.BankAccounts.Add(account);
 
         await using (var seeding = database.CreateContext())
         {
@@ -150,7 +150,7 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
         await services.GetRequiredService<PlotService>().DeleteAsync(bills.Id, token);
 
         await using var context = database.CreateContext();
-        var records = await context.Records.AsNoTracking().Where(record => record.AccountId == account.Id).Include(record => record.Shares).ToDictionaryAsync(record => record.Description, token);
+        var records = await context.Records.AsNoTracking().Where(record => record.BankAccountId == account.Id).Include(record => record.Shares).ToDictionaryAsync(record => record.Description, token);
 
         records["WAGES"].Should().BeEquivalentTo(new { Explanation = RecordExplanation.Income, PlannedLineId = (int?)null }, "money in whose line is deleted is the pool's income, as it started (D67)");
         records["A REFUND"].Explanation.Should().Be(RecordExplanation.Income, "a refund whose last plot goes is the pool's income");
@@ -159,7 +159,7 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
         records["A REFUND FOR TWO"].Shares.Should().ContainSingle().Which.PlotId.Should().Be(food.Id);
 
         // The one definition, in code and in the database: what the code calls open is what a query finds open.
-        var openInTheDatabase = await context.Records.Where(record => record.AccountId == account.Id).Open().Select(record => record.Description).ToListAsync(token);
+        var openInTheDatabase = await context.Records.Where(record => record.BankAccountId == account.Id).Open().Select(record => record.Description).ToListAsync(token);
         var openInCode = records.Values.Where(record => RecordExplaining.IsOpen(record.Explanation, record.Amount)).Select(record => record.Description);
 
         openInTheDatabase.Should().BeEquivalentTo(openInCode);
@@ -170,9 +170,9 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
     private static async Task TheHomeIsGoneAndTheFriendsRecordsAreLeftAsync(AllotmentDbContext context, World world, CancellationToken token)
     {
         (await context.Pools.AnyAsync(pool => pool.Id == world.HomeId, token)).Should().BeFalse();
-        (await context.Accounts.AnyAsync(account => account.Id == world.CurrentId, token)).Should().BeFalse();
-        (await context.StatementImports.AnyAsync(import => import.AccountId == world.CurrentId, token)).Should().BeFalse();
-        (await context.Records.AnyAsync(record => record.AccountId == world.CurrentId, token)).Should().BeFalse();
+        (await context.BankAccounts.AnyAsync(account => account.Id == world.CurrentId, token)).Should().BeFalse();
+        (await context.StatementImports.AnyAsync(import => import.BankAccountId == world.CurrentId, token)).Should().BeFalse();
+        (await context.Records.AnyAsync(record => record.BankAccountId == world.CurrentId, token)).Should().BeFalse();
         (await context.RecordRules.AnyAsync(rule => rule.PoolId == world.HomeId, token)).Should().BeFalse();
 
         var records = await RecordsAsync(context, world, token);
@@ -190,7 +190,7 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
     private static async Task<Dictionary<string, Record>> RecordsAsync(AllotmentDbContext context, World world, CancellationToken token) =>
         await context.Records
             .Include(record => record.Shares)
-            .Where(record => record.AccountId == world.CurrentId || record.AccountId == world.FriendsAccountId)
+            .Where(record => record.BankAccountId == world.CurrentId || record.BankAccountId == world.FriendsAccountId)
             .ToDictionaryAsync(record => record.Description, token);
 
     // What the rules of the two pools look for.
@@ -215,7 +215,7 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
         energy.Shares.Add(new PlannedLineShare { Plot = bills });
         home.Lines.Add(energy);
 
-        var current = new Account { Name = "Current", Currency = "GBP", NumberEnd = "5678", StatedBalance = 100m, CreatedAt = _now };
+        var current = new BankAccount { Name = "Current", Currency = "GBP", NumberEnd = "5678", StatedBalance = 100m, CreatedAt = _now };
         var import = new StatementImport { UserId = user.Id, Reader = "Lloyds Bank", RowsRead = 4, RowsNew = 4, FirstDate = _day, LastDate = _day, ImportedAt = _now };
         current.Imports.Add(import);
         current.Records.AddRange([
@@ -224,7 +224,7 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
             Read(import, "SAVINGS", -200m, RecordExplanation.Transfer),
             Read(import, "SALARY", 2000m, RecordExplanation.Income),
             Read(null, "Typed by hand", -5m, RecordExplanation.None)]);
-        home.Accounts.Add(current);
+        home.BankAccounts.Add(current);
 
         home.RecordRules.Add(new RecordRule { Contains = "ENERGY", Direction = RecordDirection.Out, Explanation = RecordExplanation.Line, Line = energy });
         home.RecordRules.Add(new RecordRule { Contains = "GROCER", Explanation = RecordExplanation.Plots, Plot = food, Position = 1 });
@@ -234,7 +234,7 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
         var friendsPool = new Pool { OwnerId = friend.Id, Name = "The friend's", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         friendsPool.Plots.Add(friendsPlot);
 
-        var friendsAccount = new Account { Name = "The friend's current", Currency = "GBP", CreatedAt = _now };
+        var friendsAccount = new BankAccount { Name = "The friend's current", Currency = "GBP", CreatedAt = _now };
         var usersImport = new StatementImport { UserId = user.Id, Reader = "Lloyds Bank", RowsRead = 1, RowsNew = 1, FirstDate = _day, LastDate = _day, ImportedAt = _now };
         friendsAccount.Imports.Add(usersImport);
         friendsAccount.Records.AddRange([
@@ -242,7 +242,7 @@ public class RecordDeletionTests(DatabaseFixture database) : IClassFixture<Datab
             Read(null, "A BILL OF THE HOME", -20m, RecordExplanation.Plots, null, bills),
             Read(null, "BOTH", -30m, RecordExplanation.Plots, null, bills, friendsPlot),
             Read(null, "THE FRIEND'S OWN", -10m, RecordExplanation.Plots, null, friendsPlot)]);
-        friendsPool.Accounts.Add(friendsAccount);
+        friendsPool.BankAccounts.Add(friendsAccount);
 
         friendsPool.RecordRules.Add(new RecordRule { Contains = "HALF", Explanation = RecordExplanation.Line, Line = energy });
         friendsPool.RecordRules.Add(new RecordRule { Contains = "BILL", Explanation = RecordExplanation.Plots, Plot = bills, Position = 1 });

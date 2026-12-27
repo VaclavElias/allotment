@@ -21,7 +21,7 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     /// The pool's accounts, of which a new record goes into one.
     /// </summary>
     [Parameter, EditorRequired]
-    public required IReadOnlyList<BankAccountSummary> Accounts { get; set; }
+    public required IReadOnlyList<BankAccountSummary> BankAccounts { get; set; }
 
     /// <summary>
     /// The record to change, as <see cref="RecordQueries"/> gave it; null for a new one.
@@ -40,7 +40,7 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     /// where it is null or gone.
     /// </summary>
     [Parameter]
-    public int? AccountId { get; set; }
+    public int? BankAccountId { get; set; }
 
     /// <summary>
     /// Raised with the account's id when a record was added to it, so the next one starts there.
@@ -56,7 +56,7 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     // What a statement said is the bank's: such a record takes only a note.
     private bool IsFromStatement => Record is { IsFromStatement: true };
 
-    private BankAccountSummary? ChosenAccount => Accounts.FirstOrDefault(account => account.Id == _accountId);
+    private BankAccountSummary? ChosenAccount => BankAccounts.FirstOrDefault(account => account.Id == _accountId);
 
     // A record says its own account's currency and name, so both are there whatever the accounts listed are.
     private string Currency => Record?.Currency ?? ChosenAccount?.Currency ?? Currencies.Euro;
@@ -69,7 +69,7 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     protected override void OnInitialized()
     {
         _date = Day;
-        _accountId = Accounts.FirstOrDefault(account => account.Id == AccountId)?.Id ?? (Accounts.Count > 0 ? Accounts[0].Id : 0);
+        _accountId = BankAccounts.FirstOrDefault(account => account.Id == BankAccountId)?.Id ?? (BankAccounts.Count > 0 ? BankAccounts[0].Id : 0);
 
         if (Record is not { } record) return;
 

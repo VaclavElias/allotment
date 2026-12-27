@@ -76,7 +76,7 @@ internal static class RecordRules
         var open = await context.Records
             .EditableBy(userId)
             .Open()
-            .Where(record => record.Account!.PoolId == poolId)
+            .Where(record => record.BankAccount!.PoolId == poolId)
             .ToListAsync(token);
 
         var explained = await ExplainAsync(context, poolId, open, touched, token);

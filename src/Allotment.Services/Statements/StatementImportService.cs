@@ -38,7 +38,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
 
         return await context.StatementImports.AsNoTracking()
             .VisibleTo(userId)
-            .Where(import => import.AccountId == accountId)
+            .Where(import => import.BankAccountId == accountId)
             .OrderByDescending(import => import.ImportedAt)
             .ThenByDescending(import => import.Id)
             .Select(import => new ImportSummary(import.Id, import.Reader, import.RowsRead, import.RowsNew, import.FirstDate, import.LastDate, import.ImportedAt, import.Records.Count))
@@ -62,7 +62,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var account = await context.Accounts.AsNoTracking().EditableBy(userId).SingleOrDefaultAsync(account => account.Id == accountId, token);
+        var account = await context.BankAccounts.AsNoTracking().EditableBy(userId).SingleOrDefaultAsync(account => account.Id == accountId, token);
 
         if (account is null) return new(ChangeResult.Gone);
 
@@ -119,7 +119,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
 
         var import = new StatementImport
         {
-            AccountId = accountId,
+            BankAccountId = accountId,
             UserId = userId,
             Reader = statement.Reader,
             RowsRead = rows.Count,
@@ -132,7 +132,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
         var typedIds = reading.TypedIds.OfType<int>().ToList();
         var typed = typedIds.Count == 0
             ? []
-            : await context.Records.Where(record => record.AccountId == accountId && typedIds.Contains(record.Id)).ToDictionaryAsync(record => record.Id, token);
+            : await context.Records.Where(record => record.BankAccountId == accountId && typedIds.Contains(record.Id)).ToDictionaryAsync(record => record.Id, token);
 
         for (var index = 0; index < reading.NewRows.Count; index++)
         {
@@ -149,7 +149,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
             {
                 record = new Record
                 {
-                    AccountId = accountId,
+                    BankAccountId = accountId,
                     Date = row.Date,
                     Description = Cut(row.Description, Record.DescriptionMaxLength),
                     Amount = row.Amount,
@@ -200,14 +200,14 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
         var place = await context.StatementImports.AsNoTracking()
             .EditableBy(userId)
             .Where(import => import.Id == importId)
-            .Select(import => new { import.AccountId, import.Account!.PoolId })
+            .Select(import => new { import.BankAccountId, import.BankAccount!.PoolId })
             .SingleOrDefaultAsync(token);
 
         if (place is null) return ChangeResult.Gone;
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
 
-        await context.LockedBankAccount(place.AccountId).Select(account => account.Id).ToListAsync(token);
+        await context.LockedBankAccount(place.BankAccountId).Select(account => account.Id).ToListAsync(token);
 
         // The pools of the plots its records are given to hear of it too.
         var plotPoolIds = await context.RecordShares.Where(share => share.Record!.ImportId == importId).Select(share => share.Plot!.PoolId).Distinct().ToListAsync(token);
@@ -225,7 +225,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
     }
 
     // Why a statement that was read is not this account's, as a sentence, or null where it can be read into it.
-    private static string? RefusalFor(Statement statement, Account account)
+    private static string? RefusalFor(Statement statement, BankAccount account)
     {
         if (statement.AccountNumberEnd is { } fileEnd && account.NumberEnd is { } accountEnd && fileEnd != accountEnd)
         {
@@ -238,10 +238,10 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
     }
 
     // What the statement would do to the account, worked out from the account's records as they are.
-    private static async Task<Reading> ReadAsync(AllotmentDbContext context, Account account, Statement statement, CancellationToken token)
+    private static async Task<Reading> ReadAsync(AllotmentDbContext context, BankAccount account, Statement statement, CancellationToken token)
     {
         var held = await context.Records.AsNoTracking()
-            .Where(record => record.AccountId == account.Id)
+            .Where(record => record.BankAccountId == account.Id)
             .Select(record => new HeldRecord(record.Id, record.Date, record.Amount, record.RowKey))
             .ToListAsync(token);
 

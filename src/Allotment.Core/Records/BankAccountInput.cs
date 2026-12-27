@@ -4,7 +4,7 @@ namespace Allotment.Core;
 /// What a user says of an account at a bank when it is created or changed: everything but its pool, which it
 /// keeps for good.
 /// </summary>
-public sealed record AccountInput
+public sealed record BankAccountInput
 {
     public required string Name { get; init; }
 

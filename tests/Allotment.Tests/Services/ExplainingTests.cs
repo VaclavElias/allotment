@@ -18,7 +18,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var home = await NewHouseholdAsync(user.Id, token);
         var explaining = services.GetRequiredService<ExplainingService>();
         var recordQueries = services.GetRequiredService<RecordQueries>();
-        var bill = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
+        var bill = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
         var changes = 0;
         services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Records) ? 1 : 0;
 
@@ -65,7 +65,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
         var explaining = services.GetRequiredService<ExplainingService>();
-        var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
+        var pay = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
 
         await explaining.ExplainAsync([pay], ExplanationInput.Line(home.SalaryId), token);
         (await ExplanationAsync(pay, token)).Should().Be((RecordExplanation.Line, home.SalaryId));
@@ -86,8 +86,8 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var home = await NewHouseholdAsync(user.Id, token);
         var elsewhere = await NewHouseholdAsync(user.Id, token);
         var explaining = services.GetRequiredService<ExplainingService>();
-        var shop = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, token);
-        var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
+        var shop = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, token);
+        var pay = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
 
         const string DoesNotFit = "*does not fit the record*";
         var changes = 0;
@@ -131,10 +131,10 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var home = await NewHouseholdAsync(user.Id, token);
         var explaining = services.GetRequiredService<ExplainingService>();
         var recordQueries = services.GetRequiredService<RecordQueries>();
-        var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2026, 11, 12), "CORNER GROCER", -4.34m, token);
-        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "RIVER CAFE", -17m, token);
-        var books = await NewRecordAsync(home.AccountId, new DateOnly(2027, 2, 3), "HILL BOOKSHOP", -12.99m, token);
-        var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
+        var grocer = await NewRecordAsync(home.BankAccountId, new DateOnly(2026, 11, 12), "CORNER GROCER", -4.34m, token);
+        var cafe = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 12), "RIVER CAFE", -17m, token);
+        var books = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 2, 3), "HILL BOOKSHOP", -12.99m, token);
+        var pay = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
 
         (await recordQueries.GetUnexplainedCountAsync(home.PoolId, token)).Should().Be(3, "money in is income and waits for nobody");
         (await recordQueries.GetPoolRecordsAsync(home.PoolId, new RecordFilter { IsUnexplained = true }, token)).Select(record => record.Id).Should().Equal(books, cafe, grocer);
@@ -165,10 +165,10 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var elsewhere = await NewHouseholdAsync(user.Id, token);
         var explaining = services.GetRequiredService<ExplainingService>();
         var recordQueries = services.GetRequiredService<RecordQueries>();
-        var bill = await NewRecordAsync(home.AccountId, new DateOnly(2026, 11, 20), "A MADE-UP NETWORK", -32m, token);
-        var dearerBill = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -33.5m, token);
-        var shop = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, token);
-        var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
+        var bill = await NewRecordAsync(home.BankAccountId, new DateOnly(2026, 11, 20), "A MADE-UP NETWORK", -32m, token);
+        var dearerBill = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -33.5m, token);
+        var shop = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, token);
+        var pay = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
 
         var offers = await recordQueries.GetLineOffersAsync(home.PoolId, token);
 
@@ -206,11 +206,11 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         // payment that looks like the planned bill.
         foreach (var monthsBack in new[] { 2, 1, 0 })
         {
-            gym.Add(await NewRecordAsync(home.AccountId, lastMonth.AddMonths(-monthsBack), $"A MADE-UP GYM REF {monthsBack + 10}", -40m, token));
-            await NewRecordAsync(home.AccountId, lastMonth.AddMonths(-monthsBack), "A MADE-UP NETWORK", -32m, token);
+            gym.Add(await NewRecordAsync(home.BankAccountId, lastMonth.AddMonths(-monthsBack), $"A MADE-UP GYM REF {monthsBack + 10}", -40m, token));
+            await NewRecordAsync(home.BankAccountId, lastMonth.AddMonths(-monthsBack), "A MADE-UP NETWORK", -32m, token);
         }
 
-        await NewRecordAsync(home.AccountId, lastMonth.AddDays(-1), "CORNER GROCER", -4.34m, token);
+        await NewRecordAsync(home.BankAccountId, lastMonth.AddDays(-1), "CORNER GROCER", -4.34m, token);
         await explaining.ExplainAsync([gym[0]], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
 
         var repeat = (await recordQueries.GetRepeatsAsync(home.PoolId, token)).Should().ContainSingle("the bill has its line, and the shop came once").Which;
@@ -238,7 +238,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
 
         var shared = await NewHouseholdAsync(owner.Id, token, (editor.Id, PoolRole.Editor), (viewer.Id, PoolRole.Viewer));
         var ownersOwn = await NewHouseholdAsync(owner.Id, token);
-        var shop = await NewRecordAsync(shared.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, token);
+        var shop = await NewRecordAsync(shared.BankAccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -4.34m, token);
         var transfer = ExplanationInput.Of(RecordExplanation.Transfer);
 
         (await viewerServices.GetRequiredService<ExplainingService>().ExplainAsync([shop], transfer, token)).Should().Be(ChangeResult.Gone);
@@ -275,9 +275,9 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
         var explaining = services.GetRequiredService<ExplainingService>();
-        var first = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER 0001", -4.34m, token);
-        var second = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 19), "CORNER GROCER 0002", -9.10m, token);
-        var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "RIVER CAFE", -17m, token);
+        var first = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 12), "CORNER GROCER 0001", -4.34m, token);
+        var second = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 19), "CORNER GROCER 0002", -9.10m, token);
+        var cafe = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 20), "RIVER CAFE", -17m, token);
         var toFood = ExplanationInput.Plots(new RecordShareInput(home.FoodId)) with { RuleText = " corner grocer " };
         List<ChangeNotice> notices = [];
         services.GetRequiredService<ChangeNotifier>().Changed += notices.Add;
@@ -313,8 +313,8 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
         var explaining = services.GetRequiredService<ExplainingService>();
-        var gym = await NewGymRecordsAsync(home.AccountId, token);
-        var later = await NewRecordAsync(home.AccountId, new DateOnly(2027, 4, 3), "A MADE-UP GYM REF 13", -40m, token);
+        var gym = await NewGymRecordsAsync(home.BankAccountId, token);
+        var later = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 4, 3), "A MADE-UP GYM REF 13", -40m, token);
 
         // One of the three was given to a plot by hand, which a line made of it takes the place of.
         await explaining.ExplainAsync([gym[0].Id], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
@@ -353,7 +353,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
         await using var otherDisposal = otherWindow;
         var home = await NewHouseholdAsync(user.Id, token);
-        var gym = await NewGymRecordsAsync(home.AccountId, token);
+        var gym = await NewGymRecordsAsync(home.BankAccountId, token);
 
         // The line is added, and before its records are given to it a second window says that one is a transfer.
         var meanwhile = new BeforeCommand(BeforeCommand.Updates("Records"), () => otherWindow.GetRequiredService<ExplainingService>().ExplainAsync([gym[1].Id], ExplanationInput.Of(RecordExplanation.Transfer), token));
@@ -384,7 +384,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         await using var otherDisposal = otherWindow;
         await using var strangerServices = await database.SignInNewUserAsync(token);
         var home = await NewHouseholdAsync(user.Id, token);
-        var gym = await NewGymRecordsAsync(home.AccountId, token);
+        var gym = await NewGymRecordsAsync(home.BankAccountId, token);
 
         // A note written meanwhile refuses nothing: what the line expects of a record is what it was said to be.
         var meanwhile = new BeforeCommand(BeforeCommand.Updates("Records"), () => otherWindow.GetRequiredService<RecordService>().SetNoteAsync(gym[1].Id, "The yearly fee is in it", token));
@@ -415,8 +415,8 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
         await using var otherDisposal = otherWindow;
         var home = await NewHouseholdAsync(user.Id, token);
-        var bill = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
-        var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
+        var bill = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
+        var pay = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, token);
 
         // The offers were made of the records as they were: before they are written, the bill is said to be a transfer.
         var meanwhile = new BeforeCommand(BeforeCommand.Updates("Records"), () => otherWindow.GetRequiredService<ExplainingService>().ExplainAsync([bill], ExplanationInput.Of(RecordExplanation.Transfer), token));
@@ -462,11 +462,11 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         var salary = new PlannedLine { Kind = PlannedLineKind.Income, Name = "Salary", Amount = 2400m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 25), IntervalMonths = 1, CreatedAt = _now };
         var internet = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Internet", Amount = 32m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 22), IntervalMonths = 1, CreatedAt = _now };
         internet.Shares.Add(new PlannedLineShare { Plot = bills });
-        var account = new Account { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
         var pool = new Pool { OwnerId = ownerId, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         pool.Plots.AddRange([food, bills]);
         pool.Lines.AddRange([salary, internet]);
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
         pool.Members.AddRange(members.Select(member => new PoolMember { UserId = member.UserId, Role = member.Role, AddedAt = _now }));
 
         await using var context = database.CreateContext();
@@ -480,7 +480,7 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
     // A record as a statement or a hand leaves it: money in as income, and money out not explained.
     private async Task<int> NewRecordAsync(int accountId, DateOnly date, string description, decimal amount, CancellationToken token)
     {
-        var record = new Record { AccountId = accountId, Date = date, Description = description, Amount = amount, Explanation = amount > 0 ? RecordExplanation.Income : RecordExplanation.None, CreatedAt = _now };
+        var record = new Record { BankAccountId = accountId, Date = date, Description = description, Amount = amount, Explanation = amount > 0 ? RecordExplanation.Income : RecordExplanation.None, CreatedAt = _now };
 
         await using var context = database.CreateContext();
 
@@ -499,5 +499,5 @@ public class ExplainingTests(DatabaseFixture database) : IClassFixture<DatabaseF
         return (record.Explanation, record.PlannedLineId);
     }
 
-    private sealed record Household(int PoolId, int AccountId, int FoodId, int BillsId, int SalaryId, int InternetId);
+    private sealed record Household(int PoolId, int BankAccountId, int FoodId, int BillsId, int SalaryId, int InternetId);
 }

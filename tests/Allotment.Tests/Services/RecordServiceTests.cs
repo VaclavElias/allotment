@@ -61,7 +61,7 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         await using var services = await database.SignInNewUserAsync(token);
         var current = await NewAccountAsync(services, "GBP", token);
         var accountService = services.GetRequiredService<BankAccountService>();
-        var savings = (await accountService.CreateAsync(current.PoolId, new AccountInput { Name = "Savings", Currency = "GBP" }, token))!;
+        var savings = (await accountService.CreateAsync(current.PoolId, new BankAccountInput { Name = "Savings", Currency = "GBP" }, token))!;
         var elsewhere = await NewAccountAsync(services, "EUR", token);
         var recordService = services.GetRequiredService<RecordService>();
         var recordQueries = services.GetRequiredService<RecordQueries>();
@@ -131,7 +131,7 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         var plot = new Plot { Name = "Home", StartsOn = _january, CreatedAt = _now };
         var rent = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Rent", Amount = 900m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 28), IntervalMonths = 1, CreatedAt = _now };
         rent.Shares.Add(new PlannedLineShare { Plot = plot });
-        var account = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", CreatedAt = _now };
         var paysRent = new Record { Date = new DateOnly(2027, 1, 28), Description = "Rent", Amount = -900m, Explanation = RecordExplanation.Line, Line = rent, CreatedAt = _now };
         var toPlot = new Record { Date = new DateOnly(2027, 1, 12), Description = "Paint", Amount = -30m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
         toPlot.Shares.Add(new RecordShare { Plot = plot });
@@ -140,7 +140,7 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         pool.Plots.Add(plot);
         pool.Lines.Add(rent);
         account.Records.AddRange([paysRent, toPlot, moved]);
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
 
         await using (var context = database.CreateContext())
         {
@@ -171,11 +171,11 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         await using var disposal = services;
         var pool = new Pool { OwnerId = user.Id, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         var line = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Rent", Amount = 900m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 28), IntervalMonths = 1, CreatedAt = _now };
-        var account = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", CreatedAt = _now };
         var read = new Record { Date = new DateOnly(2027, 1, 28), Description = "RIVER LETTINGS", BankType = "DD", Amount = -900m, Balance = 1458.80m, RowKey = new string('b', 64), Explanation = RecordExplanation.Line, Line = line, CreatedAt = _now };
         pool.Lines.Add(line);
         account.Records.Add(read);
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
 
         await using (var context = database.CreateContext())
         {
@@ -217,10 +217,10 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         await using var strangerServices = await database.SignInNewUserAsync(token);
 
         var record = new Record { Date = new DateOnly(2027, 1, 12), Description = "Corner Grocer", Amount = -41.20m, CreatedAt = _now };
-        var account = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", CreatedAt = _now };
         var pool = new Pool { OwnerId = owner.Id, Name = "Shared", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         account.Records.Add(record);
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
         pool.Members.Add(new PoolMember { UserId = editor.Id, Role = PoolRole.Editor, AddedAt = _now });
         pool.Members.Add(new PoolMember { UserId = viewer.Id, Role = PoolRole.Viewer, AddedAt = _now });
 
@@ -255,11 +255,11 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         forViewer.Should().OnlyContain(row => row.Note == null);
     }
 
-    private static async Task<Account> NewAccountAsync(IServiceProvider services, string currency, CancellationToken token)
+    private static async Task<BankAccount> NewAccountAsync(IServiceProvider services, string currency, CancellationToken token)
     {
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", currency, token);
 
-        return (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new AccountInput { Name = "Current", Currency = currency }, token))!;
+        return (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new BankAccountInput { Name = "Current", Currency = currency }, token))!;
     }
 
     private static RecordInput Input(DateOnly date, string description, decimal amount, string? note = null) =>

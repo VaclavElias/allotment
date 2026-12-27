@@ -110,7 +110,7 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         await recordService.CreateAsync(card.Id, RecordInput(new DateOnly(2027, 2, 10), "Hill Bookshop", -20m), token);
         await recordService.CreateAsync(card.Id, RecordInput(new DateOnly(2027, 3, 2), "River Cafe", -5m), token);
 
-        (await accountService.GetPoolHeldAsync(pool.Id, new DateOnly(2027, 1, 31), token)).Should().BeEquivalentTo(new { Currency = "GBP", Total = 800m, Accounts = 2, MissingRate = (string?)null });
+        (await accountService.GetPoolHeldAsync(pool.Id, new DateOnly(2027, 1, 31), token)).Should().BeEquivalentTo(new { Currency = "GBP", Total = 800m, BankAccounts = 2, MissingRate = (string?)null });
         (await accountService.GetPoolHeldAsync(pool.Id, new DateOnly(2027, 2, 28), token))!.Total.Should().Be(1280m, "the records of February are added");
         (await accountService.GetPoolHeldAsync(pool.Id, new DateOnly(2027, 1, 15), token))!.Total.Should().Be(830m, "the shop of the 20th is taken off what was said for the 31st");
         (await strangerServices.GetRequiredService<BankAccountService>().GetPoolHeldAsync(pool.Id, new DateOnly(2027, 1, 31), token)).Should().BeNull("the pool is not shared with them");
@@ -124,7 +124,7 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var before = DateOnly.FromDateTime(DateTime.Now);
 
-        var account = (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new AccountInput { Name = "Current", Currency = "GBP", Balance = 10m }, token))!;
+        var account = (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new BankAccountInput { Name = "Current", Currency = "GBP", Balance = 10m }, token))!;
 
         account.StatedOn.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateOnly.FromDateTime(DateTime.Now));
     }
@@ -155,8 +155,8 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         await using var disposal = services;
         var pool = new Pool { OwnerId = user.Id, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         var plot = new Plot { Name = "Food", StartsOn = _january, CreatedAt = _now };
-        var current = new Account { Name = "Current", Currency = "GBP", CreatedAt = _now };
-        var savings = new Account { Name = "Savings", Currency = "GBP", CreatedAt = _now };
+        var current = new BankAccount { Name = "Current", Currency = "GBP", CreatedAt = _now };
+        var savings = new BankAccount { Name = "Savings", Currency = "GBP", CreatedAt = _now };
         var import = new StatementImport { UserId = user.Id, Reader = "Made-up Bank", RowsRead = 1, RowsNew = 1, ImportedAt = _now };
         var read = new Record { Import = import, Date = new DateOnly(2027, 1, 12), Description = "Corner Grocer", Amount = -41.20m, RowKey = new string('a', 64), Explanation = RecordExplanation.Plots, CreatedAt = _now };
         read.Shares.Add(new RecordShare { Plot = plot });
@@ -165,8 +165,8 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         current.Records.Add(read);
         current.Records.Add(new Record { Date = new DateOnly(2027, 1, 25), Description = "Salary", Amount = 2400m, Explanation = RecordExplanation.Income, CreatedAt = _now });
         savings.Records.Add(new Record { Date = new DateOnly(2027, 1, 26), Description = "Put by", Amount = 300m, Explanation = RecordExplanation.Transfer, CreatedAt = _now });
-        pool.Accounts.Add(current);
-        pool.Accounts.Add(savings);
+        pool.BankAccounts.Add(current);
+        pool.BankAccounts.Add(savings);
 
         await using (var context = database.CreateContext())
         {
@@ -179,8 +179,8 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         await services.GetRequiredService<BankAccountService>().DeleteAsync(current.Id, token);
 
         await using var check = database.CreateContext();
-        (await check.Accounts.Where(account => account.PoolId == pool.Id).Select(account => account.Name).ToListAsync(token)).Should().Equal("Savings");
-        (await check.Records.Where(record => record.Account!.PoolId == pool.Id).Select(record => record.Description).ToListAsync(token)).Should().Equal("Put by");
+        (await check.BankAccounts.Where(account => account.PoolId == pool.Id).Select(account => account.Name).ToListAsync(token)).Should().Equal("Savings");
+        (await check.Records.Where(record => record.BankAccount!.PoolId == pool.Id).Select(record => record.Description).ToListAsync(token)).Should().Equal("Put by");
         (await check.StatementImports.AnyAsync(row => row.Id == import.Id, token)).Should().BeFalse();
         (await check.RecordShares.AnyAsync(share => share.PlotId == plot.Id, token)).Should().BeFalse();
         (await check.Plots.AnyAsync(row => row.Id == plot.Id, token)).Should().BeTrue();
@@ -199,9 +199,9 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         await using var viewerDisposal = viewerServices;
         await using var strangerServices = await database.SignInNewUserAsync(token);
 
-        var account = new Account { Name = "Current", Currency = "GBP", StatedBalance = 100m, CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", StatedBalance = 100m, CreatedAt = _now };
         var pool = new Pool { OwnerId = owner.Id, Name = "Shared", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
         pool.Members.Add(new PoolMember { UserId = editor.Id, Role = PoolRole.Editor, AddedAt = _now });
         pool.Members.Add(new PoolMember { UserId = viewer.Id, Role = PoolRole.Viewer, AddedAt = _now });
 
@@ -232,7 +232,7 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         forViewer[0].Balance.Should().Be(150m);
     }
 
-    private static AccountInput Input(string name, decimal balance = 0m, string currency = "GBP", string? numberEnd = null, DateOnly? balanceDate = null) =>
+    private static BankAccountInput Input(string name, decimal balance = 0m, string currency = "GBP", string? numberEnd = null, DateOnly? balanceDate = null) =>
         new() { Name = name, Currency = currency, NumberEnd = numberEnd, Balance = balance, BalanceDate = balanceDate ?? _yearEnd };
 
     private static RecordInput RecordInput(DateOnly date, string description, decimal amount) =>

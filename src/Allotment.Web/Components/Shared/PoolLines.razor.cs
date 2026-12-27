@@ -32,7 +32,7 @@ public partial class PoolLines(PlannedLineService lineService, ChangeNotifier ch
         if (_loadedPoolId == Pool.Id) return;
 
         _loadedPoolId = Pool.Id;
-        _lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
+        await LoadAsync();
     }
 
     protected override void Dispose(bool isDisposing)
@@ -57,8 +57,12 @@ public partial class PoolLines(PlannedLineService lineService, ChangeNotifier ch
 
         _ = InvokeAsync(async () =>
         {
-            _lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
+            await LoadAsync();
             StateHasChanged();
         });
     }
+
+    // Also what the dialog of a line asks for when its save found the line changed meanwhile, by somebody
+    // this page did not hear of.
+    private async Task LoadAsync() => _lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
 }

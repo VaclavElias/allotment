@@ -49,4 +49,10 @@ public class RecordRule
     /// explains it.
     /// </summary>
     public int Position { get; set; }
+
+    /// <summary>
+    /// What the database writes with every change of the row, for a save that depends on what it read to
+    /// name. None does yet: of two saves the last one wins.
+    /// </summary>
+    public byte[] Version { get; set; } = [];
 }

@@ -42,6 +42,13 @@ public class PlannedLine
     public DateTime CreatedAt { get; set; }
 
     /// <summary>
+    /// What the database writes with every change of the line, and of its shares too, since whoever changes
+    /// those writes the line's row with them: the version stands for the line with its parts. A save names
+    /// the one its dialog was opened with, and stores nothing where the line has moved since.
+    /// </summary>
+    public byte[] Version { get; set; } = [];
+
+    /// <summary>
     /// A commitment's shares; an income has none.
     /// </summary>
     public List<PlannedLineShare> Shares { get; } = [];

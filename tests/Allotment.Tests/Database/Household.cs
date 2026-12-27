@@ -81,11 +81,11 @@ public sealed class Household
 
     public required PlannedLine Royalties { get; init; }
 
-    public required Account Current { get; init; }
+    public required BankAccount Current { get; init; }
 
-    public required Account Joint { get; init; }
+    public required BankAccount Joint { get; init; }
 
-    public required Account EuroCard { get; init; }
+    public required BankAccount EuroCard { get; init; }
 
     public required IReadOnlyList<AllotmentRule> Rules { get; init; }
 
@@ -152,9 +152,9 @@ public sealed class Household
         ];
 
         var accounts = services.GetRequiredService<BankAccountService>();
-        var current = Made(await accounts.CreateAsync(everyday.Id, new AccountInput { Name = "Current", Currency = "EUR", Balance = 2500m, BalanceDate = _rateDay }, token));
-        var joint = Made(await accounts.CreateAsync(together.Id, new AccountInput { Name = "Joint", Currency = "GBP", Balance = 900m, BalanceDate = _rateDay }, token));
-        var euroCard = Made(await accounts.CreateAsync(together.Id, new AccountInput { Name = "Euro card", Currency = "EUR", Balance = -20.03m, BalanceDate = _rateDay }, token));
+        var current = Made(await accounts.CreateAsync(everyday.Id, new BankAccountInput { Name = "Current", Currency = "EUR", Balance = 2500m, BalanceDate = _rateDay }, token));
+        var joint = Made(await accounts.CreateAsync(together.Id, new BankAccountInput { Name = "Joint", Currency = "GBP", Balance = 900m, BalanceDate = _rateDay }, token));
+        var euroCard = Made(await accounts.CreateAsync(together.Id, new BankAccountInput { Name = "Euro card", Currency = "EUR", Balance = -20.03m, BalanceDate = _rateDay }, token));
 
         var book = new Book(services.GetRequiredService<RecordService>(), services.GetRequiredService<ExplainingService>(), token);
 
@@ -315,7 +315,7 @@ public sealed class Household
     {
         public List<int> RecordIds { get; } = [];
 
-        public async Task AddAsync(Account account, string description, decimal amount, ExplanationInput? said, params DateOnly[] days)
+        public async Task AddAsync(BankAccount account, string description, decimal amount, ExplanationInput? said, params DateOnly[] days)
         {
             var added = new List<int>();
 

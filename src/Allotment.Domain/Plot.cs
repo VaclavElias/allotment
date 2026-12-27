@@ -45,6 +45,12 @@ public class Plot
     public DateTime CreatedAt { get; set; }
 
     /// <summary>
+    /// What the database writes with every change of the row, for a save that depends on what it read to
+    /// name. None does yet: of two saves the last one wins.
+    /// </summary>
+    public byte[] Version { get; set; } = [];
+
+    /// <summary>
     /// The shares of commitments that go out of the plot; the line of one can be another pool's.
     /// </summary>
     public List<PlannedLineShare> Shares { get; } = [];

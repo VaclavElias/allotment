@@ -58,7 +58,8 @@ public partial class BankAccountDialog(BankAccountService accountService, Today 
         if (account.LastDate > _balanceDate) _balanceDate = account.LastDate.Value;
     }
 
-    private static bool IsFourDigits(string text) => text.Length == Account.NumberEndLength && text.All(char.IsAsciiDigit);
+    // The length is the entity's, named with its namespace: BankAccount alone is the account this dialog changes.
+    private static bool IsFourDigits(string text) => text.Length == Domain.BankAccount.NumberEndLength && text.All(char.IsAsciiDigit);
 
     // A second Enter while the first is being stored adds nothing.
     private async Task SaveAsync()
@@ -68,7 +69,7 @@ public partial class BankAccountDialog(BankAccountService accountService, Today 
         _isSaving = true;
         _error = null;
 
-        var input = new AccountInput { Name = _name, Currency = _currency, NumberEnd = _numberEnd, Balance = _balance ?? 0m, BalanceDate = _balanceDate };
+        var input = new BankAccountInput { Name = _name, Currency = _currency, NumberEnd = _numberEnd, Balance = _balance ?? 0m, BalanceDate = _balanceDate };
 
         try
         {

@@ -89,7 +89,7 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
 
         var import = await database.MadeImportAsync(importService.ReadInAsync(account.Id, _january, token), token);
 
-        import.Should().BeEquivalentTo(new { AccountId = account.Id, UserId = (int?)user.Id, Reader = "Lloyds Bank", RowsRead = 4, RowsNew = 4, FirstDate = (DateOnly?)new DateOnly(2027, 1, 12), LastDate = (DateOnly?)new DateOnly(2027, 1, 14) });
+        import.Should().BeEquivalentTo(new { BankAccountId = account.Id, UserId = (int?)user.Id, Reader = "Lloyds Bank", RowsRead = 4, RowsNew = 4, FirstDate = (DateOnly?)new DateOnly(2027, 1, 12), LastDate = (DateOnly?)new DateOnly(2027, 1, 14) });
         changes.Should().Be(1);
 
         var records = await RecordsAsync(account.Id, token);
@@ -250,7 +250,7 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         var importService = services.GetRequiredService<StatementImportService>();
         var tooManyRows = Lloyds([.. Enumerable.Range(0, StatementImportService.MaxRows + 1).Select(index => $"12/01/2027,DEB,'12-34-56,12345678,ROW {index},1.00,,{index}.00")]);
 
-        (int AccountId, byte[] File, string Reason)[] refused =
+        (int BankAccountId, byte[] File, string Reason)[] refused =
         [
             (pounds.Id, Encoding.UTF8.GetBytes("Title,Notes\nPaint,then varnish"), "*not a statement file that is read here*Lloyds Bank*"),
             (pounds.Id, Lloyds(["12/13/2027,DEB,'12-34-56,12345678,RIVER CAFE,17.00,,295.97"]), "*Row 2*"),
@@ -289,9 +289,9 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         await using var viewerDisposal = viewerServices;
         await using var strangerServices = await database.SignInNewUserAsync(token);
 
-        var account = new Account { Name = "Current", Currency = "GBP", StatedBalance = 100m, StatedOn = _yearEnd, CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", StatedBalance = 100m, StatedOn = _yearEnd, CreatedAt = _now };
         var pool = new Pool { OwnerId = owner.Id, Name = "Shared", Currency = "GBP", StartsOn = _januaryMonth, CreatedAt = _now };
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
         pool.Members.Add(new PoolMember { UserId = editor.Id, Role = PoolRole.Editor, AddedAt = _now });
         pool.Members.Add(new PoolMember { UserId = viewer.Id, Role = PoolRole.Viewer, AddedAt = _now });
 
@@ -481,11 +481,11 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
     private static byte[] Lloyds(string[] rows) => Encoding.UTF8.GetBytes(string.Join('\n', rows.Prepend(LloydsHeadings)));
 
     // A pool of the signed-in user's with one account in it, or a second account in the pool the user has.
-    private static async Task<Account> NewAccountAsync(ServiceProvider services, string currency = "GBP", decimal balance = 0m, DateOnly? balanceDate = null, string? numberEnd = null, CancellationToken token = default)
+    private static async Task<BankAccount> NewAccountAsync(ServiceProvider services, string currency = "GBP", decimal balance = 0m, DateOnly? balanceDate = null, string? numberEnd = null, CancellationToken token = default)
     {
         var poolService = services.GetRequiredService<PoolService>();
         var pool = (await poolService.GetPoolsAsync(token)).FirstOrDefault() ?? await poolService.CreateAsync("Home", "GBP", token);
-        var input = new AccountInput { Name = $"Account {numberEnd}", Currency = currency, NumberEnd = numberEnd, Balance = balance, BalanceDate = balanceDate ?? _yearEnd };
+        var input = new BankAccountInput { Name = $"Account {numberEnd}", Currency = currency, NumberEnd = numberEnd, Balance = balance, BalanceDate = balanceDate ?? _yearEnd };
 
         return (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, input, token))!;
     }
@@ -495,6 +495,6 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
     {
         await using var context = database.CreateContext();
 
-        return await context.Records.AsNoTracking().Where(record => record.AccountId == accountId).OrderBy(record => record.Id).ToListAsync(token);
+        return await context.Records.AsNoTracking().Where(record => record.BankAccountId == accountId).OrderBy(record => record.Id).ToListAsync(token);
     }
 }

@@ -53,8 +53,8 @@ public class RecordedServiceTests(DatabaseFixture database) : IClassFixture<Data
 
         await using (var context = database.CreateContext())
         {
-            var abroad = new Account { PoolId = home.PoolId, Name = "Abroad", Currency = "EUR", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
-            var bread = new Record { Account = abroad, Date = new DateOnly(2027, 3, 4), Description = "A MADE-UP BAKERY", Amount = -10m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
+            var abroad = new BankAccount { PoolId = home.PoolId, Name = "Abroad", Currency = "EUR", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
+            var bread = new Record { BankAccount = abroad, Date = new DateOnly(2027, 3, 4), Description = "A MADE-UP BAKERY", Amount = -10m, Explanation = RecordExplanation.Plots, CreatedAt = _now };
             bread.Shares.Add(new RecordShare { PlotId = home.FoodId });
 
             context.Add(bread);
@@ -136,11 +136,11 @@ public class RecordedServiceTests(DatabaseFixture database) : IClassFixture<Data
         var salary = new PlannedLine { Kind = PlannedLineKind.Income, Name = "Salary", Amount = 2400m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 25), IntervalMonths = 1, CreatedAt = _now };
         var internet = new PlannedLine { Kind = PlannedLineKind.Commitment, Name = "Internet", Amount = 32m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 22), IntervalMonths = 1, CreatedAt = _now };
         internet.Shares.Add(new PlannedLineShare { Plot = bills });
-        var account = new Account { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
+        var account = new BankAccount { Name = "Current", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
         var pool = new Pool { OwnerId = ownerId, Name = "Home", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         pool.Plots.AddRange([food, bills]);
         pool.Lines.AddRange([salary, internet]);
-        pool.Accounts.Add(account);
+        pool.BankAccounts.Add(account);
         var elsewhere = new Pool { OwnerId = otherOwnerId, Name = "Elsewhere", Currency = "GBP", StartsOn = _january, CreatedAt = _now };
         elsewhere.Plots.Add(theirs);
 
@@ -166,8 +166,8 @@ public class RecordedServiceTests(DatabaseFixture database) : IClassFixture<Data
         return new Household(pool.Id, food.Id, bills.Id, theirs.Id, salary.Id);
     }
 
-    private static Record Row(Account account, DateOnly date, string description, decimal amount, RecordExplanation explanation) =>
-        new() { Account = account, Date = date, Description = description, Amount = amount, Explanation = explanation, CreatedAt = _now };
+    private static Record Row(BankAccount account, DateOnly date, string description, decimal amount, RecordExplanation explanation) =>
+        new() { BankAccount = account, Date = date, Description = description, Amount = amount, Explanation = explanation, CreatedAt = _now };
 
     private sealed record Household(int PoolId, int FoodId, int BillsId, int TheirsId, int SalaryId);
 }
