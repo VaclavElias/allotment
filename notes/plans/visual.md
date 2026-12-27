@@ -45,6 +45,7 @@ Seen on the way and left, each small:
 - `wwwroot/app.css` says the sidebar's density rules for `.nav-section` and `.nav-row-more` twice.
 - In the box of a planning rate Escape did not close the box in the session's browser; **Cancel** does. Not looked into.
 - `EmptyState`, `GuideSection`, and the account and theme pages now differ from Mortar's by a few lines, which a library shared by both would have to settle.
+- From [the review of the code plan](code-review-v1.md#small-visual-follow-ups), none looked at here: at a window 720 px high the sign-in page is two pixels taller than the window and gets a scrollbar; a linked figure of an overview card has no name of its own for a screen reader and no clear mark of the keyboard's focus; and the map could say the selected box's whole name and note in a line under the drawing.
 
 ## For the second round
 

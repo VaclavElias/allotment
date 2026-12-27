@@ -16,7 +16,8 @@ The folder is public. No real figures, no real bank statement and no secret go i
 | [`plans/m1.md`](plans/m1.md) | Milestone M1, the plan: the foundation's questions settled, the decisions D22 to D38, the model, how a month is worked out, the pages, the steps, of which 9 and 10 are open, what the built steps settled beyond the plan, and the questions Q11 to Q18 | Until M1 is built |
 | [`plans/m2.md`](plans/m2.md) | Milestone M2, the records: the decisions D39 to D49, the model, the pages, the steps, of which 7 and 8 are open, the questions Q19 to Q28, and of the built steps what they settled beyond the plan, what real statements showed and what is still open | Until M2 is built |
 | [`plans/visual.md`](plans/visual.md) | The look: what a look at every page found beside Mortar, the questions Q29 to Q33 as they were answered, the round as built, and the small things it left | Until those are mended or dropped |
-| [`plans/code.md`](plans/code.md) | The round over the code, the logic and the tables: what a survey of every project found beside Mortar, the decisions D50 to D64, the tables after it, nine steps, and the questions Q34 to Q42, which wait on the maintainer | Until the round is built |
+| [`plans/code.md`](plans/code.md) | The round over the code, the logic and the tables: what a survey of every project found beside Mortar, the decisions D50 to D67, the tables after it, eleven steps, the questions Q34 to Q45, of which seven wait on the maintainer, and what became of each point of the review | Until the round is built |
+| [`plans/code-review-v1.md`](plans/code-review-v1.md) | A review of the code plan by another model, of 2026-12-26, at the maintainer's request; merged into the plan on 2026-12-27 | Until the maintainer deletes it |
 
 ## How to use them
 
