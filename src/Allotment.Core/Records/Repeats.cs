@@ -26,17 +26,12 @@ public static class Repeats
     private const decimal DaysInMonth = 30.4375m;
 
     /// <summary>
-    /// Whether a record can be made a planned line of: money out that pays no line and is no transfer, or
-    /// money in that is the pool's income with no line.
+    /// Whether a record of this amount that was said to be this can be made a planned line of: money out
+    /// that pays no line and is no transfer, or money in that is the pool's income with no line.
     /// </summary>
-    public static bool CanBePlanned(Record record)
-    {
-        ArgumentNullException.ThrowIfNull(record);
-
-        return record.Amount < 0
-            ? record.Explanation is RecordExplanation.None or RecordExplanation.Plots
-            : record.Amount > 0 && record.Explanation == RecordExplanation.Income;
-    }
+    public static bool CanBePlanned(decimal amount, RecordExplanation explanation) => amount < 0
+        ? explanation is RecordExplanation.None or RecordExplanation.Plots
+        : amount > 0 && explanation == RecordExplanation.Income;
 
     /// <summary>
     /// The words of a description that say what it is, month after month: its longest run of words with no
@@ -83,22 +78,24 @@ public static class Repeats
 
     /// <summary>
     /// One record as what a planned line made of it starts with: every month from its day, with its amount,
-    /// and out of the plot it was given to. The record must be loaded with its account and its shares.
+    /// and out of the plot it was given to, where that is one and the user sees every part of the record.
     /// </summary>
-    public static Repeat Of(Record record)
+    public static Repeat Of(RecordSummary record)
     {
         ArgumentNullException.ThrowIfNull(record);
 
-        return new Repeat(KindOf(record), WordsOf(record.Description), Math.Abs(record.Amount), record.Account?.Currency ?? Currencies.Euro, 1, record.Date, [record], PlotOf([record]));
+        var plotId = record is { HasPartElsewhere: false, Shares.Count: 1 } ? record.Shares[0].PlotId : (int?)null;
+
+        return new Repeat(KindOf(record.Amount), WordsOf(record.Description), Math.Abs(record.Amount), record.Currency, 1, record.Date, [new RepeatedRecord(record.Id, record.Date, record.Amount)], plotId);
     }
 
     /// <summary>
-    /// What repeats among the records, the largest in a year first. The records must be loaded with their
-    /// accounts and their shares. Records that share their words and come at no regular interval are looked
-    /// at amount by amount, since one supplier can take two bills. Left out is what stopped, with no record
-    /// for two intervals before today, and what a planned line looks like already.
+    /// What repeats among the records, the largest in a year first. Records that share their words and come
+    /// at no regular interval are looked at amount by amount, since one supplier can take two bills. Left
+    /// out is what stopped, with no record for two intervals before today, and what a planned line looks
+    /// like already.
     /// </summary>
-    public static IReadOnlyList<Repeat> Among(IEnumerable<Record> records, IEnumerable<PlannedLine> lines, DateOnly today)
+    public static IReadOnlyList<Repeat> Among(IEnumerable<CandidateRecord> records, IEnumerable<PlannedLine> lines, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(records);
         ArgumentNullException.ThrowIfNull(lines);
@@ -107,10 +104,10 @@ public static class Repeats
         var repeats = new List<Repeat>();
 
         var alike = records
-            .Where(record => record.Account is not null && CanBePlanned(record))
+            .Where(record => CanBePlanned(record.Amount, record.Explanation))
             .Select(record => (Record: record, Words: WordsOf(record.Description)))
             .Where(found => found.Words.Count(char.IsLetter) >= FewestLetters)
-            .GroupBy(found => (found.Record.Account!.Currency, IsIn: found.Record.Amount > 0, Key: RecordPattern.KeyOf(found.Words)), found => found.Record);
+            .GroupBy(found => (found.Record.Currency, IsIn: found.Record.Amount > 0, Key: RecordPattern.KeyOf(found.Words)), found => found.Record);
 
         foreach (var group in alike)
         {
@@ -140,30 +137,33 @@ public static class Repeats
             .ThenBy(repeat => repeat.Words, StringComparer.OrdinalIgnoreCase)];
     }
 
-    private static List<Record> InOrder(IEnumerable<Record> records) => [.. records.OrderBy(record => record.Date).ThenBy(record => record.Id)];
+    private static List<CandidateRecord> InOrder(IEnumerable<CandidateRecord> records) => [.. records.OrderBy(record => record.Date).ThenBy(record => record.Id)];
 
-    private static PlannedLineKind KindOf(Record record) => record.Amount > 0 ? PlannedLineKind.Income : PlannedLineKind.Commitment;
+    private static PlannedLineKind KindOf(decimal amount) => amount > 0 ? PlannedLineKind.Income : PlannedLineKind.Commitment;
 
-    // The plot the records were given to, where every share of theirs is in one and the same.
-    private static int? PlotOf(IReadOnlyList<Record> records)
+    // The plot the records were given to, where every part of theirs is in one and the same. A part the
+    // user does not see is in another, so there is none then.
+    private static int? PlotOf(IReadOnlyList<CandidateRecord> records)
     {
-        var plotIds = records.SelectMany(record => record.Shares).Select(share => share.PlotId).Distinct().Take(2).ToList();
+        if (records.Any(record => record.HasPartElsewhere)) return null;
+
+        var plotIds = records.SelectMany(record => record.PlotIds).Distinct().Take(2).ToList();
 
         return plotIds.Count == 1 ? plotIds[0] : null;
     }
 
-    private static Repeat Of(IReadOnlyList<Record> records, int interval)
+    private static Repeat Of(IReadOnlyList<CandidateRecord> records, int interval)
     {
         var last = records[^1];
         var day = records.GroupBy(record => record.Date.Day).OrderByDescending(days => days.Count()).ThenBy(days => days.Key).First().Key;
 
-        return new Repeat(KindOf(last), WordsOf(last.Description), Math.Abs(last.Amount), last.Account!.Currency, interval, Month.Of(records[0].Date).Day(day), records, PlotOf(records));
+        return new Repeat(KindOf(last.Amount), WordsOf(last.Description), Math.Abs(last.Amount), last.Currency, interval, Month.Of(records[0].Date).Day(day), [.. records.Select(record => new RepeatedRecord(record.Id, record.Date, record.Amount))], PlotOf(records));
     }
 
     // How many months lie between two of the records, the oldest first, where they come at a regular
     // interval; null where there are too few or they do not. The interval is that of the middle gap, every
     // gap is one interval or several, where a payment was missed, and at least two are one.
-    private static int? IntervalOf(IReadOnlyList<Record> records)
+    private static int? IntervalOf(IReadOnlyList<CandidateRecord> records)
     {
         if (records.Count < FewestSeen) return null;
 

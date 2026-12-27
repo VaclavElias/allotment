@@ -5,7 +5,8 @@ namespace Allotment.Tests.Database;
 /// <summary>
 /// Says what the services hand a person of one pool, as lines of text: the pool with its plots, the planned
 /// lines with their parts, the rules, the accounts and the records. A name is said only where the result itself
-/// carries it, so a name that is here was handed out, whoever asked; what came as an id alone is "not named".
+/// carries it, so a name that is here was handed out, whoever asked; what came as an id alone is "not named",
+/// and so is what a read model says is in a pool the person has no access to.
 /// </summary>
 public static class HandedLines
 {
@@ -42,33 +43,51 @@ public static class HandedLines
 
         lines.Add("Rules for records:");
 
-        foreach (var rule in await services.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(pool.Id, token))
+        foreach (var rule in (await services.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(pool.Id, token)).Rules)
         {
-            var leadsTo = rule.PlotId is null ? rule.Line?.Name ?? "no line" : $"{Named(rule.Plot)} of {Named(rule.Plot?.Pool)}";
+            var leadsTo = rule.Explanation == RecordExplanation.Plots
+                ? rule.IsElsewhere ? Elsewhere : Named(rule.Plot)
+                : rule.Line?.Name ?? "no line";
 
-            lines.Add($"  \"{rule.Contains}\" leads to {rule.Explanation}: {leadsTo}");
+            lines.Add($"  \"{rule.Contains}\" leads to {rule.Explanation}: {leadsTo}, and explains {rule.Records} of the records");
         }
 
         lines.Add("Accounts:");
 
-        foreach (var standing in await services.GetRequiredService<BankAccountService>().GetPoolAccountsAsync(pool.Id, token))
+        foreach (var account in await services.GetRequiredService<BankAccountService>().GetPoolAccountsAsync(pool.Id, token))
         {
-            lines.Add($"  {standing.Account.Name} in {standing.Account.Currency}: holds {Said(standing.Balance)}, with {standing.Records} records");
+            lines.Add($"  {account.Name} in {account.Currency}: holds {Said(account.Balance)}, with {account.Records} records");
         }
 
-        var records = services.GetRequiredService<RecordService>();
+        var records = services.GetRequiredService<RecordQueries>();
 
         lines.Add($"Records, of which {await records.GetUnexplainedCountAsync(pool.Id, token)} are counted as unexplained:");
 
         foreach (var record in await records.GetPoolRecordsAsync(pool.Id, new RecordFilter(), token))
         {
             lines.Add($"  {record.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} {record.Description} {Said(record.Amount)}: {record.Explanation}{(record.Line is { } line ? $", the line {line.Name}" : "")}");
-            lines.AddRange((record.Line?.Shares ?? []).Select(share => $"    of the line, {Named(share.Plot)} of {Named(share.Plot?.Pool)}: {Parts(share.Parts)}"));
-            lines.AddRange(record.Shares.Select(share => $"    {Named(share.Plot)} of {Named(share.Plot?.Pool)}: {Parts(share.Parts)}, which is {Said(share.Amount)}"));
+            lines.AddRange((record.Line?.Plots ?? []).Select(plot => $"    of the line, {Named(plot)}"));
+
+            if (record.Line is { HasPlotElsewhere: true })
+            {
+                lines.Add($"    of the line, {Elsewhere}");
+            }
+
+            lines.AddRange(record.Shares.Select(share => $"    {Named(share.Plot)}: {Parts(share.Parts)}, which is {Said(share.Amount)}"));
+
+            if (record.HasPartElsewhere)
+            {
+                lines.Add($"    {Elsewhere}");
+            }
         }
 
         return lines;
     }
+
+    // What a read model says of a plot of a pool the person has no access to: that it is there, and no more.
+    private const string Elsewhere = "a plot of another pool, not named";
+
+    private static string Named(NamedPlot? plot) => plot is null ? "a plot not named" : $"{plot.Name} of {plot.PoolName}";
 
     private static string Named(Pool? pool) => pool?.Name ?? "a pool not named";
 

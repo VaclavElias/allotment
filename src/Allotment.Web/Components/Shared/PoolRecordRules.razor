@@ -30,7 +30,7 @@
                 <ul class="mb-0">
                     @foreach (var tie in _ties.Take(MostTiesShown))
                     {
-                        <li @key="@($"tie-{tie.Taking.Id}-{tie.Other.Id}")">"@tie.Description"@(tie.Records > 1 ? $" and {Plural.Of(tie.Records - 1, "more record", "more records")}" : null): "@tie.TakingPhrase" takes it for @RecordRuleText.LeadsTo(tie.Taking), and "@tie.OtherPhrase" leads to @RecordRuleText.LeadsTo(tie.Other).</li>
+                        <li @key="@($"tie-{tie.TakingId}-{tie.OtherId}")">"@tie.Description"@(tie.Records > 1 ? $" and {Plural.Of(tie.Records - 1, "more record", "more records")}" : null): "@tie.TakingPhrase" takes it for @LeadsTo(tie.TakingId), and "@tie.OtherPhrase" leads to @LeadsTo(tie.OtherId).</li>
                     }
                 </ul>
 
@@ -68,9 +68,10 @@
                     <ListRow WrapsName="true" NoteClass="text-truncate" MenuLabel="@($"Settings of the rule for {rule.Contains}")" ShowMenu="Pool.CanEdit" @key="@($"rule-{rule.Id}")">
                         <Lead><span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Tag" /></span></Lead>
                         <ChildContent>@rule.Contains</ChildContent>
-                        <Note><span title="@CountTitle">@RecordRuleText.Direction(rule) · @Plural.Of(_counts.GetValueOrDefault(rule.Id), "record", "records")</span></Note>
+                        <Note><span title="@CountTitle">@RecordRuleText.Direction(rule) · @Plural.Of(rule.Records, "record", "records")</span></Note>
                         <Trailing>
-                            @* Where it leads: a plot with its leaf in its colour, and a line, lead to where they are kept. *@
+                            @* Where it leads: a plot with its leaf in its colour, and a line, lead to where they are
+                               kept. A plot of a pool the user has no access to has no name and no link. *@
                             @if (rule.Explanation == RecordExplanation.Plots && rule.Plot is { } plot)
                             {
                                 <a class="quiet-link fg-reset d-inline-flex align-items-center gap-2" href="@($"plots/{plot.Id}")">

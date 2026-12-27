@@ -65,7 +65,7 @@ Each gets a test with its mending, in the step that owns it. "Run" is a run of t
 | An offered line that is accepted late takes a record that was explained by hand meanwhile: `ExplainByLinesAsync` asks whether the line fits, not whether the record is still open | Read | Low | 5 |
 | "Plan this" can leave a line without its records, and takes only the records that still fit without saying so. Seen at step 1: one of its records was made a transfer in a second window, and the save was not refused and made that record pay the new line again, with nothing said | Read, and seen in part on the session's own build | Medium | 5 |
 | An editor's save of a record's plots takes away the parts in pools the editor does not see (`RecordService.Set`); a line's save keeps them by their weight and still moves what they come to: 30 by 1 and 1 is 15 each, and by 2 and 1 it is 20 and 10 | Read and run | None while no pool is shared, high once one is | 5 |
-| A record rule that leads to a plot of another pool is handed to a member with that plot's and that pool's names (`GetPoolRulesAsync`); an allotment rule hides the pool and leaves the plot's name | Read | None while no pool is shared, high once one is | 4 and 7 |
+| A record rule that leads to a plot of another pool is handed to a member with that plot's and that pool's names (`GetPoolRulesAsync`); an allotment rule hides the pool and leaves the plot's name | Read | None while no pool is shared, high once one is | 4, mended for the record rule: no plot is handed, and the page says "Another pool"; 7 for the allotment rule |
 | A member's months leave out what a pool the member does not see gives: a plot that is given a quarter of 100 holds nothing for the member, and 20 or 22.50 for whoever sees both pools, by the rate | Run | None while no pool is shared, high once one is | 7 |
 | A rule's row says its formula (`RuleText`): "25% of the income" beside 25 received says what a pool the member does not see earns | Read | None while no pool is shared, high once one is | 7 |
 | "Today" is local in seven places and UTC in two | Read | Medium, now that it is hosted | 3, mended: one day, in the zone that is set |
@@ -133,8 +133,8 @@ Each is left for review on its own, keeps the build without warnings and the tes
 
 1. **What must hold still.** Tests and the fixture alone (D62, D65): the made-up household with its figures written down, the faults of the sums as they are, three people and what each is handed today, and the commands counted both ways (D62). The household has the cases the two reviews ran: a plot that is given to from a pool only its owner sees, at the owner's rates and at another's; a payment shared between a plot in one currency and a plot in another; a division with a part its editor may not change; and a pool that has nothing to do with a result and needs a rate nobody set. Nothing of the app changes. **Built, as version 0.0.35.0**: [as built](#step-1-as-built).
 2. **The ground.** `Allotment.Core` and the files moved to where D50 puts them, with the folders by area and the tests' folders to match. Nothing behaves differently, and nothing else is in the step. It has the tree to itself. **Built, as version 0.0.36.0**: [as built](#step-2-as-built).
-3. **Who and when.** `CurrentUser` told at the edge (D56) and one day (D57). **Built, as version 0.0.37.0, and waiting on review**: [as built](#step-3-as-built).
-4. **The Records tab, read.** Its read models: bank accounts, records with the shares the user sees, record rules with where they lead and imports (D51); `RecordQueries` (D52); the unexplained counted once and the rules read once; the tab's loads through `LatestRequest` (D58); what a member is handed, mended (D66).
+3. **Who and when.** `CurrentUser` told at the edge (D56) and one day (D57). **Built, as version 0.0.37.0**: [as built](#step-3-as-built).
+4. **The Records tab, read.** Its read models: bank accounts, records with the shares the user sees, record rules with where they lead and imports (D51); `RecordQueries` (D52); the unexplained counted once and the rules read once; the tab's loads through `LatestRequest` (D58); what a member is handed, mended (D66). **Built, as version 0.0.38.0, and waiting on review**: [as built](#step-4-as-built).
 5. **The Records tab, changed.** `ChangeResult` (D53) and `ChangeNotice` (D54) with their first users: `RecordService` and `ExplainingService`, "Plan this" as one change, an offer that leaves a record that is no longer open, a record open in one way (D67), a save that keeps the parts its user does not see (D66), and the reading of a statement under its lock (D55), each with the test that makes two changes meet.
 6. **The tables.** Script `005`, the entities, the context, `UserData`, `SchemaMappingTests`, and `UpgradeTests` with their rows; `Access` said once; the planned line's save as the first that names its version. It has the tree to itself, and the maintainer runs `005` [as above](#how-005-reaches-the-hosted-database).
 7. **The plan's side and the sums, with no figure moved.** Read models of pools, plots, lines and rules; `ProjectionQueries`, `RecordedQueries` and `ComparisonQueries`; the records' sums on records of their own, with `Recorded...` and `Compared...` one family; `Projection` made easier to read. The figures of step 1 do not change. Then, as the step's last piece and with an expected difference of its own, a member's months worked out over what they depend on (D66): the member's figures change, and the owner's at the same rates are the control. It has the tree to itself.
@@ -149,7 +149,7 @@ A page has no test, so every step that touches one is looked at on a build of th
 2. Tick two rows, refresh the list and save a note: the ticks stay, as they are meant to after a note, and go after **Explain**. The badge is the pool's unexplained, of which a filtered list can show fewer. A search term that changes reads the records again and nothing else.
 3. Open **Plan this** on one of two records that repeat, change one of them in a second window, and save: it is refused, and no line and no rule are left behind. Until step 9 that is seen by opening the page again; from step 9 the list follows by itself and the open dialog keeps what was typed.
 
-Beside them, one check of a name: a record of one pool that is given to a plot of another, and that plot renamed in a second window; the record's row says the new name.
+Beside them, one check of a name: a record of one pool that is given to a plot of another, and that plot renamed in a second window; the record's row says the new name. Until step 9 that is seen by opening the page again.
 
 ## Step 1, as built
 
@@ -218,7 +218,7 @@ Version 0.0.36.0, with no script, committed. Files moved and named anew: nothing
 
 ## Step 3, as built
 
-Version 0.0.37.0, with no script, waiting on review.
+Version 0.0.37.0, with no script, committed.
 
 - **Who (D56).** `CurrentUser` is Mortar's: it is told who its scope works for once, with `Set`, and asking is no longer awaited, in 65 places. `CurrentUserCircuitHandler` says so as a circuit opens and the middleware `UseCurrentUser` for each request; nothing in a service knows the `AuthenticationStateProvider`. With nobody told a service throws, a scope has one caller, and what works for no user, the sign-in, the demo and the fetching of the rates, needs nobody told.
 - **When (D57, Q39).** `Today`, in Core, is the one place that says the day: `Date`, `Month`, and `DateOf` for the day a row was written on. Its zone is the setting `App:TimeZone`, by name, and the server's own where the setting is empty; a name the server does not know stops the app as it starts. Six services and fifteen components ask it, and none works a day out from the clock any more: the current month was UTC in the plan and local in the records, and is one now. `ProjectionService.CurrentMonth` is gone. When a row was written stays an instant in UTC, from `TimeProvider`.
@@ -228,10 +228,72 @@ Version 0.0.37.0, with no script, waiting on review.
 
 ### What step 3 left
 
-- **The hosted app's zone is the maintainer's to set**: `App__TimeZone` among the web app's environment variables. Without it the day is the server's, which is UTC there.
+- **The zone is set**: the maintainer put `App:TimeZone`, `Europe/London`, in `appsettings.json`, so the hosted app has it from its next deployment, with no variable of its own.
 - A plot's page has eight services since it asks `Today`: steps 7 and 10 thin it.
 - A page that stays open over midnight keeps drawing with the day it asks for as it draws, while what it loaded is the day before's, until it loads again. A reload mends it; a page that follows the day by itself is not built.
 - A time zone of a user's own, for when members live in two, stays an idea (Q39).
+
+## Step 4, as built
+
+Version 0.0.38.0, with no script, waiting on review. The Records and the Rules tabs are handed read models and no entity, what reads records is a class of its own, and a member is handed nothing of a plot they do not see.
+
+- **The read models (D51)**, in Core: `BankAccountSummary`; `RecordSummary`, with its parts, each a `RecordPart`, and the line it pays, a `RecordLine`; `RecordRuleSummary`, in a `RecordRuleList` with the rules that meet, each a `RuleTie`; `ImportSummary`; and for the offers and what repeats `RecordOffer`, `CandidateRecord` and `RepeatedRecord`. A plot is a `NamedPlot` there, which says its name as a pool reads it (`NameIn`), and a line a `NamedLine`. `AccountStanding` and `ImportStanding` are gone, and so is `RecordShare.Amount`, which the entity carried and nothing stored.
+- **The user's part, in one place.** `Summaries`, beside `Access`: the plots the user sees, by name, and a record's parts with what each comes to, divided over all the parts before those the user does not see are left out. A query projects the rest itself.
+- **`RecordQueries` (D52)** has every read of records: the list, the count of the unexplained, what the map says, the offers and what repeats. `RecordService` keeps the changes, the explaining among them until step 5. `RecordRuleService.GetPoolRulesAsync` gives the rules with their counts and their ties in one answer, and `GetTieCountAsync` the number beside the tab's name.
+- **Counted once (D54).** `PoolTabs` alone counts the unexplained and tells the page, which hands the number to the Records tab; the tab's own count is gone. The Rules tab asks once where it asked three times, and the map once, for its records and its record rules, where it asked twice.
+- **`LatestRequest` (D58)**, Mortar's, in the Records tab, with one for the tab and one for its list, in the Rules tab and in the tab bar: a load goes into locals, and is dropped where a later one was asked for meanwhile.
+- **What a member is handed (D66, Q43).** A record rule that leads to a plot the member does not see has no plot and says `IsElsewhere`, where it had the plot's and the pool's names: the half of [the fault](#faults-seen-on-the-way) that was this step's is mended. A record with a part in such a plot says `HasPartElsewhere` and its line `HasPlotElsewhere`, where nothing said that a part was left out. The page writes "Another pool", with no link.
+- **Tests**, 4 new: `SummariesTests`, for the parts and what each comes to; what repeats naming no plot where a part is elsewhere; and a record handed to a member with the parts they see. The rule's test in `HouseholdMembersTests` says the mending now.
+
+### The figures that moved
+
+The three files of what a person is handed, `owner-handed.txt`, `editor-handed.txt` and `viewer-handed.txt`, copied over by hand. No sum moved. In all three a record rule says how many records it explains, and the line a record pays names its plots with their pools, where it gave their weights. For the editor and the viewer the rule "garage" leads to "a plot of another pool, not named", where it led to "Car of Everyday", and a record or a line with a part they do not see says so in a line of its own.
+
+### The commands, counted again
+
+For a call, in `RecordsTabCommandsTests`:
+
+| Call | At step 1 | Now |
+|---|---|---|
+| The tab bar's two badges: the unexplained, and the rules that meet | 1; 2 | 1; 2 |
+| The Records tab on the way in: the accounts, the unexplained, the lines offered, the records that repeat | 1; 1; 2; 2 | 1; not asked; 2; 2 |
+| The records listed | 4, whatever the filter | 2; 1 where none of them names a plot; 3 for a search that names a plot |
+| The Rules tab: the rules, the rules that meet, the records each rule explained | 1; 2; 2 | 3, in one call |
+| What the map says of the records and of the record rules | 2, and 1 for the rules | 3, in one call |
+
+For a page, from the log of the session's own build on 2026-12-27, on the rows of step 1, made again from the script the session keeps outside the repository:
+
+| Action | At step 1 | Now |
+|---|---|---|
+| A fresh visit to the Records tab | 83 | 77 |
+| From Records to Rules; back to Records | 5; 10 | 3; 7 |
+| A filter changed; a search term typed | 4; 4 | 2; 1 |
+| A note on two ticked records, with what the page reads after it | 21 | 18 |
+| Check 1: a plot's figure followed to its records; Back | 11; 19 | 8; 19 |
+| Check 2: Explain opened and saved | 28 | 25 |
+| Check 3: **Plan this** saved | 83 | 74 |
+
+All but the first two rows were counted with a third pool beside the two, shared with the signed-in user by a second made-up user, for the member's view; the fresh visit sent 77 commands with it and without.
+
+What [the walk](#steps) showed:
+
+1. As at step 1: Back returns to the same year and order, and the records found add up to the figure they were reached from.
+2. As at step 1, and the number beside the tab's name and the one in the filter are one count now: both went from 24 to 22 after **Explain**. A search term reads the records and nothing else, in one command.
+3. **Plan this** is still not refused, which is step 5's: one of its twelve records was made a transfer in a second window, and the save made all twelve pay the new line.
+
+The check of a name was run: a record of one pool was given to a plot of another, and the plot renamed in a second window. The row says the new name once the first window's page is opened again, and not before: a window hears no other until step 9 (Q38).
+
+A member's view was looked at, as the editor of a pool shared by a second made-up user: a record given to a plot of a pool the editor has no access to says "Another pool", beside the part the editor sees where there is one, and the rule that leads there says "Another pool". The Rules tab's markup held neither the plot's name, nor its address, nor its pool's name.
+
+### What step 4 left
+
+- **What makes something still gives back its entity**: `RecordService.CreateAsync`, `RecordRuleService.CreateAsync` and `StatementImportService.CreateAsync`, until step 5's `ChangeResult`. A page takes one thing of them, the day of an import's last row.
+- **The plan's side still hands entities to the tab's dialogs**: the pool, the plots and the planned lines of `ExplainDialog`, `LineDialog` and `RuleDialog`; and `RecordSearch.PlotsNamed` and `AccountsNamed` take entities. Step 7's.
+- **The allotment rule** still hides the pool and leaves the plot's name: the other half of the fault, step 7's, with `Pool.Role` and a planned share's `Amount`.
+- **A record open in one way (D67)** is step 5's: the queries still write out what "open" is, beside `RecordExplaining.IsOpen`.
+- **The tab bar still reads every record's description** to count the rules that meet, in 2 commands, on every notice of records.
+- **The number of the unexplained can be the pool's before, for a moment**, where the page goes to another pool as a count of the first arrives: the tab bar counts the new pool straight after, and the number follows. Low; a count that says its pool closes it.
+- The base component that drops a cancelled query's error, and the tokens taken off what changes, are steps 5 and 9.
 
 ## Open questions
 
@@ -326,3 +388,5 @@ Step 1, on 2026-12-27: the build has no warnings and 604 tests pass, 41 of them 
 Step 2, on 2026-12-27: the build has no warnings and the 604 tests pass, with step 1's figures and command counts as they were, in the session's own run. A build with the documentation switched on found two comments that pointed at a type out of reach, which are mended. On the session's own build, with made-up rows in a database of its own, which is dropped again, the Records and Rules tabs, Planned and real, both flows, the overview and a plot's page were opened: no error in the log, and a fresh visit to the Records tab sent the 83 commands of step 1. Nothing that stores was pressed and no dialog was opened.
 
 Step 3, on 2026-12-27: the build has no warnings and the 620 tests pass, 16 of them new, with step 1's figures and command counts as they were, in the session's own run. On the session's own build, with made-up rows in a database of its own, which is dropped again, and with a zone set that was a day behind the machine's: a new record and a new income start on the zone's day; a pool made on the page starts in the zone's month and its row keeps the instant in UTC; the Records tab, Planned and real, both flows, the overview and a plot's page show the figures they showed, and a fresh visit to the Records tab sends 83 commands; a zone with no such name stops the app with a sentence that names the setting; the demo's visitor is refused a change, the page says so and nothing is stored. Not checked: the hosted app, whose zone is the maintainer's to set, and midnight itself in a browser, which the tests stand in for.
+
+Step 4, on 2026-12-27: the build has no warnings and the 624 tests pass, 4 of them new, in the session's own run; three of step 1's figures moved, [as said](#the-figures-that-moved), and the command counts are [the tables'](#the-commands-counted-again). On the session's own build, with made-up rows in a database of its own, which is dropped again: the walk's three checks and the check of a name, with the commands counted; a member's Records and Rules tabs; the tab's dialogs opened, to explain, to note, to change a bank account and a record and to add one, with the offers, what repeats and **Plan this**; and a made-up statement of two rows read into an account, which then lists it as read before. The log holds one refusal, of a stale cookie the browser pane kept from an earlier database, and no error of the app's. Not checked: the dark mode and a narrow screen, where this step changed one span of text; the dialog of a rule; the hosted app. Nothing was run against the hosted database.

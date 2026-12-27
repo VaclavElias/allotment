@@ -11,11 +11,9 @@ public class RecordExplainingTests
     [InlineData(10.62, RecordExplanation.Transfer, false)]
     public void ARecord_IsOpen_WhileItIsWhatItStartedAs(double amount, RecordExplanation explanation, bool isOpen)
     {
-        var record = new Record { Description = "A MADE-UP SHOP", Amount = (decimal)amount, Explanation = explanation };
-
         RecordExplaining.StartsAs(-4.34m).Should().Be(RecordExplanation.None);
         RecordExplaining.StartsAs(10.62m).Should().Be(RecordExplanation.Income);
-        RecordExplaining.IsOpen(record).Should().Be(isOpen);
+        RecordExplaining.IsOpen(explanation, (decimal)amount).Should().Be(isOpen);
     }
 
     [Theory]
@@ -88,9 +86,7 @@ public class RecordExplainingTests
 
         var tie = RecordExplaining.Ties([food, eatingOut, hall], records).Should().ContainSingle("a longer phrase wins, and two rules that lead to one place do not tie").Subject;
 
-        tie.Should().BeEquivalentTo(new { TakingPhrase = "food", OtherPhrase = "nest", Description = "NEST FOOD HALL", Records = 4 });
-        tie.Taking.Should().BeSameAs(food);
-        tie.Other.Should().BeSameAs(eatingOut);
+        tie.Should().Be(new RuleTie(food.Id, "food", eatingOut.Id, "nest", "NEST FOOD HALL", 4));
 
         // A rule about money out alone is the more particular: it takes the money out with no tie.
         var moneyOut = new RecordRule { Id = 4, Contains = "nest", Direction = RecordDirection.Out, Explanation = RecordExplanation.Transfer, Position = 3 };

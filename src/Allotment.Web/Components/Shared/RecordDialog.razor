@@ -14,7 +14,7 @@
             }
             else
             {
-                <input type="text" class="form-control w-auto flex-fill min-w-0 fw-semibold" placeholder="What it was, as in Corner shop" aria-label="Description" maxlength="@Record.DescriptionMaxLength" autofocus @bind="_description" @bind:event="oninput" />
+                <input type="text" class="form-control w-auto flex-fill min-w-0 fw-semibold" placeholder="What it was, as in Corner shop" aria-label="Description" maxlength="@Domain.Record.DescriptionMaxLength" autofocus @bind="_description" @bind:event="oninput" />
             }
 
             <button type="button" class="btn-text theme-secondary btn-icon" aria-label="Close" title="Close" @onclick="CloseAsync">
@@ -25,7 +25,7 @@
         <div class="dialog-body d-flex flex-column gap-4">
             @if (IsFromStatement && Record is { } read)
             {
-                <p class="fs-sm fg-2 mb-0">@(new Money(read.Amount, Currency)) on @ScheduleText.Date(read.Date), in @(read.Account?.Name). It was read from a statement, so it stays as the bank said it.</p>
+                <p class="fs-sm fg-2 mb-0">@read.Money on @ScheduleText.Date(read.Date), in @read.BankAccountName. It was read from a statement, so it stays as the bank said it.</p>
             }
             else
             {
@@ -51,22 +51,22 @@
                     <label class="d-flex flex-column gap-1 fs-sm fg-2">
                         Account
                         <select class="form-control" @bind="_accountId">
-                            @foreach (var standing in Accounts)
+                            @foreach (var account in Accounts)
                             {
-                                <option value="@standing.Account.Id" @key="standing.Account.Id">@standing.Account.Name (@standing.Account.Currency)</option>
+                                <option value="@account.Id" @key="account.Id">@account.Name (@account.Currency)</option>
                             }
                         </select>
                     </label>
                 }
-                else if (ChosenAccount is { } account)
+                else if (AccountName is { } accountName)
                 {
-                    <p class="fs-sm fg-2 mb-0">In @account.Name.</p>
+                    <p class="fs-sm fg-2 mb-0">In @accountName.</p>
                 }
             }
 
             <label class="d-flex flex-column gap-1 fs-sm fg-2">
                 Note, if you like
-                <input type="text" class="form-control" maxlength="@Record.NoteMaxLength" @bind="_note" @bind:event="oninput" />
+                <input type="text" class="form-control" maxlength="@Domain.Record.NoteMaxLength" @bind="_note" @bind:event="oninput" />
             </label>
 
             @if (_error is not null)

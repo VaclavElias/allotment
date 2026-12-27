@@ -2,9 +2,9 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// The rules of a pool that explain a record by its words, with their ties and with how many records each
-/// explains, on the pool's page. It changes them through <see cref="RecordRuleService"/> and loads them again
-/// whenever <see cref="ChangeNotifier"/> says a record or a rule changed, or the plan or a plot, since a rule
-/// names the line or the plot it leads to.
+/// explains, on the pool's page. It reads them in one go and changes them through
+/// <see cref="RecordRuleService"/>, and loads them again whenever <see cref="ChangeNotifier"/> says a record
+/// or a rule changed, or the plan or a plot, since a rule names the line or the plot it leads to.
 /// </summary>
 public partial class PoolRecordRules(RecordRuleService ruleService, ChangeNotifier changes) : CancellableComponent
 {
@@ -13,9 +13,9 @@ public partial class PoolRecordRules(RecordRuleService ruleService, ChangeNotifi
 
     private const string CountTitle = "The records with these words that are explained as the rule says";
 
-    private List<RecordRule>? _rules;
-    private List<RuleTie> _ties = [];
-    private Dictionary<int, int> _counts = [];
+    private readonly LatestRequest _loads = new();
+    private List<RecordRuleSummary>? _rules;
+    private IReadOnlyList<RuleTie> _ties = [];
     private int _loadedPoolId;
     private int? _deletingId;
     private int? _editingId;
@@ -50,21 +50,29 @@ public partial class PoolRecordRules(RecordRuleService ruleService, ChangeNotifi
 
     // Where a rule leads comes first in the order: the lines and the plots by their names, then what is income
     // and what is a transfer. The rules of one place stay in the order of their words, as the service gives them.
-    private static int PlaceOrder(RecordRule rule) => rule.Explanation switch
+    private static int PlaceOrder(RecordRuleSummary rule) => rule.Explanation switch
     {
         RecordExplanation.Line or RecordExplanation.Plots => 0,
         RecordExplanation.Income => 1,
         _ => 2
     };
 
+    // The rules, their counts and their ties come in one answer. Two notices of one change ask once, and
+    // an answer that another load overtook is dropped (D58).
     private async Task LoadAsync()
     {
-        var rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
+        if (await _loads.BeginAsync() is not { } request) return;
 
-        _rules = [.. rules.OrderBy(PlaceOrder).ThenBy(RecordRuleText.LeadsTo, StringComparer.CurrentCultureIgnoreCase)];
-        _ties = await ruleService.GetTiesAsync(Pool.Id, DisposalToken);
-        _counts = await ruleService.GetRecordCountsAsync(Pool.Id, DisposalToken);
+        var list = await ruleService.GetPoolRulesAsync(_loadedPoolId, DisposalToken);
+
+        if (!_loads.IsLatest(request)) return;
+
+        _rules = [.. list.Rules.OrderBy(PlaceOrder).ThenBy(RecordRuleText.LeadsTo, StringComparer.CurrentCultureIgnoreCase)];
+        _ties = list.Ties;
     }
+
+    // Where a rule of a tie leads, by the rule's id.
+    private string LeadsTo(int ruleId) => _rules?.Find(rule => rule.Id == ruleId) is { } rule ? RecordRuleText.LeadsTo(rule) : "a rule";
 
     private void Edit(int ruleId)
     {

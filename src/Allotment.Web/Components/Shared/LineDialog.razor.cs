@@ -49,7 +49,7 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     public PlannedLine? Line { get; set; }
 
     /// <summary>
-    /// The records a new line is made of, as <see cref="RecordService.GetRepeatsAsync"/> or
+    /// The records a new line is made of, as <see cref="RecordQueries.GetRepeatsAsync"/> or
     /// <see cref="Repeats.Of"/> gave them, of an account of the pool; null for a line typed from nothing.
     /// </summary>
     [Parameter]

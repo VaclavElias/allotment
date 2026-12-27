@@ -53,6 +53,9 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private bool _isMissing;
     private bool _isChangingOpening;
 
+    // How many records of the pool are not explained, as the tabs counted them, for the Records tab.
+    private int? _unexplained;
+
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
@@ -132,6 +135,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
             _flowOf = null;
             _monthsIsReal = false;
             _monthsOf = null;
+            _unexplained = null;
         }
 
         if (ShownTab == FlowTab)

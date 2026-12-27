@@ -118,7 +118,7 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
     }
 
     [Fact]
-    public async Task ARecordWithAShareInAnotherPool_IsNotSeenThere_AndShowsOfItsSharesThoseTheUserSees()
+    public async Task ARecordWithAShareInAnotherPool_IsNotSeenThere_AndItsPartsAreThoseOfPlotsTheUserSees()
     {
         var token = TestContext.Current.CancellationToken;
         var household = await CreateHouseholdAsync(token);
@@ -131,11 +131,18 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         (await record.EditableBy(household.ViewerId).AnyAsync(token)).Should().BeFalse();
         (await record.EditableBy(household.StrangerId).AnyAsync(token)).Should().BeFalse();
 
-        var forOwner = await record.VisibleTo(household.OwnerId).WithSharesFor(household.OwnerId).SingleAsync(token);
-        var unfiltered = await record.Include(record => record.Shares).SingleAsync(token);
+        // What a page is handed of the parts is said by Summaries: the plots the user sees, by their names,
+        // and each part's amount as it is among all of them.
+        var stored = await record.SelectMany(record => record.Shares).Select(share => new { share.PlotId, share.Parts }).ToListAsync(token);
+        List<(int PlotId, decimal Parts)> shares = [.. stored.Select(share => (share.PlotId, share.Parts))];
+        List<int> plotIds = [.. shares.Select(share => share.PlotId)];
+        var seenByOwner = await Summaries.SeenPlotsAsync(context, household.OwnerId, plotIds, token);
+        var seenByStranger = await Summaries.SeenPlotsAsync(context, household.StrangerId, plotIds, token);
 
-        forOwner.Shares.Should().ContainSingle().Which.PlotId.Should().Be(household.PlotId);
-        unfiltered.Shares.Should().HaveCount(2);
+        shares.Should().HaveCount(2);
+        seenByOwner.Keys.Should().Equal(household.PlotId);
+        Summaries.PartsOf(-90m, "GBP", shares, seenByOwner).Select(part => (part.PlotId, part.Parts, part.Amount)).Should().Equal((household.PlotId, 2m, -60m));
+        Summaries.PartsOf(-90m, "GBP", shares, seenByStranger).Select(part => (part.Plot.Name, part.Plot.PoolName, part.Amount)).Should().Equal(("Personal", "The stranger's", -30m));
     }
 
     private async Task<Household> CreateHouseholdAsync(CancellationToken token)

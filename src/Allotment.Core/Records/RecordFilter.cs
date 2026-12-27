@@ -8,7 +8,7 @@ public sealed record RecordFilter
 {
     /// <summary>
     /// The month the records are of; null for every month, of which the newest are given,
-    /// <c>RecordService.MostShown</c> at most.
+    /// <c>RecordQueries.MostShown</c> at most.
     /// </summary>
     public Month? Month { get; init; }
 

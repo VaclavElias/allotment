@@ -51,18 +51,48 @@ public class HouseholdMembersTests(HouseholdDatabase shared, DatabaseFixture dat
     }
 
     [Fact]
-    public async Task ARuleForRecordsThatLeadsToAPlotOfAnotherPool_IsHandedToAMemberWithThatPlotsAndThatPoolsNames()
+    public async Task ARuleForRecordsThatLeadsToAPlotOfAnotherPool_IsHandedToAMemberAsAnotherPool_WithNoNameAndNoId()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var services = Household.SignIn(Household.Viewer);
+        await using var viewers = Household.SignIn(Household.Viewer);
+        await using var owners = Household.SignIn(Household.Owner);
 
-        var rules = await services.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(Household.Together.Id, token);
+        var forViewer = await viewers.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(Household.Together.Id, token);
+        var forOwner = await owners.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(Household.Together.Id, token);
 
-        var toCar = rules.Should().ContainSingle(rule => rule.PlotId == Household.Car.Id).Subject;
-        toCar.Plot.Should().NotBeNull();
-        toCar.Plot.Name.Should().Be("Car");
-        toCar.Plot.Pool.Should().NotBeNull();
-        toCar.Plot.Pool.Name.Should().Be("Everyday");
+        // Car is a plot of Everyday, which the viewer has no access to: the rule says where it leads to nobody but its owner.
+        forViewer.Rules.Should().ContainSingle(rule => rule.Contains == "garage").Which.Should().BeEquivalentTo(new { Explanation = RecordExplanation.Plots, Plot = (NamedPlot?)null, IsElsewhere = true, Records = 1 });
+        forViewer.Rules.Should().ContainSingle(rule => rule.Contains == "cottage co").Which.Should().BeEquivalentTo(new { Line = new NamedLine(Household.Cottage.Id, "Cottage"), IsElsewhere = false });
+        forOwner.Rules.Should().ContainSingle(rule => rule.Contains == "garage").Which.Should().BeEquivalentTo(new { Plot = new NamedPlot(Household.Car.Id, Household.Everyday.Id, "Car", "Everyday", Household.Car.Colour), IsElsewhere = false, Records = 1 });
+    }
+
+    [Fact]
+    public async Task ARecordGivenToAPlotOfAnotherPool_IsHandedToAMemberWithThePartsTheySee_AndTheRestAsAnotherPool()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var viewers = Household.SignIn(Household.Viewer);
+        await using var owners = Household.SignIn(Household.Owner);
+
+        var forViewer = await viewers.GetRequiredService<RecordQueries>().GetPoolRecordsAsync(Household.Together.Id, new RecordFilter(), token);
+        var forOwner = await owners.GetRequiredService<RecordQueries>().GetPoolRecordsAsync(Household.Together.Id, new RecordFilter(), token);
+
+        // The hardware store is shared by House and by Car of Everyday, and the garage is Car's alone.
+        var shared = forViewer.Should().ContainSingle(record => record.Description == "HARDWARE STORE").Subject;
+        shared.Shares.Select(share => (share.Plot.Name, share.Plot.PoolName, share.Amount)).Should().Equal(("House", "Together", -22.50m));
+        shared.HasPartElsewhere.Should().BeTrue();
+
+        var elsewhere = forViewer.Should().ContainSingle(record => record.Description == "VILLAGE GARAGE").Subject;
+        elsewhere.Should().BeEquivalentTo(new { Explanation = RecordExplanation.Plots, HasPartElsewhere = true });
+        elsewhere.Shares.Should().BeEmpty();
+
+        // A commitment that goes out of Car too says of Car no more than that it is elsewhere.
+        var cottage = forViewer.First(record => record.Description == "COTTAGE CO").Line;
+        cottage.Should().NotBeNull();
+        cottage.Plots.Select(plot => plot.Name).Should().Equal("House");
+        cottage.HasPlotElsewhere.Should().BeTrue();
+
+        forOwner.Should().ContainSingle(record => record.Description == "HARDWARE STORE").Which.Shares.Select(share => (share.Plot.NameIn(Household.Together.Id), share.Amount)).Should().Equal(("Everyday: Car", -22.51m), ("House", -22.50m));
+        forOwner.Should().OnlyContain(record => !record.HasPartElsewhere);
     }
 
     [Fact]
@@ -136,7 +166,7 @@ public class HouseholdMembersTests(HouseholdDatabase shared, DatabaseFixture dat
     // A record's parts as the services hand them to somebody, by the plots' names.
     private static async Task<List<(string Plot, decimal Amount)>> PartsOfAsync(ServiceProvider services, Household household, Record record, CancellationToken token)
     {
-        var records = await services.GetRequiredService<RecordService>().GetPoolRecordsAsync(household.Together.Id, new RecordFilter(), token);
+        var records = await services.GetRequiredService<RecordQueries>().GetPoolRecordsAsync(household.Together.Id, new RecordFilter(), token);
 
         return [.. records.Single(handed => handed.Id == record.Id).Shares.Select(share => (household.PlotName(share.PlotId), share.Amount))];
     }

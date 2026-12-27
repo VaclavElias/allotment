@@ -46,7 +46,7 @@
                             <ListRow @key="@($"row-{index}")">
                                 <Lead><span class="fg-2 flex-shrink-0">@RecordText.Day(row.Date)</span></Lead>
                                 <ChildContent>@row.Description</ChildContent>
-                                <Trailing>@(new Money(row.Amount, Account.Currency))</Trailing>
+                                <Trailing>@(new Money(row.Amount, BankAccount.Currency))</Trailing>
                             </ListRow>
                         }
                     </div>
@@ -72,21 +72,19 @@
                 <h3 class="fs-sm fw-semibold mb-0">Read before</h3>
 
                 <div class="list-group fs-sm">
-                    @foreach (var standing in _imports)
+                    @foreach (var import in _imports)
                     {
-                        var import = standing.Import;
-
                         if (_takingBackId == import.Id)
                         {
                             <div class="list-group-item py-3" @key="@($"take-back-{import.Id}")">
-                                <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" ConfirmText="Take back" OnConfirm="() => TakeBackAsync(import.Id)" OnCancel="() => _takingBackId = null">Take this statement back, with @Plural.Of(standing.Records, "record", "records")? What was said of them goes with them.</ConfirmDelete>
+                                <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" ConfirmText="Take back" OnConfirm="() => TakeBackAsync(import.Id)" OnCancel="() => _takingBackId = null">Take this statement back, with @Plural.Of(import.Records, "record", "records")? What was said of them goes with them.</ConfirmDelete>
                             </div>
                         }
                         else
                         {
                             <ListRow NoteClass="text-truncate" @key="@($"import-{import.Id}")">
                                 <ChildContent>@DaysText(import)</ChildContent>
-                                <Note>@import.Reader · @Plural.Of(standing.Records, "record", "records") · read on @ReadOnText(import)</Note>
+                                <Note>@import.Reader · @Plural.Of(import.Records, "record", "records") · read on @ReadOnText(import)</Note>
                                 <Actions><button type="button" class="btn-text theme-secondary btn-xs flex-shrink-0" @onclick="() => _takingBackId = import.Id">Take back</button></Actions>
                             </ListRow>
                         }

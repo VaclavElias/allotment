@@ -56,7 +56,7 @@
 
         <div class="dialog-footer">
             <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
-            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || !IsComplete)">@(Standing is null ? "Add" : "Save")</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || !IsComplete)">@(BankAccount is null ? "Add" : "Save")</button>
         </div>
     </form>
 </ModalDialog>

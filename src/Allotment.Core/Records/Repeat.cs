@@ -11,8 +11,8 @@ namespace Allotment.Core;
 /// <param name="IntervalMonths">How many months lie between two of them.</param>
 /// <param name="StartsOn">The first date: the month of the first record, on the day most of them came on.</param>
 /// <param name="Records">The records it was seen with, the oldest first.</param>
-/// <param name="PlotId">The plot the records were given to, where it is one and the same; null otherwise.</param>
-public sealed record Repeat(PlannedLineKind Kind, string Words, decimal Amount, string Currency, int IntervalMonths, DateOnly StartsOn, IReadOnlyList<Record> Records, int? PlotId)
+/// <param name="PlotId">The plot the records were given to, where it is one and the same and the user sees every part of theirs; null otherwise.</param>
+public sealed record Repeat(PlannedLineKind Kind, string Words, decimal Amount, string Currency, int IntervalMonths, DateOnly StartsOn, IReadOnlyList<RepeatedRecord> Records, int? PlotId)
 {
     /// <summary>
     /// A name for the line, made of the words.

@@ -14,7 +14,7 @@ public partial class StatementDialog(StatementImportService importService, Today
     private const int RowsShown = 5;
 
     private ModalDialog? _dialog;
-    private List<ImportStanding>? _imports;
+    private List<ImportSummary>? _imports;
     private byte[]? _file;
     private StatementPreview? _preview;
     private string? _error;
@@ -30,7 +30,7 @@ public partial class StatementDialog(StatementImportService importService, Today
     /// change its pool is shown the dialog.
     /// </summary>
     [Parameter, EditorRequired]
-    public required AccountStanding Standing { get; set; }
+    public required BankAccountSummary BankAccount { get; set; }
 
     /// <summary>
     /// Raised with the import when a statement's rows were added.
@@ -41,15 +41,13 @@ public partial class StatementDialog(StatementImportService importService, Today
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
-    private Account Account => Standing.Account;
-
-    private string Title => $"Statements of {Account.Name}";
+    private string Title => $"Statements of {BankAccount.Name}";
 
     private bool CanAdd => !_isAdding && _file is not null && _preview is { NewRows.Count: > 0 };
 
     private string AddText => _preview is { NewRows.Count: > 0 } preview ? $"Add {Plural.Of(preview.NewRows.Count, "row", "rows")}" : "Add the new rows";
 
-    protected override async Task OnInitializedAsync() => _imports = await importService.GetAccountImportsAsync(Account.Id, DisposalToken);
+    protected override async Task OnInitializedAsync() => _imports = await importService.GetAccountImportsAsync(BankAccount.Id, DisposalToken);
 
     private static string FileText(StatementPreview preview) => preview is { FirstDate: { } first, LastDate: { } last }
         ? $"{preview.Reader}: {Plural.Of(preview.RowsRead, "row", "rows")}, from {ScheduleText.Date(first)} to {ScheduleText.Date(last)}."
@@ -73,19 +71,19 @@ public partial class StatementDialog(StatementImportService importService, Today
 
     private string HoldsText(StatementPreview preview)
     {
-        var after = new Money(preview.HoldsAfter, Account.Currency);
+        var after = new Money(preview.HoldsAfter, BankAccount.Currency);
 
         if (preview.SaysBalance) return $"The statement says what the account held after its last row, so the account will hold {after}.";
 
         return preview.HoldsAfter == preview.HoldsNow
             ? $"The account goes on holding {after}: these rows are of days that are in it already."
-            : $"The account holds {new Money(preview.HoldsNow, Account.Currency)} and will hold {after} with these rows.";
+            : $"The account holds {new Money(preview.HoldsNow, BankAccount.Currency)} and will hold {after} with these rows.";
     }
 
     // The day a statement was read on, in the app's zone: the row keeps the instant.
-    private string ReadOnText(StatementImport import) => ScheduleText.Date(today.DateOf(import.ImportedAt));
+    private string ReadOnText(ImportSummary import) => ScheduleText.Date(today.DateOf(import.ImportedAt));
 
-    private static string DaysText(StatementImport import) => import is { FirstDate: { } first, LastDate: { } last }
+    private static string DaysText(ImportSummary import) => import is { FirstDate: { } first, LastDate: { } last }
         ? first == last ? ScheduleText.Date(first) : $"{ScheduleText.Date(first)} to {ScheduleText.Date(last)}"
         : "No rows";
 
@@ -111,7 +109,7 @@ public partial class StatementDialog(StatementImportService importService, Today
             await stream.CopyToAsync(memory, DisposalToken);
 
             var file = memory.ToArray();
-            _preview = await importService.GetPreviewAsync(Account.Id, file, DisposalToken);
+            _preview = await importService.GetPreviewAsync(BankAccount.Id, file, DisposalToken);
 
             if (_preview is null)
             {
@@ -142,7 +140,7 @@ public partial class StatementDialog(StatementImportService importService, Today
 
         try
         {
-            var import = await importService.CreateAsync(Account.Id, file, DisposalToken);
+            var import = await importService.CreateAsync(BankAccount.Id, file, DisposalToken);
 
             if (import is not null) await OnAdded.InvokeAsync(import);
         }
@@ -162,13 +160,13 @@ public partial class StatementDialog(StatementImportService importService, Today
         await importService.DeleteAsync(importId, DisposalToken);
 
         _takingBackId = null;
-        _imports = await importService.GetAccountImportsAsync(Account.Id, DisposalToken);
+        _imports = await importService.GetAccountImportsAsync(BankAccount.Id, DisposalToken);
 
         if (_file is not { } file) return;
 
         try
         {
-            _preview = await importService.GetPreviewAsync(Account.Id, file, DisposalToken);
+            _preview = await importService.GetPreviewAsync(BankAccount.Id, file, DisposalToken);
         }
         catch (StatementRefusedException exception)
         {

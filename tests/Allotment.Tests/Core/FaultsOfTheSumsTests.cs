@@ -169,7 +169,7 @@ public class FaultsOfTheSumsTests
         var turned = new Record { Amount = 5m, Date = _day, Explanation = RecordExplanation.Line, Description = "made up" };
 
         RecordExplaining.Fits(RecordExplanation.Line, turned.Amount, PlannedLineKind.Commitment).Should().BeFalse();
-        RecordExplaining.IsOpen(turned).Should().BeFalse();
+        RecordExplaining.IsOpen(turned.Explanation, turned.Amount).Should().BeFalse();
     }
 
     // What the plot of the second pool is given in a month, by a rule of the first pool for a quarter of its income.

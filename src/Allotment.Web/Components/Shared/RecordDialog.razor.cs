@@ -20,13 +20,13 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     /// The pool's accounts, of which a new record goes into one.
     /// </summary>
     [Parameter, EditorRequired]
-    public required IReadOnlyList<AccountStanding> Accounts { get; set; }
+    public required IReadOnlyList<BankAccountSummary> Accounts { get; set; }
 
     /// <summary>
-    /// The record to change, as <see cref="RecordService"/> gave it, with its account; null for a new one.
+    /// The record to change, as <see cref="RecordQueries"/> gave it; null for a new one.
     /// </summary>
     [Parameter]
-    public Record? Record { get; set; }
+    public RecordSummary? Record { get; set; }
 
     /// <summary>
     /// The day a new record starts with: today, or a day of the month the list shows.
@@ -53,27 +53,30 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     private string Title => Record is null ? "New record" : "Record";
 
     // What a statement said is the bank's: such a record takes only a note.
-    private bool IsFromStatement => Record is { RowKey: not null };
+    private bool IsFromStatement => Record is { IsFromStatement: true };
 
-    private Account? ChosenAccount => Record?.Account ?? Accounts.FirstOrDefault(standing => standing.Account.Id == _accountId)?.Account;
+    private BankAccountSummary? ChosenAccount => Accounts.FirstOrDefault(account => account.Id == _accountId);
 
-    private string Currency => ChosenAccount?.Currency ?? Currencies.Euro;
+    // A record says its own account's currency and name, so both are there whatever the accounts listed are.
+    private string Currency => Record?.Currency ?? ChosenAccount?.Currency ?? Currencies.Euro;
 
-    private bool IsComplete => IsFromStatement || (!string.IsNullOrWhiteSpace(_description) && _amount > 0 && ChosenAccount is not null);
+    private string? AccountName => Record?.BankAccountName ?? ChosenAccount?.Name;
+
+    private bool IsComplete => IsFromStatement || (!string.IsNullOrWhiteSpace(_description) && _amount > 0 && AccountName is not null);
 
     // The values are taken once, so a parent that renders again does not undo what is being typed.
     protected override void OnInitialized()
     {
         _date = Day;
-        _accountId = Accounts.FirstOrDefault(standing => standing.Account.Id == AccountId)?.Account.Id ?? (Accounts.Count > 0 ? Accounts[0].Account.Id : 0);
+        _accountId = Accounts.FirstOrDefault(account => account.Id == AccountId)?.Id ?? (Accounts.Count > 0 ? Accounts[0].Id : 0);
 
         if (Record is not { } record) return;
 
         _description = record.Description;
         _isIn = record.Amount > 0;
-        _amount = Currencies.Round(Math.Abs(record.Amount), record.Account?.Currency ?? Currencies.Euro);
+        _amount = Currencies.Round(Math.Abs(record.Amount), record.Currency);
         _date = record.Date;
-        _accountId = record.AccountId;
+        _accountId = record.BankAccountId;
         _note = record.Note ?? "";
     }
 

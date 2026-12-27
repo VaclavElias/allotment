@@ -13,15 +13,11 @@ public static class RecordExplaining
     public static RecordExplanation StartsAs(decimal amount) => amount > 0 ? RecordExplanation.Income : RecordExplanation.None;
 
     /// <summary>
-    /// Whether the record is still as it started: money out that is not explained, or money in that is the
-    /// income it began as. Only such a record is taken by a rule or offered a planned line.
+    /// Whether a record that was said to be this, of this amount, is still as it started: money out that is
+    /// not explained, or money in that is the income it began as. Only such a record is taken by a rule or
+    /// offered a planned line.
     /// </summary>
-    public static bool IsOpen(Record record)
-    {
-        ArgumentNullException.ThrowIfNull(record);
-
-        return record.Explanation == StartsAs(record.Amount);
-    }
+    public static bool IsOpen(RecordExplanation explanation, decimal amount) => explanation == StartsAs(amount);
 
     /// <summary>
     /// Whether a record of this amount can be explained in this way: only money in is income, an income is
@@ -72,7 +68,8 @@ public static class RecordExplaining
     /// The ties among a pool's rules, over the records given by their descriptions and amounts: two rules
     /// that find one record by phrases as long, are as particular about its direction and lead to different
     /// places, so that only their order in the pool says which takes it. Each pair of rules is there once,
-    /// with the first description it was seen on and how many records it is about.
+    /// by the rules' ids, with the first description it was seen on and how many records it is about, in the
+    /// order of the rules in the pool.
     /// </summary>
     public static IReadOnlyList<RuleTie> Ties(IEnumerable<RecordRule> rules, IEnumerable<(string Description, decimal Amount)> records)
     {
@@ -83,7 +80,7 @@ public static class RecordExplaining
 
         if (pool.Count < 2) return [];
 
-        Dictionary<(int Taking, int Other), RuleTie> ties = [];
+        Dictionary<(int Taking, int Other), (RuleTie Tie, RecordRule Taking, RecordRule Other)> ties = [];
 
         foreach (var same in records.GroupBy(record => (record.Description, IsIn: record.Amount > 0)))
         {
@@ -97,13 +94,18 @@ public static class RecordExplaining
 
                 var key = (taking.Id, other.Rule.Id);
 
-                ties[key] = ties.TryGetValue(key, out var tie)
-                    ? tie with { Records = tie.Records + same.Count() }
-                    : new RuleTie(taking, takingPhrase, other.Rule, other.Phrase, same.Key.Description, same.Count());
+                ties[key] = ties.TryGetValue(key, out var seen)
+                    ? seen with { Tie = seen.Tie with { Records = seen.Tie.Records + same.Count() } }
+                    : (new RuleTie(taking.Id, takingPhrase, other.Rule.Id, other.Phrase, same.Key.Description, same.Count()), taking, other.Rule);
             }
         }
 
-        return [.. ties.Values.OrderBy(tie => tie.Taking.Position).ThenBy(tie => tie.Taking.Id).ThenBy(tie => tie.Other.Position).ThenBy(tie => tie.Other.Id)];
+        return [.. ties.Values
+            .OrderBy(seen => seen.Taking.Position)
+            .ThenBy(seen => seen.Taking.Id)
+            .ThenBy(seen => seen.Other.Position)
+            .ThenBy(seen => seen.Other.Id)
+            .Select(seen => seen.Tie)];
     }
 
     // The rules that find a record and fit it, each with the phrase it found it by, the one that takes it

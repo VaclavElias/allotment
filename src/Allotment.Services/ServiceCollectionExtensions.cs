@@ -55,6 +55,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PoolService>();
         services.AddScoped<ProjectionService>();
         services.AddScoped<RateService>();
+        services.AddScoped<RecordQueries>();
         services.AddScoped<RecordService>();
         services.AddScoped<RecordedService>();
         services.AddScoped<ComparisonService>();

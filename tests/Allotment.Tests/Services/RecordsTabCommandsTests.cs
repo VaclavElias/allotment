@@ -4,7 +4,8 @@ namespace Allotment.Tests.Services;
 /// How many commands each call behind a pool's Records tab sends to the database, as it is today, counted on
 /// the made-up household as its owner. A change that adds a command to a call, or takes one away, changes its
 /// number here and says so. How often the page makes each call is not seen here: that is counted from the log
-/// of a running app.
+/// of a running app. The tab bar alone counts the unexplained, and the rules come with their counts and their
+/// ties in one call.
 /// </summary>
 public class RecordsTabCommandsTests(HouseholdDatabase shared, DatabaseFixture database) : IClassFixture<HouseholdDatabase>, IClassFixture<DatabaseFixture>
 {
@@ -27,8 +28,8 @@ public class RecordsTabCommandsTests(HouseholdDatabase shared, DatabaseFixture d
             await CountedAsync(count, "what deleting it would take", () => pools.GetDeletionCountsAsync(poolId, token)),
             await CountedAsync(count, "its months ahead", () => projections.GetPoolAsync(poolId, token: token)),
             await CountedAsync(count, "the summary currency", () => projections.GetSummaryCurrencyAsync(token)),
-            await CountedAsync(count, "the unexplained, for the tab's badge", () => services.GetRequiredService<RecordService>().GetUnexplainedCountAsync(poolId, token)),
-            await CountedAsync(count, "the rules that meet, for the tab's badge", () => services.GetRequiredService<RecordRuleService>().GetTiesAsync(poolId, token))
+            await CountedAsync(count, "the unexplained, for the tab's badge", () => services.GetRequiredService<RecordQueries>().GetUnexplainedCountAsync(poolId, token)),
+            await CountedAsync(count, "the rules that meet, for the tab's badge", () => services.GetRequiredService<RecordRuleService>().GetTieCountAsync(poolId, token))
         ];
 
         sent.Should().Equal(
@@ -48,28 +49,30 @@ public class RecordsTabCommandsTests(HouseholdDatabase shared, DatabaseFixture d
         var count = new CommandCount();
         await using var services = Household.SignIn(Household.Owner, count);
         var poolId = Household.Together.Id;
-        var records = services.GetRequiredService<RecordService>();
+        var records = services.GetRequiredService<RecordQueries>();
         var june = new Month(Household.Year, 6);
 
         List<string> sent =
         [
             await CountedAsync(count, "the accounts", () => services.GetRequiredService<BankAccountService>().GetPoolAccountsAsync(poolId, token)),
-            await CountedAsync(count, "the unexplained", () => records.GetUnexplainedCountAsync(poolId, token)),
             await CountedAsync(count, "the lines offered", () => records.GetLineOffersAsync(poolId, token)),
             await CountedAsync(count, "the records that repeat", () => records.GetRepeatsAsync(poolId, token)),
             await CountedAsync(count, "the records of a month", () => records.GetPoolRecordsAsync(poolId, new RecordFilter { Month = june }, token)),
             await CountedAsync(count, "the unexplained records", () => records.GetPoolRecordsAsync(poolId, new RecordFilter { IsUnexplained = true }, token)),
-            await CountedAsync(count, "the records of a search", () => records.GetPoolRecordsAsync(poolId, new RecordFilter { Search = "gym", Direction = RecordDirection.Out }, token))
+            await CountedAsync(count, "the records of a search", () => records.GetPoolRecordsAsync(poolId, new RecordFilter { Search = "gym", Direction = RecordDirection.Out }, token)),
+            await CountedAsync(count, "the records of a plot", () => records.GetPoolRecordsAsync(poolId, new RecordFilter { Search = "plot:house" }, token))
         ];
 
+        // A list is the records with their parts in one command, and the plots the user sees in another
+        // where a record of the list names a plot; a search by a plot or an account reads the names first.
         sent.Should().Equal(
             "the accounts: 1",
-            "the unexplained: 1",
             "the lines offered: 2",
             "the records that repeat: 2",
-            "the records of a month: 4",
-            "the unexplained records: 4",
-            "the records of a search: 4");
+            "the records of a month: 2",
+            "the unexplained records: 1",
+            "the records of a search: 1",
+            "the records of a plot: 3");
     }
 
     [Fact]
@@ -83,15 +86,14 @@ public class RecordsTabCommandsTests(HouseholdDatabase shared, DatabaseFixture d
 
         List<string> sent =
         [
-            await CountedAsync(count, "the rules", () => rules.GetPoolRulesAsync(poolId, token)),
-            await CountedAsync(count, "the rules that meet", () => rules.GetTiesAsync(poolId, token)),
-            await CountedAsync(count, "the records each rule explained", () => rules.GetRecordCountsAsync(poolId, token))
+            await CountedAsync(count, "the rules, with their counts and their ties", () => rules.GetPoolRulesAsync(poolId, token)),
+            await CountedAsync(count, "what the map says of records and rules", () => services.GetRequiredService<RecordQueries>().GetUsesAsync(poolId, token))
         ];
 
+        // The rules, the records they are counted and tied over, and the plots they lead to that the user sees.
         sent.Should().Equal(
-            "the rules: 1",
-            "the rules that meet: 2",
-            "the records each rule explained: 2");
+            "the rules, with their counts and their ties: 3",
+            "what the map says of records and rules: 3");
     }
 
     [Fact]

@@ -2,7 +2,6 @@ namespace Allotment.Tests.Core;
 
 public class RepeatsTests
 {
-    private static readonly Account _current = new() { Id = 1, Name = "Current", Currency = "GBP" };
     private static readonly DateOnly _today = new(2027, 4, 20);
 
     [Theory]
@@ -25,7 +24,7 @@ public class RepeatsTests
     [Fact]
     public void RecordsThatShareTheirWordsAMonthApart_AreARepeat_WithTheLastAmountAndTheDayMostCameOn()
     {
-        Record[] records =
+        CandidateRecord[] records =
         [
             Row(1, new DateOnly(2027, 1, 12), "A MADE-UP GYM 12JAN27", -40m),
             Row(2, new DateOnly(2027, 2, 12), "A MADE-UP GYM 12FEB27", -40m, plotId: 7),
@@ -46,7 +45,7 @@ public class RepeatsTests
     [Fact]
     public void WhatComesEveryThreeMonths_AndMoneyIn_AreFound_AndAMissedPaymentDoesNotHideARepeat()
     {
-        Record[] records =
+        CandidateRecord[] records =
         [
             Row(1, new DateOnly(2026, 7, 1), "A MADE-UP INSURER", -90m),
             Row(2, new DateOnly(2026, 10, 1), "A MADE-UP INSURER", -90m),
@@ -68,7 +67,7 @@ public class RepeatsTests
     [Fact]
     public void OneSupplierWithTwoBills_IsTwoRepeats_ToldApartByTheAmount()
     {
-        Record[] records =
+        CandidateRecord[] records =
         [
             Row(1, new DateOnly(2027, 1, 5), "A MADE-UP NETWORK", -32m),
             Row(2, new DateOnly(2027, 1, 5), "A MADE-UP NETWORK", -12m),
@@ -84,7 +83,7 @@ public class RepeatsTests
     [Fact]
     public void LeftOut_AreTooFew_WhatStopped_WhatALineLooksLikeAlready_AndWhatPaysALineOrIsATransfer()
     {
-        Record[] gym =
+        CandidateRecord[] gym =
         [
             Row(1, new DateOnly(2027, 2, 12), "A MADE-UP GYM", -40m),
             Row(2, new DateOnly(2027, 3, 12), "A MADE-UP GYM", -40m),
@@ -103,23 +102,60 @@ public class RepeatsTests
     [Fact]
     public void OneRecord_StartsALineOfEveryMonthFromItsDay_OutOfThePlotItWasGivenTo()
     {
-        var record = Row(1, new DateOnly(2027, 3, 9), "HILL BOOKSHOP 0903", -12.99m, plotId: 4);
+        var plot = new NamedPlot(4, 1, "Books", "Everyday", null);
+        var record = new RecordSummary
+        {
+            Id = 1,
+            BankAccountId = 1,
+            BankAccountName = "Current",
+            PoolId = 1,
+            Currency = "GBP",
+            Date = new DateOnly(2027, 3, 9),
+            Description = "HILL BOOKSHOP 0903",
+            Amount = -12.99m,
+            Explanation = RecordExplanation.Plots,
+            Shares = [new RecordPart(plot, 1m, -12.99m)]
+        };
 
         Repeats.Of(record).Should().BeEquivalentTo(new { Kind = PlannedLineKind.Commitment, Words = "HILL BOOKSHOP", Amount = 12.99m, Currency = "GBP", IntervalMonths = 1, StartsOn = new DateOnly(2027, 3, 9), PlotId = (int?)4 });
-        Repeats.CanBePlanned(record).Should().BeTrue();
-        Repeats.CanBePlanned(Row(2, record.Date, "A REFUND", 5m, RecordExplanation.Plots)).Should().BeFalse("money that came back into a plot is no income");
+        record.CanBePlanned.Should().BeTrue();
+        Repeats.CanBePlanned(5m, RecordExplanation.Plots).Should().BeFalse("money that came back into a plot is no income");
+    }
+
+    [Fact]
+    public void APartGivenToAPoolTheUserDoesNotSee_NamesNoPlotForTheLine()
+    {
+        var plot = new NamedPlot(4, 1, "Books", "Everyday", null);
+        var record = new RecordSummary
+        {
+            Id = 1,
+            BankAccountId = 1,
+            BankAccountName = "Current",
+            PoolId = 1,
+            Currency = "GBP",
+            Date = new DateOnly(2027, 3, 9),
+            Description = "HILL BOOKSHOP 0903",
+            Amount = -12.99m,
+            Explanation = RecordExplanation.Plots,
+            Shares = [new RecordPart(plot, 1m, -6.50m)],
+            HasPartElsewhere = true
+        };
+        CandidateRecord[] gym =
+        [
+            Row(1, new DateOnly(2027, 2, 12), "A MADE-UP GYM", -40m, plotId: 7),
+            Row(2, new DateOnly(2027, 3, 12), "A MADE-UP GYM", -40m, plotId: 7) with { HasPartElsewhere = true },
+            Row(3, new DateOnly(2027, 4, 12), "A MADE-UP GYM", -40m, plotId: 7)
+        ];
+
+        // The one plot that is seen is not the whole of where the money went.
+        Repeats.Of(record).PlotId.Should().BeNull();
+        Repeats.Among(gym, [], _today).Should().ContainSingle().Which.PlotId.Should().BeNull();
     }
 
     // A record of the one account: money out nobody explained, or given to a plot where one is named.
-    private static Record Row(int id, DateOnly date, string description, decimal amount, RecordExplanation? explanation = null, int? plotId = null)
-    {
-        var record = new Record { Id = id, Date = date, Description = description, Amount = amount, Account = _current, Explanation = explanation ?? (plotId is null ? RecordExplanation.None : RecordExplanation.Plots) };
-
-        if (plotId is { } plot)
+    private static CandidateRecord Row(int id, DateOnly date, string description, decimal amount, RecordExplanation? explanation = null, int? plotId = null) =>
+        new(id, date, description, amount, "GBP", explanation ?? (plotId is null ? RecordExplanation.None : RecordExplanation.Plots))
         {
-            record.Shares.Add(new RecordShare { PlotId = plot });
-        }
-
-        return record;
-    }
+            PlotIds = plotId is { } plot ? [plot] : []
+        };
 }

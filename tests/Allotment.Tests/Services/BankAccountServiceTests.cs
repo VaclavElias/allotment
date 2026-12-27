@@ -31,8 +31,8 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         changes.Should().Be(2);
 
         var accounts = await accountService.GetPoolAccountsAsync(pool.Id, token);
-        accounts.Select(standing => standing.Account.Name).Should().Equal("Current", "Savings");
-        accounts[0].Should().BeEquivalentTo(new { Balance = 1250.46m, Records = 0, LastDate = (DateOnly?)null });
+        accounts.Select(account => account.Name).Should().Equal("Current", "Savings");
+        accounts[0].Should().BeEquivalentTo(new { Id = current.Id, PoolId = pool.Id, Currency = "GBP", Balance = 1250.46m, Records = 0, LastDate = (DateOnly?)null, Holds = new Money(1250.46m, "GBP") });
     }
 
     [Theory]
@@ -55,7 +55,7 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
 
         await create.Should().ThrowAsync<ArgumentException>();
         await update.Should().ThrowAsync<ArgumentException>();
-        (await accountService.GetPoolAccountsAsync(pool.Id, token)).Should().ContainSingle().Which.Account.Name.Should().Be("Existing");
+        (await accountService.GetPoolAccountsAsync(pool.Id, token)).Should().ContainSingle().Which.Name.Should().Be("Existing");
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         var corrected = (await accountService.GetPoolAccountsAsync(pool.Id, token)).Single();
         corrected.Balance.Should().Be(2000m);
         corrected.Records.Should().Be(4);
-        corrected.Account.Should().BeEquivalentTo(new { Name = "Current account", NumberEnd = "0042", StatedBalance = 2000m, StatedOn = new DateOnly(2027, 2, 3) });
+        corrected.Should().BeEquivalentTo(new { Name = "Current account", NumberEnd = "0042", StatedBalance = 2000m, StatedOn = new DateOnly(2027, 2, 3) });
 
         // A record of an earlier day that is typed in late moves nothing, and one of a later day does.
         await recordService.CreateAsync(account.Id, RecordInput(new DateOnly(2027, 2, 1), "Forgotten", -5m), token);
@@ -144,7 +144,7 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         var act = () => accountService.UpdateAsync(account.Id, Input("Current", currency: "GBP"), token);
 
         (await act.Should().ThrowAsync<ArgumentException>()).WithMessage("*keeps its currency*EUR*");
-        (await accountService.GetPoolAccountsAsync(pool.Id, token)).Single().Account.Currency.Should().Be("EUR");
+        (await accountService.GetPoolAccountsAsync(pool.Id, token)).Single().Currency.Should().Be("EUR");
     }
 
     [Fact]
@@ -228,7 +228,7 @@ public class BankAccountServiceTests(DatabaseFixture database) : IClassFixture<D
         (await strangerAccounts.GetPoolAccountsAsync(pool.Id, token)).Should().BeEmpty();
 
         var forViewer = await viewerAccounts.GetPoolAccountsAsync(pool.Id, token);
-        forViewer.Select(standing => standing.Account.Name).Should().Equal("The current account", "Savings");
+        forViewer.Select(account => account.Name).Should().Equal("The current account", "Savings");
         forViewer[0].Balance.Should().Be(150m);
     }
 

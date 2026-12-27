@@ -4,45 +4,72 @@ namespace Allotment.Services;
 /// Reads, creates, changes and deletes the record rules of the pools the signed-in user has access to (D45),
 /// and runs them: over the records nobody said anything of when a rule is made or given other words, and over
 /// the new rows of a statement. A rule's text is one phrase or several with commas between them.
-/// A rule is changed by the owner and the editors of its pool.
+/// A rule is changed by the owner and the editors of its pool. What is read is a read model, which says where
+/// a rule leads as far as the user sees it (D66).
 /// </summary>
 public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes)
 {
     /// <summary>
-    /// Returns the rules of a pool the user has access to, by their text, each with the line or the plot it
-    /// leads to.
+    /// Returns the rules of a pool the user has access to as its Rules tab shows them, read in one go: the
+    /// rules by their text, each with the line or the plot it leads to and with how many of the pool's
+    /// records it finds that are explained as it says, whoever said so, and the ties among them, two rules
+    /// that find one record by phrases as long and lead to different places. A plot of a pool the user has
+    /// no access to is not named: the rule says that it leads elsewhere.
     /// </summary>
-    public async Task<List<RecordRule>> GetPoolRulesAsync(int poolId, CancellationToken token = default)
+    public async Task<RecordRuleList> GetPoolRulesAsync(int poolId, CancellationToken token = default)
     {
         var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        return await context.RecordRules.AsNoTracking()
+        var rules = await RulesOfAsync(context, userId, poolId, token);
+
+        if (rules.Count == 0) return RecordRuleList.Empty;
+
+        var records = await context.Records.AsNoTracking()
             .VisibleTo(userId)
-            .Where(rule => rule.PoolId == poolId)
-            .Include(rule => rule.Line)
-            .Include(rule => rule.Plot!)
-            .ThenInclude(plot => plot.Pool)
-            .OrderBy(rule => rule.Contains)
-            .ThenBy(rule => rule.Id)
+            .Where(record => record.Account!.PoolId == poolId)
+            .Select(record => new { record.Description, record.Amount, record.Explanation, record.PlannedLineId, PlotIds = record.Shares.Select(share => share.PlotId).ToList() })
             .ToListAsync(token);
+
+        var seen = await Summaries.SeenPlotsAsync(context, userId, [.. rules.Select(rule => rule.PlotId).OfType<int>().Distinct()], token);
+        var explained = records.Where(record => record.Explanation != RecordExplanation.None).ToList();
+
+        var summaries = rules.Select(rule =>
+        {
+            var pattern = RecordPattern.Of(rule);
+
+            return new RecordRuleSummary
+            {
+                Id = rule.Id,
+                PoolId = rule.PoolId,
+                Contains = rule.Contains,
+                Direction = rule.Direction,
+                Explanation = rule.Explanation,
+                Line = rule.Line is { } line ? new NamedLine(line.Id, line.Name) : null,
+                Plot = rule.PlotId is { } plotId ? seen.GetValueOrDefault(plotId) : null,
+                IsElsewhere = rule.PlotId is { } ledTo && !seen.ContainsKey(ledTo),
+                Records = explained.Count(record => RecordExplaining.IsAs(rule, record.Explanation, record.PlannedLineId, record.PlotIds) && pattern.Matches(record.Description, record.Amount))
+            };
+        });
+
+        return new RecordRuleList([.. summaries], RecordExplaining.Ties(rules, records.Select(record => (record.Description, record.Amount))));
     }
 
     /// <summary>
-    /// Returns the ties among the rules of a pool the user has access to, over the pool's records: two rules
-    /// that find one record by phrases as long and lead to different places, each with the line or the plot
-    /// it leads to.
+    /// Returns how many ties there are among the rules of a pool the user has access to, over the pool's
+    /// records, for the badge of the Rules tab: pairs of rules that find one record by phrases as long and
+    /// lead to different places.
     /// </summary>
-    public async Task<List<RuleTie>> GetTiesAsync(int poolId, CancellationToken token = default)
+    public async Task<int> GetTieCountAsync(int poolId, CancellationToken token = default)
     {
-        var rules = await GetPoolRulesAsync(poolId, token);
-
-        if (rules.Count < 2) return [];
-
         var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
+
+        var rules = await RulesOfAsync(context, userId, poolId, token);
+
+        if (rules.Count < 2) return 0;
 
         var records = await context.Records.AsNoTracking()
             .VisibleTo(userId)
@@ -50,35 +77,7 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
             .Select(record => new { record.Description, record.Amount })
             .ToListAsync(token);
 
-        return [.. RecordExplaining.Ties(rules.OrderBy(rule => rule.Position), records.Select(record => (record.Description, record.Amount)))];
-    }
-
-    /// <summary>
-    /// Returns for each rule of a pool the user has access to, by the rule's id, how many of the pool's
-    /// records it finds that are explained as it says, whoever said so: the rule, another one or the user.
-    /// </summary>
-    public async Task<Dictionary<int, int>> GetRecordCountsAsync(int poolId, CancellationToken token = default)
-    {
-        var rules = await GetPoolRulesAsync(poolId, token);
-
-        if (rules.Count == 0) return [];
-
-        var userId = currentUser.GetId();
-
-        await using var context = await contextFactory.CreateDbContextAsync(token);
-
-        var records = await context.Records.AsNoTracking()
-            .VisibleTo(userId)
-            .Where(record => record.Account!.PoolId == poolId && record.Explanation != RecordExplanation.None)
-            .Select(record => new { record.Description, record.Amount, record.Explanation, record.PlannedLineId, PlotIds = record.Shares.Select(share => share.PlotId).ToList() })
-            .ToListAsync(token);
-
-        return rules.ToDictionary(rule => rule.Id, rule =>
-        {
-            var pattern = RecordPattern.Of(rule);
-
-            return records.Count(record => RecordExplaining.IsAs(rule, record.Explanation, record.PlannedLineId, record.PlotIds) && pattern.Matches(record.Description, record.Amount));
-        });
+        return RecordExplaining.Ties(rules, records.Select(record => (record.Description, record.Amount))).Count;
     }
 
     /// <summary>
@@ -225,7 +224,7 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
 
         var explained = 0;
 
-        foreach (var record in records.Where(RecordExplaining.IsOpen))
+        foreach (var record in records.Where(record => RecordExplaining.IsOpen(record.Explanation, record.Amount)))
         {
             if (RecordExplaining.RuleFor(record.Description, record.Amount, rules) is not { } rule) continue;
 
@@ -242,6 +241,17 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
 
         return explained;
     }
+
+    // The rules of a pool the user has access to, by their text, each with its line: what the sums of
+    // explaining look at. Which plot a rule leads to is read apart, for the user (Summaries).
+    private static Task<List<RecordRule>> RulesOfAsync(AllotmentDbContext context, int userId, int poolId, CancellationToken token) =>
+        context.RecordRules.AsNoTracking()
+            .VisibleTo(userId)
+            .Where(rule => rule.PoolId == poolId)
+            .Include(rule => rule.Line)
+            .OrderBy(rule => rule.Contains)
+            .ThenBy(rule => rule.Id)
+            .ToListAsync(token);
 
     // Runs a pool's rules, as they are stored, over the records of the pool nobody said anything of.
     private static async Task RunAsync(AllotmentDbContext context, int userId, int poolId, CancellationToken token)

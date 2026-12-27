@@ -3,7 +3,8 @@
    menu, where a record with no planned line has "Plan this". A record nobody explained has "Explain" where the others say what they are, as a button that stands
    out, since it is what is left to do. The planned line a record pays leads to the pool's lines, with the
    leaves of the line's plots in their colours before it, and a plot a record is given to leads to its page.
-   Money out has a minus before it, and money in a plus and the colour of what went well. *@
+   A part that is given to a plot of a pool the user has no access to is "another pool", with no name and no
+   link. Money out has a minus before it, and money in a plus and the colour of what went well. *@
 <ListRow MenuLabel="@($"Settings of {Record.Description}")" ShowMenu="CanEdit" NoteClass="d-flex align-items-center column-gap-2">
     <Lead>
         @if (CanEdit)
@@ -19,21 +20,26 @@
         {
             <button type="button" class="record-explain btn-subtle theme-warning btn-sm rounded-pill flex-shrink-0" @onclick="OnExplain">Explain</button>
         }
-        else if (Record.Explanation == RecordExplanation.Plots && Record.Shares.Count > 0)
+        else if (Record.Explanation == RecordExplanation.Plots && (Record.Shares.Count > 0 || Record.HasPartElsewhere))
         {
             @foreach (var share in Record.Shares)
             {
                 <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"plots/{share.PlotId}")" title="Given to the plot, and paying no commitment" @key="share.PlotId">
-                    <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @PlotName(share)
+                    <ColourIcon Name="IconName.Leaf" Colour="share.Plot.Colour" Size="12" /> @share.Plot.NameIn(Record.PoolId)
                 </a>
+            }
+
+            @if (Record.HasPartElsewhere)
+            {
+                <span class="flex-shrink-0" title="Given to a plot of a pool you have no access to">@RecordRuleText.Elsewhere</span>
             }
         }
         else if (Record.Explanation == RecordExplanation.Line && Record.Line is { } line)
         {
             <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"pools/{line.PoolId}?tab=lines")" title="@LineTitle(line)">
-                @foreach (var share in line.Shares)
+                @foreach (var plot in line.Plots)
                 {
-                    <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" @key="share.PlotId" />
+                    <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" Size="12" @key="plot.Id" />
                 }
 
                 @* The mark of a schedule tells a record that pays a line from one given to a plot of the same name. *@
@@ -51,27 +57,26 @@
             <span class="text-truncate" title="@Record.Note">· @Rest</span>
         }
     </Note>
-    <Trailing><Amount Value="new Money(Record.Amount, Record.Account?.Currency ?? Currencies.Euro)" MarksIncome="true" /></Trailing>
+    <Trailing><Amount Value="Record.Money" MarksIncome="true" /></Trailing>
     <Menu>
         <button type="button" class="menu-item" @onclick="OnExplain"><Icon Name="IconName.Tag" /> Explain</button>
 
-        @if (Repeats.CanBePlanned(Record))
+        @if (Record.CanBePlanned)
         {
             <button type="button" class="menu-item" @onclick="OnPlan"><Icon Name="IconName.Repeat" /> Plan this</button>
         }
 
-        <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> @(Record.RowKey is null ? "Edit" : "Note")</button>
+        <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> @(Record.IsFromStatement ? "Note" : "Edit")</button>
         <button type="button" class="menu-item theme-danger" @onclick="OnDelete"><Icon Name="IconName.Trash" /> Delete</button>
     </Menu>
 </ListRow>
 
 @code {
     /// <summary>
-    /// The record, loaded with its account, its line with the line's shares and their plots, and its own
-    /// shares with their plots.
+    /// The record, as <see cref="RecordQueries"/> gave it.
     /// </summary>
     [Parameter, EditorRequired]
-    public required Record Record { get; set; }
+    public required RecordSummary Record { get; set; }
 
     /// <summary>
     /// True where the pool has more than one account, so a row says which it is in.
@@ -113,15 +118,20 @@
     public EventCallback OnDelete { get; set; }
 
     // A long note is cut where the row ends: the whole of it is in the row's title and in its dialog.
-    private string Rest => string.Join(" · ", new[] { ShowAccount ? Record.Account?.Name : null, Record.Note }.Where(part => part is not null));
+    private string Rest => string.Join(" · ", new[] { ShowAccount ? Record.BankAccountName : null, Record.Note }.Where(part => part is not null));
 
     // What the line is, for whoever points at it: a commitment with the plots it goes out of, or an income.
-    private static string LineTitle(PlannedLine line) => line.Kind == PlannedLineKind.Income
-        ? "A planned income of the pool"
-        : line.Shares.Count == 0 ? "A commitment of the pool" : $"A commitment, out of {string.Join(", ", line.Shares.Select(share => share.Plot?.Name))}";
+    private static string LineTitle(RecordLine line)
+    {
+        if (line.Kind == PlannedLineKind.Income) return "A planned income of the pool";
 
-    // A plot of another pool than the record's has its pool's name before its own.
-    private string PlotName(RecordShare share) => share.Plot is not { } plot
-        ? "A plot"
-        : plot.PoolId == Record.Account?.PoolId ? plot.Name : $"{plot.Pool?.Name}: {plot.Name}";
+        List<string> plots = [.. line.Plots.Select(plot => plot.Name)];
+
+        if (line.HasPlotElsewhere)
+        {
+            plots.Add("another pool");
+        }
+
+        return plots.Count == 0 ? "A commitment of the pool" : $"A commitment, out of {string.Join(", ", plots)}";
+    }
 }

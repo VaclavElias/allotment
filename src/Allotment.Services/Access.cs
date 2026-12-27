@@ -137,12 +137,6 @@ internal static class Access
             || import.Account.Pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor));
 
     /// <summary>
-    /// Loads a record's shares as the user sees them: those in plots of pools the user has access to.
-    /// </summary>
-    internal static IQueryable<Record> WithSharesFor(this IQueryable<Record> records, int userId) =>
-        records.Include(record => record.Shares.Where(share => share.Plot!.Pool!.OwnerId == userId || share.Plot.Pool.Members.Any(member => member.UserId == userId)));
-
-    /// <summary>
     /// Says on each pool what the user may do in it. The pools must have been loaded with the user's own membership.
     /// </summary>
     internal static void SetRoles(IEnumerable<Pool> pools, int userId)

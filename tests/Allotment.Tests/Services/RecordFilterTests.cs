@@ -1,7 +1,7 @@
 namespace Allotment.Tests.Services;
 
 /// <summary>
-/// Which records <see cref="RecordService.GetPoolRecordsAsync(int, RecordFilter, CancellationToken)"/> gives:
+/// Which records <see cref="RecordQueries.GetPoolRecordsAsync(int, RecordFilter, CancellationToken)"/> gives:
 /// a month's, every month's or the unexplained, money in or money out, and of these the ones a search finds.
 /// </summary>
 public class RecordFilterTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
@@ -17,6 +17,7 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
         var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
         var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
         var network = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
         var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 2, 3), "RIVER CAFE", -6.50m, token);
@@ -24,11 +25,11 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
 
         await recordService.ExplainAsync([network], ExplanationInput.Line(home.InternetId), token);
 
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Month = _january }, token)).Should().Equal(network, grocer);
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter(), token)).Should().Equal(pay, cafe, network, grocer);
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { IsUnexplained = true }, token)).Should().Equal(cafe, grocer);
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Month = _january, IsUnexplained = true }, token)).Should().Equal(grocer);
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Month = new Month(2027, 3) }, token)).Should().BeEmpty();
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Month = _january }, token)).Should().Equal(network, grocer);
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter(), token)).Should().Equal(pay, cafe, network, grocer);
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { IsUnexplained = true }, token)).Should().Equal(cafe, grocer);
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Month = _january, IsUnexplained = true }, token)).Should().Equal(grocer);
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Month = new Month(2027, 3) }, token)).Should().BeEmpty();
     }
 
     [Fact]
@@ -39,6 +40,7 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
         var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
         var water = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 10), "Vymyslená vodáreň a.s. - Trvalý príkaz - VS 0001", -30m, token);
         var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
         var network = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
@@ -48,19 +50,19 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         await recordService.ExplainAsync([network], ExplanationInput.Line(home.InternetId), token);
         await recordService.ExplainAsync([grocer], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
 
-        (await FoundAsync(recordService, home.PoolId, "vodaren", token)).Should().Equal(water);
-        (await FoundAsync(recordService, home.PoolId, "PRIKAZ  vymyslena", token)).Should().Equal([water], "each word is looked for by itself");
-        (await FoundAsync(recordService, home.PoolId, "vodaren grocer", token)).Should().BeEmpty("a record has every word");
-        (await FoundAsync(recordService, home.PoolId, "neighbours", token)).Should().Equal(cafe);
-        (await FoundAsync(recordService, home.PoolId, "internet", token)).Should().Equal(network);
-        (await FoundAsync(recordService, home.PoolId, "food", token)).Should().Equal(grocer);
-        (await FoundAsync(recordService, home.PoolId, "made-up", token)).Should().Equal(network);
-        (await FoundAsync(recordService, home.PoolId, "O%R", token)).Should().BeEmpty("a sign that stands for anything in the database is a sign here");
-        (await FoundAsync(recordService, home.PoolId, "   ", token)).Should().Equal(cafe, network, grocer, water);
+        (await FoundAsync(recordQueries, home.PoolId, "vodaren", token)).Should().Equal(water);
+        (await FoundAsync(recordQueries, home.PoolId, "PRIKAZ  vymyslena", token)).Should().Equal([water], "each word is looked for by itself");
+        (await FoundAsync(recordQueries, home.PoolId, "vodaren grocer", token)).Should().BeEmpty("a record has every word");
+        (await FoundAsync(recordQueries, home.PoolId, "neighbours", token)).Should().Equal(cafe);
+        (await FoundAsync(recordQueries, home.PoolId, "internet", token)).Should().Equal(network);
+        (await FoundAsync(recordQueries, home.PoolId, "food", token)).Should().Equal(grocer);
+        (await FoundAsync(recordQueries, home.PoolId, "made-up", token)).Should().Equal(network);
+        (await FoundAsync(recordQueries, home.PoolId, "O%R", token)).Should().BeEmpty("a sign that stands for anything in the database is a sign here");
+        (await FoundAsync(recordQueries, home.PoolId, "   ", token)).Should().Equal(cafe, network, grocer, water);
 
         // A search looks among what the filter asks for: a month, or the unexplained.
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Month = _january, Search = "r" }, token)).Should().Equal(network, grocer, water);
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { IsUnexplained = true, Search = "r" }, token)).Should().Equal(cafe, water);
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Month = _january, Search = "r" }, token)).Should().Equal(network, grocer, water);
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { IsUnexplained = true, Search = "r" }, token)).Should().Equal(cafe, water);
     }
 
     [Fact]
@@ -74,6 +76,7 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         var home = await NewHouseholdAsync(user.Id, token);
         var theirs = await NewHouseholdAsync(stranger.Id, token, plotName: "Holiday");
         var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
         var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
         var market = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "FOOD MARKET", -12m, token);
         var network = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
@@ -88,15 +91,15 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
             await context.SaveChangesAsync(token);
         }
 
-        (await FoundAsync(recordService, home.PoolId, "plot:food", token)).Should().Equal([cafe, grocer], "a record with the word in its description is not of the plot");
-        (await FoundAsync(recordService, home.PoolId, "PLOT:Foo", token)).Should().Equal(cafe, grocer);
-        (await FoundAsync(recordService, home.PoolId, "plot:bills", token)).Should().Equal([network], "it pays a commitment that goes out of the plot");
-        (await FoundAsync(recordService, home.PoolId, "plot:food grocer", token)).Should().Equal(grocer);
-        (await FoundAsync(recordService, home.PoolId, "plot:food > 10", token)).Should().Equal(grocer);
-        (await FoundAsync(recordService, home.PoolId, "plot:food plot:bills", token)).Should().BeEmpty("a record is given to each plot named");
-        (await FoundAsync(recordService, home.PoolId, "plot:holiday", token)).Should().BeEmpty("a plot of a pool the user does not see is not found by its name");
-        (await FoundAsync(recordService, home.PoolId, "plot:nothing", token)).Should().BeEmpty();
-        (await FoundAsync(recordService, home.PoolId, "plot:", token)).Should().HaveCount(4, "a search half typed asks for nothing");
+        (await FoundAsync(recordQueries, home.PoolId, "plot:food", token)).Should().Equal([cafe, grocer], "a record with the word in its description is not of the plot");
+        (await FoundAsync(recordQueries, home.PoolId, "PLOT:Foo", token)).Should().Equal(cafe, grocer);
+        (await FoundAsync(recordQueries, home.PoolId, "plot:bills", token)).Should().Equal([network], "it pays a commitment that goes out of the plot");
+        (await FoundAsync(recordQueries, home.PoolId, "plot:food grocer", token)).Should().Equal(grocer);
+        (await FoundAsync(recordQueries, home.PoolId, "plot:food > 10", token)).Should().Equal(grocer);
+        (await FoundAsync(recordQueries, home.PoolId, "plot:food plot:bills", token)).Should().BeEmpty("a record is given to each plot named");
+        (await FoundAsync(recordQueries, home.PoolId, "plot:holiday", token)).Should().BeEmpty("a plot of a pool the user does not see is not found by its name");
+        (await FoundAsync(recordQueries, home.PoolId, "plot:nothing", token)).Should().BeEmpty();
+        (await FoundAsync(recordQueries, home.PoolId, "plot:", token)).Should().HaveCount(4, "a search half typed asks for nothing");
     }
 
     [Fact]
@@ -108,6 +111,7 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         await using var strangerServices = await database.SignInNewUserAsync(token);
         var home = await NewHouseholdAsync(user.Id, token);
         var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
 
         var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
         var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "RIVER CAFE", -6.50m, token);
@@ -119,18 +123,28 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         await recordService.ExplainAsync([network], ExplanationInput.Line(home.InternetId), token);
         await recordService.ExplainAsync([pay], ExplanationInput.Line(home.SalaryId), token);
 
-        var uses = await recordService.GetUsesAsync(home.PoolId, token);
+        var ruleService = services.GetRequiredService<RecordRuleService>();
+        await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "made-up network", Explanation = RecordExplanation.Line, PlannedLineId = home.InternetId }, token);
+        await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token);
+        await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "refund", Direction = RecordDirection.In, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token);
 
+        var uses = await recordQueries.GetUsesAsync(home.PoolId, token);
+
+        uses.RulesOfLine(home.InternetId).Should().Be(1);
+        uses.RulesOfLine(home.SalaryId).Should().Be(0, "a line with no rule is not in it");
+        uses.RulesOfPlot(home.FoodId).Should().Be(2);
         uses.ByLine.Should().BeEquivalentTo(new Dictionary<int, int> { [home.InternetId] = 1, [home.SalaryId] = 1 });
         uses.ByPlot.Should().BeEquivalentTo(new Dictionary<int, int> { [home.FoodId] = 2 });
         uses.OfPlot(home.FoodId).Should().Be(2);
         uses.OfLine(home.InternetId).Should().Be(1);
         uses.OfLine(-1).Should().Be(0, "a line with no record is not in it");
 
-        var forStranger = await strangerServices.GetRequiredService<RecordService>().GetUsesAsync(home.PoolId, token);
+        var forStranger = await strangerServices.GetRequiredService<RecordQueries>().GetUsesAsync(home.PoolId, token);
 
         forStranger.ByLine.Should().BeEmpty();
         forStranger.ByPlot.Should().BeEmpty();
+        forStranger.RulesByLine.Should().BeEmpty();
+        forStranger.RulesByPlot.Should().BeEmpty();
     }
 
     [Fact]
@@ -140,7 +154,7 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
-        var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
         var card = new Account { PoolId = home.PoolId, Name = "Credit Card", Currency = "GBP", StatedOn = new DateOnly(2026, 12, 31), CreatedAt = _now };
 
         await using (var context = database.CreateContext())
@@ -154,26 +168,26 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         var weekly = await NewRecordAsync(card.Id, new DateOnly(2027, 1, 16), "CURRENT AFFAIRS WEEKLY", -3.50m, token);
         var paid = await NewRecordAsync(card.Id, new DateOnly(2027, 1, 20), "PAYMENT RECEIVED - THAN", 120.50m, token);
 
-        (await FoundAsync(recordService, home.PoolId, "account:credit-card", token)).Should().Equal(paid, weekly, bookshop);
-        (await FoundAsync(recordService, home.PoolId, "ACCOUNT:Card", token)).Should().Equal(paid, weekly, bookshop);
-        (await FoundAsync(recordService, home.PoolId, RecordSearch.AccountTerm(card.Name), token)).Should().Equal(paid, weekly, bookshop);
-        (await FoundAsync(recordService, home.PoolId, "account:current", token)).Should().Equal([grocer], "a record with the word in its description is not of the account");
-        (await FoundAsync(recordService, home.PoolId, "account:card > 100", token)).Should().Equal(paid);
-        (await FoundAsync(recordService, home.PoolId, "account:card bookshop", token)).Should().Equal(bookshop);
-        (await FoundAsync(recordService, home.PoolId, "account:card account:current", token)).Should().BeEmpty("a record is of one account");
-        (await FoundAsync(recordService, home.PoolId, "account:savings", token)).Should().BeEmpty();
-        (await FoundAsync(recordService, home.PoolId, "account:", token)).Should().HaveCount(4, "a search half typed asks for nothing");
+        (await FoundAsync(recordQueries, home.PoolId, "account:credit-card", token)).Should().Equal(paid, weekly, bookshop);
+        (await FoundAsync(recordQueries, home.PoolId, "ACCOUNT:Card", token)).Should().Equal(paid, weekly, bookshop);
+        (await FoundAsync(recordQueries, home.PoolId, RecordSearch.AccountTerm(card.Name), token)).Should().Equal(paid, weekly, bookshop);
+        (await FoundAsync(recordQueries, home.PoolId, "account:current", token)).Should().Equal([grocer], "a record with the word in its description is not of the account");
+        (await FoundAsync(recordQueries, home.PoolId, "account:card > 100", token)).Should().Equal(paid);
+        (await FoundAsync(recordQueries, home.PoolId, "account:card bookshop", token)).Should().Equal(bookshop);
+        (await FoundAsync(recordQueries, home.PoolId, "account:card account:current", token)).Should().BeEmpty("a record is of one account");
+        (await FoundAsync(recordQueries, home.PoolId, "account:savings", token)).Should().BeEmpty();
+        (await FoundAsync(recordQueries, home.PoolId, "account:", token)).Should().HaveCount(4, "a search half typed asks for nothing");
 
         // A month or a year a search names, alone and with an account.
         var earlier = await NewRecordAsync(card.Id, new DateOnly(2026, 12, 30), "HILL BOOKSHOP", -8m, token);
 
-        (await FoundAsync(recordService, home.PoolId, "date:2027", token)).Should().Equal(paid, weekly, bookshop, grocer);
-        (await FoundAsync(recordService, home.PoolId, "date:2026", token)).Should().Equal(earlier);
-        (await FoundAsync(recordService, home.PoolId, "date:2026-12 bookshop", token)).Should().Equal(earlier);
-        (await FoundAsync(recordService, home.PoolId, "bookshop account:card date:2027-01", token)).Should().Equal(bookshop);
-        (await FoundAsync(recordService, home.PoolId, "date:2027 date:2027-02", token)).Should().BeEmpty("a record is of a day in each");
-        (await FoundAsync(recordService, home.PoolId, "date:soon", token)).Should().HaveCount(5, "a search half typed asks for nothing");
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.In, Search = "account:card" }, token)).Should().Equal(paid);
+        (await FoundAsync(recordQueries, home.PoolId, "date:2027", token)).Should().Equal(paid, weekly, bookshop, grocer);
+        (await FoundAsync(recordQueries, home.PoolId, "date:2026", token)).Should().Equal(earlier);
+        (await FoundAsync(recordQueries, home.PoolId, "date:2026-12 bookshop", token)).Should().Equal(earlier);
+        (await FoundAsync(recordQueries, home.PoolId, "bookshop account:card date:2027-01", token)).Should().Equal(bookshop);
+        (await FoundAsync(recordQueries, home.PoolId, "date:2027 date:2027-02", token)).Should().BeEmpty("a record is of a day in each");
+        (await FoundAsync(recordQueries, home.PoolId, "date:soon", token)).Should().HaveCount(5, "a search half typed asks for nothing");
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Direction = RecordDirection.In, Search = "account:card" }, token)).Should().Equal(paid);
     }
 
     [Fact]
@@ -183,17 +197,17 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
-        var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
         var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
         var refund = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "CORNER GROCER, REFUND", 41.20m, token);
         var numbered = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK 41", -32m, token);
 
-        (await FoundAsync(recordService, home.PoolId, "41.20", token)).Should().Equal(refund, grocer);
-        (await FoundAsync(recordService, home.PoolId, "41,2", token)).Should().Equal(refund, grocer);
-        (await FoundAsync(recordService, home.PoolId, "-41.20 refund", token)).Should().Equal(refund);
-        (await FoundAsync(recordService, home.PoolId, "32", token)).Should().Equal(numbered);
-        (await FoundAsync(recordService, home.PoolId, "41", token)).Should().Equal([numbered], "41.20 is another amount than 41");
-        (await FoundAsync(recordService, home.PoolId, "99", token)).Should().BeEmpty();
+        (await FoundAsync(recordQueries, home.PoolId, "41.20", token)).Should().Equal(refund, grocer);
+        (await FoundAsync(recordQueries, home.PoolId, "41,2", token)).Should().Equal(refund, grocer);
+        (await FoundAsync(recordQueries, home.PoolId, "-41.20 refund", token)).Should().Equal(refund);
+        (await FoundAsync(recordQueries, home.PoolId, "32", token)).Should().Equal(numbered);
+        (await FoundAsync(recordQueries, home.PoolId, "41", token)).Should().Equal([numbered], "41.20 is another amount than 41");
+        (await FoundAsync(recordQueries, home.PoolId, "99", token)).Should().BeEmpty();
     }
 
     [Fact]
@@ -203,27 +217,27 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
-        var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
         var cafe = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 5), "RIVER CAFE", -6.50m, token);
         var grocer = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
         var refund = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 14), "CORNER GROCER, REFUND", 41.20m, token);
         var bookshop = await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 20), "HILL BOOKSHOP", -500m, token);
         var pay = await NewRecordAsync(home.AccountId, new DateOnly(2027, 2, 25), "A MADE-UP EMPLOYER", 2400m, token);
 
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.In }, token)).Should().Equal(pay, refund);
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.Out }, token)).Should().Equal(bookshop, grocer, cafe);
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.Out, Month = _january, Search = "grocer" }, token)).Should().Equal(grocer);
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.In, IsUnexplained = true }, token)).Should().BeEmpty("money in starts as income");
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Direction = RecordDirection.In }, token)).Should().Equal(pay, refund);
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Direction = RecordDirection.Out }, token)).Should().Equal(bookshop, grocer, cafe);
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Direction = RecordDirection.Out, Month = _january, Search = "grocer" }, token)).Should().Equal(grocer);
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Direction = RecordDirection.In, IsUnexplained = true }, token)).Should().BeEmpty("money in starts as income");
 
-        (await FoundAsync(recordService, home.PoolId, "> 41.20", token)).Should().Equal(pay, bookshop);
-        (await FoundAsync(recordService, home.PoolId, ">=41,2", token)).Should().Equal(pay, bookshop, refund, grocer);
-        (await FoundAsync(recordService, home.PoolId, "< 41.20", token)).Should().Equal(cafe);
-        (await FoundAsync(recordService, home.PoolId, "<= 41.20", token)).Should().Equal(refund, grocer, cafe);
-        (await FoundAsync(recordService, home.PoolId, "= 500", token)).Should().Equal(bookshop);
-        (await FoundAsync(recordService, home.PoolId, "> 10 < 1000", token)).Should().Equal([bookshop, refund, grocer], "each limit must hold");
-        (await FoundAsync(recordService, home.PoolId, "grocer > 10", token)).Should().Equal(refund, grocer);
-        (await FoundAsync(recordService, home.PoolId, ">", token)).Should().Equal([pay, bookshop, refund, grocer, cafe], "a sign alone asks for nothing");
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Direction = RecordDirection.In, Search = "> 500" }, token)).Should().Equal(pay);
+        (await FoundAsync(recordQueries, home.PoolId, "> 41.20", token)).Should().Equal(pay, bookshop);
+        (await FoundAsync(recordQueries, home.PoolId, ">=41,2", token)).Should().Equal(pay, bookshop, refund, grocer);
+        (await FoundAsync(recordQueries, home.PoolId, "< 41.20", token)).Should().Equal(cafe);
+        (await FoundAsync(recordQueries, home.PoolId, "<= 41.20", token)).Should().Equal(refund, grocer, cafe);
+        (await FoundAsync(recordQueries, home.PoolId, "= 500", token)).Should().Equal(bookshop);
+        (await FoundAsync(recordQueries, home.PoolId, "> 10 < 1000", token)).Should().Equal([bookshop, refund, grocer], "each limit must hold");
+        (await FoundAsync(recordQueries, home.PoolId, "grocer > 10", token)).Should().Equal(refund, grocer);
+        (await FoundAsync(recordQueries, home.PoolId, ">", token)).Should().Equal([pay, bookshop, refund, grocer, cafe], "a sign alone asks for nothing");
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Direction = RecordDirection.In, Search = "> 500" }, token)).Should().Equal(pay);
     }
 
     [Fact]
@@ -233,12 +247,12 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var home = await NewHouseholdAsync(user.Id, token);
-        var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
         var oldest = await NewRecordAsync(home.AccountId, new DateOnly(2026, 1, 2), "HILL BOOKSHOP", -12.99m, token);
 
         await using (var context = database.CreateContext())
         {
-            context.AddRange(Enumerable.Range(0, RecordService.MostShown).Select(day => new Record
+            context.AddRange(Enumerable.Range(0, RecordQueries.MostShown).Select(day => new Record
             {
                 AccountId = home.AccountId,
                 Date = new DateOnly(2026, 2, 1).AddDays(day),
@@ -251,14 +265,14 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
             await context.SaveChangesAsync(token);
         }
 
-        var all = await recordService.GetPoolRecordsAsync(home.PoolId, new RecordFilter(), token);
-        all.Should().HaveCount(RecordService.MostShown);
+        var all = await recordQueries.GetPoolRecordsAsync(home.PoolId, new RecordFilter(), token);
+        all.Should().HaveCount(RecordQueries.MostShown);
         all.Select(record => record.Id).Should().NotContain(oldest);
         all.Select(record => record.Date).Should().BeInDescendingOrder();
 
-        (await recordService.GetPoolUnexplainedAsync(home.PoolId, token)).Should().HaveCount(RecordService.MostShown);
-        (await FoundAsync(recordService, home.PoolId, "bookshop", token)).Should().Equal(oldest);
-        (await IdsAsync(recordService, home.PoolId, new RecordFilter { Month = new Month(2026, 1) }, token)).Should().Equal(oldest);
+        (await recordQueries.GetPoolRecordsAsync(home.PoolId, new RecordFilter { IsUnexplained = true }, token)).Should().HaveCount(RecordQueries.MostShown);
+        (await FoundAsync(recordQueries, home.PoolId, "bookshop", token)).Should().Equal(oldest);
+        (await IdsAsync(recordQueries, home.PoolId, new RecordFilter { Month = new Month(2026, 1) }, token)).Should().Equal(oldest);
     }
 
     [Fact]
@@ -276,7 +290,8 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         var network = await NewRecordAsync(shared.AccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
         var grocer = await NewRecordAsync(shared.AccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
         var ownerRecords = ownerServices.GetRequiredService<RecordService>();
-        var viewerRecords = viewerServices.GetRequiredService<RecordService>();
+        var ownerQueries = ownerServices.GetRequiredService<RecordQueries>();
+        var viewerQueries = viewerServices.GetRequiredService<RecordQueries>();
 
         // The line goes out of a plot of the shared pool and of one the viewer does not see.
         await using (var context = database.CreateContext())
@@ -288,24 +303,26 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         await ownerRecords.ExplainAsync([network], ExplanationInput.Line(shared.InternetId), token);
         await ownerRecords.ExplainAsync([grocer], ExplanationInput.Plots(new RecordShareInput(shared.FoodId), new RecordShareInput(ownersOwn.FoodId)), token);
 
-        var forOwner = await ownerRecords.GetPoolRecordsAsync(shared.PoolId, new RecordFilter { Search = "network" }, token);
-        forOwner.Should().ContainSingle().Which.Line!.Shares.Select(share => share.Plot!.Name).Should().BeEquivalentTo("Bills", "Hidden");
+        var forOwner = (await ownerQueries.GetPoolRecordsAsync(shared.PoolId, new RecordFilter { Search = "network" }, token)).Should().ContainSingle().Which.Line!;
+        forOwner.Plots.Select(plot => plot.Name).Should().BeEquivalentTo("Bills", "Hidden");
+        forOwner.HasPlotElsewhere.Should().BeFalse();
 
-        var forViewer = await viewerRecords.GetPoolRecordsAsync(shared.PoolId, new RecordFilter { Search = "network" }, token);
-        forViewer.Should().ContainSingle().Which.Line!.Shares.Select(share => share.Plot!.Name).Should().Equal("Bills");
+        var forViewer = (await viewerQueries.GetPoolRecordsAsync(shared.PoolId, new RecordFilter { Search = "network" }, token)).Should().ContainSingle().Which.Line!;
+        forViewer.Plots.Select(plot => plot.Name).Should().Equal("Bills");
+        forViewer.HasPlotElsewhere.Should().BeTrue("the line goes out of a plot of a pool the viewer has no access to too, and no more is said of it");
 
-        (await FoundAsync(ownerRecords, shared.PoolId, "hidden", token)).Should().Equal(grocer);
-        (await FoundAsync(viewerRecords, shared.PoolId, "hidden", token)).Should().BeEmpty("a plot the user does not see is not found by its name");
-        (await FoundAsync(viewerRecords, shared.PoolId, "food", token)).Should().Equal(grocer);
-        (await FoundAsync(strangerServices.GetRequiredService<RecordService>(), shared.PoolId, "grocer", token)).Should().BeEmpty();
-        (await IdsAsync(strangerServices.GetRequiredService<RecordService>(), shared.PoolId, new RecordFilter(), token)).Should().BeEmpty();
+        (await FoundAsync(ownerQueries, shared.PoolId, "hidden", token)).Should().Equal(grocer);
+        (await FoundAsync(viewerQueries, shared.PoolId, "hidden", token)).Should().BeEmpty("a plot the user does not see is not found by its name");
+        (await FoundAsync(viewerQueries, shared.PoolId, "food", token)).Should().Equal(grocer);
+        (await FoundAsync(strangerServices.GetRequiredService<RecordQueries>(), shared.PoolId, "grocer", token)).Should().BeEmpty();
+        (await IdsAsync(strangerServices.GetRequiredService<RecordQueries>(), shared.PoolId, new RecordFilter(), token)).Should().BeEmpty();
     }
 
-    private static async Task<List<int>> IdsAsync(RecordService recordService, int poolId, RecordFilter filter, CancellationToken token) =>
-        [.. (await recordService.GetPoolRecordsAsync(poolId, filter, token)).Select(record => record.Id)];
+    private static async Task<List<int>> IdsAsync(RecordQueries recordQueries, int poolId, RecordFilter filter, CancellationToken token) =>
+        [.. (await recordQueries.GetPoolRecordsAsync(poolId, filter, token)).Select(record => record.Id)];
 
-    private static Task<List<int>> FoundAsync(RecordService recordService, int poolId, string search, CancellationToken token) =>
-        IdsAsync(recordService, poolId, new RecordFilter { Search = search }, token);
+    private static Task<List<int>> FoundAsync(RecordQueries recordQueries, int poolId, string search, CancellationToken token) =>
+        IdsAsync(recordQueries, poolId, new RecordFilter { Search = search }, token);
 
     // A pool in pounds with two plots, a salary, a commitment for the internet out of Bills, and an account.
     private async Task<Household> NewHouseholdAsync(int ownerId, CancellationToken token, (int UserId, PoolRole Role)? member = null, string plotName = "Food")

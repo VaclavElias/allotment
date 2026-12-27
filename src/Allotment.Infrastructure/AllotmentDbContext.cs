@@ -185,7 +185,6 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
         {
             share.HasKey(s => new { s.RecordId, s.PlotId });
             share.Property(s => s.Parts).HasPrecision(9, 4);
-            share.Ignore(s => s.Amount);
             share.HasOne(s => s.Record).WithMany(r => r.Shares).HasForeignKey(s => s.RecordId).OnDelete(DeleteBehavior.Cascade);
             share.HasOne(s => s.Plot).WithMany().HasForeignKey(s => s.PlotId).OnDelete(DeleteBehavior.NoAction);
         });

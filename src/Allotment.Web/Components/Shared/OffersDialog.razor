@@ -25,18 +25,15 @@
         <div class="list-group">
             @foreach (var offer in Offers)
             {
-                var record = offer.Record;
-                var currency = record.Account?.Currency ?? offer.Line.Currency;
-
-                <label class="list-group-item item-row d-flex align-items-center gap-3" @key="record.Id">
-                    <input type="checkbox" class="check flex-shrink-0" checked="@_ticked.Contains(record.Id)" @onchange="() => Toggle(record.Id)" />
+                <label class="list-group-item item-row d-flex align-items-center gap-3" @key="offer.RecordId">
+                    <input type="checkbox" class="check flex-shrink-0" checked="@_ticked.Contains(offer.RecordId)" @onchange="() => Toggle(offer.RecordId)" />
 
                     <span class="flex-fill min-w-0">
-                        <span class="d-block text-truncate">@record.Description</span>
-                        <span class="row-note d-block fs-sm fg-2 text-truncate">@ScheduleText.Date(record.Date) · @offer.Line.Name@(offer.Line.Amount == Math.Abs(record.Amount) ? null : $", planned as {new Money(offer.Line.Amount, offer.Line.Currency)}")</span>
+                        <span class="d-block text-truncate">@offer.Description</span>
+                        <span class="row-note d-block fs-sm fg-2 text-truncate">@ScheduleText.Date(offer.Date) · @offer.LineName@(offer.Planned.Amount == Math.Abs(offer.Amount.Amount) ? null : $", planned as {offer.Planned}")</span>
                     </span>
 
-                    <span class="flex-shrink-0 text-end">@(new Money(record.Amount, currency))</span>
+                    <span class="flex-shrink-0 text-end">@offer.Amount</span>
                 </label>
             }
         </div>

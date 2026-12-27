@@ -12,27 +12,31 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
     /// many records it has and the day of the last one. What an account holds is what was said for a day and
     /// the records of the days after it.
     /// </summary>
-    public async Task<List<AccountStanding>> GetPoolAccountsAsync(int poolId, CancellationToken token = default)
+    public async Task<List<BankAccountSummary>> GetPoolAccountsAsync(int poolId, CancellationToken token = default)
     {
         var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var accounts = await context.Accounts.AsNoTracking()
+        return await context.Accounts.AsNoTracking()
             .VisibleTo(userId)
             .Where(account => account.PoolId == poolId)
             .OrderBy(account => account.Position)
             .ThenBy(account => account.Id)
-            .Select(account => new
+            .Select(account => new BankAccountSummary
             {
-                Account = account,
-                Since = account.Records.Where(record => record.Date > account.StatedOn).Sum(record => record.Amount),
-                Count = account.Records.Count,
+                Id = account.Id,
+                PoolId = account.PoolId,
+                Name = account.Name,
+                Currency = account.Currency,
+                NumberEnd = account.NumberEnd,
+                StatedBalance = account.StatedBalance,
+                StatedOn = account.StatedOn,
+                Balance = account.StatedBalance + account.Records.Where(record => record.Date > account.StatedOn).Sum(record => record.Amount),
+                Records = account.Records.Count,
                 LastDate = account.Records.Max(record => (DateOnly?)record.Date)
             })
             .ToListAsync(token);
-
-        return [.. accounts.Select(row => new AccountStanding(row.Account, row.Account.StatedBalance + row.Since, row.Count, row.LastDate))];
     }
 
     /// <summary>

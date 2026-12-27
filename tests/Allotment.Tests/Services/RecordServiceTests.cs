@@ -36,6 +36,7 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         await using var services = await database.SignInNewUserAsync(token);
         var account = await NewAccountAsync(services, "GBP", token);
         var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
         var existing = (await recordService.CreateAsync(account.Id, Input(new DateOnly(2027, 1, 12), "Existing", -5m), token))!;
         var input = Input(new DateOnly(2027, 1, 13), description, (decimal)amount);
 
@@ -46,7 +47,7 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         await create.Should().ThrowAsync<ArgumentException>();
         await update.Should().ThrowAsync<ArgumentException>();
         await note.Should().ThrowAsync<ArgumentException>();
-        (await recordService.GetPoolRecordsAsync(account.PoolId, _january, token)).Should().ContainSingle().Which.Should().BeEquivalentTo(new { Description = "Existing", Amount = -5m, Note = (string?)null });
+        (await recordQueries.GetPoolRecordsAsync(account.PoolId, new RecordFilter { Month = _january }, token)).Should().ContainSingle().Which.Should().BeEquivalentTo(new { Description = "Existing", Amount = -5m, Note = (string?)null });
     }
 
     [Fact]
@@ -59,6 +60,7 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         var savings = (await accountService.CreateAsync(current.PoolId, new AccountInput { Name = "Savings", Currency = "GBP" }, token))!;
         var elsewhere = await NewAccountAsync(services, "EUR", token);
         var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
 
         await recordService.CreateAsync(current.Id, Input(new DateOnly(2027, 1, 12), "Corner Grocer", -41.20m), token);
         await recordService.CreateAsync(current.Id, Input(new DateOnly(2027, 1, 31), "Rent", -900m), token);
@@ -67,11 +69,12 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         await recordService.CreateAsync(current.Id, Input(new DateOnly(2027, 2, 1), "The month after", -2m), token);
         await recordService.CreateAsync(elsewhere.Id, Input(new DateOnly(2027, 1, 12), "Another pool's", -3m), token);
 
-        var records = await recordService.GetPoolRecordsAsync(current.PoolId, _january, token);
+        var records = await recordQueries.GetPoolRecordsAsync(current.PoolId, new RecordFilter { Month = _january }, token);
 
         records.Select(record => record.Description).Should().Equal("Rent", "Put by", "Corner Grocer");
-        records.Select(record => record.Account!.Name).Should().Equal("Current", "Savings", "Current");
-        (await recordService.GetPoolRecordsAsync(current.PoolId, new Month(2027, 3), token)).Should().BeEmpty();
+        records.Select(record => record.BankAccountName).Should().Equal("Current", "Savings", "Current");
+        records.Select(record => (record.BankAccountId, record.PoolId, record.Currency)).Should().Equal((current.Id, current.PoolId, "GBP"), (savings.Id, current.PoolId, "GBP"), (current.Id, current.PoolId, "GBP"));
+        (await recordQueries.GetPoolRecordsAsync(current.PoolId, new RecordFilter { Month = new Month(2027, 3) }, token)).Should().BeEmpty();
     }
 
     [Fact]
@@ -81,28 +84,29 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         await using var services = await database.SignInNewUserAsync(token);
         var account = await NewAccountAsync(services, "GBP", token);
         var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
         var record = (await recordService.CreateAsync(account.Id, Input(new DateOnly(2027, 1, 12), "Corner Grocer", -41.20m), token))!;
 
         await recordService.UpdateAsync(record.Id, Input(new DateOnly(2027, 1, 14), " A refund ", 12.5m, "Came back"), token);
 
-        var refund = (await recordService.GetPoolRecordsAsync(account.PoolId, _january, token)).Single();
+        var refund = (await recordQueries.GetPoolRecordsAsync(account.PoolId, new RecordFilter { Month = _january }, token)).Single();
         refund.Should().BeEquivalentTo(new { Date = new DateOnly(2027, 1, 14), Description = "A refund", Amount = 12.50m, Note = "Came back", Explanation = RecordExplanation.Income });
 
         await recordService.UpdateAsync(record.Id, Input(new DateOnly(2027, 1, 14), "A refund", -12.5m), token);
         await recordService.SetNoteAsync(record.Id, "  Went out after all  ", token);
 
-        var spent = (await recordService.GetPoolRecordsAsync(account.PoolId, _january, token)).Single();
+        var spent = (await recordQueries.GetPoolRecordsAsync(account.PoolId, new RecordFilter { Month = _january }, token)).Single();
         spent.Should().BeEquivalentTo(new { Amount = -12.50m, Note = "Went out after all", Explanation = RecordExplanation.None });
 
         await recordService.SetNotesAsync([record.Id, record.Id + 100000], "  The same for several  ", token);
-        (await recordService.GetPoolRecordsAsync(account.PoolId, _january, token)).Single().Note.Should().Be("The same for several");
+        (await recordQueries.GetPoolRecordsAsync(account.PoolId, new RecordFilter { Month = _january }, token)).Single().Note.Should().Be("The same for several");
 
         await recordService.SetNoteAsync(record.Id, " ", token);
         await recordService.DeleteAsync(record.Id + 100000, token);
-        (await recordService.GetPoolRecordsAsync(account.PoolId, _january, token)).Single().Note.Should().BeNull();
+        (await recordQueries.GetPoolRecordsAsync(account.PoolId, new RecordFilter { Month = _january }, token)).Single().Note.Should().BeNull();
 
         await recordService.DeleteAsync(record.Id, token);
-        (await recordService.GetPoolRecordsAsync(account.PoolId, _january, token)).Should().BeEmpty();
+        (await recordQueries.GetPoolRecordsAsync(account.PoolId, new RecordFilter { Month = _january }, token)).Should().BeEmpty();
     }
 
     [Fact]
@@ -126,16 +130,24 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         }
 
         var recordService = services.GetRequiredService<RecordService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
 
         await recordService.UpdateAsync(read.Id, Input(new DateOnly(2027, 1, 29), "Changed", -1m, "Changed"), token);
         await recordService.SetNoteAsync(read.Id, "The rent of January", token);
 
-        var record = (await recordService.GetPoolRecordsAsync(pool.Id, _january, token)).Single();
-        record.Should().BeEquivalentTo(new { Date = new DateOnly(2027, 1, 28), Description = "RIVER LETTINGS", BankType = "DD", Amount = -900m, Balance = (decimal?)1458.80m, Note = "The rent of January", Explanation = RecordExplanation.Line });
+        var record = (await recordQueries.GetPoolRecordsAsync(pool.Id, new RecordFilter { Month = _january }, token)).Single();
+        record.Should().BeEquivalentTo(new { Date = new DateOnly(2027, 1, 28), Description = "RIVER LETTINGS", Amount = -900m, Note = "The rent of January", Explanation = RecordExplanation.Line, IsFromStatement = true });
         record.Line!.Name.Should().Be("Rent");
 
+        await using (var context = database.CreateContext())
+        {
+            var stored = await context.Records.AsNoTracking().SingleAsync(found => found.Id == read.Id, token);
+
+            stored.Should().BeEquivalentTo(new { BankType = "DD", Balance = (decimal?)1458.80m });
+        }
+
         await recordService.DeleteAsync(read.Id, token);
-        (await recordService.GetPoolRecordsAsync(pool.Id, _january, token)).Should().BeEmpty();
+        (await recordQueries.GetPoolRecordsAsync(pool.Id, new RecordFilter { Month = _january }, token)).Should().BeEmpty();
     }
 
     [Fact]
@@ -182,9 +194,9 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         await strangerRecords.SetNoteAsync(record.Id, "A stranger's", token);
         await strangerRecords.DeleteAsync(record.Id, token);
         (await strangerRecords.CreateAsync(account.Id, changed, token)).Should().BeNull();
-        (await strangerRecords.GetPoolRecordsAsync(pool.Id, _january, token)).Should().BeEmpty();
+        (await strangerServices.GetRequiredService<RecordQueries>().GetPoolRecordsAsync(pool.Id, new RecordFilter { Month = _january }, token)).Should().BeEmpty();
 
-        var forViewer = await viewerRecords.GetPoolRecordsAsync(pool.Id, _january, token);
+        var forViewer = await viewerServices.GetRequiredService<RecordQueries>().GetPoolRecordsAsync(pool.Id, new RecordFilter { Month = _january }, token);
         forViewer.Select(row => row.Description).Should().Equal("Salary", "The corner grocer");
         forViewer.Should().OnlyContain(row => row.Note == null);
     }

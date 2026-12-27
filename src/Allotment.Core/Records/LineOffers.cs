@@ -59,21 +59,20 @@ public static class LineOffers
 
     /// <summary>
     /// The records that look like the payment of a line, each with its line, in the order they came. Only a
-    /// record nobody said anything of is offered one, and it must be loaded with its account, for the
-    /// currency. Where two records of one month are offered the same line, neither is sure: the line is
-    /// paid once.
+    /// record nobody said anything of is offered one. Where two records of one month are offered the same
+    /// line, neither is sure: the line is paid once.
     /// </summary>
-    public static IReadOnlyList<(Record Record, LineOffer Offer)> Among(IEnumerable<Record> records, IEnumerable<PlannedLine> lines)
+    public static IReadOnlyList<(CandidateRecord Record, LineOffer Offer)> Among(IEnumerable<CandidateRecord> records, IEnumerable<PlannedLine> lines)
     {
         ArgumentNullException.ThrowIfNull(records);
         ArgumentNullException.ThrowIfNull(lines);
 
         var known = lines.ToList();
-        var offers = new List<(Record Record, LineOffer Offer)>();
+        var offers = new List<(CandidateRecord Record, LineOffer Offer)>();
 
-        foreach (var record in records.Where(RecordExplaining.IsOpen))
+        foreach (var record in records.Where(record => RecordExplaining.IsOpen(record.Explanation, record.Amount)))
         {
-            if (record.Account is { } account && For(record.Date, record.Amount, account.Currency, known) is { } offer)
+            if (For(record.Date, record.Amount, record.Currency, known) is { } offer)
             {
                 offers.Add((record, offer));
             }

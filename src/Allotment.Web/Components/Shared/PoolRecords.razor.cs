@@ -2,27 +2,34 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// The accounts at a bank of a pool and the records of one month, of every month or those that are not
-/// explained yet, money in, money out or both, with a search among them, on the pool's page. It changes them through
-/// <see cref="BankAccountService"/> and <see cref="RecordService"/> and loads them again whenever
+/// explained yet, money in, money out or both, with a search among them, on the pool's page. It reads them
+/// through <see cref="BankAccountService"/> and <see cref="RecordQueries"/>, changes them through
+/// <see cref="BankAccountService"/> and <see cref="RecordService"/>, and loads them again whenever
 /// <see cref="ChangeNotifier"/> says a record changed, or the plan or a plot, since a record names the line it
-/// pays and the plots it is given to.
+/// pays and the plots it is given to. How many records are not explained is counted by the tabs and handed
+/// over (<see cref="Unexplained"/>).
 /// </summary>
-public partial class PoolRecords(BankAccountService accountService, RecordService recordService, ChangeNotifier changes, Today today) : CancellableComponent
+public partial class PoolRecords(BankAccountService accountService, RecordQueries recordQueries, RecordService recordService, ChangeNotifier changes, Today today) : CancellableComponent
 {
     // How long the typing of a search must have stopped before the list follows it.
     private static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(300);
 
-    private List<AccountStanding>? _accounts;
-    private List<Record>? _records;
+    // The whole tab is loaded on its own, and the list under a filter on its own: each takes the answer to
+    // its last load alone.
+    private readonly LatestRequest _loads = new();
+    private readonly LatestRequest _listLoads = new();
+
+    private List<BankAccountSummary>? _accounts;
+    private List<RecordSummary>? _records;
     private Month _month;
     private int _loadedPoolId;
     private bool _isAddingAccount;
-    private AccountStanding? _editingAccount;
+    private BankAccountSummary? _editingAccount;
     private int? _deletingAccountId;
     private bool _isAddingRecord;
-    private Record? _editingRecord;
+    private RecordSummary? _editingRecord;
     private int? _deletingRecordId;
-    private AccountStanding? _readingInto;
+    private BankAccountSummary? _readingInto;
 
     // Which records are listed, which way their money went, and what was typed to search among them. Each key
     // typed counts one up, so a search waits until the typing stops.
@@ -37,7 +44,6 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     // The examples of searches under the box, while they are shown. They are made when they are asked for and
     // stay as they are, so the list they are tried on does not change them.
     private List<SearchExample>? _examples;
-    private int _unexplained;
     private List<RecordOffer> _offers = [];
     private bool _isShowingOffers;
 
@@ -51,7 +57,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     // The records that are ticked, by their ids, those the dialog is explaining, and whether a note is asked
     // for the ticked ones.
     private readonly HashSet<int> _chosen = [];
-    private IReadOnlyList<Record>? _explaining;
+    private IReadOnlyList<RecordSummary>? _explaining;
     private bool _isNoting;
 
     // The account the last record was typed into, which the next one starts in: kept while the tab is shown.
@@ -69,6 +75,13 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     /// </summary>
     [Parameter]
     public string? Find { get; set; }
+
+    /// <summary>
+    /// How many records of the pool are not explained yet, as the tabs counted them: the page counts them
+    /// once (D54). Null until they are counted.
+    /// </summary>
+    [Parameter]
+    public int? Unexplained { get; set; }
 
     private Month ThisMonth => today.Month;
 
@@ -105,7 +118,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     };
 
     // Of every month only the newest are listed: true where the list is as long as it can be.
-    private bool IsCutShort => _shown != RecordsShown.Month && _records?.Count == RecordService.MostShown;
+    private bool IsCutShort => _shown != RecordsShown.Month && _records?.Count == RecordQueries.MostShown;
 
     private string Summary
     {
@@ -177,7 +190,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
 
             var sums = records
                 .Where(record => record.Explanation != RecordExplanation.Transfer)
-                .GroupBy(record => record.Account?.Currency ?? Pool.Currency)
+                .GroupBy(record => record.Currency)
                 .OrderBy(group => group.Key, StringComparer.Ordinal)
                 .Select(group =>
                 {
@@ -199,9 +212,19 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
         }
     }
 
-    private string UnexplainedSummary => _unexplained > (_records?.Count ?? 0)
-        ? $"{Sentence(Plural.Of(_unexplained, "record is", "records are"))} not explained yet: the newest {_records?.Count} are shown, and the rest follow as these are explained."
-        : $"{Sentence(Plural.Of(_unexplained, "record is", "records are"))} not explained yet.";
+    // The list holds every record that is not explained unless it is cut short: only then does the pool
+    // have more of them, which the tabs counted.
+    private string UnexplainedSummary
+    {
+        get
+        {
+            var listed = _records?.Count ?? 0;
+
+            return IsCutShort && Unexplained is { } all && all > listed
+                ? $"{Sentence(Plural.Of(all, "record is", "records are"))} not explained yet: the newest {listed} are shown, and the rest follow as these are explained."
+                : $"{Sentence(Plural.Of(listed, "record is", "records are"))} not explained yet.";
+        }
+    }
 
     private string RepeatsText => $"{Sentence(Plural.Of(_repeats.Count, "payment repeats", "payments repeat"))} with no planned line.";
 
@@ -249,33 +272,46 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     // A count in words starts a sentence here: "One record", not "one record".
     private static string Sentence(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
-    private static string AccountNote(AccountStanding standing)
+    private static string AccountNote(BankAccountSummary account)
     {
-        var records = standing.LastDate is { } lastDate
-            ? $"{Plural.Of(standing.Records, "record", "records")}, the last on {ScheduleText.Date(lastDate)}"
+        var records = account.LastDate is { } lastDate
+            ? $"{Plural.Of(account.Records, "record", "records")}, the last on {ScheduleText.Date(lastDate)}"
             : "No records yet";
 
-        return standing.Account.NumberEnd is { } numberEnd ? $"Ends in {numberEnd} · {records}" : records;
+        return account.NumberEnd is { } numberEnd ? $"Ends in {numberEnd} · {records}" : records;
     }
 
+    // The accounts, what is offered and what repeats, and after them the records listed. Two notices of one
+    // change ask once, and an answer that another load overtook is dropped (D58).
     private async Task LoadAsync()
     {
-        _accounts = await accountService.GetPoolAccountsAsync(Pool.Id, DisposalToken);
-        _unexplained = await recordService.GetUnexplainedCountAsync(Pool.Id, DisposalToken);
-        _offers = Pool.CanEdit ? await recordService.GetLineOffersAsync(Pool.Id, DisposalToken) : [];
-        _repeats = Pool.CanEdit ? await recordService.GetRepeatsAsync(Pool.Id, DisposalToken) : [];
+        if (await _loads.BeginAsync() is not { } request) return;
+
+        var poolId = _loadedPoolId;
+        var canEdit = Pool.CanEdit;
+        var accounts = await accountService.GetPoolAccountsAsync(poolId, DisposalToken);
+        List<RecordOffer> offers = canEdit ? await recordQueries.GetLineOffersAsync(poolId, DisposalToken) : [];
+        List<Repeat> repeats = canEdit ? await recordQueries.GetRepeatsAsync(poolId, DisposalToken) : [];
+
+        if (!_loads.IsLatest(request)) return;
+
+        _accounts = accounts;
+        _offers = offers;
+        _repeats = repeats;
 
         await LoadRecordsAsync();
     }
 
-    // The records shown, and of the ticks those whose records are still among them. A list that comes back
-    // after something else was asked for is not the one wanted any more, and is dropped.
+    // The records shown, and of the ticks those whose records are still among them. The filter is read when
+    // the load goes on, so it is the last one asked for, and a list that comes back after another was asked
+    // for is dropped (D58).
     private async Task LoadRecordsAsync()
     {
-        var asked = Filter;
-        var records = await recordService.GetPoolRecordsAsync(Pool.Id, asked, DisposalToken);
+        if (await _listLoads.BeginAsync() is not { } request) return;
 
-        if (asked != Filter) return;
+        var records = await recordQueries.GetPoolRecordsAsync(_loadedPoolId, Filter, DisposalToken);
+
+        if (!_listLoads.IsLatest(request)) return;
 
         _records = records;
         _chosen.IntersectWith(records.Select(record => record.Id));
@@ -346,7 +382,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     }
 
     // The records of one account, of every month: the search says which, so it can be typed on, or emptied.
-    private Task ShowAccountAsync(Account account)
+    private Task ShowAccountAsync(BankAccountSummary account)
     {
         _shown = RecordsShown.All;
 
@@ -364,7 +400,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     }
 
     private void ToggleExamples() => _examples = _examples is null
-        ? RecordSearchExamples.For(Pool, [.. (_accounts ?? []).Select(standing => standing.Account)], _records?.FirstOrDefault(), today.Date)
+        ? RecordSearchExamples.For(Pool, [.. (_accounts ?? []).Select(account => account.Name)], _records?.FirstOrDefault(), today.Date)
         : null;
 
     private void Choose(int recordId)
@@ -412,7 +448,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
 
     // A planned line for one record: where the record is one of several that repeat, the line is made of
     // them all, and else of the record alone.
-    private void Plan(Record record)
+    private void Plan(RecordSummary record)
     {
         _planning = _repeats.FirstOrDefault(repeat => repeat.Records.Any(seen => seen.Id == record.Id)) ?? Repeats.Of(record);
         _plansFromList = false;

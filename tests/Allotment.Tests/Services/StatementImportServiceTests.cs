@@ -103,10 +103,10 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         // The four digits the statement shows are the account's, and its balance is the statement's last one.
         var standing = (await services.GetRequiredService<BankAccountService>().GetPoolAccountsAsync(account.PoolId, token)).Single();
         standing.Should().BeEquivalentTo(new { Balance = 301.59m, Records = 4 });
-        standing.Account.Should().BeEquivalentTo(new { NumberEnd = "5678", StatedBalance = 301.59m, StatedOn = new DateOnly(2027, 1, 14) });
+        standing.Should().BeEquivalentTo(new { NumberEnd = "5678", StatedBalance = 301.59m, StatedOn = new DateOnly(2027, 1, 14) });
 
         var listed = (await importService.GetAccountImportsAsync(account.Id, token)).Should().ContainSingle().Subject;
-        listed.Should().BeEquivalentTo(new { Records = 4, Import = new { import.Id, Reader = "Lloyds Bank" } });
+        listed.Should().BeEquivalentTo(new { Records = 4, import.Id, Reader = "Lloyds Bank", import.RowsRead, import.RowsNew, import.FirstDate, import.LastDate });
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
 
         (await importService.GetPreviewAsync(account.Id, _januaryAndMore, token))!.NewRows.Should().BeEmpty();
         (await importService.CreateAsync(account.Id, _januaryAndMore, token)).Should().BeNull("nothing in the file is new");
-        (await importService.GetAccountImportsAsync(account.Id, token)).Select(standing => standing.Records).Should().Equal(2, 4);
+        (await importService.GetAccountImportsAsync(account.Id, token)).Select(listed => listed.Records).Should().Equal(2, 4);
         (await RecordsAsync(account.Id, token)).Should().HaveCount(6);
     }
 
@@ -148,7 +148,7 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         // The rows of 12 and 13 January are in what was said for the 13th, and the one of the 14th is added to it.
         var standing = (await services.GetRequiredService<BankAccountService>().GetPoolAccountsAsync(account.PoolId, token)).Single();
         standing.Should().BeEquivalentTo(new { Balance = 458.80m, Records = 3 });
-        standing.Account.Should().BeEquivalentTo(new { NumberEnd = "5678", StatedBalance = 500m, StatedOn = new DateOnly(2027, 1, 13) });
+        standing.Should().BeEquivalentTo(new { NumberEnd = "5678", StatedBalance = 500m, StatedOn = new DateOnly(2027, 1, 13) });
         (await RecordsAsync(account.Id, token)).Select(record => record.Description).Should().Equal(
             "Vodáreň Dolina a.s. - Trvalý príkaz", "Jana Vymyslená - Prijatá platba", "Mlyn a pekáreň, s.r.o. - Odoslané inkaso");
     }
@@ -170,7 +170,7 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         // The file names no card, so the account keeps the number it was given, and a file read again adds nothing.
         var standing = (await services.GetRequiredService<BankAccountService>().GetPoolAccountsAsync(card.PoolId, token)).Single();
         standing.Should().BeEquivalentTo(new { Balance = -42.49m, Records = 3 });
-        standing.Account.NumberEnd.Should().Be("4321");
+        standing.NumberEnd.Should().Be("4321");
         (await RecordsAsync(card.Id, token)).Should().BeEquivalentTo(
             [
                 new { Date = new DateOnly(2027, 1, 11), Description = "HILL BOOKSHOP", Amount = -12.99m, Explanation = RecordExplanation.None },
@@ -229,14 +229,14 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         // A record deleted on its own is no longer the import's, and its row is new again.
         var cafe = (await RecordsAsync(account.Id, token)).Single(record => record.Description == "RIVER CAFE");
         await services.GetRequiredService<RecordService>().DeleteAsync(cafe.Id, token);
-        (await importService.GetAccountImportsAsync(account.Id, token)).Single(standing => standing.Import.Id == first.Id).Records.Should().Be(3);
+        (await importService.GetAccountImportsAsync(account.Id, token)).Single(listed => listed.Id == first.Id).Records.Should().Be(3);
         (await importService.GetPreviewAsync(account.Id, _january, token))!.NewRows.Select(row => row.Description).Should().Equal("RIVER CAFE");
 
         await importService.DeleteAsync(first.Id, token);
 
         changes.Should().Be(2);
         (await RecordsAsync(account.Id, token)).Select(record => record.Description).Should().Equal("CORNER GROCER", "SALARY");
-        (await importService.GetAccountImportsAsync(account.Id, token)).Should().ContainSingle().Which.Import.Id.Should().Be(second.Id);
+        (await importService.GetAccountImportsAsync(account.Id, token)).Should().ContainSingle().Which.Id.Should().Be(second.Id);
         (await importService.GetPreviewAsync(account.Id, _january, token))!.NewRows.Should().HaveCount(4);
     }
 

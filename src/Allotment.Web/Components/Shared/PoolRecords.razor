@@ -24,14 +24,12 @@
     else
     {
         <div class="list-group">
-            @foreach (var standing in _accounts)
+            @foreach (var account in _accounts)
             {
-                var account = standing.Account;
-
                 if (_deletingAccountId == account.Id)
                 {
                     <div class="list-group-item py-3" @key="@($"delete-account-{account.Id}")">
-                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAccountAsync(account.Id)" OnCancel="() => _deletingAccountId = null">Delete "@account.Name" with @Plural.Of(standing.Records, "record", "records")? This cannot be undone.</ConfirmDelete>
+                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAccountAsync(account.Id)" OnCancel="() => _deletingAccountId = null">Delete "@account.Name" with @Plural.Of(account.Records, "record", "records")? This cannot be undone.</ConfirmDelete>
                     </div>
                 }
                 else
@@ -39,11 +37,11 @@
                     <ListRow MenuLabel="@($"Settings of {account.Name}")" ShowMenu="Pool.CanEdit" @key="@($"account-{account.Id}")">
                         <Lead><span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Cards" /></span></Lead>
                         <ChildContent>@account.Name</ChildContent>
-                        <Note>@AccountNote(standing)</Note>
-                        <Trailing><Amount Value="new Money(standing.Balance, account.Currency)" /></Trailing>
+                        <Note>@AccountNote(account)</Note>
+                        <Trailing><Amount Value="account.Holds" /></Trailing>
                         <Menu>
-                            <button type="button" class="menu-item" @onclick="() => _editingAccount = standing"><Icon Name="IconName.Pencil" /> Edit</button>
-                            <button type="button" class="menu-item" @onclick="() => _readingInto = standing"><Icon Name="IconName.Inbox" /> Statements</button>
+                            <button type="button" class="menu-item" @onclick="() => _editingAccount = account"><Icon Name="IconName.Pencil" /> Edit</button>
+                            <button type="button" class="menu-item" @onclick="() => _readingInto = account"><Icon Name="IconName.Inbox" /> Statements</button>
                             <button type="button" class="menu-item" @onclick="() => ShowAccountAsync(account)"><Icon Name="IconName.Search" /> Its records</button>
                             <button type="button" class="menu-item theme-danger" @onclick="() => _deletingAccountId = account.Id"><Icon Name="IconName.Trash" /> Delete</button>
                         </Menu>
@@ -64,7 +62,7 @@
             <ChoiceSwitch Label="Which records are shown">
                 <SwitchChoice IsChosen="_shown == RecordsShown.All" Title="The records of every month" OnClick="() => ShowAsync(RecordsShown.All)">All</SwitchChoice>
                 <SwitchChoice IsChosen="_shown == RecordsShown.Month" OnClick="() => ShowAsync(RecordsShown.Month)">By month</SwitchChoice>
-                <SwitchChoice IsChosen="_shown == RecordsShown.Unexplained" OnClick="() => ShowAsync(RecordsShown.Unexplained)">Not explained@(_unexplained > 0 ? $" ({_unexplained})" : null)</SwitchChoice>
+                <SwitchChoice IsChosen="_shown == RecordsShown.Unexplained" OnClick="() => ShowAsync(RecordsShown.Unexplained)">Not explained@(Unexplained > 0 ? $" ({Unexplained})" : null)</SwitchChoice>
             </ChoiceSwitch>
 
             <ChoiceSwitch Label="Which way the money went">
@@ -200,7 +198,7 @@
 
 @if (_editingAccount is { } editingAccount)
 {
-    <BankAccountDialog Pool="Pool" Standing="editingAccount" OnClosed="() => _editingAccount = null" />
+    <BankAccountDialog Pool="Pool" BankAccount="editingAccount" OnClosed="() => _editingAccount = null" />
 }
 
 @if (_isAddingRecord && _accounts is not null)
@@ -215,5 +213,5 @@
 
 @if (_readingInto is { } readingInto)
 {
-    <StatementDialog Standing="readingInto" OnAdded="ShowImportedAsync" OnClosed="() => _readingInto = null" />
+    <StatementDialog BankAccount="readingInto" OnAdded="ShowImportedAsync" OnClosed="() => _readingInto = null" />
 }

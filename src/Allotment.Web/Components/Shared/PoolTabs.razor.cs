@@ -3,9 +3,10 @@ namespace Allotment.Web.Components.Shared;
 /// <summary>
 /// The tabs of a pool's page, which a plot's page shows above the plot too. It names the tabs, says where
 /// each leads, and counts what the Records and the Rules tabs say beside their names, anew whenever
-/// <see cref="ChangeNotifier"/> says something of the pool changed.
+/// <see cref="ChangeNotifier"/> says something of the pool changed. It is the one place of a page that counts
+/// the records that are not explained (D54): whoever shows the number too is told it (<see cref="OnUnexplained"/>).
 /// </summary>
-public partial class PoolTabs(RecordService recordService, RecordRuleService ruleService, ChangeNotifier changes) : CancellableComponent
+public partial class PoolTabs(RecordQueries recordQueries, RecordRuleService ruleService, ChangeNotifier changes) : CancellableComponent
 {
     public const string Months = "months";
     public const string Flow = "flow";
@@ -18,9 +19,13 @@ public partial class PoolTabs(RecordService recordService, RecordRuleService rul
 
     private static readonly (string Key, string Title)[] _tabs = [(Months, "Months"), (Flow, "Flow"), (Map, "Map"), (Plots, "Plots"), (Lines, "Lines"), (Allotments, "Allotments"), (Records, "Records"), (Rules, "Rules")];
 
+    private readonly LatestRequest _loads = new();
     private int _countedPoolId;
     private int _unexplained;
     private int _ties;
+
+    // The pool and the number the page was told last, so that it is told a number once.
+    private (int PoolId, int Unexplained)? _told;
 
     [Parameter, EditorRequired]
     public int PoolId { get; set; }
@@ -47,6 +52,13 @@ public partial class PoolTabs(RecordService recordService, RecordRuleService rul
 
     [Parameter]
     public string? Class { get; set; }
+
+    /// <summary>
+    /// Raised with how many records of the pool are not explained yet, once it is counted and whenever it
+    /// is another number, for a page that shows the number elsewhere too.
+    /// </summary>
+    [Parameter]
+    public EventCallback<int> OnUnexplained { get; set; }
 
     private string Current => IsAbove ? "true" : "page";
 
@@ -81,10 +93,24 @@ public partial class PoolTabs(RecordService recordService, RecordRuleService rul
 
     private string AddressOf(string tab) => Address?.Invoke(tab) ?? AddressOf(PoolId, tab);
 
+    // Two notices of one change count once, and an answer that another count overtook is dropped (D58).
     private async Task CountAsync()
     {
-        _unexplained = await recordService.GetUnexplainedCountAsync(PoolId, DisposalToken);
-        _ties = (await ruleService.GetTiesAsync(PoolId, DisposalToken)).Count;
+        if (await _loads.BeginAsync() is not { } request) return;
+
+        var poolId = _countedPoolId;
+        var unexplained = await recordQueries.GetUnexplainedCountAsync(poolId, DisposalToken);
+        var ties = await ruleService.GetTieCountAsync(poolId, DisposalToken);
+
+        if (!_loads.IsLatest(request)) return;
+
+        _unexplained = unexplained;
+        _ties = ties;
+
+        if (_told == (poolId, unexplained)) return;
+
+        _told = (poolId, unexplained);
+        await OnUnexplained.InvokeAsync(unexplained);
     }
 
     // A record, a rule, a line or a plot changed: the event comes from that code, so go back through the renderer.

@@ -29,21 +29,19 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
     /// Returns the imports of an account the user has access to, the newest first, each with the number of
     /// records it still has.
     /// </summary>
-    public async Task<List<ImportStanding>> GetAccountImportsAsync(int accountId, CancellationToken token = default)
+    public async Task<List<ImportSummary>> GetAccountImportsAsync(int accountId, CancellationToken token = default)
     {
         var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var imports = await context.StatementImports.AsNoTracking()
+        return await context.StatementImports.AsNoTracking()
             .VisibleTo(userId)
             .Where(import => import.AccountId == accountId)
             .OrderByDescending(import => import.ImportedAt)
             .ThenByDescending(import => import.Id)
-            .Select(import => new { Import = import, Records = import.Records.Count })
+            .Select(import => new ImportSummary(import.Id, import.Reader, import.RowsRead, import.RowsNew, import.FirstDate, import.LastDate, import.ImportedAt, import.Records.Count))
             .ToListAsync(token);
-
-        return [.. imports.Select(row => new ImportStanding(row.Import, row.Records))];
     }
 
     /// <summary>

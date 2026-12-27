@@ -25,14 +25,14 @@ public partial class BankAccountDialog(BankAccountService accountService, Today 
     /// The account to change with what it holds, as <see cref="BankAccountService"/> gave it; null for a new one.
     /// </summary>
     [Parameter]
-    public AccountStanding? Standing { get; set; }
+    public BankAccountSummary? BankAccount { get; set; }
 
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
-    private string Title => Standing is null ? "New account" : "Account";
+    private string Title => BankAccount is null ? "New account" : "Account";
 
-    private bool HasRecords => Standing is { Records: > 0 };
+    private bool HasRecords => BankAccount is { Records: > 0 };
 
     private string BalanceNote => HasRecords
         ? "What the bank says it holds, and the day it says so for. Its records stay as they are: those of later days are added to it, and those of that day and before are in it already."
@@ -47,15 +47,15 @@ public partial class BankAccountDialog(BankAccountService accountService, Today 
         _currency = Pool.Currency;
         _balanceDate = today.Date;
 
-        if (Standing is not { } standing) return;
+        if (BankAccount is not { } account) return;
 
-        _name = standing.Account.Name;
-        _currency = standing.Account.Currency;
-        _balance = Currencies.Round(standing.Balance, _currency);
-        _numberEnd = standing.Account.NumberEnd ?? "";
+        _name = account.Name;
+        _currency = account.Currency;
+        _balance = Currencies.Round(account.Balance, _currency);
+        _numberEnd = account.NumberEnd ?? "";
 
         // What it holds is after every record it has, so it is said for the day of the last one where that is to come.
-        if (standing.LastDate > _balanceDate) _balanceDate = standing.LastDate.Value;
+        if (account.LastDate > _balanceDate) _balanceDate = account.LastDate.Value;
     }
 
     private static bool IsFourDigits(string text) => text.Length == Account.NumberEndLength && text.All(char.IsAsciiDigit);
@@ -72,9 +72,9 @@ public partial class BankAccountDialog(BankAccountService accountService, Today 
 
         try
         {
-            if (Standing is { } standing)
+            if (BankAccount is { } account)
             {
-                await accountService.UpdateAsync(standing.Account.Id, input, DisposalToken);
+                await accountService.UpdateAsync(account.Id, input, DisposalToken);
             }
             else
             {

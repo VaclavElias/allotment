@@ -10,7 +10,7 @@ internal static class RecordText
     /// <summary>
     /// What the record is: the planned line it pays, by its name, or the way it is explained in words.
     /// </summary>
-    internal static string Of(Record record)
+    internal static string Of(RecordSummary record)
     {
         ArgumentNullException.ThrowIfNull(record);
 

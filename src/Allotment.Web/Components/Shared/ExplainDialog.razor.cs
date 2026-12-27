@@ -25,15 +25,15 @@ public partial class ExplainDialog(RecordService recordService, RecordRuleServic
     public required Pool Pool { get; set; }
 
     /// <summary>
-    /// The records to explain, as <see cref="RecordService"/> gave them: at least one.
+    /// The records to explain, as <see cref="RecordQueries"/> gave them: at least one.
     /// </summary>
     [Parameter, EditorRequired]
-    public required IReadOnlyList<Record> Records { get; set; }
+    public required IReadOnlyList<RecordSummary> Records { get; set; }
 
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
-    private Record First => Records[0];
+    private RecordSummary First => Records[0];
 
     private bool IsOne => Records.Count == 1;
 
@@ -41,14 +41,14 @@ public partial class ExplainDialog(RecordService recordService, RecordRuleServic
 
     private bool IsOut => Records.All(record => record.Amount < 0);
 
-    private string Currency => First.Account?.Currency ?? Pool.Currency;
+    private string Currency => First.Currency;
 
     private string Title => IsOne ? First.Description : Plural.Of(Records.Count, "record", "records");
 
     private string About => IsOne
-        ? $"{new Money(First.Amount, Currency)} on {ScheduleText.Date(First.Date)}, in {First.Account?.Name}."
+        ? $"{First.Money} on {ScheduleText.Date(First.Date)}, in {First.BankAccountName}."
         : string.Join("; ", Records
-            .GroupBy(record => record.Account?.Currency ?? Pool.Currency)
+            .GroupBy(record => record.Currency)
             .OrderBy(group => group.Key, StringComparer.Ordinal)
             .Select(group => new Money(group.Sum(record => record.Amount), group.Key).ToString())) + " together.";
 
@@ -131,10 +131,10 @@ public partial class ExplainDialog(RecordService recordService, RecordRuleServic
     {
         var said = IsOne ? First.Explanation : RecordExplanation.None;
 
-        if (said == RecordExplanation.Line && First.PlannedLineId is { } lineId)
+        if (said == RecordExplanation.Line && First.Line is { } line)
         {
             _way = RecordExplanation.Line;
-            _lineId = lineId;
+            _lineId = line.Id;
             return;
         }
 

@@ -8,7 +8,7 @@ namespace Allotment.Web.Components.Shared;
 /// counted on its box. It is made of what the services give for the pool's Lines, Allotments and Rules tabs,
 /// and made again when the page hands over the pool loaded anew.
 /// </summary>
-public partial class PoolMap(PlannedLineService lineService, AllotmentRuleService ruleService, RecordRuleService recordRuleService, RecordService recordService, PoolService poolService) : CancellableComponent
+public partial class PoolMap(PlannedLineService lineService, AllotmentRuleService ruleService, RecordQueries recordQueries, PoolService poolService) : CancellableComponent
 {
     // The drawing is 1000 wide, whatever its width on the page, so a place across it is a part in a thousand:
     // where each of the four columns starts and how wide it is. Down it a unit is a pixel.
@@ -43,11 +43,10 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
 
         var lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
         var rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
-        var recordRules = await recordRuleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
-        var records = await recordService.GetUsesAsync(Pool.Id, DisposalToken);
+        var records = await recordQueries.GetUsesAsync(Pool.Id, DisposalToken);
         var pools = await poolService.GetPoolsAsync(DisposalToken);
 
-        _map = Make(lines, rules, recordRules, records, pools.ToDictionary(pool => pool.Id));
+        _map = Make(lines, rules, records, pools.ToDictionary(pool => pool.Id));
         Pick(null);
     }
 
@@ -94,17 +93,15 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
 
     // The boxes column by column and the lines between them. A plot stands beside its commitments, in the
     // middle of them, and a commitment shared by several plots stands with the first of them.
-    private Map Make(List<PlannedLine> lines, List<AllotmentRule> rules, List<RecordRule> recordRules, RecordUses records, Dictionary<int, Pool> pools)
+    private Map Make(List<PlannedLine> lines, List<AllotmentRule> rules, RecordUses records, Dictionary<int, Pool> pools)
     {
         var byName = StringComparer.CurrentCultureIgnoreCase;
         var boxes = new Dictionary<string, Box>();
         var links = new List<(string From, string To, Colour? Colour)>();
-        var rulesOfLine = recordRules.Where(rule => rule.PlannedLineId is not null).ToLookup(rule => rule.PlannedLineId!.Value);
-        var rulesOfPlot = recordRules.Where(rule => rule.PlotId is not null).ToLookup(rule => rule.PlotId!.Value);
 
         string PoolName(int poolId) => poolId == Pool.Id ? Pool.Name : pools.GetValueOrDefault(poolId)?.Name ?? "Another pool";
 
-        string LineNote(PlannedLine line) => Note(new Money(line.Amount, line.Currency).ToString(), records.OfLine(line.Id), rulesOfLine[line.Id].Count());
+        string LineNote(PlannedLine line) => Note(new Money(line.Amount, line.Currency).ToString(), records.OfLine(line.Id), records.RulesOfLine(line.Id));
 
         string LineName(PlannedLine line) => line.PoolId == Pool.Id ? line.Name : $"{PoolName(line.PoolId)}: {line.Name}";
 
@@ -140,7 +137,7 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
             var name = plot.PoolId == Pool.Id ? plot.Name : $"{PoolName(plot.PoolId)}: {plot.Name}";
             var top = HeadHeight + ((row + ((Math.Max(paid.Count, 1) - 1) / 2d)) * RowHeight);
 
-            boxes[PlotKey(plot.Id)] = new Box(PlotKey(plot.Id), name, Note(gives, records.OfPlot(plot.Id), rulesOfPlot[plot.Id].Count()), $"plots/{plot.Id}", IconName.Leaf, plot.Colour, PlotColumn, top);
+            boxes[PlotKey(plot.Id)] = new Box(PlotKey(plot.Id), name, Note(gives, records.OfPlot(plot.Id), records.RulesOfPlot(plot.Id)), $"plots/{plot.Id}", IconName.Leaf, plot.Colour, PlotColumn, top);
 
             foreach (var line in paid)
             {
@@ -153,7 +150,7 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
 
         foreach (var line in commitments.Where(line => !boxes.ContainsKey(LineKey(line.Id))))
         {
-            boxes[LineKey(line.Id)] = new Box(LineKey(line.Id), LineName(line), Note($"{new Money(line.Amount, line.Currency)}, out of no plot", records.OfLine(line.Id), rulesOfLine[line.Id].Count()), $"pools/{line.PoolId}?tab=lines", null, null, CommitmentColumn, HeadHeight + (row * RowHeight));
+            boxes[LineKey(line.Id)] = new Box(LineKey(line.Id), LineName(line), Note($"{new Money(line.Amount, line.Currency)}, out of no plot", records.OfLine(line.Id), records.RulesOfLine(line.Id)), $"pools/{line.PoolId}?tab=lines", null, null, CommitmentColumn, HeadHeight + (row * RowHeight));
             row++;
         }
 

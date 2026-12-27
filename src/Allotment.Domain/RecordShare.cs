@@ -17,10 +17,4 @@ public class RecordShare
     /// The share's weight: its parts over the parts of all the record's shares.
     /// </summary>
     public decimal Parts { get; set; } = 1;
-
-    /// <summary>
-    /// The share's amount, in the account's currency. It is not stored: a service works it out from the parts
-    /// of all the record's shares, so that they add up to the record's amount.
-    /// </summary>
-    public decimal Amount { get; set; }
 }

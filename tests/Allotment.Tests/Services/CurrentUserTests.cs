@@ -16,7 +16,7 @@ public class CurrentUserTests(DatabaseFixture database) : IClassFixture<Database
 
         var read = () => services.GetRequiredService<PoolService>().GetPoolsAsync(token);
         var readMonths = () => services.GetRequiredService<ProjectionService>().GetOverviewAsync(token: token);
-        var readRecords = () => services.GetRequiredService<RecordService>().GetUnexplainedCountAsync(1, token);
+        var readRecords = () => services.GetRequiredService<RecordQueries>().GetUnexplainedCountAsync(1, token);
         var readSettings = () => services.GetRequiredService<UserSettingsService>().GetAsync(token);
         var change = () => services.GetRequiredService<PoolService>().RenameAsync(1, "Nobody's", token);
         var create = () => services.GetRequiredService<PoolService>().CreateAsync("Nobody's", "GBP", token);

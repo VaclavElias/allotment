@@ -46,7 +46,7 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "refund", Direction = RecordDirection.In, Explanation = RecordExplanation.Transfer }, token);
 
         (await SharesAsync(refund, token)).Should().Be((RecordExplanation.Transfer, null));
-        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Select(found => (found.Contains, found.Plot?.Name)).Should().Equal(("corner grocer", "Food"), ("refund", null));
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Rules.Select(found => (found.Contains, found.Plot?.Name)).Should().Equal(("corner grocer", "Food"), ("refund", null));
     }
 
     [Fact]
@@ -65,12 +65,14 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         again.Id.Should().Be(first.Id);
         otherWay.Id.Should().NotBe(first.Id);
 
-        var rules = await ruleService.GetPoolRulesAsync(home.PoolId, token);
+        var rules = (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Rules;
 
         rules.Should().HaveCount(2);
-        rules.Single(rule => rule.Id == first.Id).Should().BeEquivalentTo(new { Contains = "A made-up network", Explanation = RecordExplanation.Line, PlannedLineId = (int?)home.InternetId, PlotId = (int?)null });
-        rules.Single(rule => rule.Id == first.Id).Line!.Name.Should().Be("Internet");
-        rules.Select(rule => rule.Position).Should().OnlyHaveUniqueItems();
+        rules.Single(rule => rule.Id == first.Id).Should().BeEquivalentTo(new { PoolId = home.PoolId, Contains = "A made-up network", Explanation = RecordExplanation.Line, Line = new NamedLine(home.InternetId, "Internet"), Plot = (NamedPlot?)null, IsElsewhere = false });
+
+        await using var context = database.CreateContext();
+
+        (await context.Set<RecordRule>().Where(rule => rule.PoolId == home.PoolId).Select(rule => rule.Position).ToListAsync(token)).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]
@@ -117,7 +119,7 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         (await RulesAsync()).Should().HaveCount(4);
 
         async Task<List<(string Contains, RecordDirection Direction, string? Plot)>> RulesAsync() =>
-            [.. (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Select(rule => (rule.Contains, rule.Direction, rule.Plot?.Name))];
+            [.. (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Rules.Select(rule => (rule.Contains, rule.Direction, rule.Plot?.Name))];
     }
 
     [Fact]
@@ -138,18 +140,28 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
 
         await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "food, grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token);
 
-        (await ruleService.GetTiesAsync(home.PoolId, token)).Should().BeEmpty();
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Ties.Should().BeEmpty();
+        (await ruleService.GetTieCountAsync(home.PoolId, token)).Should().Be(0);
 
         await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "river cafe, nest", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.BillsId }, token);
 
-        var tie = (await ruleService.GetTiesAsync(home.PoolId, token)).Should().ContainSingle().Subject;
+        var list = await ruleService.GetPoolRulesAsync(home.PoolId, token);
+        var tie = list.Ties.Should().ContainSingle().Subject;
 
+        // The tie names its two rules by their ids, and the rules of the same answer say where each leads.
         tie.Should().BeEquivalentTo(new { TakingPhrase = "food", OtherPhrase = "nest", Description = "NEST FOOD HALL", Records = 2 });
-        tie.Taking.Plot!.Name.Should().Be("Food");
-        tie.Other.Plot!.Name.Should().Be("Bills");
+        list.Rules.Single(rule => rule.Id == tie.TakingId).Plot!.Name.Should().Be("Food");
+        list.Rules.Single(rule => rule.Id == tie.OtherId).Plot!.Name.Should().Be("Bills");
+        (await ruleService.GetTieCountAsync(home.PoolId, token)).Should().Be(1, "the tab's badge counts what the list says");
         (await SharesAsync(grocer, token)).Should().Be((RecordExplanation.Plots, home.FoodId));
-        (await viewerServices.GetRequiredService<RecordRuleService>().GetTiesAsync(home.PoolId, token)).Should().ContainSingle();
-        (await strangerServices.GetRequiredService<RecordRuleService>().GetTiesAsync(home.PoolId, token)).Should().BeEmpty();
+
+        var viewerRules = viewerServices.GetRequiredService<RecordRuleService>();
+        var strangerRules = strangerServices.GetRequiredService<RecordRuleService>();
+
+        (await viewerRules.GetPoolRulesAsync(home.PoolId, token)).Ties.Should().ContainSingle();
+        (await viewerRules.GetTieCountAsync(home.PoolId, token)).Should().Be(1);
+        (await strangerRules.GetPoolRulesAsync(home.PoolId, token)).Should().BeEquivalentTo(RecordRuleList.Empty);
+        (await strangerRules.GetTieCountAsync(home.PoolId, token)).Should().Be(0);
     }
 
     [Fact]
@@ -170,18 +182,21 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 22), "A MADE-UP NETWORK LTD", -32m, RecordExplanation.None, token);
         await NewRecordAsync(home.AccountId, new DateOnly(2027, 1, 23), "RIVER CAFE", -3m, RecordExplanation.None, token);
 
-        (await ruleService.GetRecordCountsAsync(home.PoolId, token)).Should().BeEmpty();
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Should().BeEquivalentTo(RecordRuleList.Empty);
 
         var toFood = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "corner grocer", Direction = RecordDirection.Out, Explanation = RecordExplanation.Plots, PlotId = home.FoodId }, token))!;
         var toInternet = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "made-up network", Direction = RecordDirection.Out, Explanation = RecordExplanation.Line, PlannedLineId = home.InternetId }, token))!;
         var toSavings = (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "made-up savings", Explanation = RecordExplanation.Transfer }, token))!;
 
         // The grocer's record that was said to be a transfer by hand is found and is not as the rule says.
-        var counts = await ruleService.GetRecordCountsAsync(home.PoolId, token);
+        var counts = await CountsAsync(ruleService);
 
         counts.Should().BeEquivalentTo(new Dictionary<int, int> { [toFood.Id] = 2, [toInternet.Id] = 1, [toSavings.Id] = 0 });
-        (await viewerServices.GetRequiredService<RecordRuleService>().GetRecordCountsAsync(home.PoolId, token)).Should().BeEquivalentTo(counts);
-        (await strangerServices.GetRequiredService<RecordRuleService>().GetRecordCountsAsync(home.PoolId, token)).Should().BeEmpty();
+        (await CountsAsync(viewerServices.GetRequiredService<RecordRuleService>())).Should().BeEquivalentTo(counts);
+        (await CountsAsync(strangerServices.GetRequiredService<RecordRuleService>())).Should().BeEmpty();
+
+        async Task<Dictionary<int, int>> CountsAsync(RecordRuleService rules) =>
+            (await rules.GetPoolRulesAsync(home.PoolId, token)).Rules.ToDictionary(rule => rule.Id, rule => rule.Records);
     }
 
     [Fact]
@@ -203,9 +218,9 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
 
         await services.GetRequiredService<StatementImportService>().CreateAsync(home.AccountId, _statement, token);
 
-        var records = await services.GetRequiredService<RecordService>().GetPoolRecordsAsync(home.PoolId, _january, token);
+        var records = await services.GetRequiredService<RecordQueries>().GetPoolRecordsAsync(home.PoolId, new RecordFilter { Month = _january }, token);
 
-        records.Select(record => (record.Description, record.Explanation, record.Shares.SingleOrDefault()?.Plot?.Name)).Should().BeEquivalentTo(
+        records.Select(record => (record.Description, record.Explanation, record.Shares.SingleOrDefault()?.Plot.Name)).Should().BeEquivalentTo(
         [
             ("ROUND UP 0001", RecordExplanation.Transfer, null),
             ("CORNER GROCER", RecordExplanation.Plots, "Bills"),
@@ -250,7 +265,7 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Plots, PlotId = notMine.FoodId }, token)).Should().BeNull();
         (await ruleService.CreateAsync(notMine.PoolId, new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Transfer }, token)).Should().BeNull();
         (await ruleService.CreateAsync(home.PoolId, new RecordRuleInput { Contains = "grocer", Explanation = RecordExplanation.Plots, PlotId = elsewhere.FoodId }, token)).Should().NotBeNull("a plot of another pool of the user's is within reach");
-        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Should().ContainSingle().Which.Plot!.Pool.Should().NotBeNull();
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Rules.Should().ContainSingle().Which.Should().BeEquivalentTo(new { IsElsewhere = false, Plot = new { Id = elsewhere.FoodId, PoolId = elsewhere.PoolId, Name = "Food" } });
     }
 
     [Fact]
@@ -276,16 +291,16 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         var rule = (await editorServices.GetRequiredService<RecordRuleService>().CreateAsync(shared.PoolId, input, token))!;
 
         (await SharesAsync(shop, token)).Should().Be((RecordExplanation.Transfer, null));
-        (await viewerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Should().ContainSingle();
-        (await strangerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Should().BeEmpty();
+        (await viewerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Rules.Should().ContainSingle();
+        (await strangerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Rules.Should().BeEmpty();
 
         await viewerServices.GetRequiredService<RecordRuleService>().DeleteAsync(rule.Id, token);
         await strangerServices.GetRequiredService<RecordRuleService>().DeleteAsync(rule.Id, token);
-        (await ownerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Should().ContainSingle();
+        (await ownerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Rules.Should().ContainSingle();
 
         await ownerServices.GetRequiredService<RecordRuleService>().DeleteAsync(rule.Id, token);
 
-        (await ownerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Should().BeEmpty();
+        (await ownerServices.GetRequiredService<RecordRuleService>().GetPoolRulesAsync(shared.PoolId, token)).Rules.Should().BeEmpty();
         (await SharesAsync(shop, token)).Should().Be((RecordExplanation.Transfer, null), "what a rule explained stays explained");
     }
 
@@ -324,7 +339,7 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
 
         await ruleService.SetTextAsync(rule.Id, "  made-up insurer ", token);
 
-        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Select(found => found.Contains).Should().Equal("made-up insurer", "refund", "river cafe");
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Rules.Select(found => found.Contains).Should().Equal("made-up insurer", "refund", "river cafe");
         (await SharesAsync(older, token)).Should().Be((RecordExplanation.Plots, home.FoodId), "neither case nor accents matter to a rule");
         (await SharesAsync(newer, token)).Should().Be((RecordExplanation.Plots, home.FoodId));
         (await SharesAsync(byHand, token)).Should().Be((RecordExplanation.Transfer, null), "a rule never changes a record that is explained");
@@ -347,13 +362,13 @@ public class RecordRuleServiceTests(DatabaseFixture database) : IClassFixture<Da
         // Several phrases go in with commas between them, each once.
         await ruleService.SetTextAsync(rule.Id, " made-up insurer ,, a made-up baker, MADE-UP  INSURER ", token);
 
-        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Single(found => found.Id == rule.Id).Contains.Should().Be("made-up insurer, a made-up baker");
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Rules.Single(found => found.Id == rule.Id).Contains.Should().Be("made-up insurer, a made-up baker");
         changes.Should().Be(2);
 
         // The same words for the other direction are another rule's to have.
         await ruleService.SetTextAsync(refund.Id, "Made-Up Insurer", token);
 
-        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Select(found => (found.Contains, found.Direction)).Should().BeEquivalentTo([("made-up insurer, a made-up baker", RecordDirection.Out), ("Made-Up Insurer", RecordDirection.In), (cafe.Contains, RecordDirection.Out)]);
+        (await ruleService.GetPoolRulesAsync(home.PoolId, token)).Rules.Select(found => (found.Contains, found.Direction)).Should().BeEquivalentTo([("made-up insurer, a made-up baker", RecordDirection.Out), ("Made-Up Insurer", RecordDirection.In), (cafe.Contains, RecordDirection.Out)]);
     }
 
     // A pool in pounds with two plots, a commitment for the internet out of Bills, and an account.

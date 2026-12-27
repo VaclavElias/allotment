@@ -12,7 +12,7 @@ public partial class OffersDialog(RecordService recordService) : CancellableComp
     private bool _isSaving;
 
     /// <summary>
-    /// The offers, as <see cref="RecordService.GetLineOffersAsync"/> gave them.
+    /// The offers, as <see cref="RecordQueries.GetLineOffersAsync"/> gave them.
     /// </summary>
     [Parameter, EditorRequired]
     public required IReadOnlyList<RecordOffer> Offers { get; set; }
@@ -21,9 +21,9 @@ public partial class OffersDialog(RecordService recordService) : CancellableComp
     public EventCallback OnClosed { get; set; }
 
     // The ticks are set once, so a parent that renders again does not undo what was unticked.
-    protected override void OnInitialized() => _ticked.UnionWith(Offers.Where(offer => offer.IsSure).Select(offer => offer.Record.Id));
+    protected override void OnInitialized() => _ticked.UnionWith(Offers.Where(offer => offer.IsSure).Select(offer => offer.RecordId));
 
-    private void TickAll() => _ticked.UnionWith(Offers.Select(offer => offer.Record.Id));
+    private void TickAll() => _ticked.UnionWith(Offers.Select(offer => offer.RecordId));
 
     private void Toggle(int recordId)
     {
@@ -40,7 +40,7 @@ public partial class OffersDialog(RecordService recordService) : CancellableComp
 
         _isSaving = true;
 
-        var accepted = Offers.Where(offer => _ticked.Contains(offer.Record.Id)).ToDictionary(offer => offer.Record.Id, offer => offer.Line.Id);
+        var accepted = Offers.Where(offer => _ticked.Contains(offer.RecordId)).ToDictionary(offer => offer.RecordId, offer => offer.LineId);
         await recordService.ExplainByLinesAsync(accepted, DisposalToken);
 
         await CloseAsync();

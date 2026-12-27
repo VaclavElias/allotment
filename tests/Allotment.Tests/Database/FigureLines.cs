@@ -85,7 +85,7 @@ public sealed class FigureLines(Household household)
         }
     }
 
-    public static IEnumerable<string> Of(PoolHeld held, Pool pool, IEnumerable<AccountStanding> accounts)
+    public static IEnumerable<string> Of(PoolHeld held, Pool pool, IEnumerable<BankAccountSummary> accounts)
     {
         ArgumentNullException.ThrowIfNull(held);
         ArgumentNullException.ThrowIfNull(pool);
@@ -93,9 +93,9 @@ public sealed class FigureLines(Household household)
 
         yield return $"On {Said(held.Day)} the {held.Accounts} accounts of {pool.Name} hold {Said(held.Total)} {held.Currency}, converted from {Listed(held.ConvertedFrom)}{Missing(held.MissingRate)}";
 
-        foreach (var standing in accounts)
+        foreach (var account in accounts)
         {
-            yield return $"  {standing.Account.Name} holds {Said(standing.Balance)} {standing.Account.Currency}, with {standing.Records} records, the last on {Said(standing.LastDate)}";
+            yield return $"  {account.Name} holds {Said(account.Balance)} {account.Currency}, with {account.Records} records, the last on {Said(account.LastDate)}";
         }
     }
 

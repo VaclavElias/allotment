@@ -13,13 +13,13 @@ internal static partial class RecordSearchExamples
     /// The examples for a pool: the words and the amount are those of the record given, and where there is
     /// none, or no plot or account, made-up ones stand in; with no record the dates are today's.
     /// </summary>
-    internal static List<SearchExample> For(Pool pool, IReadOnlyList<Account> accounts, Record? sample, DateOnly today)
+    internal static List<SearchExample> For(Pool pool, IReadOnlyList<string> accountNames, RecordSummary? sample, DateOnly today)
     {
         var words = WordsOf(sample?.Description);
         var size = Math.Abs(sample?.Amount ?? 41.20m);
         var amount = size.ToString(size == decimal.Truncate(size) ? "0" : "0.00", CultureInfo.InvariantCulture);
         var plot = Preferred(pool.Plots.Select(plot => plot.Name)) ?? "Eating out";
-        var account = Preferred(accounts.Select(account => account.Name)) ?? "Current";
+        var account = Preferred(accountNames) ?? "Current";
         var plotTerm = RecordSearch.PlotTerm(plot);
         var accountTerm = RecordSearch.AccountTerm(account);
         var day = sample?.Date ?? today;

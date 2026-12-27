@@ -90,19 +90,17 @@ public class LineOffersTests
     [Fact]
     public void AmongRecords_OnlyThoseNobodyExplainedAreOffered_AndTwoOfAMonthForOneLineAreNotSure()
     {
-        var account = new Account { Name = "Current", Currency = "GBP" };
         var internet = Commitment(1, "Internet", 32m, new DateOnly(2027, 1, 22));
         var salary = new PlannedLine { Id = 2, Kind = PlannedLineKind.Income, Name = "Salary", Amount = 2400m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 25), IntervalMonths = 1 };
 
-        var january = Out(1, new DateOnly(2027, 1, 20), -32m, account);
-        var februaryBill = Out(2, new DateOnly(2027, 2, 20), -32m, account);
-        var februaryShop = Out(3, new DateOnly(2027, 2, 9), -32m, account);
-        var explained = Out(4, new DateOnly(2027, 3, 20), -32m, account);
-        explained.Explanation = RecordExplanation.Transfer;
-        var pay = new Record { Id = 5, Date = new DateOnly(2027, 1, 25), Description = "A MADE-UP EMPLOYER", Amount = 2400m, Explanation = RecordExplanation.Income, Account = account };
-        var withNoAccount = Out(6, new DateOnly(2027, 4, 20), -32m, null);
+        var january = Out(1, new DateOnly(2027, 1, 20), -32m);
+        var februaryBill = Out(2, new DateOnly(2027, 2, 20), -32m);
+        var februaryShop = Out(3, new DateOnly(2027, 2, 9), -32m);
+        var explained = Out(4, new DateOnly(2027, 3, 20), -32m) with { Explanation = RecordExplanation.Transfer };
+        var pay = new CandidateRecord(5, new DateOnly(2027, 1, 25), "A MADE-UP EMPLOYER", 2400m, "GBP", RecordExplanation.Income);
+        var inAnotherCurrency = Out(6, new DateOnly(2027, 4, 20), -32m) with { Currency = "EUR" };
 
-        var offers = LineOffers.Among([january, februaryBill, februaryShop, explained, pay, withNoAccount], [internet, salary]);
+        var offers = LineOffers.Among([january, februaryBill, februaryShop, explained, pay, inAnotherCurrency], [internet, salary]);
 
         offers.Select(found => (found.Record.Id, found.Offer.Line.Id, found.Offer.IsSure)).Should().Equal((1, 1, true), (2, 1, false), (3, 1, false), (5, 2, true));
     }
@@ -110,6 +108,6 @@ public class LineOffersTests
     private static PlannedLine Commitment(int id, string name, decimal amount, DateOnly startsOn, int interval = 1, DateOnly? endsOn = null) =>
         new() { Id = id, Kind = PlannedLineKind.Commitment, Name = name, Amount = amount, Currency = "GBP", StartsOn = startsOn, IntervalMonths = interval, EndsOn = endsOn };
 
-    private static Record Out(int id, DateOnly date, decimal amount, Account? account) =>
-        new() { Id = id, Date = date, Description = "A MADE-UP SHOP", Amount = amount, Account = account };
+    private static CandidateRecord Out(int id, DateOnly date, decimal amount) =>
+        new(id, date, "A MADE-UP SHOP", amount, "GBP", RecordExplanation.None);
 }
