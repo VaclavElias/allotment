@@ -2,7 +2,7 @@
 
 The second round over what is built, asked for by the maintainer on 2026-12-26 after [the look](visual.md): the code, the logic and the tables, made simpler to read and to change, with what [Mortar](https://github.com/VaclavElias/mortar) has gained since the copy. Breaking changes are welcome, in the code and in the tables. What the app does stays: the round adds no feature, and a step that changes what a page shows or a figure says so.
 
-Nothing of this is built. The plan is to be settled first: the [open questions](#open-questions) each say what I would do.
+Nothing of this is built. The maintainer answered [the questions](#open-questions) as recommended on 2026-12-26 and is having the plan reviewed: building starts when the maintainer says so.
 
 ## What the survey found
 
@@ -65,7 +65,7 @@ Each gets a test with its mending, in the step that owns it.
 
 ## Decisions
 
-They continue the numbers of the M2 plan, and stand once the questions are answered.
+They continue the numbers of the M2 plan, and stand as the questions were answered.
 
 | # | Decision | Why |
 |---|---|---|
@@ -101,7 +101,7 @@ Pools, Plots, PlannedLines, AllotmentRules, BankAccounts, Records, RecordRules  
 - `Access` then says one thing: a member, or a member who is no viewer. "Only the owner" is a member whose role is Owner.
 - A pool still does not go with its owner in the database: `UserData` deletes the pools a user owns before the user, as it does now.
 - `Version` is mapped as a value the database makes and not as EF Core's concurrency token, as Mortar's `Items.Version` is: explaining a hundred records must not be refused because one of them was noted meanwhile. Only a save that depends on what it read names the version.
-- The maintainer's own database holds real records, so the script converts in place and loses nothing; a copy of the database before it is run costs a minute.
+- The maintainer's own database holds real records, so the script converts in place and loses nothing; a copy of the database before it is run costs a minute. A hosted database, which the maintainer began to set up on 2026-12-26, gets the script too, before a build from step 3 on is deployed to it.
 
 ## Steps
 
@@ -121,14 +121,14 @@ A page has no test, so every step that touches one is looked at on a build of th
 
 ## Open questions
 
-Each has what I would do. They continue the numbers of the look.
+They continue the numbers of the look. The maintainer answered all nine as recommended on 2026-12-26, so the right-hand column is what is decided.
 
 | # | Question | What I would do |
 |---|---|---|
 | Q34 | Does the owner become a member, with `Pools.OwnerId` gone? | Yes. `Access` halves, a pool's place has one home, and sharing, which is next, is built on it while there are no members to convert. The cost: that a pool has an owner is kept by the code and by an index that allows one, where today the column cannot be empty; and Mortar keeps `OwnerId`, so the two apps differ here until Mortar follows or a shared library settles it |
 | Q35 | Is the bank's account `BankAccount` everywhere: the table, the entity, `BankAccountId`? | Yes. "Account" alone stays the signed-in user's, as in Mortar. The pages go on saying "account" |
 | Q36 | A `Version` on the rows a dialog saves whole, and a save that says "this was changed meanwhile"? | The columns now, since the script is being written; the check with sharing, M1's step 9, where two people give it a use and it can be tried. Until then the last save wins, as today |
-| Q37 | Are the scripts made into one, as Mortar's were, once `005` has been run? | Yes, as the round's last step: `001-initial.sql` holds the whole schema as it then stands, and `UpgradeTests` start from it. It is your decision, as it was in Mortar, and it needs every database that exists to be at version 5 first: yours, and nobody else's yet |
+| Q37 | Are the scripts made into one, as Mortar's were, once `005` has been run? | Yes, as the round's last step: `001-initial.sql` holds the whole schema as it then stands, and `UpgradeTests` start from it. It is your decision, as it was in Mortar, and it needs every database that exists to be at version 5 first: yours and, since Allotment is being hosted, the hosted one |
 | Q38 | Is a change heard in the user's other windows (`ChangeRelay`) in this round? | Yes, in step 7. It is small once a notice names its pools, you work in several windows, and a shared pool needs it to be of use |
 | Q39 | Which day is today: the server's local day, or UTC? | The server's local day, everywhere. On your machine it is your day; once hosted, the web app's time zone setting says which. A time zone of the user's own is an idea for when members live in two |
 | Q40 | One order for a share in another currency: divided in the line's own currency and then converted, as the plan does (D26)? | Yes. A figure of the past on **Planned and real** can then move by the smallest unit for a shared commitment in another currency. I will say in step 4 whether any test or made-up case moved |

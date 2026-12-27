@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>844e458a-f838-4464-99e9-22d9d1b422df</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
