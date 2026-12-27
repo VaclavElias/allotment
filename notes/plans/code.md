@@ -101,7 +101,7 @@ Pools, Plots, PlannedLines, AllotmentRules, BankAccounts, Records, RecordRules  
 - `Access` then says one thing: a member, or a member who is no viewer. "Only the owner" is a member whose role is Owner.
 - A pool still does not go with its owner in the database: `UserData` deletes the pools a user owns before the user, as it does now.
 - `Version` is mapped as a value the database makes and not as EF Core's concurrency token, as Mortar's `Items.Version` is: explaining a hundred records must not be refused because one of them was noted meanwhile. Only a save that depends on what it read names the version.
-- The maintainer's own database holds real records, so the script converts in place and loses nothing; a copy of the database before it is run costs a minute. A hosted database, which the maintainer began to set up on 2026-12-26, gets the script too, before a build from step 3 on is deployed to it.
+- The maintainer's own database holds real records, so the script converts in place and loses nothing; a copy of the database before it is run costs a minute. Since 2026-12-27 that database is the hosted one, in Azure SQL, and the build on the maintainer's machine uses it as well: the script is run on it together with the deployment of step 3's build, since the build before it does not know the new tables.
 
 ## Steps
 
