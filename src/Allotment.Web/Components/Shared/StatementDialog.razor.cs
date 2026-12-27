@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components.Forms;
-using Allotment.Domain.Records;
 
 namespace Allotment.Web.Components.Shared;
 

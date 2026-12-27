@@ -1,5 +1,3 @@
-using Allotment.Domain.Records;
-
 namespace Allotment.Domain;
 
 /// <summary>
@@ -18,7 +16,7 @@ public class RecordRule
 
     /// <summary>
     /// The words a record's description must contain, whatever the case: one phrase, or several with commas
-    /// between them, of which the description has any one (<see cref="RecordPattern.Phrases"/>).
+    /// between them, of which the description has any one (<c>RecordPattern.Phrases</c>).
     /// </summary>
     public required string Contains { get; set; }
 
@@ -51,9 +49,4 @@ public class RecordRule
     /// explains it.
     /// </summary>
     public int Position { get; set; }
-
-    /// <summary>
-    /// What the rule looks for, which says whether it finds a record.
-    /// </summary>
-    public RecordPattern Pattern => new(Contains, Direction);
 }

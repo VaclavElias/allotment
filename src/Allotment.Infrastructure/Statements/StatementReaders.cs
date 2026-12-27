@@ -1,3 +1,5 @@
+using Allotment.Core;
+
 namespace Allotment.Infrastructure.Statements;
 
 /// <summary>

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Allotment.Domain.Records;
 
 namespace Allotment.Web.Components.Shared;
 
@@ -137,7 +136,7 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     // The Records tab, searching for what a plot's total of the year adds up: the records of the year that are
     // given to the plot or pay a commitment out of it.
     private string RecordsOf(Plot plot) =>
-        $"{RecordsAddress}&find={Uri.EscapeDataString($"{RecordSearch.PlotTerm(plot.Name)} {RecordSearch.DateTerm(Domain.Period.OfYear(_year))}")}";
+        $"{RecordsAddress}&find={Uri.EscapeDataString($"{RecordSearch.PlotTerm(plot.Name)} {RecordSearch.DateTerm(Core.Period.OfYear(_year))}")}";
 
     private string PartsTitle => ShowsIncomes ? "Hide the incomes" : "Show each income";
 
@@ -259,10 +258,10 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     {
         if (!CanStep(by)) return;
 
-        await OnPeriod.InvokeAsync(Domain.Period.OfYear(_year + by));
+        await OnPeriod.InvokeAsync(Core.Period.OfYear(_year + by));
     }
 
-    private Task GoToNowAsync() => OnPeriod.InvokeAsync(Domain.Period.OfYear(Now.Year));
+    private Task GoToNowAsync() => OnPeriod.InvokeAsync(Core.Period.OfYear(Now.Year));
 
     private bool IsAhead(Month month) => month > Now;
 

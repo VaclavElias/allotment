@@ -1,4 +1,3 @@
-using Allotment.Domain.Records;
 using Allotment.Infrastructure;
 
 namespace Allotment.Tests.Services;

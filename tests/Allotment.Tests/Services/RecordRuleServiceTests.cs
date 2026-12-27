@@ -1,5 +1,4 @@
 using System.Text;
-using Allotment.Domain.Records;
 
 namespace Allotment.Tests.Services;
 

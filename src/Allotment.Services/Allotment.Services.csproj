@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Allotment.Core\Allotment.Core.csproj" />
     <ProjectReference Include="..\Allotment.Infrastructure\Allotment.Infrastructure.csproj" />
   </ItemGroup>
 

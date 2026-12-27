@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Allotment.Domain\Allotment.Domain.csproj" />
+  </ItemGroup>
+
+  <!-- The services reach the internal half of what they share with a page, such as ChangeNotifier.Notify,
+       and the tests reach it with them. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Allotment.Services" />
+    <InternalsVisibleTo Include="Allotment.Tests" />
+  </ItemGroup>
+
+</Project>

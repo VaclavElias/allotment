@@ -1,5 +1,4 @@
 using System.Globalization;
-using Allotment.Domain.Planning;
 
 namespace Allotment.Web.Components.Shared;
 
@@ -57,7 +56,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     private IReadOnlyList<PoolMonth> MonthsShown => _isYear ? _yearMonths : [Projection.Months[_shown]];
 
     // What is drawn, as an address says it: another pool's drawing is asked for the same.
-    private Period PeriodShown => _isYear ? Domain.Period.OfYear(_year) : Domain.Period.Of(Projection.Months[_shown].Month);
+    private Period PeriodShown => _isYear ? Core.Period.OfYear(_year) : Core.Period.Of(Projection.Months[_shown].Month);
 
     private int LastIndex => Math.Max(0, Projection.Months.Count - 1);
 
@@ -151,8 +150,8 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     // A year starts as the year of the month that was shown, and a month as the first of the year's among
     // the months ahead.
     private Task SetPeriodAsync(bool isYear) => OnPeriod.InvokeAsync(isYear
-        ? Domain.Period.OfYear(Math.Clamp(Projection.Months[_shown].Month.Year, FirstYear, LastYear))
-        : Domain.Period.Of(Projection.Months[IndexOf(new Month(_year, 1))].Month));
+        ? Core.Period.OfYear(Math.Clamp(Projection.Months[_shown].Month.Year, FirstYear, LastYear))
+        : Core.Period.Of(Projection.Months[IndexOf(new Month(_year, 1))].Month));
 
     private bool CanStep(int by) => _isYear
         ? _year + by >= FirstYear && _year + by <= LastYear
@@ -162,14 +161,14 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     {
         if (!CanStep(by)) return;
 
-        await OnPeriod.InvokeAsync(_isYear ? Domain.Period.OfYear(_year + by) : Domain.Period.Of(Projection.Months[_shown + by].Month));
+        await OnPeriod.InvokeAsync(_isYear ? Core.Period.OfYear(_year + by) : Core.Period.Of(Projection.Months[_shown + by].Month));
     }
 
     private async Task GoToNowAsync()
     {
         if (!CanGoToNow) return;
 
-        await OnPeriod.InvokeAsync(_isYear ? Domain.Period.OfYear(Now.Year) : Domain.Period.Of(Now));
+        await OnPeriod.InvokeAsync(_isYear ? Core.Period.OfYear(Now.Year) : Core.Period.Of(Now));
     }
 
     // A line, a rule or a plot changed: the event comes from that code, so go back through the renderer.

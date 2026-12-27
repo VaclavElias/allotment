@@ -1,5 +1,3 @@
-using Allotment.Domain.Planning;
-
 namespace Allotment.Tests.Services;
 
 /// <summary>

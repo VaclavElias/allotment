@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Allotment.Domain.Records;
 
 namespace Allotment.Tests.Database;
 

@@ -1,4 +1,3 @@
-using Allotment.Domain.Records;
 using Allotment.Web.Components.Shared;
 
 namespace Allotment.Web.Components.Pages;

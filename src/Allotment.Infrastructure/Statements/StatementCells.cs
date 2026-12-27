@@ -1,4 +1,4 @@
-using Allotment.Domain.Records;
+using Allotment.Core;
 
 namespace Allotment.Infrastructure.Statements;
 

@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Allotment.Domain.Records;
 
 namespace Allotment.Web.Components.Shared;
 

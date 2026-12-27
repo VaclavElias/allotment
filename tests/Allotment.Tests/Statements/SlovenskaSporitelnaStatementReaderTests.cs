@@ -1,5 +1,4 @@
 using System.Globalization;
-using Allotment.Domain.Records;
 using Allotment.Infrastructure.Statements;
 
 namespace Allotment.Tests.Statements;

@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
-using Allotment.Domain.Records;
 
 namespace Allotment.Tests.Database;
 
@@ -220,7 +219,7 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
                 ("INSURER", RecordDirection.Out, RecordExplanation.Line, insurance.Id, null),
                 ("GROCER", RecordDirection.Any, RecordExplanation.Plots, null, bills.Id),
                 ("SAVINGS", RecordDirection.In, RecordExplanation.Transfer, null, null));
-            pool.RecordRules.Single(r => r.Contains == "INSURER").Pattern.Matches("a made-up insurer", -310.5m).Should().BeTrue();
+            RecordPattern.Of(pool.RecordRules.Single(r => r.Contains == "INSURER")).Matches("a made-up insurer", -310.5m).Should().BeTrue();
         }
     }
 

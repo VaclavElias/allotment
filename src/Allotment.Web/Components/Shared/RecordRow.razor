@@ -55,7 +55,7 @@
     <Menu>
         <button type="button" class="menu-item" @onclick="OnExplain"><Icon Name="IconName.Tag" /> Explain</button>
 
-        @if (Allotment.Domain.Records.Repeats.CanBePlanned(Record))
+        @if (Repeats.CanBePlanned(Record))
         {
             <button type="button" class="menu-item" @onclick="OnPlan"><Icon Name="IconName.Repeat" /> Plan this</button>
         }

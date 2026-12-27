@@ -1,5 +1,4 @@
 using System.Globalization;
-using Allotment.Domain.Records;
 
 namespace Allotment.Web.Components.Shared;
 
@@ -142,7 +141,7 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
 
     // A year starts as the year of the month that was shown, and a month as the last of the year's that can be.
     private Task SetPeriodAsync(bool isYear) =>
-        OnPeriod.InvokeAsync(isYear ? Domain.Period.OfYear(_month.Year) : Domain.Period.Of(Within(new Month(_year, 12))));
+        OnPeriod.InvokeAsync(isYear ? Core.Period.OfYear(_month.Year) : Core.Period.Of(Within(new Month(_year, 12))));
 
     private bool CanStep(int by) => _isYear
         ? _year + by >= First.Year && _year + by <= Last.Year
@@ -152,10 +151,10 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
     {
         if (!CanStep(by)) return;
 
-        await OnPeriod.InvokeAsync(_isYear ? Domain.Period.OfYear(_year + by) : Domain.Period.Of(_month.AddMonths(by)));
+        await OnPeriod.InvokeAsync(_isYear ? Core.Period.OfYear(_year + by) : Core.Period.Of(_month.AddMonths(by)));
     }
 
-    private Task GoToNowAsync() => OnPeriod.InvokeAsync(_isYear ? Domain.Period.OfYear(Now.Year) : Domain.Period.Of(Now));
+    private Task GoToNowAsync() => OnPeriod.InvokeAsync(_isYear ? Core.Period.OfYear(Now.Year) : Core.Period.Of(Now));
 
     // A record, a line, a plot or a rate changed: the event comes from that code, so go back through the renderer.
     private void OnChanged(DataChange change)

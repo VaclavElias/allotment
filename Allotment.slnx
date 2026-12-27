@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Allotment.Core/Allotment.Core.csproj" />
     <Project Path="src/Allotment.Domain/Allotment.Domain.csproj" />
     <Project Path="src/Allotment.Infrastructure/Allotment.Infrastructure.csproj" />
     <Project Path="src/Allotment.Services/Allotment.Services.csproj" />

@@ -1,7 +1,6 @@
 @* What repeats in the records with no planned line (D49), each with what a line made of it would say. A row's
    button closes the dialog and asks whoever shows it to plan that one, in the dialog of a planned line: nothing
    is made here. The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
-@using Allotment.Domain.Records
 <ModalDialog Label="What repeats with no planned line" Class="dialog-scrollable" OnClosed="ClosedAsync" @ref="_dialog">
     <div class="dialog-header gap-3">
         <h2 class="fs-lg fw-semibold mb-0 flex-fill min-w-0">What repeats with no planned line</h2>
