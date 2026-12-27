@@ -2,7 +2,7 @@
 
 The second round over what is built, asked for by the maintainer on 2026-12-26 after [the look](visual.md): the code, the logic and the tables, made simpler to read and to change, with what [Mortar](https://github.com/VaclavElias/mortar) has gained since the copy. Breaking changes are welcome, in the code and in the tables. What the app does stays: the round adds no feature, and a step that changes what a page shows or a figure says so.
 
-The maintainer answered [the questions](#open-questions) as recommended on 2026-12-26 and had the plan reviewed by another model: [the review](code-review-v1.md). It was merged here on 2026-12-27, and [what became of each of its points](#the-review-and-what-it-changed) is at the end. It changed the order of the steps and my recommendation for four of the nine answers, and it brought three new questions: the maintainer accepted all seven on 2026-12-27, and agreed that the move to `Allotment.Core` stays as step 2. The reviewer read the plan a second time, [the second review](code-review-v2.md), which was merged on 2026-12-27 as well: it would start step 1, and it made D61 and D66 more exact with cases it ran. The maintainer accepted the one question it brought, Q46, and what it changes of Q40 on 2026-12-27, and said to start: the round is being built, step by step. [Step 1](#step-1-as-built) is built and committed, and [step 2](#step-2-as-built) is built and waits on review.
+The maintainer answered [the questions](#open-questions) as recommended on 2026-12-26 and had the plan reviewed by another model: [the review](code-review-v1.md). It was merged here on 2026-12-27, and [what became of each of its points](#the-review-and-what-it-changed) is at the end. It changed the order of the steps and my recommendation for four of the nine answers, and it brought three new questions: the maintainer accepted all seven on 2026-12-27, and agreed that the move to `Allotment.Core` stays as step 2. The reviewer read the plan a second time, [the second review](code-review-v2.md), which was merged on 2026-12-27 as well: it would start step 1, and it made D61 and D66 more exact with cases it ran. The maintainer accepted the one question it brought, Q46, and what it changes of Q40 on 2026-12-27, and said to start: the round is being built, step by step. [Step 1](#step-1-as-built) and [step 2](#step-2-as-built) are built and committed, and [step 3](#step-3-as-built) is built and waits on review.
 
 ## What the survey found
 
@@ -68,7 +68,7 @@ Each gets a test with its mending, in the step that owns it. "Run" is a run of t
 | A record rule that leads to a plot of another pool is handed to a member with that plot's and that pool's names (`GetPoolRulesAsync`); an allotment rule hides the pool and leaves the plot's name | Read | None while no pool is shared, high once one is | 4 and 7 |
 | A member's months leave out what a pool the member does not see gives: a plot that is given a quarter of 100 holds nothing for the member, and 20 or 22.50 for whoever sees both pools, by the rate | Run | None while no pool is shared, high once one is | 7 |
 | A rule's row says its formula (`RuleText`): "25% of the income" beside 25 received says what a pool the member does not see earns | Read | None while no pool is shared, high once one is | 7 |
-| "Today" is local in seven places and UTC in two | Read | Medium, now that it is hosted | 3 |
+| "Today" is local in seven places and UTC in two | Read | Medium, now that it is hosted | 3, mended: one day, in the zone that is set |
 | Two readings of one statement at once, and a second Needs rule at once; a typed record that changes between the reading and the import keeps its amount under the statement's key | Read, the last by the review alone | Low until a pool is shared | 5 and 9 |
 | The earlier year under the later year's name on the Flow tab, and the real flow settles on an answer it dropped | Read, the second by the review alone | Low | 9 |
 | The add box of the Plots tab loses what is typed straight after Enter, also when another window adds a plot, and adds twice | Read | Low | 9 |
@@ -132,8 +132,8 @@ Since 2026-12-27 the maintainer's records are in one database, in Azure SQL: the
 Each is left for review on its own, keeps the build without warnings and the tests passing, and raises the version's third number. A round is no milestone, so the second number stays. The order is the review's: tests first, then one page taken all the way, the Records tab, before the same is done to the others. Until step 6 every build runs on the tables as they are, and can be deployed.
 
 1. **What must hold still.** Tests and the fixture alone (D62, D65): the made-up household with its figures written down, the faults of the sums as they are, three people and what each is handed today, and the commands counted both ways (D62). The household has the cases the two reviews ran: a plot that is given to from a pool only its owner sees, at the owner's rates and at another's; a payment shared between a plot in one currency and a plot in another; a division with a part its editor may not change; and a pool that has nothing to do with a result and needs a rate nobody set. Nothing of the app changes. **Built, as version 0.0.35.0**: [as built](#step-1-as-built).
-2. **The ground.** `Allotment.Core` and the files moved to where D50 puts them, with the folders by area and the tests' folders to match. Nothing behaves differently, and nothing else is in the step. It has the tree to itself. **Built, as version 0.0.36.0, and waiting on review**: [as built](#step-2-as-built).
-3. **Who and when.** `CurrentUser` told at the edge (D56) and one day (D57).
+2. **The ground.** `Allotment.Core` and the files moved to where D50 puts them, with the folders by area and the tests' folders to match. Nothing behaves differently, and nothing else is in the step. It has the tree to itself. **Built, as version 0.0.36.0**: [as built](#step-2-as-built).
+3. **Who and when.** `CurrentUser` told at the edge (D56) and one day (D57). **Built, as version 0.0.37.0, and waiting on review**: [as built](#step-3-as-built).
 4. **The Records tab, read.** Its read models: bank accounts, records with the shares the user sees, record rules with where they lead and imports (D51); `RecordQueries` (D52); the unexplained counted once and the rules read once; the tab's loads through `LatestRequest` (D58); what a member is handed, mended (D66).
 5. **The Records tab, changed.** `ChangeResult` (D53) and `ChangeNotice` (D54) with their first users: `RecordService` and `ExplainingService`, "Plan this" as one change, an offer that leaves a record that is no longer open, a record open in one way (D67), a save that keeps the parts its user does not see (D66), and the reading of a statement under its lock (D55), each with the test that makes two changes meet.
 6. **The tables.** Script `005`, the entities, the context, `UserData`, `SchemaMappingTests`, and `UpgradeTests` with their rows; `Access` said once; the planned line's save as the first that names its version. It has the tree to itself, and the maintainer runs `005` [as above](#how-005-reaches-the-hosted-database).
@@ -203,7 +203,7 @@ The check of a name, a plot of another pool renamed in a second window, was not 
 
 ## Step 2, as built
 
-Version 0.0.36.0, with no script, waiting on review. Files moved and named anew: nothing behaves differently, and step 1's figures and command counts are as they were.
+Version 0.0.36.0, with no script, committed. Files moved and named anew: nothing behaves differently, and step 1's figures and command counts are as they were.
 
 - **`Allotment.Core`** is one namespace over 83 files, in folders by area: `Planning`, `Pools`, `Records`, `Statements`, `Rates` and `Users`, with `Money`, `Currencies`, `Shares`, `Schedule`, `Period`, `ChangeNotifier` and `DataChange` at its root. From the domain came the sums and the value types but `Month`; from the services the read models, what a dialog sends, `ChangeNotifier` and `ExternalLogin`; from the infrastructure the contract of a statement's reader. The services and the tests see its internal members, as in Mortar.
 - **The domain** keeps the entities, the enums and `Month`. `RecordDirection`, which a rule stores, stays with them, in the domain's own namespace. `RecordRule.Pattern` is `RecordPattern.Of(rule)` now, in three places.
@@ -215,6 +215,23 @@ Version 0.0.36.0, with no script, waiting on review. Files moved and named anew:
 
 - The contract of the rates' source, `IExchangeRateSource` with `DailyRates`, is still in the infrastructure: D50 names the statement's alone. By its rule the two files could follow; the maintainer says.
 - `ChangeResult` comes to Core with step 5, and `PoolAddress` and what a component works out with step 10.
+
+## Step 3, as built
+
+Version 0.0.37.0, with no script, waiting on review.
+
+- **Who (D56).** `CurrentUser` is Mortar's: it is told who its scope works for once, with `Set`, and asking is no longer awaited, in 65 places. `CurrentUserCircuitHandler` says so as a circuit opens and the middleware `UseCurrentUser` for each request; nothing in a service knows the `AuthenticationStateProvider`. With nobody told a service throws, a scope has one caller, and what works for no user, the sign-in, the demo and the fetching of the rates, needs nobody told.
+- **When (D57, Q39).** `Today`, in Core, is the one place that says the day: `Date`, `Month`, and `DateOf` for the day a row was written on. Its zone is the setting `App:TimeZone`, by name, and the server's own where the setting is empty; a name the server does not know stops the app as it starts. Six services and fifteen components ask it, and none works a day out from the clock any more: the current month was UTC in the plan and local in the records, and is one now. `ProjectionService.CurrentMonth` is gone. When a row was written stays an instant in UTC, from `TimeProvider`.
+- **Once for each operation.** A service asks once in each call. A component asks as it draws, and where one operation needs the day twice it asks once: a plot's page counts its months and starts them from one month, and a new record's day and month are one answer.
+- **The season and the footer** take the app's day too, so `UserSettings.SeasonOn` takes a day and no instant.
+- **Tests**, 16 new: `CurrentUserTests` for nobody, a visitor, two callers in turn and a second caller in one scope; `TodayTests` at midnight over the year's end, east and west of UTC, with summer time and for a row's instant; `OneDayTests` for what the services make and say at that midnight, an hour east and in UTC, and for the setting. `ReadOnlyUserTests` checks its list of services against what is registered, and a refused change is now shown to raise no notice. The check found one service on the list that changes nothing, `ProjectionService`, which is off it.
+
+### What step 3 left
+
+- **The hosted app's zone is the maintainer's to set**: `App__TimeZone` among the web app's environment variables. Without it the day is the server's, which is UTC there.
+- A plot's page has eight services since it asks `Today`: steps 7 and 10 thin it.
+- A page that stays open over midnight keeps drawing with the day it asks for as it draws, while what it loaded is the day before's, until it loads again. A reload mends it; a page that follows the day by itself is not built.
+- A time zone of a user's own, for when members live in two, stays an idea (Q39).
 
 ## Open questions
 
@@ -307,3 +324,5 @@ Three reviews of my own read the services, the code behind the components, and t
 Step 1, on 2026-12-27: the build has no warnings and 604 tests pass, 41 of them new, in the session's own run. The walk through the Records tab was followed once, on the session's own build with made-up rows in a database of its own, which is dropped again, and its commands were counted from the log; the check of a renamed plot was not run. Nothing was run against the hosted database.
 
 Step 2, on 2026-12-27: the build has no warnings and the 604 tests pass, with step 1's figures and command counts as they were, in the session's own run. A build with the documentation switched on found two comments that pointed at a type out of reach, which are mended. On the session's own build, with made-up rows in a database of its own, which is dropped again, the Records and Rules tabs, Planned and real, both flows, the overview and a plot's page were opened: no error in the log, and a fresh visit to the Records tab sent the 83 commands of step 1. Nothing that stores was pressed and no dialog was opened.
+
+Step 3, on 2026-12-27: the build has no warnings and the 620 tests pass, 16 of them new, with step 1's figures and command counts as they were, in the session's own run. On the session's own build, with made-up rows in a database of its own, which is dropped again, and with a zone set that was a day behind the machine's: a new record and a new income start on the zone's day; a pool made on the page starts in the zone's month and its row keeps the instant in UTC; the Records tab, Planned and real, both flows, the overview and a plot's page show the figures they showed, and a fresh visit to the Records tab sends 83 commands; a zone with no such name stops the app with a sentence that names the setting; the demo's visitor is refused a change, the page says so and nothing is stored. Not checked: the hosted app, whose zone is the maintainer's to set, and midnight itself in a browser, which the tests stand in for.

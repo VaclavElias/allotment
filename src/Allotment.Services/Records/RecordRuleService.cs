@@ -14,7 +14,7 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
     /// </summary>
     public async Task<List<RecordRule>> GetPoolRulesAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -40,7 +40,7 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
 
         if (rules.Count < 2) return [];
 
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -63,7 +63,7 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
 
         if (rules.Count == 0) return [];
 
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -97,7 +97,7 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
         var phrases = Phrases(input.Contains, nameof(input));
         Check(input);
 
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -171,7 +171,7 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
         var phrases = Phrases(contains, nameof(contains));
         var text = RecordPattern.Join(phrases);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -201,7 +201,7 @@ public class RecordRuleService(IDbContextFactory<AllotmentDbContext> contextFact
     /// </summary>
     public async Task DeleteAsync(int ruleId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

@@ -5,7 +5,7 @@ namespace Allotment.Services;
 /// deletes those typed by hand, and says what a record is (D44). A record is changed by the owner and the
 /// editors of its account's pool.
 /// </summary>
-public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
+public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider, Today today)
 {
     /// <summary>
     /// How many records of more than one month are given at once: the newest. A search finds the older ones,
@@ -42,7 +42,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     {
         ArgumentNullException.ThrowIfNull(filter);
 
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -145,7 +145,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// </summary>
     public async Task<int> GetUnexplainedCountAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -159,7 +159,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// </summary>
     public async Task<RecordUses> GetUsesAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -189,7 +189,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// </summary>
     public async Task<List<RecordOffer>> GetLineOffersAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -217,7 +217,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// </summary>
     public async Task<List<Repeat>> GetRepeatsAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -232,7 +232,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
             .WithSharesFor(userId)
             .ToListAsync(token);
 
-        return [.. Repeats.Among(plannable, lines, DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime))];
+        return [.. Repeats.Among(plannable, lines, today.Date)];
     }
 
     /// <summary>
@@ -245,7 +245,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         var description = RequiredText.Trim(input.Description, Record.DescriptionMaxLength, "description");
         var note = NoteOf(input.Note);
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -286,7 +286,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
         var description = RequiredText.Trim(input.Description, Record.DescriptionMaxLength, "description");
         var note = NoteOf(input.Note);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -329,7 +329,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         var trimmedNote = NoteOf(note);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -361,7 +361,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
         ArgumentNullException.ThrowIfNull(said);
         said.Check();
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -408,7 +408,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     {
         ArgumentNullException.ThrowIfNull(lineOfRecord);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -447,7 +447,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// </summary>
     public async Task DeleteAsync(int recordId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

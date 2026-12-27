@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.MicrosoftAccount;
 using Microsoft.AspNetCore.Authentication.OAuth;
+using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Allotment.Web.Authentication;
@@ -84,6 +86,26 @@ public static class AuthenticationExtensions
 
         builder.Services.AddAuthorization();
         builder.Services.AddCascadingAuthenticationState();
+
+        // A circuit's services are a scope of their own: the handler says who they work for as the circuit opens.
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Scoped<CircuitHandler, CurrentUserCircuitHandler>());
+    }
+
+    /// <summary>
+    /// Says to the services of each request who they work for (<see cref="CurrentUser"/>): for a page while it is
+    /// prerendered, and for an endpoint. It goes after <c>UseAuthentication</c>, which reads the cookie; a request
+    /// that is run again for the error page or the page that is not found passes here again, in its new scope.
+    /// </summary>
+    public static void UseCurrentUser(this WebApplication app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        app.Use((httpContext, next) =>
+        {
+            httpContext.RequestServices.GetRequiredService<CurrentUser>().Set(httpContext.User);
+
+            return next(httpContext);
+        });
     }
 
     /// <summary>

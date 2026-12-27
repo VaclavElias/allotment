@@ -17,9 +17,9 @@ public class SeasonTests
     [InlineData(12, Season.FirstSnow)]
     public void Automatic_FollowsTheCalendar(int month, Season expected)
     {
-        var date = new DateTimeOffset(2026, month, 1, 0, 0, 0, TimeSpan.Zero);
+        var day = new DateOnly(2026, month, 1);
 
-        new UserSettings().SeasonOn(date, Season.Automatic).Should().Be(expected);
+        new UserSettings().SeasonOn(day, Season.Automatic).Should().Be(expected);
     }
 
     [Theory]
@@ -33,6 +33,6 @@ public class SeasonTests
     {
         var settings = new UserSettings { Season = choice };
 
-        settings.SeasonOn(DateTimeOffset.UnixEpoch, site).Should().Be(expected);
+        settings.SeasonOn(new DateOnly(1970, 1, 1), site).Should().Be(expected);
     }
 }

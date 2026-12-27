@@ -4,7 +4,7 @@ namespace Allotment.Web.Components.Shared;
 /// A dialog that adds an allotment rule to a pool, or changes one. Whoever shows it takes it away when
 /// <see cref="OnClosed"/> is raised; the change reaches the pages as <see cref="DataChange.Plan"/>.
 /// </summary>
-public partial class RuleDialog(AllotmentRuleService ruleService, PlotService plotService, TimeProvider timeProvider) : CancellableComponent
+public partial class RuleDialog(AllotmentRuleService ruleService, PlotService plotService, Today today) : CancellableComponent
 {
     private static readonly AllotmentRuleKind[] _kinds = [AllotmentRuleKind.Needs, AllotmentRuleKind.Fixed, AllotmentRuleKind.Percentage, AllotmentRuleKind.Target];
 
@@ -59,7 +59,7 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
     protected override async Task OnInitializedAsync()
     {
         _currency = Pool.Currency;
-        _from = Month.Of(DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime)).FirstDay;
+        _from = today.Month.FirstDay;
 
         if (Rule is { } rule)
         {

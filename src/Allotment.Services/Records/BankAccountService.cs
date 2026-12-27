@@ -5,7 +5,7 @@ namespace Allotment.Services;
 /// An account is changed by its pool's owner and editors. The signed-in user's own account, the one that is
 /// signed in with, is <see cref="AccountService"/>'s.
 /// </summary>
-public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, RateService rateService, TimeProvider timeProvider)
+public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, RateService rateService, TimeProvider timeProvider, Today today)
 {
     /// <summary>
     /// Returns the accounts of a pool the user has access to, in their order, each with what it holds, how
@@ -14,7 +14,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
     /// </summary>
     public async Task<List<AccountStanding>> GetPoolAccountsAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -43,7 +43,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
     /// </summary>
     public async Task<PoolHeld?> GetPoolHeldAsync(int poolId, DateOnly day, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
         var rates = await rateService.GetRatesInUseAsync(token);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
@@ -85,7 +85,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
     public async Task<Account?> CreateAsync(int poolId, AccountInput input, CancellationToken token = default)
     {
         var said = Checked(input);
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -100,7 +100,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
             Currency = said.Currency,
             NumberEnd = said.NumberEnd,
             StatedBalance = said.Balance,
-            StatedOn = said.BalanceDate ?? Today,
+            StatedOn = said.BalanceDate ?? today.Date,
             Position = lastPosition + 1,
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime
         };
@@ -122,7 +122,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
     {
         var said = Checked(input);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -139,7 +139,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
         account.Currency = said.Currency;
         account.NumberEnd = said.NumberEnd;
         account.StatedBalance = said.Balance;
-        account.StatedOn = said.BalanceDate ?? Today;
+        account.StatedOn = said.BalanceDate ?? today.Date;
         await context.SaveChangesAsync(token);
 
         changes.Notify(DataChange.Records);
@@ -151,7 +151,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
     /// </summary>
     public async Task DeleteAsync(int accountId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -166,8 +166,6 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
 
         changes.Notify(DataChange.Records);
     }
-
-    private DateOnly Today => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
 
     // What the user said, with the name trimmed, the balance rounded to the currency and an empty end of the
     // number as none; it throws when something of it cannot be stored.

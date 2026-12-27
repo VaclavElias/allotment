@@ -1,40 +1,65 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Components.Authorization;
 
 namespace Allotment.Services;
 
 /// <summary>
-/// Gives the services the id of the user who owns the current circuit or request, and refuses a change for a
-/// user who may only look. A service method that reads asks <see cref="GetIdAsync"/>; one that changes something
-/// asks <see cref="GetIdForWritingAsync"/>, and one that returns what it made <see cref="GetIdForCreatingAsync"/>.
+/// Who the services work for in one scope: the user of a circuit, of a request or of a job. Whoever starts the
+/// scope says so once, with <see cref="Set"/>, and the services ask here and nowhere else; with nobody set they
+/// refuse to work. A change is refused for a user who may only look. A service method that reads asks
+/// <see cref="GetId"/>; one that changes something asks <see cref="GetIdForWriting"/>, and one that returns what
+/// it made <see cref="GetIdForCreating"/>.
 /// </summary>
-public class CurrentUser(AuthenticationStateProvider authenticationStateProvider)
+public class CurrentUser
 {
+    private int? _userId;
+
     /// <summary>
     /// Raised when a change was refused because the user is read only, so the shell can say that nothing was saved.
     /// </summary>
     public event Action? ChangeRefused;
 
     /// <summary>
-    /// Returns the signed-in user's id. Every query filters on it; there is no query without an owner.
+    /// Whether the user may only look, as the demo's user.
     /// </summary>
-    public async Task<int> GetIdAsync() => GetId(await GetUserAsync());
+    public bool IsReadOnly { get; private set; }
 
     /// <summary>
-    /// Says whether the signed-in user may only look, as the demo's user.
+    /// Says who this scope works for, from the claims Allotment's cookie carries (<see cref="AllotmentPrincipal"/>).
+    /// A principal with nobody signed in says nothing. A scope has one caller: saying the same one again changes
+    /// nothing, and another one is refused.
     /// </summary>
-    public async Task<bool> IsReadOnlyAsync() => (await GetUserAsync()).IsReadOnly();
-
-    /// <summary>
-    /// Returns the signed-in user's id for a method that changes something, or <c>null</c> for a read-only user,
-    /// for whom the method returns without doing anything: <c>if (await currentUser.GetIdForWritingAsync() is not { } userId) return;</c>
-    /// </summary>
-    public async Task<int?> GetIdForWritingAsync()
+    public void Set(ClaimsPrincipal principal)
     {
-        var user = await GetUserAsync();
-        var userId = GetId(user);
+        ArgumentNullException.ThrowIfNull(principal);
 
-        if (!user.IsReadOnly()) return userId;
+        if (principal.GetUserId() is not { } userId) return;
+
+        var isReadOnly = principal.IsReadOnly();
+
+        if (_userId is not null && (_userId != userId || IsReadOnly != isReadOnly))
+        {
+            throw new InvalidOperationException("These services work for another user already. Each user's work needs a scope of its own.");
+        }
+
+        _userId = userId;
+        IsReadOnly = isReadOnly;
+    }
+
+    /// <summary>
+    /// Returns the user's id. Every query filters on it; there is no query without an owner.
+    /// </summary>
+    public int GetId() =>
+        _userId ?? throw new InvalidOperationException("Nobody is signed in. A page that uses the user's data must require a signed-in user, and a job must say who it works for.");
+
+    /// <summary>
+    /// Returns the user's id for a method that changes something, or <c>null</c> for a read-only user, for whom
+    /// the method returns without doing anything: <c>if (currentUser.GetIdForWriting() is not { } userId) return;</c>
+    /// </summary>
+    public int? GetIdForWriting()
+    {
+        var userId = GetId();
+
+        if (!IsReadOnly) return userId;
 
         ChangeRefused?.Invoke();
 
@@ -42,24 +67,9 @@ public class CurrentUser(AuthenticationStateProvider authenticationStateProvider
     }
 
     /// <summary>
-    /// Returns the signed-in user's id for a method that returns what it creates, and so cannot quietly do nothing.
+    /// Returns the user's id for a method that returns what it creates, and so cannot quietly do nothing.
     /// It throws for a read-only user: the controls that create are disabled for one, so only a forged request gets here.
     /// </summary>
-    public async Task<int> GetIdForCreatingAsync() =>
-        await GetIdForWritingAsync()
-        ?? throw new InvalidOperationException("This user is read only, so nothing can be added. Sign in with an account of your own.");
-
-    // The state is read on every call and never kept, so there is nothing to refresh when it changes.
-    private async Task<ClaimsPrincipal> GetUserAsync()
-    {
-#pragma warning disable BL0013
-        var state = await authenticationStateProvider.GetAuthenticationStateAsync();
-#pragma warning restore BL0013
-
-        return state.User;
-    }
-
-    private static int GetId(ClaimsPrincipal user) =>
-        user.GetUserId()
-        ?? throw new InvalidOperationException("Nobody is signed in. A page that uses the user's data must require a signed-in user.");
+    public int GetIdForCreating() =>
+        GetIdForWriting() ?? throw new InvalidOperationException("This user is read only, so nothing can be added. Sign in with an account of your own.");
 }

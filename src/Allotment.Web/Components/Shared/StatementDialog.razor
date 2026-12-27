@@ -86,7 +86,7 @@
                         {
                             <ListRow NoteClass="text-truncate" @key="@($"import-{import.Id}")">
                                 <ChildContent>@DaysText(import)</ChildContent>
-                                <Note>@import.Reader · @Plural.Of(standing.Records, "record", "records") · read on @ScheduleText.Date(DateOnly.FromDateTime(import.ImportedAt.ToLocalTime()))</Note>
+                                <Note>@import.Reader · @Plural.Of(standing.Records, "record", "records") · read on @ReadOnText(import)</Note>
                                 <Actions><button type="button" class="btn-text theme-secondary btn-xs flex-shrink-0" @onclick="() => _takingBackId = import.Id">Take back</button></Actions>
                             </ListRow>
                         }

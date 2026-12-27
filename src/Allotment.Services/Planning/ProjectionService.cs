@@ -5,7 +5,7 @@ namespace Allotment.Services;
 /// It loads the plan from everything the user sees, hands it to <see cref="Projection.Run"/>, which does the
 /// sums, and picks out what was asked for.
 /// </summary>
-public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, RateService rateService, UserSettingsService settingsService, TimeProvider timeProvider)
+public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, RateService rateService, UserSettingsService settingsService, Today today)
 {
     /// <summary>
     /// How many months are given when nothing else is asked for: a year.
@@ -16,11 +16,6 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
     /// The most months that can be asked for: ten years.
     /// </summary>
     public const int MaxMonths = 120;
-
-    /// <summary>
-    /// The month it is now, which the months start from when no other is asked for.
-    /// </summary>
-    public Month CurrentMonth => Month.Of(DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime));
 
     /// <summary>
     /// Returns a pool's months, from the current month unless another is asked for, or from the pool's first
@@ -36,7 +31,7 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
 
         if (pool is null) return null;
 
-        var first = Later(from ?? CurrentMonth, pool.StartsOn);
+        var first = Later(from ?? today.Month, pool.StartsOn);
         var ofThePool = new List<PoolMonth>(months);
 
         try
@@ -74,7 +69,7 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
 
         plot.Pool = pool;
 
-        var first = Later(Later(from ?? CurrentMonth, pool.StartsOn), plot.StartsOn);
+        var first = Later(Later(from ?? today.Month, pool.StartsOn), plot.StartsOn);
         var ofThePlot = new List<PlotMonth>(months);
 
         try
@@ -109,7 +104,7 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
 
         if (pool is null) return null;
 
-        var start = month ?? CurrentMonth;
+        var start = month ?? today.Month;
 
         // A pool that started before the month holds what the month before left; otherwise what it opens with.
         ProjectedPool? before = null;
@@ -149,7 +144,7 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
     {
         CheckLength(months);
 
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
         var plan = await LoadAsync(token);
         var pools = InTheUsersOrder(plan.Pools, userId);
         var currency = await SummaryCurrencyAsync(pools, token);
@@ -157,7 +152,7 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
 
         try
         {
-            var projected = Projection.Run(plan.From(from ?? CurrentMonth, months));
+            var projected = Projection.Run(plan.From(from ?? today.Month, months));
             var ofAll = new List<OverviewMonth>(projected.Count);
 
             foreach (var month in projected)
@@ -203,7 +198,7 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
 
         if (settings.SummaryCurrency is { } picked) return picked;
 
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -253,7 +248,7 @@ public class ProjectionService(IDbContextFactory<AllotmentDbContext> contextFact
     // one pool's months to another's.
     private async Task<LoadedPlan> LoadAsync(CancellationToken token)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
         var rates = await rateService.GetRatesInUseAsync(token);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);

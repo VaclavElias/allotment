@@ -4,14 +4,14 @@ namespace Allotment.Services;
 /// Lists the pools the signed-in user owns or is a member of, each with the user's <see cref="Pool.Role"/>,
 /// creates one, and renames, colours and deletes the user's own.
 /// </summary>
-public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
+public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider, Today today)
 {
     /// <summary>
     /// Returns the user's pools and those shared with the user, in the user's order.
     /// </summary>
     public async Task<List<Pool>> GetPoolsAsync(CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -32,7 +32,7 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task<Pool?> GetAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -54,7 +54,7 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task<DeletionCounts?> GetDeletionCountsAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -82,7 +82,7 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
             throw new ArgumentException($"'{currency}' is not a currency Allotment offers. Use one of Currencies.Codes.", nameof(currency));
         }
 
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -93,7 +93,7 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
             OwnerId = userId,
             Name = trimmedName,
             Currency = currency,
-            StartsOn = Month.Of(DateOnly.FromDateTime(now)),
+            StartsOn = today.Month,
             Position = await Access.NextPositionAsync(context, userId, token),
             CreatedAt = now
         };
@@ -130,7 +130,7 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task SetOpeningAsync(int poolId, Month startsOn, decimal openingRemainder, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -155,7 +155,7 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     {
         ArgumentNullException.ThrowIfNull(balances);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -186,7 +186,7 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task DeleteAsync(int poolId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -205,7 +205,7 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     // the page is simply out of date.
     private async Task ChangeOwnAsync(int poolId, Action<Pool> change, CancellationToken token)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

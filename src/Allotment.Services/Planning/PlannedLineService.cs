@@ -19,7 +19,7 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     /// </summary>
     public async Task<List<PlannedLine>> GetPoolLinesAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -34,7 +34,7 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     /// </summary>
     public async Task<List<PlannedLine>> GetPlotLinesAsync(int plotId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -52,7 +52,7 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
         var name = Check(input);
         CheckShares(kind, input);
 
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -95,7 +95,7 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     {
         var name = Check(input);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -146,7 +146,7 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -202,7 +202,7 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     /// </summary>
     public async Task DeleteAsync(int lineId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

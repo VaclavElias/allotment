@@ -19,7 +19,7 @@ public class RecordedService(IDbContextFactory<AllotmentDbContext> contextFactor
             throw new ArgumentException($"The months asked for run from {first} to {last}. The first month is the last one or one before it.", nameof(last));
         }
 
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
         var rates = await rateService.GetRatesInUseAsync(token);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
@@ -90,7 +90,7 @@ public class RecordedService(IDbContextFactory<AllotmentDbContext> contextFactor
             throw new ArgumentException($"The months asked for run from {first} to {last}. The first month is the last one or one before it.", nameof(last));
         }
 
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
         var rates = await rateService.GetRatesInUseAsync(token);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);

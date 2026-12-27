@@ -33,7 +33,7 @@ public class UserSettings
     /// A site can turn the artwork off altogether. Otherwise a personal choice comes first, then the site's
     /// default. Automatic follows the northern seasons, with the first snow on the autumn trees in winter.
     /// </summary>
-    public Season SeasonOn(DateTimeOffset date, Season siteSeason)
+    public Season SeasonOn(DateOnly day, Season siteSeason)
     {
         if (siteSeason == Season.None) return Season.None;
 
@@ -41,7 +41,7 @@ public class UserSettings
 
         if (siteSeason != Season.Automatic) return siteSeason;
 
-        return date.Month switch
+        return day.Month switch
         {
             >= 3 and <= 5 => Season.Spring,
             >= 6 and <= 8 => Season.Summer,

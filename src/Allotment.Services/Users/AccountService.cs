@@ -11,7 +11,7 @@ public class AccountService(IDbContextFactory<AllotmentDbContext> contextFactory
     /// </summary>
     public async Task DeleteDataAsync(CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -29,7 +29,7 @@ public class AccountService(IDbContextFactory<AllotmentDbContext> contextFactory
     /// </summary>
     public async Task<bool> DeleteAccountAsync(CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return false;
+        if (currentUser.GetIdForWriting() is not { } userId) return false;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

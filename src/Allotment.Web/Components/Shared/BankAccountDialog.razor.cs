@@ -4,7 +4,7 @@ namespace Allotment.Web.Components.Shared;
 /// A dialog that adds an account at a bank to a pool, or changes one. Whoever shows it takes it away when
 /// <see cref="OnClosed"/> is raised; the change reaches the pages as <see cref="DataChange.Records"/>.
 /// </summary>
-public partial class BankAccountDialog(BankAccountService accountService, TimeProvider timeProvider) : CancellableComponent
+public partial class BankAccountDialog(BankAccountService accountService, Today today) : CancellableComponent
 {
     private ModalDialog? _dialog;
     private string _name = "";
@@ -45,7 +45,7 @@ public partial class BankAccountDialog(BankAccountService accountService, TimePr
     protected override void OnInitialized()
     {
         _currency = Pool.Currency;
-        _balanceDate = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+        _balanceDate = today.Date;
 
         if (Standing is not { } standing) return;
 

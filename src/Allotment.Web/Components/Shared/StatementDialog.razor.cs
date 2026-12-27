@@ -8,7 +8,7 @@ namespace Allotment.Web.Components.Shared;
 /// Whoever shows it takes it away when <see cref="OnClosed"/> is raised; the change reaches the pages as
 /// <see cref="DataChange.Records"/>.
 /// </summary>
-public partial class StatementDialog(StatementImportService importService) : CancellableComponent
+public partial class StatementDialog(StatementImportService importService, Today today) : CancellableComponent
 {
     // How many of the new rows are shown before they are stored: the first few (D43).
     private const int RowsShown = 5;
@@ -81,6 +81,9 @@ public partial class StatementDialog(StatementImportService importService) : Can
             ? $"The account goes on holding {after}: these rows are of days that are in it already."
             : $"The account holds {new Money(preview.HoldsNow, Account.Currency)} and will hold {after} with these rows.";
     }
+
+    // The day a statement was read on, in the app's zone: the row keeps the instant.
+    private string ReadOnText(StatementImport import) => ScheduleText.Date(today.DateOf(import.ImportedAt));
 
     private static string DaysText(StatementImport import) => import is { FirstDate: { } first, LastDate: { } last }
         ? first == last ? ScheduleText.Date(first) : $"{ScheduleText.Date(first)} to {ScheduleText.Date(last)}"

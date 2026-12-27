@@ -13,11 +13,15 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Adds every Allotment service and the database context factory they use. The web project calls this once from <c>Program.cs</c>.
+    /// The time zone is the one the app's day is in (<see cref="Today"/>), by its name, such as <c>Europe/London</c>;
+    /// with none it is the server's own.
     /// </summary>
-    public static IServiceCollection AddAllotmentServices(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddAllotmentServices(this IServiceCollection services, string connectionString, string? timeZone = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        var zone = ZoneNamed(timeZone);
 
         services.AddDbContextFactory<AllotmentDbContext>(options => options.UseSqlServer(connectionString));
 
@@ -27,6 +31,7 @@ public static class ServiceCollectionExtensions
             .PersistKeysToDbContext<AllotmentDbContext>();
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton(provider => new Today(provider.GetRequiredService<TimeProvider>(), zone));
         services.AddOptions<DemoOptions>();
 
         // The one client for an external system so far: a request that hangs gives up after half a minute.
@@ -59,5 +64,20 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UserSettingsService>();
 
         return services;
+    }
+
+    // A name the server does not know stops the app as it starts, and not at the first midnight.
+    private static TimeZoneInfo? ZoneNamed(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById(name.Trim());
+        }
+        catch (Exception exception) when (exception is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            throw new InvalidOperationException($"The time zone '{name}' is not one this server knows. Set 'App:TimeZone' to a name such as Europe/London, or leave it empty for the server's own zone.", exception);
+        }
     }
 }

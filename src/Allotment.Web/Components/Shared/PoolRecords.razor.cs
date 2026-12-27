@@ -7,7 +7,7 @@ namespace Allotment.Web.Components.Shared;
 /// <see cref="ChangeNotifier"/> says a record changed, or the plan or a plot, since a record names the line it
 /// pays and the plots it is given to.
 /// </summary>
-public partial class PoolRecords(BankAccountService accountService, RecordService recordService, ChangeNotifier changes, TimeProvider timeProvider) : CancellableComponent
+public partial class PoolRecords(BankAccountService accountService, RecordService recordService, ChangeNotifier changes, Today today) : CancellableComponent
 {
     // How long the typing of a search must have stopped before the list follows it.
     private static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(300);
@@ -70,16 +70,22 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     [Parameter]
     public string? Find { get; set; }
 
-    private DateOnly Today => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
-
-    private Month ThisMonth => Month.Of(Today);
+    private Month ThisMonth => today.Month;
 
     private bool HasAccounts => _accounts is { Count: > 0 };
 
     private string NewRecordTitle => IsReadOnly ? ReadOnlyUser.CannotAdd : HasAccounts ? "New record" : "Add an account first";
 
     // A record typed into the month of today starts with today, and into another month with its first day.
-    private DateOnly NewRecordDay => _month == ThisMonth ? Today : _month.FirstDay;
+    private DateOnly NewRecordDay
+    {
+        get
+        {
+            var day = today.Date;
+
+            return _month == Month.Of(day) ? day : _month.FirstDay;
+        }
+    }
 
     private bool IsSearching => RecordSearch.IsAny(_search);
 
@@ -358,7 +364,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordServic
     }
 
     private void ToggleExamples() => _examples = _examples is null
-        ? RecordSearchExamples.For(Pool, [.. (_accounts ?? []).Select(standing => standing.Account)], _records?.FirstOrDefault())
+        ? RecordSearchExamples.For(Pool, [.. (_accounts ?? []).Select(standing => standing.Account)], _records?.FirstOrDefault(), today.Date)
         : null;
 
     private void Choose(int recordId)

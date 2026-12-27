@@ -14,7 +14,7 @@ public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextF
     /// </summary>
     public async Task<List<AllotmentRule>> GetPoolRulesAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -28,7 +28,7 @@ public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextF
     /// </summary>
     public async Task<List<AllotmentRule>> GetPlotRulesAsync(int plotId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -45,7 +45,7 @@ public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextF
     {
         Check(input);
 
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -78,7 +78,7 @@ public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextF
     {
         Check(input);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -101,7 +101,7 @@ public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextF
     /// </summary>
     public async Task DeleteAsync(int ruleId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

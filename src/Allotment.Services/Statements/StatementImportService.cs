@@ -31,7 +31,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
     /// </summary>
     public async Task<List<ImportStanding>> GetAccountImportsAsync(int accountId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -55,7 +55,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
     {
         ArgumentNullException.ThrowIfNull(file);
 
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -90,7 +90,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
     {
         ArgumentNullException.ThrowIfNull(file);
 
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -177,7 +177,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
     /// </summary>
     public async Task DeleteAsync(int importId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

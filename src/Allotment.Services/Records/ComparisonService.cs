@@ -6,7 +6,7 @@ namespace Allotment.Services;
 /// the incomes are named by <see cref="PlannedLineService"/>:
 /// nothing of either is changed, and nothing is stored.
 /// </summary>
-public class ComparisonService(ProjectionService projectionService, RecordedService recordedService, PlannedLineService lineService)
+public class ComparisonService(ProjectionService projectionService, RecordedService recordedService, PlannedLineService lineService, Today today)
 {
     /// <summary>
     /// Returns a year of a pool, month by month, in the pool's currency unless another is asked for. Null
@@ -24,7 +24,7 @@ public class ComparisonService(ProjectionService projectionService, RecordedServ
         if (projection is null || recorded is null) return null;
 
         var planned = projection.In(recorded.Currency);
-        var now = projectionService.CurrentMonth;
+        var now = today.Month;
 
         if ((planned.MissingRate ?? recorded.MissingRate) is { } missingRate)
         {
@@ -60,7 +60,7 @@ public class ComparisonService(ProjectionService projectionService, RecordedServ
 
         if (projection is null || recorded is null) return null;
 
-        var now = projectionService.CurrentMonth;
+        var now = today.Month;
 
         if ((projection.MissingRate ?? recorded.MissingRate) is { } missingRate)
         {

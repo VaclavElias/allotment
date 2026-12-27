@@ -11,7 +11,7 @@ namespace Allotment.Web.Components.Shared;
 /// lines and the rules, which are loaded here and again whenever <see cref="ChangeNotifier"/> says the plan or
 /// a plot changed.
 /// </summary>
-public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleService ruleService, PoolService poolService, ProjectionService projectionService, ChangeNotifier changes) : CancellableComponent
+public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleService ruleService, PoolService poolService, ProjectionService projectionService, ChangeNotifier changes, Today today) : CancellableComponent
 {
     private List<PlannedLine>? _lines;
     private List<AllotmentRule>? _rules;
@@ -50,7 +50,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
 
     private Pool Pool => Projection.Pool;
 
-    private Month Now => projectionService.CurrentMonth;
+    private Month Now => today.Month;
 
     // The months the drawing adds up: the one shown, or those of the year shown.
     private IReadOnlyList<PoolMonth> MonthsShown => _isYear ? _yearMonths : [Projection.Months[_shown]];

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Allotment.Infrastructure;
@@ -68,7 +67,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// Builds Allotment's services over this database, registered as the web project registers them, with nobody signed in.
+    /// Builds Allotment's services over this database, registered as the web project registers them, with nobody signed in: a service that is asked throws until its <see cref="CurrentUser"/> is told who it works for.
     /// </summary>
     public ServiceProvider CreateServices() => Services().BuildServiceProvider();
 
@@ -219,9 +218,14 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return services;
     }
 
-    // Says who the services work for, as a circuit's authentication state does: one provider, one user.
-    private static ServiceProvider SignIn(IServiceCollection services, User user, bool isReadOnly = false) =>
-        services.AddScoped<AuthenticationStateProvider>(_ => new SignedInUser(user, isReadOnly)).BuildServiceProvider();
+    // Says who the services work for, as a circuit's handler does when it opens: one provider, one user.
+    private static ServiceProvider SignIn(IServiceCollection services, User user, bool isReadOnly = false)
+    {
+        var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<CurrentUser>().Set(AllotmentPrincipal.Create(user, isReadOnly));
+
+        return provider;
+    }
 
     private static async Task ExecuteAsync(string connectionString, string sql)
     {

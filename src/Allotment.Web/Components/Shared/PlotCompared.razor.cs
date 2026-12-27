@@ -7,7 +7,7 @@ namespace Allotment.Web.Components.Shared;
 /// <see cref="ComparisonService"/>'s, asked anew for every year and after every change; the year is kept
 /// here, while the page is open.
 /// </summary>
-public partial class PlotCompared(ComparisonService comparisonService, ProjectionService projectionService, ChangeNotifier changes) : CancellableComponent
+public partial class PlotCompared(ComparisonService comparisonService, ChangeNotifier changes, Today today) : CancellableComponent
 {
     private PlotComparison? _comparison;
     private int _loadedPlotId;
@@ -22,7 +22,7 @@ public partial class PlotCompared(ComparisonService comparisonService, Projectio
     [Parameter, EditorRequired]
     public required Plot Plot { get; set; }
 
-    private Month Now => _comparison?.Now ?? projectionService.CurrentMonth;
+    private Month Now => _comparison?.Now ?? today.Month;
 
     private bool IsThisYear => _year == Now.Year;
 

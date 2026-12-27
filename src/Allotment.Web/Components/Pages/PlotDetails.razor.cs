@@ -7,7 +7,7 @@ namespace Allotment.Web.Components.Pages;
 /// what comes into it and what goes out of it, under its pool's tabs and the pool's plots as tabs. The page
 /// changes the plot through the service and follows what changes there.
 /// </summary>
-public partial class PlotDetails(PlotService plotService, PoolService poolService, PlannedLineService lineService, AllotmentRuleService ruleService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
+public partial class PlotDetails(PlotService plotService, PoolService poolService, PlannedLineService lineService, AllotmentRuleService ruleService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation, Today today) : CancellableComponent
 {
     private Plot? _plot;
 
@@ -112,17 +112,17 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
         _rules = await ruleService.GetPlotRulesAsync(PlotId, DisposalToken);
         _lines = await lineService.GetPlotLinesAsync(PlotId, DisposalToken);
         _counts = await plotService.GetDeletionCountsAsync(PlotId, DisposalToken) ?? default;
-        _projection = await projectionService.GetPlotAsync(PlotId, MonthsToShow, token: DisposalToken);
+
+        // The month is asked for once: the months start in the one their number was counted from.
+        var now = today.Month;
+        _projection = await projectionService.GetPlotAsync(PlotId, MonthsToShow(now), now, DisposalToken);
     }
 
     // A year, or as far as the month the plot's target is to be reached in when that is later.
-    private int MonthsToShow
+    private int MonthsToShow(Month now)
     {
-        get
-        {
-            var toTheTarget = _plot?.TargetMonth is { } targetMonth ? projectionService.CurrentMonth.MonthsUntil(targetMonth) + 1 : 0;
+        var toTheTarget = _plot?.TargetMonth is { } targetMonth ? now.MonthsUntil(targetMonth) + 1 : 0;
 
-            return Math.Clamp(toTheTarget, ProjectionService.DefaultMonths, ProjectionService.MaxMonths);
-        }
+        return Math.Clamp(toTheTarget, ProjectionService.DefaultMonths, ProjectionService.MaxMonths);
     }
 }

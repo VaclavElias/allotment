@@ -10,7 +10,7 @@ public class UserSettingsService(IDbContextFactory<AllotmentDbContext> contextFa
     /// </summary>
     public async Task<UserSettings> GetAsync(CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -53,7 +53,7 @@ public class UserSettingsService(IDbContextFactory<AllotmentDbContext> contextFa
 
     private async Task ChangeAsync(Action<UserSettings> change, CancellationToken token)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

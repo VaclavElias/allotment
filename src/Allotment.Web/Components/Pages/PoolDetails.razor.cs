@@ -11,7 +11,7 @@ namespace Allotment.Web.Components.Pages;
 /// <see cref="PoolTabs"/>. The page changes the pool through the services and follows what changes there,
 /// here or in the sidebar.
 /// </summary>
-public partial class PoolDetails(PoolService poolService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
+public partial class PoolDetails(PoolService poolService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation, Today today) : CancellableComponent
 {
     private const string MonthsTab = PoolTabs.Months;
     private const string FlowTab = PoolTabs.Flow;
@@ -119,7 +119,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private bool IsReal => ShownTab is FlowTab or MonthsTab && string.Equals(View, "real", StringComparison.OrdinalIgnoreCase);
 
     // "Start again from this month" is for a plan that has started: one that starts later has its start on the Plots tab.
-    private bool CanStartAgain => _pool is { CanEdit: true } && _pool.StartsOn <= projectionService.CurrentMonth;
+    private bool CanStartAgain => _pool is { CanEdit: true } && _pool.StartsOn <= today.Month;
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 

@@ -1,6 +1,6 @@
 @using Microsoft.Extensions.Options
 @inject IOptions<SeasonOptions> SeasonOptions
-@inject TimeProvider TimeProvider
+@inject Today Today
 @inject UserSettingsService UserSettingsService
 <!DOCTYPE html>
 <html lang="en" data-season="@_season" data-motion="@(_settings.ReduceMotion ? "off" : null)" data-primary="@_settings.PrimaryColour?.Key()" data-density="@DensityName">
@@ -50,7 +50,7 @@
             _settings = await UserSettingsService.GetAsync(HttpContext.RequestAborted);
         }
 
-        var season = _settings.SeasonOn(TimeProvider.GetUtcNow(), SeasonOptions.Value.Current);
+        var season = _settings.SeasonOn(Today.Date, SeasonOptions.Value.Current);
         _season = season == Season.None ? null : season.ToString().ToLowerInvariant();
     }
 

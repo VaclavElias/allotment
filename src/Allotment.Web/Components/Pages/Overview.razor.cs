@@ -8,7 +8,7 @@ namespace Allotment.Web.Components.Pages;
 /// with no pool is asked for the first one. The sums are the projection service's, and are asked for again
 /// after every change; which of them are shown, and in what order, is <see cref="OverviewFigure"/>'s.
 /// </summary>
-public partial class Overview(ProjectionService projectionService, UserSettingsService settingsService, ChangeNotifier changes) : CancellableComponent
+public partial class Overview(ProjectionService projectionService, UserSettingsService settingsService, ChangeNotifier changes, Today today) : CancellableComponent
 {
     private OverviewProjection? _overview;
     private int _picks;
@@ -17,7 +17,7 @@ public partial class Overview(ProjectionService projectionService, UserSettingsS
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
-    private Month Now => projectionService.CurrentMonth;
+    private Month Now => today.Month;
 
     private string[] PoolCurrencies => _overview is null ? [] : [.. _overview.Pools.Select(pool => pool.Pool.Currency).Distinct().Order(StringComparer.Ordinal)];
 

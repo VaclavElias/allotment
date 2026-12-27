@@ -10,7 +10,7 @@ namespace Allotment.Tests.Services;
 /// </summary>
 public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
-    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(ProjectionService), typeof(UserSettingsService), typeof(AccountService), typeof(BankAccountService), typeof(RecordService), typeof(RecordRuleService), typeof(StatementImportService)];
+    private static readonly Type[] _services = [typeof(PoolService), typeof(PlotService), typeof(PlannedLineService), typeof(AllotmentRuleService), typeof(RateService), typeof(UserSettingsService), typeof(AccountService), typeof(BankAccountService), typeof(RecordService), typeof(RecordRuleService), typeof(StatementImportService)];
 
     // A made-up statement in the shape of Lloyds Bank's export, with one row the seed's account does not have.
     private static readonly byte[] _statement = Encoding.UTF8.GetBytes("""
@@ -78,6 +78,23 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         changingMethods.Should().BeEquivalentTo(_calls.Keys, "a method that changes something needs a call in ReadOnlyUserTests, which proves a read-only user cannot use it");
     }
 
+    // The list above is written by hand. A registered service that works for the signed-in user is given
+    // CurrentUser, so one that also has a method that is no query belongs on the list, whoever adds it.
+    [Fact]
+    public void EveryServiceThatChangesSomethingForItsUser_IsOnTheList()
+    {
+        var changingServices = new ServiceCollection()
+            .AddAllotmentServices("Server=never-opened")
+            .Select(descriptor => descriptor.ImplementationType ?? descriptor.ServiceType)
+            .Where(type => type.Assembly == typeof(PoolService).Assembly)
+            .Where(type => type.GetConstructors().Any(constructor => constructor.GetParameters().Any(parameter => parameter.ParameterType == typeof(CurrentUser))))
+            .Where(type => type
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Any(method => !method.IsSpecialName && !method.Name.StartsWith("Get", StringComparison.Ordinal)));
+
+        changingServices.Should().BeEquivalentTo(_services, "a service that changes something for its user joins the list of ReadOnlyUserTests, so its methods are found");
+    }
+
     [Theory]
     [MemberData(nameof(Calls))]
     public async Task ForAReadOnlyUser_TheCallChangesNothing(string call)
@@ -87,7 +104,9 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         await using var services = database.CreateServicesFor(seed.User, isReadOnly: true);
         var before = await SnapshotAsync(seed.User.Id, token);
         var refusals = 0;
+        var notices = 0;
         services.GetRequiredService<CurrentUser>().ChangeRefused += () => refusals++;
+        services.GetRequiredService<ChangeNotifier>().Changed += _ => notices++;
 
         var act = () => _calls[call](seed, services, token);
 
@@ -102,6 +121,7 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         }
 
         refusals.Should().Be(1);
+        notices.Should().Be(0, "a change that was refused tells no page that something changed");
         (await SnapshotAsync(seed.User.Id, token)).Should().Be(before);
     }
 
@@ -128,9 +148,9 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
         await using var disposal = ordinary;
         await using var readOnly = database.CreateServicesFor(user, isReadOnly: true);
 
-        (await ordinary.GetRequiredService<CurrentUser>().IsReadOnlyAsync()).Should().BeFalse();
-        (await readOnly.GetRequiredService<CurrentUser>().IsReadOnlyAsync()).Should().BeTrue();
-        (await readOnly.GetRequiredService<CurrentUser>().GetIdAsync()).Should().Be(user.Id);
+        ordinary.GetRequiredService<CurrentUser>().IsReadOnly.Should().BeFalse();
+        readOnly.GetRequiredService<CurrentUser>().IsReadOnly.Should().BeTrue();
+        readOnly.GetRequiredService<CurrentUser>().GetId().Should().Be(user.Id);
     }
 
     [Fact]

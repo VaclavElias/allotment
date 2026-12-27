@@ -16,7 +16,7 @@ builder.AddAllotmentAuthentication();
 var connectionString = builder.Configuration.GetConnectionString("Allotment")
     ?? throw new InvalidOperationException("The connection string 'ConnectionStrings:Allotment' is missing. Set it in appsettings.Development.json, in user secrets or in the environment.");
 
-builder.Services.AddAllotmentServices(connectionString);
+builder.Services.AddAllotmentServices(connectionString, builder.Configuration[$"{AppOptions.SectionName}:{nameof(AppOptions.TimeZone)}"]);
 builder.Services.Configure<SeasonOptions>(builder.Configuration.GetSection(SeasonOptions.SectionName));
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.SectionName));
 
@@ -48,6 +48,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseCurrentUser();
 app.UseAntiforgery();
 
 app.MapStaticAssets();

@@ -9,7 +9,7 @@ namespace Allotment.Web.Components.Shared;
 /// the plan, a plot or a rate, since the sums name the lines and the plots and convert with the rates. Which
 /// month or year is drawn is the page's to say, from its address, and the arrows ask the page for another.
 /// </summary>
-public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifier changes, TimeProvider timeProvider) : CancellableComponent
+public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifier changes, Today today) : CancellableComponent
 {
     private PoolRecorded? _recorded;
     private bool _isPlaced;
@@ -47,7 +47,7 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
     [Parameter]
     public RenderFragment? Lead { get; set; }
 
-    private Month Now => Month.Of(DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
+    private Month Now => today.Month;
 
     // The months that can be shown run from the first record to this month, or to the last record where
     // one is dated later.

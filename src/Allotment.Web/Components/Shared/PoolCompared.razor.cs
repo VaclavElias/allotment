@@ -7,7 +7,7 @@ namespace Allotment.Web.Components.Shared;
 /// sums are <see cref="ComparisonService"/>'s, asked anew for every year and after every change; the year is
 /// kept by whoever shows the table, which is told when another is asked for, and so is the order of the plots.
 /// </summary>
-public partial class PoolCompared(ComparisonService comparisonService, ProjectionService projectionService, ChangeNotifier changes) : CancellableComponent
+public partial class PoolCompared(ComparisonService comparisonService, ChangeNotifier changes, Today today) : CancellableComponent
 {
     // The orders the plots can stand in: what an address calls each, and what the box that picks one does.
     private static readonly (PlotOrder Order, string Key, string Name)[] _orders =
@@ -80,7 +80,7 @@ public partial class PoolCompared(ComparisonService comparisonService, Projectio
     [Parameter]
     public RenderFragment? Lead { get; set; }
 
-    private Month Now => _comparison?.Now ?? projectionService.CurrentMonth;
+    private Month Now => _comparison?.Now ?? today.Month;
 
     private bool IsThisYear => _year == Now.Year;
 

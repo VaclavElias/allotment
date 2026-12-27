@@ -13,7 +13,7 @@ public class RateService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task<List<CurrencyRate>> GetRatesAsync(CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -44,7 +44,7 @@ public class RateService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task<RatesInUse> GetRatesInUseAsync(CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -75,7 +75,7 @@ public class RateService(IDbContextFactory<AllotmentDbContext> contextFactory, C
 
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rate);
 
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -100,7 +100,7 @@ public class RateService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task ClearPlanningRateAsync(string currency, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

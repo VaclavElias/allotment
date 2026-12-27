@@ -7,7 +7,7 @@ namespace Allotment.Web.Components.Shared;
 /// takes it away when <see cref="OnClosed"/> is raised; the change reaches the pages as
 /// <see cref="DataChange.Plan"/>.
 /// </summary>
-public partial class LineDialog(PlannedLineService lineService, PlotService plotService, RecordService recordService, RecordRuleService ruleService, TimeProvider timeProvider) : CancellableComponent
+public partial class LineDialog(PlannedLineService lineService, PlotService plotService, RecordService recordService, RecordRuleService ruleService, Today today) : CancellableComponent
 {
     // The value of the choice that asks for a number of months of its own.
     private const int OtherInterval = -1;
@@ -97,7 +97,7 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     protected override async Task OnInitializedAsync()
     {
         _currency = Pool.Currency;
-        _startsOn = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+        _startsOn = today.Date;
 
         if (Line is null && From is { } from)
         {

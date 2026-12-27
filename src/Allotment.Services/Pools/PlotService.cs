@@ -4,7 +4,7 @@ namespace Allotment.Services;
 /// Reads, creates, changes and deletes the plots of the pools the signed-in user has access to. A plot is
 /// changed by its pool's owner and editors.
 /// </summary>
-public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
+public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider, Today today)
 {
     /// <summary>
     /// Returns a plot of a pool the user has access to, with that pool and the user's <see cref="Pool.Role"/>
@@ -12,7 +12,7 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task<Plot?> GetAsync(int plotId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -33,7 +33,7 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task<List<Plot>> GetEditablePlotsAsync(CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -59,7 +59,7 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task<Dictionary<int, PlotUse>> GetUsesAsync(int poolId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -89,7 +89,7 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task<DeletionCounts?> GetDeletionCountsAsync(int plotId, CancellationToken token = default)
     {
-        var userId = await currentUser.GetIdAsync();
+        var userId = currentUser.GetId();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -108,7 +108,7 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     public async Task<Plot?> CreateAsync(int poolId, string name, CancellationToken token = default)
     {
         var trimmedName = RequiredText.Trim(name, Plot.NameMaxLength, "plot name");
-        var userId = await currentUser.GetIdForCreatingAsync();
+        var userId = currentUser.GetIdForCreating();
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -117,7 +117,7 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
         if (pool is null) return null;
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var thisMonth = Month.Of(DateOnly.FromDateTime(now));
+        var thisMonth = today.Month;
         var lastPosition = await context.Plots.Where(plot => plot.PoolId == poolId).MaxAsync(plot => (int?)plot.Position, token) ?? 0;
 
         var plot = new Plot
@@ -203,7 +203,7 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     /// </summary>
     public async Task DeleteAsync(int plotId, CancellationToken token = default)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -222,7 +222,7 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     // gone or not the user's to change is left alone without an error: the page is simply out of date.
     private async Task ChangeAsync(int plotId, Action<Plot, string> change, DataChange kind, CancellationToken token)
     {
-        if (await currentUser.GetIdForWritingAsync() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 

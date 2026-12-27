@@ -2,7 +2,7 @@
    The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
 @inherits CancellableComponent
 @inject PlannedLineService LineService
-@inject TimeProvider TimeProvider
+@inject Today Today
 <ModalDialog Label="Change from a date" OnClosed="OnClosed" @ref="_dialog">
     <DemoRefusal />
 
@@ -50,7 +50,7 @@
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
-    protected override void OnInitialized() => _from = DateOnly.FromDateTime(TimeProvider.GetLocalNow().DateTime);
+    protected override void OnInitialized() => _from = Today.Date;
 
     // A second Enter while the first is being stored changes nothing more.
     private async Task SaveAsync()
