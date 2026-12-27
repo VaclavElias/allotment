@@ -82,86 +82,104 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
         }
     }
 
-    /// <summary>
-    /// Creates an account, last in its pool, that holds what the user says, on the day the user says it for.
-    /// Returns null when the pool is gone or not the user's to change.
+/// <summary>
+    /// Creates an account, last in its pool, that holds what the user says, on the day the user says it for,
+    /// and says its id. What cannot be an account is refused with the sentence of
+    /// <see cref="BankAccountInput.Refusal"/>, and a pool that is gone or not the user's to change is
+    /// <see cref="ChangeOutcome.Gone"/>.
     /// </summary>
-    public async Task<BankAccount?> CreateAsync(int poolId, BankAccountInput input, CancellationToken token = default)
+    public async Task<ChangeResult> CreateAsync(int poolId, BankAccountInput input, CancellationToken token = default)
     {
-        var said = Checked(input);
-        var userId = currentUser.GetIdForCreating();
+        ArgumentNullException.ThrowIfNull(input);
+
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
+
+        if (input.Refusal() is { } refusal) return ChangeResult.Refused(refusal);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        if (!await context.Pools.EditableBy(userId).AnyAsync(pool => pool.Id == poolId, token)) return null;
+        if (!await context.Pools.EditableBy(userId).AnyAsync(pool => pool.Id == poolId, token)) return ChangeResult.Gone;
 
         var lastPosition = await context.BankAccounts.Where(account => account.PoolId == poolId).MaxAsync(account => (int?)account.Position, token) ?? 0;
 
+        // The name and the currency must be there from the start; Set says them again with the rest.
         var account = new BankAccount
         {
             PoolId = poolId,
-            Name = said.Name,
-            Currency = said.Currency,
-            NumberEnd = said.NumberEnd,
-            StatedBalance = said.Balance,
-            StatedOn = said.BalanceDate ?? today.Date,
+            Name = input.Name.Trim(),
+            Currency = input.Currency,
             Position = lastPosition + 1,
             CreatedAt = timeProvider.GetUtcNow().UtcDateTime
         };
 
+        Set(account, input);
         context.BankAccounts.Add(account);
         await context.SaveChangesAsync(token);
 
-        changes.Notify(DataChange.Records);
+        changes.Notify(DataChange.Records, poolId);
 
-        return account;
+        return ChangeResult.Made(account.Id);
     }
 
     /// <summary>
     /// Changes an account's name, the end of its number and what it holds, with the day that is said for.
-    /// Its currency is changed only while it has no record: a record is an amount in it. An account that is
-    /// gone or not the user's to change is left alone.
+    /// Its currency is changed only while it has no record, since a record is an amount in it: with one the
+    /// change is refused with a sentence. That is asked under the lock a record is added and a statement is
+    /// read under, so none is added between the question and the write (D55). An account that is as asked
+    /// already is not written, and one that is gone or not the user's to change is <see cref="ChangeOutcome.Gone"/>.
     /// </summary>
-    public async Task UpdateAsync(int accountId, BankAccountInput input, CancellationToken token = default)
+    public async Task<ChangeResult> UpdateAsync(int accountId, BankAccountInput input, CancellationToken token = default)
     {
-        var said = Checked(input);
+        ArgumentNullException.ThrowIfNull(input);
 
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
+
+        if (input.Refusal() is { } refusal) return ChangeResult.Refused(refusal);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var account = await context.BankAccounts.EditableBy(userId).SingleOrDefaultAsync(account => account.Id == accountId, token);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
 
-        if (account is null) return;
+        var account = await context.LockedBankAccount(accountId).EditableBy(userId).SingleOrDefaultAsync(token);
 
-        if (account.Currency != said.Currency && await context.Records.AnyAsync(record => record.BankAccountId == accountId, token))
+        if (account is null) return ChangeResult.Gone;
+
+        if (account.Currency != input.Currency && await context.Records.AnyAsync(record => record.BankAccountId == accountId, token))
         {
-            throw new ArgumentException($"An account with records keeps its currency: its records are amounts in {account.Currency}.", nameof(input));
+            return ChangeResult.Refused($"An account with records keeps its currency: its records are amounts in {account.Currency}.");
         }
 
-        account.Name = said.Name;
-        account.Currency = said.Currency;
-        account.NumberEnd = said.NumberEnd;
-        account.StatedBalance = said.Balance;
-        account.StatedOn = said.BalanceDate ?? today.Date;
-        await context.SaveChangesAsync(token);
+        Set(account, input);
 
-        changes.Notify(DataChange.Records);
+        if (context.Entry(account).State == EntityState.Unchanged) return ChangeResult.Unchanged;
+
+        await context.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
+
+        changes.Notify(DataChange.Records, account.PoolId);
+
+        return ChangeResult.Stored;
     }
 
     /// <summary>
-    /// Deletes an account with its records and the imports of its statements. One that is gone or not the
-    /// user's to change is left alone.
+    /// Deletes an account with its records and the imports of its statements, under the lock a record is
+    /// added or changed and a statement is read under: what is being stored in the account is stored first
+    /// and goes with it, and the account's row is taken before its records, as a change of a record takes
+    /// them, so the two do not wait for each other (D55). An account that is gone or not the user's to change
+    /// is <see cref="ChangeOutcome.Gone"/>. Its records can be given to plots of other pools, so the notice
+    /// names no pool.
     /// </summary>
-    public async Task DeleteAsync(int accountId, CancellationToken token = default)
+    public async Task<ChangeResult> DeleteAsync(int accountId, CancellationToken token = default)
     {
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        if (!await context.BankAccounts.EditableBy(userId).AnyAsync(account => account.Id == accountId, token)) return;
-
         await using var transaction = await context.Database.BeginTransactionAsync(token);
+
+        var found = await context.LockedBankAccount(accountId).EditableBy(userId).Select(account => account.Id).ToListAsync(token);
+
+        if (found.Count == 0) return ChangeResult.Gone;
 
         // The records first: they hang on the account and on its imports, and only the account's side cascades.
         await context.Records.Where(record => record.BankAccountId == accountId).ExecuteDeleteAsync(token);
@@ -169,28 +187,18 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
         await transaction.CommitAsync(token);
 
         changes.Notify(DataChange.Records);
+
+        return ChangeResult.Stored;
     }
 
-    // What the user said, with the name trimmed, the balance rounded to the currency and an empty end of the
-    // number as none; it throws when something of it cannot be stored.
-    private static BankAccountInput Checked(BankAccountInput input)
+    // What the user said, as it is kept: the name trimmed, an empty end of the number as none, the balance
+    // rounded to the currency and today where no day is said. The input has been checked (BankAccountInput.Refusal).
+    private void Set(BankAccount account, BankAccountInput input)
     {
-        ArgumentNullException.ThrowIfNull(input);
-
-        var name = RequiredText.Trim(input.Name, BankAccount.NameMaxLength, "name of an account");
-
-        if (!Currencies.IsKnown(input.Currency))
-        {
-            throw new ArgumentException($"'{input.Currency}' is not a currency Allotment offers. Use one of Currencies.Codes.", nameof(input));
-        }
-
-        var numberEnd = string.IsNullOrWhiteSpace(input.NumberEnd) ? null : input.NumberEnd.Trim();
-
-        if (numberEnd is not null && (numberEnd.Length != BankAccount.NumberEndLength || !numberEnd.All(char.IsAsciiDigit)))
-        {
-            throw new ArgumentException("Of an account's number only its last four digits are kept: type four digits, or nothing.", nameof(input));
-        }
-
-        return input with { Name = name, NumberEnd = numberEnd, Balance = Currencies.Round(input.Balance, input.Currency) };
+        account.Name = input.Name.Trim();
+        account.Currency = input.Currency;
+        account.NumberEnd = input.KeptNumberEnd;
+        account.StatedBalance = Currencies.Round(input.Balance, input.Currency);
+        account.StatedOn = input.BalanceDate ?? today.Date;
     }
 }

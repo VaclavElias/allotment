@@ -4,11 +4,12 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// The plan of one plot set beside the records, a year at a time, on the plot's page. The sums are
-/// <see cref="ComparisonQueries"/>'s, asked anew for every year and after every change; the year is kept
-/// here, while the page is open.
+/// <see cref="ComparisonQueries"/>'s, asked anew for every year and after every change of the records of the
+/// plot's pool, the plan or a rate, here or in another window; the year is kept here, while the page is open.
 /// </summary>
 public partial class PlotCompared(ComparisonQueries comparisonQueries, ChangeNotifier changes, Today today) : CancellableComponent
 {
+    private readonly LatestRequest _loads = new();
     private PlotComparison? _comparison;
     private int _loadedPlotId;
     private int _year;
@@ -94,15 +95,15 @@ public partial class PlotCompared(ComparisonQueries comparisonQueries, ChangeNot
         base.Dispose(isDisposing);
     }
 
-    // Sums that come back after another year or another plot was asked for are not the ones wanted any more.
+    // Sums that come back after another year or another plot was asked for are not the ones wanted any
+    // more, and two notices of one change ask once (D58).
     private async Task LoadAsync()
     {
-        var asked = (Plot.Id, _year);
+        if (await _loads.BeginAsync() is not { } request) return;
+
         var comparison = await comparisonQueries.GetPlotAsync(Plot.Id, _year, DisposalToken);
 
-        if (asked != (Plot.Id, _year)) return;
-
-        _comparison = comparison;
+        if (_loads.IsLatest(request)) _comparison = comparison;
     }
 
     private bool CanStep(int by) => _year + by >= FirstYear && _year + by <= Now.Year;
@@ -125,9 +126,14 @@ public partial class PlotCompared(ComparisonQueries comparisonQueries, ChangeNot
     // Below md every month but the one shown is left out.
     private string? Narrow(int index) => index == _shown ? null : "d-none md:d-table-cell";
 
-    // A record, a line, a plot or a rate changed: the event comes from that code, so go back through the renderer.
+    // A record of the plot's pool, a line, a plot, a pool or a rate changed: the event comes from that code,
+    // so go back through the renderer.
     private void OnChanged(ChangeNotice notice)
     {
+        var isOfThePlan = notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools, DataChange.Rates);
+
+        if (!isOfThePlan && !(notice.Is(DataChange.Records) && notice.MayConcern(Plot.PoolId))) return;
+
         _ = InvokeAsync(async () =>
         {
             await LoadAsync();

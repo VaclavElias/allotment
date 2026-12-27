@@ -18,7 +18,7 @@ else if (Projection.Months.Count == 0)
         <p class="mb-0">Add what comes in under <a href="@($"pools/{Pool.Id}?tab=lines")">Lines</a> and what each plot is given under <a href="@($"pools/{Pool.Id}?tab=allotments")">Allotments</a>. Where the money goes is then drawn here.</p>
     </EmptyState>
 }
-else if (_lines is null || _rules is null)
+else if (_lines is null || _rules is null || (_isYear && _yearIsOf is null))
 {
     <ControlBar Lead="Lead" Class="mb-5" />
 
@@ -31,7 +31,7 @@ else
     var goesTo = GoesTo(months);
 
     <figure class="mb-0">
-        <PeriodBar Lead="Lead" IsYear="_isYear" Label="@(_isYear ? Number(_year) : Projection.Months[_shown].Month.Name)" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="CanGoToNow" IsAtNow="IsAtNow" OnPeriod="SetPeriodAsync" OnStep="StepAsync" OnNow="GoToNowAsync" />
+        <PeriodBar Lead="Lead" IsYear="_isYear" Label="@(_isYear ? Number(YearDrawn) : Projection.Months[_shown].Month.Name)" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="CanGoToNow" IsAtNow="IsAtNow" OnPeriod="SetPeriodAsync" OnStep="StepAsync" OnNow="GoToNowAsync" />
 
         <figcaption class="fs-sm fg-2 text-center mb-5">@Summary(months)</figcaption>
 

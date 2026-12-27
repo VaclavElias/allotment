@@ -34,4 +34,16 @@ internal static class ChangeText
     internal static string? OfRecords(ChangeResult result) => Of(result) ?? (result.Left > 0
         ? $"The rest is stored, but {Plural.Of(result.Left, "record was", "records were")} left as before: no longer there, changed meanwhile, or partly given to a plot that is not yours to change."
         : null);
+
+    /// <summary>
+    /// Whether the change found that what the page shows is no longer so: changed meanwhile or gone, or, of
+    /// several records, some left as they were. Whoever shows the list reads it again behind the dialog,
+    /// since the change may be somebody else's, which this window does not hear of.
+    /// </summary>
+    internal static bool IsBehind(ChangeResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        return result.Outcome is ChangeOutcome.ChangedMeanwhile or ChangeOutcome.Gone || result.Left > 0;
+    }
 }

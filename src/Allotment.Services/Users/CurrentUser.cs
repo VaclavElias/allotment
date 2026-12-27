@@ -6,8 +6,7 @@ namespace Allotment.Services;
 /// Who the services work for in one scope: the user of a circuit, of a request or of a job. Whoever starts the
 /// scope says so once, with <see cref="Set"/>, and the services ask here and nowhere else; with nobody set they
 /// refuse to work. A change is refused for a user who may only look. A service method that reads asks
-/// <see cref="GetId"/>; one that changes something asks <see cref="GetIdForWriting"/>, and one that returns what
-/// it made <see cref="GetIdForCreating"/>.
+/// <see cref="GetId"/>, and one that changes something asks <see cref="GetIdForWriting"/>.
 /// </summary>
 public class CurrentUser
 {
@@ -53,7 +52,8 @@ public class CurrentUser
 
     /// <summary>
     /// Returns the user's id for a method that changes something, or <c>null</c> for a read-only user, for whom
-    /// the method returns without doing anything: <c>if (currentUser.GetIdForWriting() is not { } userId) return;</c>
+    /// the method does nothing and says so:
+    /// <c>if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;</c>
     /// </summary>
     public int? GetIdForWriting()
     {
@@ -65,11 +65,4 @@ public class CurrentUser
 
         return null;
     }
-
-    /// <summary>
-    /// Returns the user's id for a method that returns what it creates, and so cannot quietly do nothing.
-    /// It throws for a read-only user: the controls that create are disabled for one, so only a forged request gets here.
-    /// </summary>
-    public int GetIdForCreating() =>
-        GetIdForWriting() ?? throw new InvalidOperationException("This user is read only, so nothing can be added. Sign in with an account of your own.");
 }

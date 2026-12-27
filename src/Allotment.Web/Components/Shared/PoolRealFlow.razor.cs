@@ -5,13 +5,18 @@ namespace Allotment.Web.Components.Shared;
 /// <summary>
 /// Where the records say a pool's money really went in a month or in a year, on its page: the bands of a
 /// <see cref="FlowDrawing"/>. <see cref="RecordedQueries"/> adds the records up, in the pool's currency or in
-/// the one the page shows, and is asked again whenever <see cref="ChangeNotifier"/> says a record changed, or
-/// the plan, a plot or a rate, since the sums name the lines and the plots and convert with the rates. Which
-/// month or year is drawn is the page's to say, from its address, and the arrows ask the page for another.
+/// the one the page shows, and is asked again whenever <see cref="ChangeNotifier"/> says a record of the pool
+/// changed, or the plan, a plot, a pool or a rate, since the sums name the lines and the plots and convert
+/// with the rates. Which month or year is drawn is the page's to say, from its address, and the arrows ask
+/// the page for another.
 /// </summary>
 public partial class PoolRealFlow(RecordedQueries recordedQueries, ChangeNotifier changes, Today today) : CancellableComponent
 {
+    private readonly LatestRequest _loads = new();
     private PoolRecorded? _recorded;
+
+    // What is drawn was brought within the months the records cover since the page asked for it.
+    private bool _isSettled;
     private bool _isPlaced;
     private string? _loadedIn;
     private Period? _placedBy;
@@ -71,8 +76,6 @@ public partial class PoolRealFlow(RecordedQueries recordedQueries, ChangeNotifie
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
-    // The records are added up for what is asked, which says from when to when there are any, and once more
-    // where that moves what is drawn.
     protected override async Task OnParametersSetAsync()
     {
         if (_isPlaced && _loadedIn == Currency && _placedBy == Period) return;
@@ -84,12 +87,9 @@ public partial class PoolRealFlow(RecordedQueries recordedQueries, ChangeNotifie
         _isYear = Period is { IsYear: true };
         _year = Period?.Year ?? Now.Year;
         _month = Period is { IsYear: false } month ? month.First : Now;
-        await LoadAsync();
+        _isSettled = false;
 
-        if (Settle())
-        {
-            await LoadAsync();
-        }
+        await LoadAsync();
     }
 
     protected override void Dispose(bool isDisposing)
@@ -99,42 +99,54 @@ public partial class PoolRealFlow(RecordedQueries recordedQueries, ChangeNotifie
         base.Dispose(isDisposing);
     }
 
-    // Sums that come back after something else was asked for are not the ones wanted any more, and are dropped.
+    // The records are added up for what is asked, which says from when to when there are any, and once more
+    // where that moves what is drawn. The sums are taken in with the month or the year they are of, and only
+    // where nothing else was asked for meanwhile (D58): what is drawn settles on no answer that was dropped.
     private async Task LoadAsync()
     {
-        var asked = (_isYear, _year, _month, Currency);
-        var (first, last) = _isYear ? (new Month(_year, 1), new Month(_year, 12)) : (_month, _month);
-        var recorded = await recordedQueries.GetPoolAsync(Pool.Id, first, last, Currency, DisposalToken);
+        if (await _loads.BeginAsync() is not { } request) return;
 
-        if (asked != (_isYear, _year, _month, Currency)) return;
+        var asked = (Year: _year, Month: _month);
+        var recorded = await ReadAsync(asked.Year, asked.Month);
 
-        _recorded = recorded;
-    }
+        if (!_loads.IsLatest(request)) return;
 
-    // What is drawn is brought within the months the records cover, and with nothing asked for, a pool whose
-    // records stop before this month starts at the last month that has any. True where that moved it.
-    private bool Settle()
-    {
-        if (_recorded?.First is null) return false;
+        var placed = Placed(recorded, asked.Year, asked.Month);
 
-        if (_isYear)
+        if (placed != asked)
         {
-            var year = Math.Clamp(_year, First.Year, Last.Year);
+            recorded = await ReadAsync(placed.Year, placed.Month);
 
-            if (year == _year) return false;
-
-            _year = year;
-
-            return true;
+            if (!_loads.IsLatest(request)) return;
         }
 
-        var month = Within(Period is null && _recorded.Last is { } last && last < Now ? last : _month);
+        _recorded = recorded;
+        _year = placed.Year;
+        _month = placed.Month;
+        _isSettled = true;
+    }
 
-        if (month == _month) return false;
+    private Task<PoolRecorded?> ReadAsync(int year, Month month)
+    {
+        var (first, last) = _isYear ? (new Month(year, 1), new Month(year, 12)) : (month, month);
 
-        _month = month;
+        return recordedQueries.GetPoolAsync(Pool.Id, first, last, Currency, DisposalToken);
+    }
 
-        return true;
+    // What is asked for, brought within the months the records cover, and with nothing asked for, a pool
+    // whose records stop before this month starts at the last month that has any: that once, and not again
+    // when a change brings the sums anew.
+    private (int Year, Month Month) Placed(PoolRecorded? recorded, int year, Month month)
+    {
+        if (recorded?.First is not { } first) return (year, month);
+
+        var last = recorded.Last is { } latest && latest > Now ? latest : Now;
+
+        if (_isYear) return (Math.Clamp(year, first.Year, last.Year), month);
+
+        var wanted = !_isSettled && Period is null && recorded.Last is { } lastRecord && lastRecord < Now ? lastRecord : month;
+
+        return (year, wanted < first ? first : wanted > last ? last : wanted);
     }
 
     private Month Within(Month month) => month < First ? First : month > Last ? Last : month;
@@ -156,9 +168,14 @@ public partial class PoolRealFlow(RecordedQueries recordedQueries, ChangeNotifie
 
     private Task GoToNowAsync() => OnPeriod.InvokeAsync(_isYear ? Core.Period.OfYear(Now.Year) : Core.Period.Of(Now));
 
-    // A record, a line, a plot or a rate changed: the event comes from that code, so go back through the renderer.
+    // A record of the pool, a line, a plot, a pool or a rate changed: the event comes from that code, so go
+    // back through the renderer.
     private void OnChanged(ChangeNotice notice)
     {
+        var isOfThePlan = notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools, DataChange.Rates);
+
+        if (!isOfThePlan && !(notice.Is(DataChange.Records) && notice.MayConcern(Pool.Id))) return;
+
         _ = InvokeAsync(async () =>
         {
             await LoadAsync();

@@ -120,41 +120,41 @@ public sealed class Household
         var lines = services.GetRequiredService<PlannedLineService>();
         var rules = services.GetRequiredService<AllotmentRuleService>();
 
-        var everyday = await pools.CreateAsync("Everyday", "EUR", token);
+        var everyday = await database.MadePoolAsync(pools.CreateAsync("Everyday", "EUR", token), token);
         await pools.SetOpeningAsync(everyday.Id, January, 150m, token);
-        var groceries = Made(await plots.CreateAsync(everyday.Id, "Groceries", token));
-        var car = Made(await plots.CreateAsync(everyday.Id, "Car", token));
+        var groceries = await database.MadePlotAsync(plots.CreateAsync(everyday.Id, "Groceries", token), token);
+        var car = await database.MadePlotAsync(plots.CreateAsync(everyday.Id, "Car", token), token);
         await plots.SetOpeningAsync(car.Id, January, 300m, token);
-        var buffer = Made(await plots.CreateAsync(everyday.Id, "Buffer", token));
+        var buffer = await database.MadePlotAsync(plots.CreateAsync(everyday.Id, "Buffer", token), token);
         await plots.SetTargetAsync(buffer.Id, 600m, new Month(Year, 6), token);
 
-        var together = await pools.CreateAsync("Together", "GBP", token);
+        var together = await database.MadePoolAsync(pools.CreateAsync("Together", "GBP", token), token);
         await pools.SetOpeningAsync(together.Id, January, 20m, token);
-        var holiday = Made(await plots.CreateAsync(together.Id, "Holiday", token));
-        var house = Made(await plots.CreateAsync(together.Id, "House", token));
+        var holiday = await database.MadePlotAsync(plots.CreateAsync(together.Id, "Holiday", token), token);
+        var house = await database.MadePlotAsync(plots.CreateAsync(together.Id, "House", token), token);
 
-        var salary = Made(await lines.CreateAsync(everyday.Id, PlannedLineKind.Income, Line("Salary", 2000m, "EUR", Day(1, 25), 1), token));
-        var carInsurance = Made(await lines.CreateAsync(everyday.Id, PlannedLineKind.Commitment, Line("Car insurance", 365.25m, "EUR", Day(3, 1), 12, new PlannedShareInput(car.Id)), token));
-        var streaming = Made(await lines.CreateAsync(everyday.Id, PlannedLineKind.Commitment, Line("Streaming", 10.04m, "EUR", Day(1, 10), 1, new PlannedShareInput(groceries.Id), new PlannedShareInput(holiday.Id)), token));
-        var rentReceived = Made(await lines.CreateAsync(together.Id, PlannedLineKind.Income, Line("Rent received", 300m, "GBP", Day(1, 5), 1), token));
-        var cottage = Made(await lines.CreateAsync(together.Id, PlannedLineKind.Commitment, Line("Cottage", 30m, "GBP", Day(1, 15), 1, new PlannedShareInput(house.Id), new PlannedShareInput(car.Id)), token));
-        var ferry = Made(await lines.CreateAsync(together.Id, PlannedLineKind.Commitment, Line("Ferry", 120.07m, "EUR", Day(8, 20), 0, new PlannedShareInput(house.Id)), token));
+        var salary = await database.MadeLineAsync(lines.CreateAsync(everyday.Id, PlannedLineKind.Income, Line("Salary", 2000m, "EUR", Day(1, 25), 1), token), token);
+        var carInsurance = await database.MadeLineAsync(lines.CreateAsync(everyday.Id, PlannedLineKind.Commitment, Line("Car insurance", 365.25m, "EUR", Day(3, 1), 12, new PlannedShareInput(car.Id)), token), token);
+        var streaming = await database.MadeLineAsync(lines.CreateAsync(everyday.Id, PlannedLineKind.Commitment, Line("Streaming", 10.04m, "EUR", Day(1, 10), 1, new PlannedShareInput(groceries.Id), new PlannedShareInput(holiday.Id)), token), token);
+        var rentReceived = await database.MadeLineAsync(lines.CreateAsync(together.Id, PlannedLineKind.Income, Line("Rent received", 300m, "GBP", Day(1, 5), 1), token), token);
+        var cottage = await database.MadeLineAsync(lines.CreateAsync(together.Id, PlannedLineKind.Commitment, Line("Cottage", 30m, "GBP", Day(1, 15), 1, new PlannedShareInput(house.Id), new PlannedShareInput(car.Id)), token), token);
+        var ferry = await database.MadeLineAsync(lines.CreateAsync(together.Id, PlannedLineKind.Commitment, Line("Ferry", 120.07m, "EUR", Day(8, 20), 0, new PlannedShareInput(house.Id)), token), token);
 
         List<AllotmentRule> allotted =
         [
-            Made(await rules.CreateAsync(everyday.Id, new AllotmentRuleInput { PlotId = groceries.Id, Kind = AllotmentRuleKind.Fixed, Amount = 400m, Currency = "EUR", FromMonth = January }, token)),
-            Made(await rules.CreateAsync(everyday.Id, new AllotmentRuleInput { PlotId = car.Id, Kind = AllotmentRuleKind.Needs, FromMonth = January }, token)),
-            Made(await rules.CreateAsync(everyday.Id, new AllotmentRuleInput { PlotId = buffer.Id, Kind = AllotmentRuleKind.Target, FromMonth = January }, token)),
-            Made(await rules.CreateAsync(everyday.Id, new AllotmentRuleInput { PlotId = holiday.Id, Kind = AllotmentRuleKind.Percentage, Percentage = 25m, FromMonth = January }, token)),
-            Made(await rules.CreateAsync(together.Id, new AllotmentRuleInput { PlotId = house.Id, Kind = AllotmentRuleKind.Needs, FromMonth = January }, token)),
-            Made(await rules.CreateAsync(together.Id, new AllotmentRuleInput { PlotId = holiday.Id, Kind = AllotmentRuleKind.Fixed, Amount = 50m, Currency = "GBP", FromMonth = January }, token)),
-            Made(await rules.CreateAsync(together.Id, new AllotmentRuleInput { PlotId = car.Id, Kind = AllotmentRuleKind.Fixed, Amount = 25m, Currency = "GBP", FromMonth = January }, token))
+            await database.MadeAllotmentRuleAsync(rules.CreateAsync(everyday.Id, new AllotmentRuleInput { PlotId = groceries.Id, Kind = AllotmentRuleKind.Fixed, Amount = 400m, Currency = "EUR", FromMonth = January }, token), token),
+            await database.MadeAllotmentRuleAsync(rules.CreateAsync(everyday.Id, new AllotmentRuleInput { PlotId = car.Id, Kind = AllotmentRuleKind.Needs, FromMonth = January }, token), token),
+            await database.MadeAllotmentRuleAsync(rules.CreateAsync(everyday.Id, new AllotmentRuleInput { PlotId = buffer.Id, Kind = AllotmentRuleKind.Target, FromMonth = January }, token), token),
+            await database.MadeAllotmentRuleAsync(rules.CreateAsync(everyday.Id, new AllotmentRuleInput { PlotId = holiday.Id, Kind = AllotmentRuleKind.Percentage, Percentage = 25m, FromMonth = January }, token), token),
+            await database.MadeAllotmentRuleAsync(rules.CreateAsync(together.Id, new AllotmentRuleInput { PlotId = house.Id, Kind = AllotmentRuleKind.Needs, FromMonth = January }, token), token),
+            await database.MadeAllotmentRuleAsync(rules.CreateAsync(together.Id, new AllotmentRuleInput { PlotId = holiday.Id, Kind = AllotmentRuleKind.Fixed, Amount = 50m, Currency = "GBP", FromMonth = January }, token), token),
+            await database.MadeAllotmentRuleAsync(rules.CreateAsync(together.Id, new AllotmentRuleInput { PlotId = car.Id, Kind = AllotmentRuleKind.Fixed, Amount = 25m, Currency = "GBP", FromMonth = January }, token), token)
         ];
 
         var accounts = services.GetRequiredService<BankAccountService>();
-        var current = Made(await accounts.CreateAsync(everyday.Id, new BankAccountInput { Name = "Current", Currency = "EUR", Balance = 2500m, BalanceDate = _rateDay }, token));
-        var joint = Made(await accounts.CreateAsync(together.Id, new BankAccountInput { Name = "Joint", Currency = "GBP", Balance = 900m, BalanceDate = _rateDay }, token));
-        var euroCard = Made(await accounts.CreateAsync(together.Id, new BankAccountInput { Name = "Euro card", Currency = "EUR", Balance = -20.03m, BalanceDate = _rateDay }, token));
+        var current = await database.MadeAccountAsync(accounts.CreateAsync(everyday.Id, new BankAccountInput { Name = "Current", Currency = "EUR", Balance = 2500m, BalanceDate = _rateDay }, token), token);
+        var joint = await database.MadeAccountAsync(accounts.CreateAsync(together.Id, new BankAccountInput { Name = "Joint", Currency = "GBP", Balance = 900m, BalanceDate = _rateDay }, token), token);
+        var euroCard = await database.MadeAccountAsync(accounts.CreateAsync(together.Id, new BankAccountInput { Name = "Euro card", Currency = "EUR", Balance = -20.03m, BalanceDate = _rateDay }, token), token);
 
         var book = new Book(services.GetRequiredService<RecordService>(), services.GetRequiredService<ExplainingService>(), token);
 
@@ -191,9 +191,9 @@ public sealed class Household
         await viewers.GetRequiredService<RateService>().SetPlanningRateAsync("GBP", 0.90m, token);
 
         await using var editors = database.CreateServicesFor(editor, clock);
-        var travel = await editors.GetRequiredService<PoolService>().CreateAsync("Travel", "EUR", token);
-        var tickets = Made(await editors.GetRequiredService<PlotService>().CreateAsync(travel.Id, "Tickets", token));
-        var royalties = Made(await editors.GetRequiredService<PlannedLineService>().CreateAsync(travel.Id, PlannedLineKind.Income, Line("Royalties", 50m, "USD", Day(1, 20), 1), token));
+        var travel = await database.MadePoolAsync(editors.GetRequiredService<PoolService>().CreateAsync("Travel", "EUR", token), token);
+        var tickets = await database.MadePlotAsync(editors.GetRequiredService<PlotService>().CreateAsync(travel.Id, "Tickets", token), token);
+        var royalties = await database.MadeLineAsync(editors.GetRequiredService<PlannedLineService>().CreateAsync(travel.Id, PlannedLineKind.Income, Line("Royalties", 50m, "USD", Day(1, 20), 1), token), token);
 
         // The records as they are stored, in the order they were added.
         List<Record> records;
@@ -305,10 +305,6 @@ public sealed class Household
 
     // The same day of each month, from one month to another.
     private static DateOnly[] Monthly(int day, int firstMonth, int lastMonth) => [.. Enumerable.Range(firstMonth, lastMonth - firstMonth + 1).Select(month => Day(month, day))];
-
-    // What a service made, which is null only where the service refused: the household is the owner's to make.
-    private static T Made<T>(T? made) where T : class =>
-        made ?? throw new InvalidOperationException($"A service refused to add a {typeof(T).Name} to the household. Read the lines above the one that threw: what it adds to must be there and be its user's to change.");
 
     // Adds records to an account as typed by hand, and says of them what the household said.
     private sealed class Book(RecordService records, ExplainingService explaining, CancellationToken token)

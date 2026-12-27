@@ -8,23 +8,27 @@ namespace Allotment.Web.Components.Shared;
 /// pool's currency or in the one the page shows it in, and a year is asked for here, in the same currency,
 /// since it can start before them. Which month or year is drawn is the page's to say, from its address, and
 /// the arrows ask the page for another. The names of what comes in and of the plots of other pools come from the
-/// lines and the rules, which are loaded here and again whenever <see cref="ChangeNotifier"/> says the plan or
-/// a plot changed.
+/// lines and the rules, which are loaded here and again, with the year, whenever <see cref="ChangeNotifier"/>
+/// says the plan, a plot, a pool or a rate changed, here or in another window.
 /// </summary>
 public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleService ruleService, ProjectionQueries projectionQueries, ChangeNotifier changes, Today today) : CancellableComponent
 {
+    private readonly LatestRequest _loads = new();
+    private readonly LatestRequest _yearLoads = new();
     private List<LineSummary>? _lines;
     private List<RuleSummary>? _rules;
     private int _loadedPoolId;
     private int _shown;
 
-    // A year is added up in the place of a month: which one, its months as far as the plan covers them, and
-    // the year and the projection they were worked out for, so another of either brings them anew.
+    // A year is added up in the place of a month: the one that is asked for, and the months of the one that
+    // is drawn, as far as the plan covers them. What a year's months depend on besides the plan is the
+    // year, the currency and the month the plan starts in: what was asked for last, and what the months
+    // that are drawn are of, so the year's name and its sums change together (D58).
     private bool _isYear;
     private int _year;
     private IReadOnlyList<Monthly<ProjectedPool>> _yearMonths = [];
-    private int _yearLoaded;
-    private PoolProjection? _yearIsOf;
+    private (int Year, string Currency, Month StartsOn)? _yearAsked;
+    private (int Year, string Currency, Month StartsOn)? _yearIsOf;
 
     [Parameter, EditorRequired]
     public required PoolProjection Projection { get; set; }
@@ -53,6 +57,9 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
 
     // The months the drawing adds up: the one shown, or those of the year shown.
     private IReadOnlyList<Monthly<ProjectedPool>> MonthsShown => _isYear ? _yearMonths : [Projection.Months[_shown]];
+
+    // The year whose months are drawn, which the year asked for is ahead of while its months are read.
+    private int YearDrawn => _yearIsOf?.Year ?? _year;
 
     // What is drawn, as an address says it: another pool's drawing is asked for the same.
     private Period PeriodShown => _isYear ? Core.Period.OfYear(_year) : Core.Period.Of(Projection.Months[_shown].Month);
@@ -111,7 +118,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
             await LoadAsync();
         }
 
-        if (_isYear && (_yearLoaded != _year || !ReferenceEquals(_yearIsOf, Projection)))
+        if (_isYear && _yearAsked != (_year, Projection.Currency, Pool.StartsOn))
         {
             await LoadYearAsync();
         }
@@ -124,22 +131,41 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
         base.Dispose(isDisposing);
     }
 
+    // Two notices of one change ask once, and an answer that another load overtook is dropped (D58).
     private async Task LoadAsync()
     {
-        _lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
-        _rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
+        if (await _loads.BeginAsync() is not { } request) return;
+
+        var lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
+        var rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
+
+        if (!_loads.IsLatest(request)) return;
+
+        _lines = lines;
+        _rules = rules;
     }
 
-    // The months of the year shown, from January or from where the plan starts when that is later.
+    // The months of the year asked for, from January or from where the plan starts when that is later. They
+    // are taken in with the year they are of, and only where no later year was asked for: an answer that
+    // comes late would stand under the later year's name.
     private async Task LoadYearAsync()
     {
-        var january = new Month(_year, 1);
-        var december = new Month(_year, 12);
-        var first = Pool.StartsOn > january ? Pool.StartsOn : january;
+        var asked = (Year: _year, Projection.Currency, Pool.StartsOn);
+        _yearAsked = asked;
 
-        _yearLoaded = _year;
-        _yearIsOf = Projection;
-        _yearMonths = first > december ? [] : (await projectionQueries.GetPoolAsync(Pool.Id, first.MonthsUntil(december) + 1, first, DisposalToken))?.In(Projection.Currency).Months ?? [];
+        if (await _yearLoads.BeginAsync() is not { } request) return;
+
+        var january = new Month(asked.Year, 1);
+        var december = new Month(asked.Year, 12);
+        var first = asked.StartsOn > january ? asked.StartsOn : january;
+        IReadOnlyList<Monthly<ProjectedPool>> months = first > december
+            ? []
+            : (await projectionQueries.GetPoolAsync(Pool.Id, first.MonthsUntil(december) + 1, first, DisposalToken))?.In(asked.Currency).Months ?? [];
+
+        if (!_yearLoads.IsLatest(request)) return;
+
+        _yearIsOf = asked;
+        _yearMonths = months;
     }
 
     // Where a month stands among the months ahead, or the nearest of them where it is not one.
@@ -169,14 +195,21 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
         await OnPeriod.InvokeAsync(_isYear ? Core.Period.OfYear(Now.Year) : Core.Period.Of(Now));
     }
 
-    // A line, a rule or a plot changed: the event comes from that code, so go back through the renderer.
+    // A line, a rule, a plot, a pool or a rate changed: the event comes from that code, so go back through
+    // the renderer. The months ahead come from the page, which hears the same; a year's are read here.
     private void OnChanged(ChangeNotice notice)
     {
-        if (!notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools)) return;
+        if (!notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools, DataChange.Rates)) return;
 
         _ = InvokeAsync(async () =>
         {
             await LoadAsync();
+
+            if (_isYear)
+            {
+                await LoadYearAsync();
+            }
+
             StateHasChanged();
         });
     }
@@ -259,7 +292,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     // covers in part says which of its months these are.
     private string Summary(IReadOnlyList<Monthly<ProjectedPool>> months)
     {
-        if (months.Count == 0) return $"The plan has no month in {Number(_year)}.";
+        if (months.Count == 0) return $"The plan has no month in {Number(YearDrawn)}.";
 
         var income = months.Sum(month => month.Sums.Income);
         var allotted = months.Sum(month => month.Sums.Allotted);

@@ -79,11 +79,11 @@ public class OneDayTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
             .AddAllotmentServices("Server=never-opened", timeZone)
             .BuildServiceProvider();
 
-    private static async Task<(Pool Pool, Plot Plot, BankAccount BankAccount)> MakeAsync(IServiceProvider services, CancellationToken token)
+    private async Task<(Pool Pool, Plot Plot, BankAccount BankAccount)> MakeAsync(IServiceProvider services, CancellationToken token)
     {
-        var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
-        var plot = (await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Food", token))!;
-        var account = (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new BankAccountInput { Name = "Current", Currency = "GBP", Balance = 100m }, token))!;
+        var pool = await database.MadePoolAsync(services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token), token);
+        var plot = await database.MadePlotAsync(services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Food", token), token);
+        var account = await database.MadeAccountAsync(services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new BankAccountInput { Name = "Current", Currency = "GBP", Balance = 100m }, token), token);
 
         return (pool, plot, account);
     }

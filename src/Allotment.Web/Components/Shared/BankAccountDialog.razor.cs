@@ -27,6 +27,13 @@ public partial class BankAccountDialog(BankAccountService accountService, Today 
     [Parameter]
     public BankAccountSummary? BankAccount { get; set; }
 
+    /// <summary>
+    /// Raised where the save found that what the page shows is no longer so, changed meanwhile or gone:
+    /// whoever shows the list reads it again behind the dialog.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnChangedMeanwhile { get; set; }
+
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
@@ -71,21 +78,17 @@ public partial class BankAccountDialog(BankAccountService accountService, Today 
 
         var input = new BankAccountInput { Name = _name, Currency = _currency, NumberEnd = _numberEnd, Balance = _balance ?? 0m, BalanceDate = _balanceDate };
 
-        try
+        // A change the user made takes no token: it is stored whatever page is shown by then.
+        var result = BankAccount is { } account ? await accountService.UpdateAsync(account.Id, input) : await accountService.CreateAsync(Pool.Id, input);
+
+        _error = ChangeText.Of(result);
+
+        // An account that is gone meanwhile is taken off the list behind the dialog.
+        if (ChangeText.IsBehind(result)) await OnChangedMeanwhile.InvokeAsync();
+
+        // What was refused is said, such as a currency changed under records, and the dialog stays with what was typed.
+        if (_error is not null)
         {
-            if (BankAccount is { } account)
-            {
-                await accountService.UpdateAsync(account.Id, input, DisposalToken);
-            }
-            else
-            {
-                await accountService.CreateAsync(Pool.Id, input, DisposalToken);
-            }
-        }
-        catch (ArgumentException exception)
-        {
-            // What the service refuses says what is wrong, such as a currency changed under records.
-            _error = RefusalText.Of(exception);
             _isSaving = false;
             return;
         }

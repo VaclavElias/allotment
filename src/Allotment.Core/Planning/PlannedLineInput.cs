@@ -11,6 +11,11 @@ public sealed record PlannedLineInput
     /// </summary>
     public const int MaxIntervalMonths = 120;
 
+    /// <summary>
+    /// The sentence that refuses an amount that is nothing or less, also once it is rounded to its currency.
+    /// </summary>
+    public const string AmountAboveZero = "A planned line has an amount above zero.";
+
     public required string Name { get; init; }
 
     public required decimal Amount { get; init; }
@@ -58,11 +63,11 @@ public sealed record PlannedLineInput
     {
         if (TypedText.Refusal(Name, PlannedLine.NameMaxLength, "line name") is { } name) return name;
 
-        if (Amount <= 0) return "A planned line has an amount above zero.";
+        if (Amount <= 0) return AmountAboveZero;
 
-        if (!Currencies.IsKnown(Currency)) return $"'{Currency}' is not a currency Allotment offers. Use one of Currencies.Codes.";
+        if (Currencies.Refusal(Currency) is { } currency) return currency;
 
-        if (Currencies.Round(Amount, Currency) <= 0) return "A planned line has an amount above zero.";
+        if (Currencies.Round(Amount, Currency) <= 0) return AmountAboveZero;
 
         if (IntervalMonths is < 0 or > MaxIntervalMonths) return $"A line falls once, which is an interval of 0, or every 1 to {MaxIntervalMonths} months.";
 

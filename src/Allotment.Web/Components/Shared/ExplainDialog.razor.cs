@@ -31,6 +31,13 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
     [Parameter, EditorRequired]
     public required IReadOnlyList<RecordSummary> Records { get; set; }
 
+    /// <summary>
+    /// Raised where the save found that what the page shows is no longer so, changed meanwhile or gone:
+    /// whoever shows the list reads it again behind the dialog.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnChangedMeanwhile { get; set; }
+
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
@@ -208,6 +215,9 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
 
         // A change the user made takes no token: it is stored whatever page is shown by then.
         var result = await explainingService.ExplainAsync([.. Records.Select(record => record.Id)], said);
+
+        // What was changed by somebody this page did not hear of is read again behind the dialog.
+        if (ChangeText.IsBehind(result)) await OnChangedMeanwhile.InvokeAsync();
 
         // What was refused, or left a record as it was, is said, and the dialog stays with what was chosen.
         if (ChangeText.OfRecords(result) is { } text)

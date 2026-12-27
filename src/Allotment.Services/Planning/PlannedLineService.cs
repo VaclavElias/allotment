@@ -3,10 +3,18 @@ namespace Allotment.Services;
 /// <summary>
 /// Reads, creates, changes and deletes the planned lines, the incomes and the commitments, of the pools the
 /// signed-in user has access to. A line is changed by its pool's owner and editors, and a share is put only
-/// into a plot the user may change too.
+/// into a plot the user may change too. Every change says how it ended (D53) and tells once, with the line's
+/// pool and the pools of its plots (D54).
 /// </summary>
 public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider)
 {
+    /// <summary>
+    /// What refuses another amount from a date on which the line, or after which, falls no more.
+    /// </summary>
+    public const string FallsNoMore = "The line does not fall on that date or after it, so there is nothing to change. Pick an earlier date.";
+
+    // What a line takes with it: the record rules that led to it, and the explanations of the records that paid it.
+    private static readonly DataChange[] _whatADeletionChanges = [DataChange.Plan, DataChange.Records];
     /// <summary>
     /// The longest interval a schedule takes: ten years.
     /// </summary>
@@ -44,33 +52,37 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     }
 
     /// <summary>
-    /// Creates an income or a commitment in a pool. Returns null when the pool is gone or not the user's to
-    /// change, or when a share names a plot the user may not change.
+    /// Creates an income or a commitment in a pool, and says its id. What cannot be a line of the kind is
+    /// refused with the sentence of <see cref="PlannedLineInput.Refusal(PlannedLineKind)"/>. A pool that is
+    /// gone or not the user's to change is <see cref="ChangeOutcome.Gone"/>, and so is a share that names a
+    /// plot the user may not change.
     /// </summary>
-    public async Task<PlannedLine?> CreateAsync(int poolId, PlannedLineKind kind, PlannedLineInput input, CancellationToken token = default)
+    public async Task<ChangeResult> CreateAsync(int poolId, PlannedLineKind kind, PlannedLineInput input, CancellationToken token = default)
     {
-        Check(input);
-        CheckShares(kind, input);
+        ArgumentNullException.ThrowIfNull(input);
 
-        var userId = currentUser.GetIdForCreating();
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
+
+        if (input.Refusal(kind) is { } refusal) return ChangeResult.Refused(refusal);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        if (!await context.Pools.EditableBy(userId).AnyAsync(pool => pool.Id == poolId, token)) return null;
+        if (!await context.Pools.EditableBy(userId).AnyAsync(pool => pool.Id == poolId, token)) return ChangeResult.Gone;
 
+        // An income has no share, and nothing to ask of its plots.
         var plotIds = input.Shares.Select(share => share.PlotId).ToList();
-        var editablePlots = await context.Plots.EditableBy(userId).CountAsync(plot => plotIds.Contains(plot.Id), token);
+        List<int> plotPoolIds = plotIds.Count == 0 ? [] : await context.Plots.EditableBy(userId).Where(plot => plotIds.Contains(plot.Id)).Select(plot => plot.PoolId).ToListAsync(token);
 
-        if (editablePlots != plotIds.Count) return null;
+        if (plotPoolIds.Count != plotIds.Count) return ChangeResult.Gone;
 
         var line = NewLine(poolId, kind, input, timeProvider.GetUtcNow().UtcDateTime);
 
         context.PlannedLines.Add(line);
         await context.SaveChangesAsync(token);
 
-        changes.Notify(DataChange.Plan);
+        changes.Notify(DataChange.Plan, plotPoolIds.Append(poolId));
 
-        return line;
+        return ChangeResult.Made(line.Id);
     }
 
     /// <summary>
@@ -104,7 +116,8 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
         if (input.Refusal(line.Kind) is { } refusal) return ChangeResult.Refused(refusal);
 
         var plotIds = line.Shares.Select(share => share.PlotId).Union(input.Shares.Select(share => share.PlotId)).ToList();
-        var editablePlotIds = await context.Plots.EditableBy(userId).Where(plot => plotIds.Contains(plot.Id)).Select(plot => plot.Id).ToListAsync(token);
+        var editablePlots = await context.Plots.EditableBy(userId).Where(plot => plotIds.Contains(plot.Id)).Select(plot => new { plot.Id, plot.PoolId }).ToListAsync(token);
+        var editablePlotIds = editablePlots.Select(plot => plot.Id).ToList();
 
         var name = input.Name.Trim();
         var amount = Currencies.Round(input.Amount, input.Currency);
@@ -157,7 +170,9 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
         await context.SaveChangesAsync(token);
         await transaction.CommitAsync(token);
 
-        changes.Notify(DataChange.Plan);
+        // The line's pool, and the pools of the plots it went out of and goes out of now. A plot the user
+        // may not change keeps its part, and nothing of that pool's own moved.
+        changes.Notify(DataChange.Plan, editablePlots.Select(plot => plot.PoolId).Append(line.PoolId));
 
         return ChangeResult.Stored;
     }
@@ -165,20 +180,27 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     /// <summary>
     /// Gives a line another amount from a date on, and keeps what was planned before it: the line ends on the
     /// day before it next falls, and a copy with the new amount begins there. A line that has not fallen yet
-    /// by that date only takes the new amount. One that falls no more, is gone or is not the user's to change
-    /// is left alone.
+    /// by that date only takes the new amount. An amount that is nothing once it is rounded is refused with a
+    /// sentence, and so is a date from which the line falls no more (<see cref="FallsNoMore"/>). A line that
+    /// has the amount already is not written, and one that is gone or not the user's to change is
+    /// <see cref="ChangeOutcome.Gone"/>.
     /// </summary>
-    public async Task ChangeFromAsync(int lineId, DateOnly from, decimal amount, CancellationToken token = default)
+    public async Task<ChangeResult> ChangeFromAsync(int lineId, DateOnly from, decimal amount, CancellationToken token = default)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);
-
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var line = await context.PlannedLines.EditableBy(userId).Include(line => line.Shares).SingleOrDefaultAsync(line => line.Id == lineId, token);
+        var line = await context.PlannedLines.EditableBy(userId)
+            .Include(line => line.Shares)
+            .ThenInclude(share => share.Plot)
+            .SingleOrDefaultAsync(line => line.Id == lineId, token);
 
-        if (line is null) return;
+        if (line is null) return ChangeResult.Gone;
+
+        var newAmount = Currencies.Round(amount, line.Currency);
+
+        if (newAmount <= 0) return ChangeResult.Refused(PlannedLineInput.AmountAboveZero);
 
         var schedule = new Schedule(line.StartsOn, line.IntervalMonths, line.EndsOn);
         var next = schedule.NextFrom(Month.Of(from));
@@ -188,9 +210,9 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
             next = schedule.NextFrom(Month.Of(from).AddMonths(1));
         }
 
-        if (next is not { } firstChanged) return;
+        if (next is not { } firstChanged) return ChangeResult.Refused(FallsNoMore);
 
-        var newAmount = Currencies.Round(amount, line.Currency);
+        if (line.Amount == newAmount) return ChangeResult.Unchanged;
 
         if (firstChanged == line.StartsOn)
         {
@@ -219,16 +241,19 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
 
         await context.SaveChangesAsync(token);
 
-        changes.Notify(DataChange.Plan);
+        changes.Notify(DataChange.Plan, line.Shares.Select(share => share.Plot?.PoolId ?? line.PoolId).Append(line.PoolId));
+
+        return ChangeResult.Stored;
     }
 
     /// <summary>
-    /// Deletes a line with its shares and the record rules that lead to it; the records that paid it are
-    /// unexplained again. One that is gone or not the user's to change is left alone.
+    /// Deletes a line with its shares and the record rules that lead to it; the records that paid it are as
+    /// they started again. Every statement of it names the line as one the user may change (D55), so a line
+    /// that is gone or not the user's loses nothing and is <see cref="ChangeOutcome.Gone"/>.
     /// </summary>
-    public async Task DeleteAsync(int lineId, CancellationToken token = default)
+    public async Task<ChangeResult> DeleteAsync(int lineId, CancellationToken token = default)
     {
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -236,11 +261,18 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
 
+        // Read before the shares go with their line: the pools the deletion touches, for the notice alone.
+        var place = await lines.Select(line => new { line.PoolId, PlotPoolIds = line.Shares.Select(share => share.Plot!.PoolId).ToList() }).SingleOrDefaultAsync(token);
+
         await UserData.DeleteLinksToLinesAsync(context, lines, token);
         var deleted = await lines.ExecuteDeleteAsync(token);
         await transaction.CommitAsync(token);
 
-        if (deleted > 0) changes.Notify(DataChange.Plan);
+        if (deleted == 0 || place is null) return ChangeResult.Gone;
+
+        changes.Notify(_whatADeletionChanges, [place.PoolId, .. place.PlotPoolIds]);
+
+        return ChangeResult.Stored;
     }
 
     /// <summary>
@@ -280,27 +312,6 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     // Whether the shares sent are the shares the user was shown: the same plots with the same weights.
     private static bool IsDividedAs(List<PlannedLineShare> shown, IReadOnlyList<PlannedShareInput> sent) =>
         shown.Count == sent.Count && shown.TrueForAll(share => sent.Any(wanted => wanted.PlotId == share.PlotId && wanted.Parts == share.Parts));
-
-    // What every line must hold to, whatever its kind, as the input says it of itself. Returns the name, trimmed.
-    private static string Check(PlannedLineInput input)
-    {
-        ArgumentNullException.ThrowIfNull(input);
-
-        if (input.Refusal() is { } refusal)
-        {
-            throw new ArgumentException(refusal, nameof(input));
-        }
-
-        return input.Name.Trim();
-    }
-
-    private static void CheckShares(PlannedLineKind kind, PlannedLineInput input)
-    {
-        if (input.Refusal(kind) is { } refusal)
-        {
-            throw new ArgumentException(refusal, nameof(input));
-        }
-    }
 
     // Every share of a line is loaded, since the parts of all of them decide what each comes to, as the
     // projection has them. What the user sees of the line is then said by Summaries: its pool, and the parts

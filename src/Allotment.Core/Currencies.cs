@@ -26,6 +26,11 @@ public static class Currencies
     public static bool IsKnown(string? code) => code is not null && _decimals.ContainsKey(code);
 
     /// <summary>
+    /// The sentence that refuses a currency Allotment does not offer, or null for one it does.
+    /// </summary>
+    public static string? Refusal(string? code) => IsKnown(code) ? null : $"'{code}' is not a currency Allotment offers. Use one of Currencies.Codes.";
+
+    /// <summary>
     /// How many decimals an amount in the currency has: 2 for most, 0 for the yen.
     /// </summary>
     public static int DecimalsOf(string code)

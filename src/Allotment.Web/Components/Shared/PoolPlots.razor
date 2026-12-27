@@ -8,10 +8,11 @@
         <Explanation>A plot is a purpose that income is allotted to: a bill, the food, a saving, a repair. In finance: a budget category, an envelope or a pot.</Explanation>
     </SectionHeader>
 
-    @* The box comes anew after each plot, empty and with the focus, so several are added in a row. *@
+    @* The box stays after each plot, with the focus, so several are added in a row: the browser empties it as
+       its form is sent, and what is typed after that is the next plot's name, which no answer takes away. *@
     @if (_isAdding)
     {
-        <NameBox Label="Plot name" MaxLength="Plot.NameMaxLength" SaveText="Add" Class="mb-3" OnSave="AddAsync" OnCancel="() => _isAdding = false" @key="@($"add-{Pool.Plots.Count}")" />
+        <NameBox Label="Plot name" MaxLength="Plot.NameMaxLength" SaveText="Add" Class="mb-3" IsAddBox="true" OnSave="AddAsync" OnCancel="() => _isAdding = false" />
     }
 
     @if (Pool.Plots.Count == 0)

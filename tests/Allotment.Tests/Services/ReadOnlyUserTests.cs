@@ -111,15 +111,10 @@ public class ReadOnlyUserTests(DatabaseFixture database) : IClassFixture<Databas
 
         var work = () => _calls[call](seed, services, token);
 
-        // A change that says how it ended says that the user is read only. Of the others, a method that
-        // returns what it creates cannot quietly do nothing, so it throws; every other one returns.
+        // A change that says how it ended says that the user is read only; every other one returns.
         if (SaysHowItEnded(call))
         {
             (await EndOfAsync(work())).Should().Be(ChangeResult.ReadOnly);
-        }
-        else if (call.Contains(".CreateAsync(", StringComparison.Ordinal))
-        {
-            await work.Should().ThrowAsync<InvalidOperationException>().WithMessage("*read only*");
         }
         else
         {

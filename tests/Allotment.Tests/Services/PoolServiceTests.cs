@@ -15,7 +15,7 @@ public class PoolServiceTests(DatabaseFixture database) : IClassFixture<Database
         var changes = 0;
         services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Pools) ? 1 : 0;
 
-        var home = await poolService.CreateAsync("  Home  ", "GBP", token);
+        var home = await database.MadePoolAsync(poolService.CreateAsync("  Home  ", "GBP", token), token);
         var personal = await poolService.CreateAsync("Personal", "EUR", token);
 
         var listed = await poolService.GetPoolsAsync(token);
@@ -43,9 +43,13 @@ public class PoolServiceTests(DatabaseFixture database) : IClassFixture<Database
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
 
-        var act = () => services.GetRequiredService<PoolService>().CreateAsync(name, currency, token);
+        var poolService = services.GetRequiredService<PoolService>();
 
-        await act.Should().ThrowAsync<ArgumentException>();
+        var result = await poolService.CreateAsync(name, currency, token);
+
+        result.Outcome.Should().Be(ChangeOutcome.Refused);
+        result.Refusal.Should().NotBeNullOrWhiteSpace("a refusal says what is wrong");
+        (await poolService.GetPoolsAsync(token)).Should().BeEmpty();
     }
 
     [Fact]

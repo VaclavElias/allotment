@@ -3,10 +3,15 @@ namespace Allotment.Services;
 /// <summary>
 /// Reads, creates, changes and deletes the allotment rules of the pools the signed-in user has access to. A
 /// rule is changed by the owner and the editors of the pool it takes from, and gives only to a plot the user
-/// may change too.
+/// may change too. Every change says how it ended (D53) and tells once, with the pool the rule takes from and
+/// the pool of the plot it gives to (D54).
 /// </summary>
 public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes)
 {
+    /// <summary>
+    /// What refuses a second rule that gives a plot what its commitments need: it would give it twice.
+    /// </summary>
+    public const string SecondNeeds = "The plot already has a rule that gives what its commitments need. Change that one, or pick another kind.";
     /// <summary>
     /// Returns the rules that take from a pool the user has access to, and the rules of other pools that give
     /// to one of its plots, in their order. Each has its pool and what it gives where the user has access to
@@ -38,10 +43,12 @@ public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextF
     }
 
     /// <summary>
-    /// Creates a rule that takes from a pool, after the pool's other rules. Returns null when the pool is gone
-    /// or not the user's to change, or when the plot is.
+    /// Creates a rule that takes from a pool, after the pool's other rules, and says its id. What cannot be
+    /// a rule is refused with the sentence of <see cref="AllotmentRuleInput.Refusal"/>, and a second rule
+    /// that gives a plot what its commitments need with <see cref="SecondNeeds"/>. A pool that is gone or
+    /// not the user's to change is <see cref="ChangeOutcome.Gone"/>, and so is the plot.
     /// </summary>
-    public async Task<AllotmentRule?> CreateAsync(int poolId, AllotmentRuleInput input, CancellationToken token = default)
+    public async Task<ChangeResult> CreateAsync(int poolId, AllotmentRuleInput input, CancellationToken token = default)
     {
         Check(input);
 
@@ -50,15 +57,19 @@ public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextF
             throw new ArgumentException("A new rule names the plot it gives to.", nameof(input));
         }
 
-        var userId = currentUser.GetIdForCreating();
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
+
+        if (input.Refusal() is { } refusal) return ChangeResult.Refused(refusal);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        if (!await context.Pools.EditableBy(userId).AnyAsync(pool => pool.Id == poolId, token)) return null;
+        if (!await context.Pools.EditableBy(userId).AnyAsync(pool => pool.Id == poolId, token)) return ChangeResult.Gone;
 
-        if (!await context.Plots.EditableBy(userId).AnyAsync(plot => plot.Id == plotId, token)) return null;
+        var plotPoolId = await context.Plots.EditableBy(userId).Where(plot => plot.Id == plotId).Select(plot => (int?)plot.PoolId).SingleOrDefaultAsync(token);
 
-        await CheckNeedsAsync(context, input.Kind, plotId, null, token);
+        if (plotPoolId is not { } givenTo) return ChangeResult.Gone;
+
+        if (input.Kind == AllotmentRuleKind.Needs && await HasNeedsAsync(context, plotId, null, token)) return ChangeResult.Refused(SecondNeeds);
 
         var last = await context.AllotmentRules
             .Where(rule => rule.PoolId == poolId)
@@ -68,57 +79,81 @@ public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextF
         Set(rule, input, plotId);
 
         context.AllotmentRules.Add(rule);
-        await context.SaveChangesAsync(token);
 
-        changes.Notify(DataChange.Plan);
+        if (!await IsStoredAsync(context, rule, token)) return ChangeResult.Refused(SecondNeeds);
 
-        return rule;
+        changes.Notify(DataChange.Plan, new[] { poolId, givenTo });
+
+        return ChangeResult.Made(rule.Id);
     }
 
     /// <summary>
-    /// Changes a rule: its plot, its kind with what the kind asks for, and its months. A rule that is gone or
-    /// not the user's to change is left alone, and so is one that would move to a plot the user may not change.
-    /// With no plot named the rule keeps the one it has, which can be one the user does not see.
+    /// Changes a rule: its plot, its kind with what the kind asks for, and its months. With no plot named
+    /// the rule keeps the one it has, which can be one the user does not see. What cannot be a rule is
+    /// refused with a sentence, as a second rule that gives a plot what its commitments need is. A rule that
+    /// is as asked already is not written; one that is gone or not the user's to change is
+    /// <see cref="ChangeOutcome.Gone"/>, and so is one that would move to a plot the user may not change.
     /// </summary>
-    public async Task UpdateAsync(int ruleId, AllotmentRuleInput input, CancellationToken token = default)
+    public async Task<ChangeResult> UpdateAsync(int ruleId, AllotmentRuleInput input, CancellationToken token = default)
     {
         Check(input);
 
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
+
+        if (input.Refusal() is { } refusal) return ChangeResult.Refused(refusal);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var rule = await context.AllotmentRules.EditableBy(userId).SingleOrDefaultAsync(rule => rule.Id == ruleId, token);
 
-        if (rule is null) return;
+        if (rule is null) return ChangeResult.Gone;
 
-        var plotId = input.PlotId ?? rule.PlotId;
+        var givenBefore = rule.PlotId;
+        var plotId = input.PlotId ?? givenBefore;
 
-        if (rule.PlotId != plotId && !await context.Plots.EditableBy(userId).AnyAsync(plot => plot.Id == plotId, token)) return;
+        if (givenBefore != plotId && !await context.Plots.EditableBy(userId).AnyAsync(plot => plot.Id == plotId, token)) return ChangeResult.Gone;
 
-        await CheckNeedsAsync(context, input.Kind, plotId, ruleId, token);
+        if (input.Kind == AllotmentRuleKind.Needs && await HasNeedsAsync(context, plotId, ruleId, token)) return ChangeResult.Refused(SecondNeeds);
 
         Set(rule, input, plotId);
-        await context.SaveChangesAsync(token);
 
-        changes.Notify(DataChange.Plan);
+        if (context.Entry(rule).State == EntityState.Unchanged) return ChangeResult.Unchanged;
+
+        if (!await IsStoredAsync(context, rule, token)) return ChangeResult.Refused(SecondNeeds);
+
+        // The pool the rule takes from, and the pools of the plot it gave to and of the one it gives to now.
+        var plotPoolIds = await context.Plots.Where(plot => plot.Id == givenBefore || plot.Id == plotId).Select(plot => plot.PoolId).ToListAsync(token);
+
+        changes.Notify(DataChange.Plan, plotPoolIds.Append(rule.PoolId));
+
+        return ChangeResult.Stored;
     }
 
     /// <summary>
-    /// Deletes a rule. One that is gone or not the user's to change is left alone.
+    /// Deletes a rule. The statement names it as one the user may change (D55), so a rule that is gone or
+    /// not the user's is <see cref="ChangeOutcome.Gone"/>.
     /// </summary>
-    public async Task DeleteAsync(int ruleId, CancellationToken token = default)
+    public async Task<ChangeResult> DeleteAsync(int ruleId, CancellationToken token = default)
     {
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var deleted = await context.AllotmentRules.EditableBy(userId).Where(rule => rule.Id == ruleId).ExecuteDeleteAsync(token);
+        var rules = context.AllotmentRules.EditableBy(userId).Where(rule => rule.Id == ruleId);
 
-        if (deleted > 0) changes.Notify(DataChange.Plan);
+        // Read before the rule goes: the pools the deletion touches, for the notice alone.
+        var place = await rules.Select(rule => new { rule.PoolId, PlotPoolId = rule.Plot!.PoolId }).SingleOrDefaultAsync(token);
+        var deleted = await rules.ExecuteDeleteAsync(token);
+
+        if (deleted == 0 || place is null) return ChangeResult.Gone;
+
+        changes.Notify(DataChange.Plan, new[] { place.PoolId, place.PlotPoolId });
+
+        return ChangeResult.Stored;
     }
 
-    // What a rule must hold to, by its kind.
+    // What only the code can get wrong: no input, or a kind there is not. What a user can type wrong is
+    // refused with a sentence (AllotmentRuleInput.Refusal).
     private static void Check(AllotmentRuleInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -127,39 +162,31 @@ public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextF
         {
             throw new ArgumentException($"'{input.Kind}' is not a kind of rule.", nameof(input));
         }
-
-        if (input.Kind == AllotmentRuleKind.Fixed)
-        {
-            if (input.Amount is not > 0)
-            {
-                throw new ArgumentException("A fixed rule gives an amount above zero each month.", nameof(input));
-            }
-
-            if (!Currencies.IsKnown(input.Currency))
-            {
-                throw new ArgumentException($"'{input.Currency}' is not a currency Allotment offers. Use one of Currencies.Codes.", nameof(input));
-            }
-        }
-
-        if (input.Kind == AllotmentRuleKind.Percentage && input.Percentage is not (> 0 and <= 100))
-        {
-            throw new ArgumentException("A percentage rule gives more than 0 and at most 100 per cent of the month's income.", nameof(input));
-        }
-
-        if (input.UntilMonth < input.FromMonth)
-        {
-            throw new ArgumentException("A rule's last month is not before its first.", nameof(input));
-        }
     }
 
     // A plot has one rule that gives what its commitments need: a second would give it twice.
-    private static async Task CheckNeedsAsync(AllotmentDbContext context, AllotmentRuleKind kind, int plotId, int? ruleId, CancellationToken token)
-    {
-        if (kind != AllotmentRuleKind.Needs) return;
+    private static Task<bool> HasNeedsAsync(AllotmentDbContext context, int plotId, int? ruleId, CancellationToken token) =>
+        context.AllotmentRules.AnyAsync(rule => rule.PlotId == plotId && rule.Kind == AllotmentRuleKind.Needs && rule.Id != ruleId, token);
 
-        if (await context.AllotmentRules.AnyAsync(rule => rule.PlotId == plotId && rule.Kind == AllotmentRuleKind.Needs && rule.Id != ruleId, token))
+    // Stores the rule, and says whether it is stored. A second rule that gives a plot what its commitments
+    // need, stored by somebody else between the check and this write, meets the index that allows one (D55):
+    // the answer is then no, for the caller's sentence, and any other error of the database goes on.
+    private static async Task<bool> IsStoredAsync(AllotmentDbContext context, AllotmentRule rule, CancellationToken token)
+    {
+        try
         {
-            throw new ArgumentException("The plot already has a rule that gives what its commitments need. Change that one, or pick another kind.", nameof(kind));
+            await context.SaveChangesAsync(token);
+
+            return true;
+        }
+        catch (DbUpdateException) when (rule.Kind == AllotmentRuleKind.Needs)
+        {
+            // A rule that is not stored has no id yet, and is not one of the stored ones.
+            var ruleId = context.Entry(rule).State == EntityState.Added ? (int?)null : rule.Id;
+
+            if (!await HasNeedsAsync(context, rule.PlotId, ruleId, token)) throw;
+
+            return false;
         }
     }
 

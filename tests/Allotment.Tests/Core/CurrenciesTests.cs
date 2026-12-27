@@ -13,6 +13,15 @@ public class CurrenciesTests
     }
 
     [Fact]
+    public void ACurrencyThatIsNotOffered_IsRefusedWithASentence_AndOneThatIsOfferedIsNot()
+    {
+        Currencies.Refusal("EUR").Should().BeNull();
+        Currencies.Refusal("XXX").Should().Match("*'XXX' is not a currency Allotment offers*");
+        Currencies.Refusal("gbp").Should().Match("*'gbp' is not a currency*", "a code is written in capitals");
+        Currencies.Refusal(null).Should().Match("*is not a currency*");
+    }
+
+    [Fact]
     public void AnAmount_IsRoundedToItsCurrencysDecimals_AHalfAwayFromZero()
     {
         Currencies.Round(10.125m, "GBP").Should().Be(10.13m);

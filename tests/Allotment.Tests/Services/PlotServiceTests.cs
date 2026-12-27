@@ -17,9 +17,9 @@ public class PlotServiceTests(DatabaseFixture database) : IClassFixture<Database
         var changes = 0;
         services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Plots) ? 1 : 0;
 
-        var rent = (await plotService.CreateAsync(pool.Id, "  Rent  ", token))!;
+        var rent = await database.MadePlotAsync(plotService.CreateAsync(pool.Id, "  Rent  ", token), token);
         await poolService.SetOpeningAsync(pool.Id, later, 0m, token);
-        var food = (await plotService.CreateAsync(pool.Id, "Food", token))!;
+        var food = await database.MadePlotAsync(plotService.CreateAsync(pool.Id, "Food", token), token);
 
         rent.Name.Should().Be("Rent");
         rent.StartsOn.Should().Be(Month.Of(DateOnly.FromDateTime(DateTime.UtcNow)));
@@ -41,9 +41,11 @@ public class PlotServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
 
-        var act = () => services.GetRequiredService<PlotService>().CreateAsync(pool.Id, name, token);
+        var result = await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, name, token);
 
-        await act.Should().ThrowAsync<ArgumentException>();
+        result.Outcome.Should().Be(ChangeOutcome.Refused);
+        result.Refusal.Should().NotBeNullOrWhiteSpace("a refusal says what is wrong");
+        (await services.GetRequiredService<PoolService>().GetAsync(pool.Id, token))!.Plots.Should().BeEmpty();
     }
 
     [Fact]
@@ -53,7 +55,7 @@ public class PlotServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var plotService = services.GetRequiredService<PlotService>();
-        var plot = (await plotService.CreateAsync(pool.Id, "Holiday", token))!;
+        var plot = await plotService.CreateAsync(pool.Id, "Holiday", token);
 
         await plotService.RenameAsync(plot.Id, " Summer holiday ", token);
         await plotService.SetColourAsync(plot.Id, Colour.Sky, token);
@@ -82,15 +84,18 @@ public class PlotServiceTests(DatabaseFixture database) : IClassFixture<Database
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var plotService = services.GetRequiredService<PlotService>();
-        var plot = (await plotService.CreateAsync(pool.Id, "Holiday", token))!;
+        var plot = await plotService.CreateAsync(pool.Id, "Holiday", token);
 
+        // Half a target is a mistake of the code that asks, which no box lets through; an amount that is
+        // nothing is what somebody typed, and is answered with a sentence.
         var withoutMonth = () => plotService.SetTargetAsync(plot.Id, 100m, null, token);
         var withoutAmount = () => plotService.SetTargetAsync(plot.Id, null, _january, token);
-        var ofNothing = () => plotService.SetTargetAsync(plot.Id, 0m, _january, token);
 
         await withoutMonth.Should().ThrowAsync<ArgumentException>();
         await withoutAmount.Should().ThrowAsync<ArgumentException>();
-        await ofNothing.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        (await plotService.SetTargetAsync(plot.Id, 0m, _january, token)).Outcome.Should().Be(ChangeOutcome.Refused);
+        (await plotService.SetTargetAsync(plot.Id, 0.004m, _january, token)).Outcome.Should().Be(ChangeOutcome.Refused, "it is nothing once it is rounded");
+        (await plotService.GetAsync(plot.Id, token))!.Target.Should().BeNull();
     }
 
     [Fact]
@@ -121,16 +126,16 @@ public class PlotServiceTests(DatabaseFixture database) : IClassFixture<Database
         var viewerPlots = viewerServices.GetRequiredService<PlotService>();
         var strangerPlots = strangerServices.GetRequiredService<PlotService>();
 
-        await editorPlots.RenameAsync(plot.Id, "The rent", token);
-        (await editorPlots.CreateAsync(pool.Id, "Food", token)).Should().NotBeNull();
+        (await editorPlots.RenameAsync(plot.Id, "The rent", token)).Should().Be(ChangeResult.Stored);
+        (await editorPlots.CreateAsync(pool.Id, "Food", token)).MadeId.Should().NotBeNull();
 
-        await viewerPlots.RenameAsync(plot.Id, "Viewed", token);
-        await viewerPlots.SetOpeningAsync(plot.Id, _january, 500m, token);
-        await viewerPlots.DeleteAsync(plot.Id, token);
-        (await viewerPlots.CreateAsync(pool.Id, "A viewer's", token)).Should().BeNull();
+        (await viewerPlots.RenameAsync(plot.Id, "Viewed", token)).Should().Be(ChangeResult.Gone);
+        (await viewerPlots.SetOpeningAsync(plot.Id, _january, 500m, token)).Should().Be(ChangeResult.Gone);
+        (await viewerPlots.DeleteAsync(plot.Id, token)).Should().Be(ChangeResult.Gone);
+        (await viewerPlots.CreateAsync(pool.Id, "A viewer's", token)).Should().Be(ChangeResult.Gone);
 
-        await strangerPlots.DeleteAsync(plot.Id, token);
-        (await strangerPlots.CreateAsync(pool.Id, "A stranger's", token)).Should().BeNull();
+        (await strangerPlots.DeleteAsync(plot.Id, token)).Should().Be(ChangeResult.Gone);
+        (await strangerPlots.CreateAsync(pool.Id, "A stranger's", token)).Should().Be(ChangeResult.Gone);
         (await strangerPlots.GetAsync(plot.Id, token)).Should().BeNull();
 
         var forViewer = (await viewerPlots.GetAsync(plot.Id, token))!;

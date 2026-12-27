@@ -179,12 +179,12 @@
 
 @if (_explaining is { } explaining)
 {
-    <ExplainDialog Pool="Pool" Records="explaining" OnClosed="StopExplaining" />
+    <ExplainDialog Pool="Pool" Records="explaining" OnChangedMeanwhile="LoadAsync" OnClosed="StopExplaining" />
 }
 
 @if (_isShowingOffers)
 {
-    <OffersDialog Offers="_offers" OnClosed="() => _isShowingOffers = false" />
+    <OffersDialog Offers="_offers" OnChangedMeanwhile="LoadAsync" OnClosed="() => _isShowingOffers = false" />
 }
 
 @if (_isShowingRepeats)
@@ -194,7 +194,7 @@
 
 @if (_planning is { } planning)
 {
-    <LineDialog Pool="Pool" Kind="planning.Kind" From="planning" OnClosed="StopPlanning" />
+    <LineDialog Pool="Pool" Kind="planning.Kind" From="planning" OnChangedMeanwhile="LoadAsync" OnClosed="StopPlanning" />
 }
 
 @if (_isAddingAccount)
@@ -204,17 +204,17 @@
 
 @if (_editingAccount is { } editingAccount)
 {
-    <BankAccountDialog Pool="Pool" BankAccount="editingAccount" OnClosed="() => _editingAccount = null" />
+    <BankAccountDialog Pool="Pool" BankAccount="editingAccount" OnChangedMeanwhile="LoadAsync" OnClosed="() => _editingAccount = null" />
 }
 
 @if (_isAddingRecord && _accounts is not null)
 {
-    <RecordDialog BankAccounts="_accounts" Day="NewRecordDay" BankAccountId="_lastAccountId" OnAdded="accountId => _lastAccountId = accountId" OnClosed="() => _isAddingRecord = false" />
+    <RecordDialog BankAccounts="_accounts" Day="NewRecordDay" BankAccountId="_lastAccountId" OnAdded="accountId => _lastAccountId = accountId" OnChangedMeanwhile="LoadAsync" OnClosed="() => _isAddingRecord = false" />
 }
 
 @if (_editingRecord is { } editingRecord && _accounts is not null)
 {
-    <RecordDialog BankAccounts="_accounts" Record="editingRecord" OnClosed="() => _editingRecord = null" />
+    <RecordDialog BankAccounts="_accounts" Record="editingRecord" OnChangedMeanwhile="LoadAsync" OnClosed="() => _editingRecord = null" />
 }
 
 @if (_readingInto is { } readingInto)

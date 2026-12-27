@@ -66,6 +66,11 @@
                     </div>
                 }
             }
+
+            @if (_error is not null)
+            {
+                <div class="alert theme-danger mb-0" role="alert">@_error</div>
+            }
         </div>
 
         <div class="dialog-footer">
@@ -81,6 +86,7 @@
     private PoolStanding? _standing;
     private PoolHeld? _held;
     private decimal? _remainder;
+    private string? _error;
     private bool _isSaving;
 
     /// <summary>
@@ -161,7 +167,16 @@
 
         _isSaving = true;
 
-        await Pools.StartAgainAsync(Pool.Id, _standing.Month, remainder, _balances.ToDictionary(balance => balance.Key, balance => balance.Value ?? 0), DisposalToken);
+        // A change the user made takes no token: it is stored whatever page is shown by then.
+        _error = ChangeText.Of(await Pools.StartAgainAsync(Pool.Id, _standing.Month, remainder, _balances.ToDictionary(balance => balance.Key, balance => balance.Value ?? 0)));
+
+        // A pool that is gone meanwhile is said, and the dialog stays.
+        if (_error is not null)
+        {
+            _isSaving = false;
+            return;
+        }
+
         await CloseAsync();
     }
 

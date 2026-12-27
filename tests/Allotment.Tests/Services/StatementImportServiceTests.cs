@@ -445,6 +445,39 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
         records.Single(record => record.Id == coffee).Should().BeEquivalentTo(new { Description = "RIVER CAFE", Amount = -17m, Note = "Coffee by the river", ImportId = read.Result.MadeId });
     }
 
+    // The rows of a statement are amounts in the account's currency, as it was when the file was shown. A
+    // change of the currency waits for the reading that stores them, and is refused once they are there (D55).
+    [Fact]
+    public async Task AChangeOfTheAccountsCurrency_WaitsForTheReading_AndIsRefused()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherWindow;
+        var account = await NewAccountAsync(otherWindow, token: token);
+        var otherAccounts = otherWindow.GetRequiredService<BankAccountService>();
+        var inYen = new BankAccountInput { Name = account.Name, Currency = "JPY", Balance = 0m, BalanceDate = _yearEnd };
+
+        var shown = (await otherWindow.GetRequiredService<StatementImportService>().GetPreviewAsync(account.Id, _january, token)).Preview!;
+
+        Task<ChangeResult>? change = null;
+        var meanwhile = new BeforeCommand(BeforeCommand.InsertsInto("StatementImports"), async () =>
+        {
+            change = otherAccounts.UpdateAsync(account.Id, inYen, token);
+            await database.WaitUntilBlockedAsync(change, token);
+
+            change.IsCompleted.Should().BeFalse("the change waits for the account's row, which the reading holds");
+        });
+        await using var services = database.CreateServicesFor(user, meanwhile);
+
+        var read = await services.GetRequiredService<StatementImportService>().CreateAsync(account.Id, _january, shown, token);
+        var changed = await change!;
+
+        read.Result.IsStored.Should().BeTrue();
+        changed.Outcome.Should().Be(ChangeOutcome.Refused);
+        changed.Refusal.Should().Match("*keeps its currency*GBP*");
+        (await RecordsAsync(account.Id, token)).Should().HaveCount(shown.NewRows.Count);
+    }
+
     [Fact]
     public async Task AReadingThatMeetsAnImportBeingTakenBack_WaitsForIt_AndStoresNothing()
     {
@@ -481,13 +514,13 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
     private static byte[] Lloyds(string[] rows) => Encoding.UTF8.GetBytes(string.Join('\n', rows.Prepend(LloydsHeadings)));
 
     // A pool of the signed-in user's with one account in it, or a second account in the pool the user has.
-    private static async Task<BankAccount> NewAccountAsync(ServiceProvider services, string currency = "GBP", decimal balance = 0m, DateOnly? balanceDate = null, string? numberEnd = null, CancellationToken token = default)
+    private async Task<BankAccount> NewAccountAsync(ServiceProvider services, string currency = "GBP", decimal balance = 0m, DateOnly? balanceDate = null, string? numberEnd = null, CancellationToken token = default)
     {
         var poolService = services.GetRequiredService<PoolService>();
         var poolId = (await poolService.GetPoolsAsync(token)).FirstOrDefault()?.Id ?? (await poolService.CreateAsync("Home", "GBP", token)).Id;
         var input = new BankAccountInput { Name = $"Account {numberEnd}", Currency = currency, NumberEnd = numberEnd, Balance = balance, BalanceDate = balanceDate ?? _yearEnd };
 
-        return (await services.GetRequiredService<BankAccountService>().CreateAsync(poolId, input, token))!;
+        return await database.MadeAccountAsync(services.GetRequiredService<BankAccountService>().CreateAsync(poolId, input, token), token);
     }
 
     // The account's records in the order they were stored.

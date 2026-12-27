@@ -6,10 +6,12 @@ namespace Allotment.Web.Components.Pages;
 /// The overview: a card for each pool the signed-in user sees, with the current month's sums, one for their
 /// total in the summary currency, which is picked here, and the months ahead of all of them together. A user
 /// with no pool is asked for the first one. The sums are the projection service's, and are asked for again
-/// after every change; which of them are shown, and in what order, is <see cref="OverviewFigure"/>'s.
+/// after every change of the plan, the rates or the currency of the totals, here or in another window; the
+/// records change none of them. Which of them are shown, and in what order, is <see cref="OverviewFigure"/>'s.
 /// </summary>
 public partial class Overview(ProjectionQueries projectionQueries, UserSettingsService settingsService, ChangeNotifier changes, Today today) : CancellableComponent
 {
+    private readonly LatestRequest _loads = new();
     private OverviewProjection? _overview;
     private int _picks;
     private bool _isAddingPool;
@@ -31,7 +33,7 @@ public partial class Overview(ProjectionQueries projectionQueries, UserSettingsS
     {
         changes.Changed += OnChanged;
 
-        _overview = await projectionQueries.GetOverviewAsync(token: DisposalToken);
+        await LoadAsync();
     }
 
     protected override void Dispose(bool isDisposing)
@@ -53,20 +55,32 @@ public partial class Overview(ProjectionQueries projectionQueries, UserSettingsS
     {
         if (change.Value?.ToString() is not { } currency || !Currencies.IsKnown(currency)) return;
 
-        await settingsService.SetSummaryCurrencyAsync(currency, DisposalToken);
-
-        _overview = await projectionQueries.GetOverviewAsync(token: DisposalToken);
+        // A change the user made takes no token. The page hears of it and reads the sums again, and the box
+        // is drawn anew either way: for a read-only user nothing was stored, and it shows what is.
+        await settingsService.SetSummaryCurrencyAsync(currency);
         _picks++;
     }
 
-    // A pool, a plot, the plan or a rate changed, in the sidebar or in the dialog: the event comes from that
-    // code, so go back through the renderer.
+    // A pool, a plot, the plan, a rate or the currency of the totals changed, in the sidebar, in the dialog
+    // or in another window: the event comes from that code, so go back through the renderer.
     private void OnChanged(ChangeNotice notice)
     {
+        if (!notice.IsAny(DataChange.Pools, DataChange.Plots, DataChange.Plan, DataChange.Rates, DataChange.SummaryCurrency)) return;
+
         _ = InvokeAsync(async () =>
         {
-            _overview = await projectionQueries.GetOverviewAsync(token: DisposalToken);
+            await LoadAsync();
             StateHasChanged();
         });
+    }
+
+    // Two notices of one change ask once, and an answer that another load overtook is dropped (D58).
+    private async Task LoadAsync()
+    {
+        if (await _loads.BeginAsync() is not { } request) return;
+
+        var overview = await projectionQueries.GetOverviewAsync(token: DisposalToken);
+
+        if (_loads.IsLatest(request)) _overview = overview;
     }
 }

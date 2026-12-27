@@ -30,5 +30,11 @@ public enum DataChange
     /// An account at a bank or a record of one was created, changed or deleted. The plan does not follow the
     /// records, so the months are not worked out again.
     /// </summary>
-    Records
+    Records,
+
+    /// <summary>
+    /// The currency the user's totals across pools are in was picked: the overview, and a pool that is shown
+    /// in it, work their sums out again.
+    /// </summary>
+    SummaryCurrency
 }

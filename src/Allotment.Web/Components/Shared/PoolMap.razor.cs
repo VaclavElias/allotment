@@ -6,11 +6,13 @@ namespace Allotment.Web.Components.Shared;
 /// The map of a pool, on its page: what comes in, the pool, the plots its allotments give to and the
 /// commitments that go out of them, as boxes joined by lines, with the records and the record rules of each
 /// counted on its box. It is made of what the services give for the pool's Lines, Allotments and Rules tabs,
-/// and made again when the page hands over the pool loaded anew. What belongs to a pool the user has no
+/// read once for the pool and again whenever <see cref="ChangeNotifier"/> says a change of the plan, of a
+/// plot, of a pool or of the records may be of this pool, here or in another window (D54), and it is drawn
+/// again when the page hands over the pool loaded anew. What belongs to a pool the user has no
 /// access to has no name on it and leads nowhere: the pools that give are one box, "Another pool", and the
 /// plots that are given to are one, "A plot of another pool" (D66).
 /// </summary>
-public partial class PoolMap(PlannedLineService lineService, AllotmentRuleService ruleService, RecordQueries recordQueries) : CancellableComponent
+public partial class PoolMap(PlannedLineService lineService, AllotmentRuleService ruleService, RecordQueries recordQueries, ChangeNotifier changes) : CancellableComponent
 {
     // The drawing is 1000 wide, whatever its width on the page, so a place across it is a part in a thousand:
     // where each of the four columns starts and how wide it is. Down it a unit is a pixel.
@@ -26,7 +28,12 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
     private static readonly (int Left, int Width)[] _columns = [(0, 215), (265, 175), (490, 250), (790, 210)];
     private static readonly string[] _headings = ["Comes in", "Pools", "Plots, by their allotments", "Commitments"];
 
+    private readonly LatestRequest _loads = new();
     private Map? _map;
+
+    // What the map is made of, as it was read last and for which pool, and the pool it was drawn with.
+    private (List<LineSummary> Lines, List<RuleSummary> Rules, RecordUses Records)? _read;
+    private int? _readPoolId;
     private PoolSummary? _madeFor;
 
     // The box that was pressed, by its key, and what is connected to it: what leads to it, and what it leads to.
@@ -37,18 +44,68 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
     [Parameter, EditorRequired]
     public required PoolSummary Pool { get; set; }
 
+    protected override void OnInitialized() => changes.Changed += OnChanged;
+
     protected override async Task OnParametersSetAsync()
     {
-        if (ReferenceEquals(_madeFor, Pool)) return;
+        if (_readPoolId != Pool.Id)
+        {
+            _readPoolId = Pool.Id;
+            await LoadAsync();
+        }
+        else if (!ReferenceEquals(_madeFor, Pool))
+        {
+            // The pool's own plots, their names and colours, are drawn from the pool the page hands over.
+            Draw();
+        }
+    }
 
-        _madeFor = Pool;
+    protected override void Dispose(bool isDisposing)
+    {
+        if (isDisposing) changes.Changed -= OnChanged;
+
+        base.Dispose(isDisposing);
+    }
+
+    // A line, a rule, a plot, a pool or a record that may be of this pool changed: the event comes from
+    // that code, so go back through the renderer.
+    private void OnChanged(ChangeNotice notice)
+    {
+        if (!notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools, DataChange.Records) || !notice.MayConcern(Pool.Id)) return;
+
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    // Two notices of one change ask once, and an answer that another load overtook is dropped (D58).
+    private async Task LoadAsync()
+    {
+        if (await _loads.BeginAsync() is not { } request) return;
 
         var lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
         var rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
         var records = await recordQueries.GetUsesAsync(Pool.Id, DisposalToken);
 
-        _map = Make(lines, rules, records);
-        Pick(null);
+        if (!_loads.IsLatest(request)) return;
+
+        _read = (lines, rules, records);
+        Draw();
+    }
+
+    // The box that was pressed stays pressed where the map still has it.
+    private void Draw()
+    {
+        if (_read is not { } read) return;
+
+        var picked = _picked;
+
+        _madeFor = Pool;
+        _map = Make(read.Lines, read.Rules, read.Records);
+        _picked = null;
+        Pick(picked);
     }
 
     private static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);

@@ -2,11 +2,12 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// The allotment rules of a pool, on its page, by the name of the plot each gives to. It changes them through
-/// <see cref="AllotmentRuleService"/> and loads them again whenever <see cref="ChangeNotifier"/> says the plan
-/// or a plot changed.
+/// <see cref="AllotmentRuleService"/> and loads them again whenever <see cref="ChangeNotifier"/> says the plan,
+/// a plot or a pool changed, here or in another window: a rule names its plot and the pool that gives.
 /// </summary>
 public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier changes) : CancellableComponent
 {
+    private readonly LatestRequest _loads = new();
     private List<RuleSummary>? _rules;
     private int _loadedPoolId;
     private bool _isAdding;
@@ -38,7 +39,7 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
         if (_loadedPoolId == Pool.Id) return;
 
         _loadedPoolId = Pool.Id;
-        _rules = InOrder(await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken));
+        await LoadAsync();
     }
 
     protected override void Dispose(bool isDisposing)
@@ -70,21 +71,33 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
         return MovedAmounts.Of(rule, rule.TakesFrom(Pool.Id) ? MonthInHand.Sums.Allotments : MonthInHand.Sums.Plots.SelectMany(plot => plot.Allotments));
     }
 
+    // A change the user made takes no token: it is stored whatever page is shown by then.
     private async Task DeleteAsync(RuleSummary rule)
     {
-        await ruleService.DeleteAsync(rule.Id, DisposalToken);
+        await ruleService.DeleteAsync(rule.Id);
         _deletingId = null;
     }
 
-    // A rule changed, or a plot that one names: the event comes from that code, so go back through the renderer.
+    // A rule changed, or a plot or a pool that one names: the event comes from that code, so go back
+    // through the renderer.
     private void OnChanged(ChangeNotice notice)
     {
-        if (!notice.IsAny(DataChange.Plan, DataChange.Plots)) return;
+        if (!notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools)) return;
 
         _ = InvokeAsync(async () =>
         {
-            _rules = InOrder(await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken));
+            await LoadAsync();
             StateHasChanged();
         });
+    }
+
+    // Two notices of one change ask once, and an answer that another load overtook is dropped (D58).
+    private async Task LoadAsync()
+    {
+        if (await _loads.BeginAsync() is not { } request) return;
+
+        var rules = InOrder(await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken));
+
+        if (_loads.IsLatest(request)) _rules = rules;
     }
 }

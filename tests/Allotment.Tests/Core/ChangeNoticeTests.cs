@@ -30,6 +30,21 @@ public class ChangeNoticeTests
     }
 
     [Fact]
+    public void ANoticeToldToAnotherWindow_SaysTheSame_AsAChangeFromElsewhere()
+    {
+        var notice = new ChangeNotice([DataChange.Plan, DataChange.Records], [4, 9]);
+
+        var told = notice.FromElsewhere();
+
+        notice.IsFromElsewhere.Should().BeFalse();
+        told.IsFromElsewhere.Should().BeTrue();
+        told.Kinds.Should().BeEquivalentTo(notice.Kinds);
+        told.PoolIds.Should().BeEquivalentTo(notice.PoolIds);
+        told.MayConcern(4).Should().BeTrue();
+        told.MayConcern(5).Should().BeFalse();
+    }
+
+    [Fact]
     public void ANotice_SaysAtLeastOneKind()
     {
         var noKind = () => new ChangeNotice([], [4]);
@@ -48,11 +63,13 @@ public class ChangeNoticeTests
         notifier.Notify(DataChange.Records, 4);
         notifier.Notify(DataChange.Records, [4, 9, 9]);
         notifier.Notify(new ChangeNotice([DataChange.Plan, DataChange.Records], [9]));
+        notifier.Notify([DataChange.Plots, DataChange.Plan], 4, 9);
 
         heard.Select(notice => (string.Join("+", notice.Kinds.Order()), string.Join(",", notice.PoolIds.Order()))).Should().Equal(
             ("Rates", ""),
             ("Records", "4"),
             ("Records", "4,9"),
-            ("Plan+Records", "9"));
+            ("Plan+Records", "9"),
+            ("Plots+Plan", "4,9"));
     }
 }

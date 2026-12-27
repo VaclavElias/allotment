@@ -122,7 +122,7 @@ public class PlannedLineVersionTests(DatabaseFixture database) : IClassFixture<D
         await using var services = await database.SignInNewUserAsync(token);
         var made = await MakeAsync(services, token);
         var lines = services.GetRequiredService<PlannedLineService>();
-        var water = (await lines.CreateAsync(made.Pool.Id, PlannedLineKind.Commitment, Input("Water", 30m, [new(made.Bills.Id)]), token))!;
+        var water = await database.MadeLineAsync(lines.CreateAsync(made.Pool.Id, PlannedLineKind.Commitment, Input("Water", 30m, [new(made.Bills.Id)]), token), token);
 
         await services.GetRequiredService<PlotService>().DeleteAsync(made.Office.Id, token);
 
@@ -146,7 +146,7 @@ public class PlannedLineVersionTests(DatabaseFixture database) : IClassFixture<D
         var made = await MakeAsync(services, token);
         await using var strangers = await database.SignInNewUserAsync(token);
         var strangersPool = await strangers.GetRequiredService<PoolService>().CreateAsync("Somebody else's", "GBP", token);
-        var strangersPlot = (await strangers.GetRequiredService<PlotService>().CreateAsync(strangersPool.Id, "Theirs", token))!;
+        var strangersPlot = await strangers.GetRequiredService<PlotService>().CreateAsync(strangersPool.Id, "Theirs", token);
         var lines = services.GetRequiredService<PlannedLineService>();
         var version = made.Line.Version;
 
@@ -160,13 +160,13 @@ public class PlannedLineVersionTests(DatabaseFixture database) : IClassFixture<D
     }
 
     // A pool with two plots and a commitment that goes out of both, two to one.
-    private static async Task<Made> MakeAsync(IServiceProvider services, CancellationToken token)
+    private async Task<Made> MakeAsync(IServiceProvider services, CancellationToken token)
     {
-        var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
+        var pool = await database.MadePoolAsync(services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token), token);
         var plotService = services.GetRequiredService<PlotService>();
-        var bills = (await plotService.CreateAsync(pool.Id, "Bills", token))!;
-        var office = (await plotService.CreateAsync(pool.Id, "Office", token))!;
-        var line = (await services.GetRequiredService<PlannedLineService>().CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Energy", 100m, [new(bills.Id, 2), new(office.Id, 1)]), token))!;
+        var bills = await database.MadePlotAsync(plotService.CreateAsync(pool.Id, "Bills", token), token);
+        var office = await database.MadePlotAsync(plotService.CreateAsync(pool.Id, "Office", token), token);
+        var line = await database.MadeLineAsync(services.GetRequiredService<PlannedLineService>().CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Energy", 100m, [new(bills.Id, 2), new(office.Id, 1)]), token), token);
 
         return new Made(pool, bills, office, line);
     }

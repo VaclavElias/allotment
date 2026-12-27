@@ -16,6 +16,7 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
     // the records, the month or the year, and the order of the plots. The currency shown is the pool's own matter and stays behind.
     private static readonly string[] _kept = ["tab", "view", "of", "sort"];
 
+    private readonly LatestRequest _loads = new();
     private List<PoolSummary> _pools = [];
     private bool _isLoaded;
 
@@ -44,9 +45,7 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
         changes.Changed += OnChanged;
         navigation.LocationChanged += OnLocationChanged;
 
-        _pools = await poolService.GetPoolsAsync(DisposalToken);
-        _isLoaded = true;
-
+        await LoadAsync();
         await FollowAsync();
     }
 
@@ -87,18 +86,19 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
 
     private void CloseRow() => _openRow = null;
 
-    private Task SetColourAsync(PoolSummary pool, Colour? colour) => poolService.SetColourAsync(pool.Id, colour, DisposalToken);
+    // A change the user made takes no token: it is stored whatever page is shown by then.
+    private Task SetColourAsync(PoolSummary pool, Colour? colour) => poolService.SetColourAsync(pool.Id, colour);
 
     private async Task RenameAsync(PoolSummary pool, string name)
     {
-        await poolService.RenameAsync(pool.Id, name, DisposalToken);
+        await poolService.RenameAsync(pool.Id, name);
         CloseRow();
     }
 
     // A page that shows the deleted pool leaves by itself when it hears of the change.
     private async Task DeleteAsync(PoolSummary pool)
     {
-        await poolService.DeleteAsync(pool.Id, DisposalToken);
+        await poolService.DeleteAsync(pool.Id);
         CloseRow();
     }
 
@@ -137,15 +137,29 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
         if (address == navigation.Uri) _plotPoolId = poolId;
     }
 
-    // A pool of the user's changed, here or on a page: the event comes from that code, so go back through the renderer.
+    // A pool of the user's changed, here, on a page or in another window: the event comes from that code, so
+    // go back through the renderer.
     private void OnChanged(ChangeNotice notice)
     {
         if (!notice.Is(DataChange.Pools)) return;
 
         _ = InvokeAsync(async () =>
         {
-            _pools = await poolService.GetPoolsAsync(DisposalToken);
+            await LoadAsync();
             StateHasChanged();
         });
+    }
+
+    // Two notices of one change ask once, and an answer that another load overtook is dropped (D58).
+    private async Task LoadAsync()
+    {
+        if (await _loads.BeginAsync() is not { } request) return;
+
+        var pools = await poolService.GetPoolsAsync(DisposalToken);
+
+        if (!_loads.IsLatest(request)) return;
+
+        _pools = pools;
+        _isLoaded = true;
     }
 }

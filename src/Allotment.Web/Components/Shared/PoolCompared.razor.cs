@@ -4,8 +4,9 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// The plan of a pool set beside the records of its accounts, a year at a time, on the pool's Months tab. The
-/// sums are <see cref="ComparisonQueries"/>'s, asked anew for every year and after every change; the year is
-/// kept by whoever shows the table, which is told when another is asked for, and so is the order of the plots.
+/// sums are <see cref="ComparisonQueries"/>'s, asked anew for every year and after every change of the pool's
+/// records, the plan or a rate, here or in another window; the year is kept by whoever shows the table, which
+/// is told when another is asked for, and so is the order of the plots.
 /// </summary>
 public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNotifier changes, Today today) : CancellableComponent
 {
@@ -19,6 +20,7 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
         (PlotOrder.OverPlan, "over", "By over the plan")
     ];
 
+    private readonly LatestRequest _loads = new();
     private PoolComparison? _comparison;
     private bool _isPlaced;
     private string? _loadedIn;
@@ -86,7 +88,7 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
 
     // The years that can be shown run from the first record, or from the plan's start where that is earlier,
     // to this year: a year ahead has no record to set its plan beside.
-    private int FirstYear => Math.Min(Now.Year, Math.Min(_comparison?.Recorded.First?.Year ?? Now.Year, (_comparison?.Pool ?? Pool).StartsOn.Year));
+    private int FirstYear => FirstYearOf(_comparison) ?? Math.Min(Now.Year, Pool.StartsOn.Year);
 
     private IReadOnlyList<Monthly<ComparedSums>> Months => _comparison?.Months ?? [];
 
@@ -211,8 +213,6 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
-    // The year asked for is loaded, which says from when there are records, and an earlier year than any
-    // there is gives way to the first.
     protected override async Task OnParametersSetAsync()
     {
         if (_isPlaced && _loadedIn == Currency && _placedBy == Period) return;
@@ -221,17 +221,8 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
         _loadedIn = Currency;
         _placedBy = Period;
 
-        _year = Math.Min(Period?.Year ?? Now.Year, Now.Year);
+        ShowYear(Math.Min(Period?.Year ?? Now.Year, Now.Year));
         await LoadAsync();
-
-        if (_year < FirstYear)
-        {
-            _year = FirstYear;
-            await LoadAsync();
-        }
-
-        // On a narrow screen the month it is now is shown first, and of a year that is over its last.
-        _shown = IsThisYear ? Now.Number - 1 : 11;
     }
 
     protected override void Dispose(bool isDisposing)
@@ -241,15 +232,42 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
         base.Dispose(isDisposing);
     }
 
-    // Sums that come back after another year was asked for are not the ones wanted any more, and are dropped.
+    // The first year a comparison can be shown of: that of the first record, or of the plan's start where
+    // that is earlier, and no later than this year.
+    private static int? FirstYearOf(PoolComparison? comparison) => comparison is null
+        ? null
+        : Math.Min(comparison.Now.Year, Math.Min(comparison.Recorded.First?.Year ?? comparison.Now.Year, comparison.Pool.StartsOn.Year));
+
+    // On a narrow screen the month it is now is shown first, and of a year that is over its last.
+    private void ShowYear(int year)
+    {
+        _year = year;
+        _shown = IsThisYear ? Now.Number - 1 : 11;
+    }
+
+    // The year asked for is read, which says from when there are records, and an earlier year than any
+    // there is gives way to the first. The sums are taken in with the year they are of, and only where
+    // nothing else was asked for meanwhile (D58): the year gives way to no answer that was dropped.
     private async Task LoadAsync()
     {
-        var asked = (_year, Currency);
-        var comparison = await comparisonQueries.GetPoolAsync(Pool.Id, _year, Currency, DisposalToken);
+        if (await _loads.BeginAsync() is not { } request) return;
 
-        if (asked != (_year, Currency)) return;
+        var year = _year;
+        var comparison = await comparisonQueries.GetPoolAsync(Pool.Id, year, Currency, DisposalToken);
+
+        if (!_loads.IsLatest(request)) return;
+
+        if (FirstYearOf(comparison) is { } firstYear && year < firstYear)
+        {
+            year = firstYear;
+            comparison = await comparisonQueries.GetPoolAsync(Pool.Id, year, Currency, DisposalToken);
+
+            if (!_loads.IsLatest(request)) return;
+        }
 
         _comparison = comparison;
+
+        if (year != _year) ShowYear(year);
     }
 
     private bool CanStep(int by) => _year + by >= FirstYear && _year + by <= Now.Year;
@@ -280,9 +298,14 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
     // Below md every month but the one shown is left out.
     private string? Narrow(int index) => index == _shown ? null : "d-none md:d-table-cell";
 
-    // A record, a line, a plot or a rate changed: the event comes from that code, so go back through the renderer.
+    // A record of the pool, a line, a plot, a pool or a rate changed: the event comes from that code, so go
+    // back through the renderer.
     private void OnChanged(ChangeNotice notice)
     {
+        var isOfThePlan = notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools, DataChange.Rates);
+
+        if (!isOfThePlan && !(notice.Is(DataChange.Records) && notice.MayConcern(Pool.Id))) return;
+
         _ = InvokeAsync(async () =>
         {
             await LoadAsync();

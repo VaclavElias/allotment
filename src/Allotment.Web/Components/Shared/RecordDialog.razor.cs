@@ -48,6 +48,13 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     [Parameter]
     public EventCallback<int> OnAdded { get; set; }
 
+    /// <summary>
+    /// Raised where the save found that what the page shows is no longer so, changed meanwhile or gone:
+    /// whoever shows the list reads it again behind the dialog.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnChangedMeanwhile { get; set; }
+
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
@@ -89,9 +96,14 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
         _isSaving = true;
         _error = null;
 
+        var result = await StoreAsync();
+
+        // What was changed by somebody this page did not hear of is read again behind the dialog.
+        if (ChangeText.IsBehind(result)) await OnChangedMeanwhile.InvokeAsync();
+
         // What the service refuses says what is wrong, such as an amount that rounds to nothing, and the
         // dialog stays with what was typed.
-        if (ChangeText.Of(await StoreAsync()) is { } text)
+        if (ChangeText.Of(result) is { } text)
         {
             _error = text;
             _isSaving = false;

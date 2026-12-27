@@ -64,9 +64,10 @@ public class RateService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     }
 
     /// <summary>
-    /// Sets the user's own rate for a currency: the units of it that one euro buys.
+    /// Sets the user's own rate for a currency: the units of it that one euro buys. A rate that is the
+    /// user's already is not written.
     /// </summary>
-    public async Task SetPlanningRateAsync(string currency, decimal rate, CancellationToken token = default)
+    public async Task<ChangeResult> SetPlanningRateAsync(string currency, decimal rate, CancellationToken token = default)
     {
         if (!Currencies.IsKnown(currency) || currency == Currencies.Euro)
         {
@@ -75,7 +76,7 @@ public class RateService(IDbContextFactory<AllotmentDbContext> contextFactory, C
 
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rate);
 
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
@@ -90,23 +91,30 @@ public class RateService(IDbContextFactory<AllotmentDbContext> contextFactory, C
             stored.Rate = rate;
         }
 
-        await context.SaveChangesAsync(token);
+        if (await context.SaveChangesAsync(token) == 0) return ChangeResult.Unchanged;
 
         changes.Notify(DataChange.Rates);
+
+        return ChangeResult.Stored;
     }
 
     /// <summary>
-    /// Clears the user's own rate for a currency, so the reference rate is used again.
+    /// Clears the user's own rate for a currency, so the reference rate is used again. With no rate of the
+    /// user's there is nothing to change.
     /// </summary>
-    public async Task ClearPlanningRateAsync(string currency, CancellationToken token = default)
+    public async Task<ChangeResult> ClearPlanningRateAsync(string currency, CancellationToken token = default)
     {
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var deleted = await context.PlanningRates.Where(planning => planning.UserId == userId && planning.Currency == currency).ExecuteDeleteAsync(token);
 
-        if (deleted > 0) changes.Notify(DataChange.Rates);
+        if (deleted == 0) return ChangeResult.Unchanged;
+
+        changes.Notify(DataChange.Rates);
+
+        return ChangeResult.Stored;
     }
 
     // The latest rate of each currency: a currency that was left out of the latest day keeps its last one.

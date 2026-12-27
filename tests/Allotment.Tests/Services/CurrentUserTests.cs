@@ -77,10 +77,8 @@ public class CurrentUserTests(DatabaseFixture database) : IClassFixture<Database
         second.ServiceProvider.GetRequiredService<CurrentUser>().Set(AllotmentPrincipal.Create(ben, isReadOnly: true));
 
         // The second caller finds nothing of the first, and is read only though the first was not.
-        var create = () => second.ServiceProvider.GetRequiredService<PoolService>().CreateAsync("Ben's", "GBP", token);
-
         (await second.ServiceProvider.GetRequiredService<PoolService>().GetPoolsAsync(token)).Should().BeEmpty();
-        await create.Should().ThrowAsync<InvalidOperationException>().WithMessage("*read only*");
+        (await second.ServiceProvider.GetRequiredService<PoolService>().CreateAsync("Ben's", "GBP", token)).Should().Be(ChangeResult.ReadOnly);
 
         await using var third = services.CreateAsyncScope();
         third.ServiceProvider.GetRequiredService<CurrentUser>().Set(AllotmentPrincipal.Create(ann));

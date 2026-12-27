@@ -10,10 +10,10 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
     {
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
-        var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
+        var pool = await database.MadePoolAsync(services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token), token);
         var plotService = services.GetRequiredService<PlotService>();
-        var bills = (await plotService.CreateAsync(pool.Id, "Bills", token))!;
-        var holiday = (await plotService.CreateAsync(pool.Id, "Holiday", token))!;
+        var bills = await plotService.CreateAsync(pool.Id, "Bills", token);
+        var holiday = await plotService.CreateAsync(pool.Id, "Holiday", token);
         var ruleService = services.GetRequiredService<AllotmentRuleService>();
         var changes = 0;
         services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Plan) ? 1 : 0;
@@ -24,7 +24,7 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
         await ruleService.CreateAsync(pool.Id, Input(holiday.Id, AllotmentRuleKind.Percentage) with { Percentage = 12.5m, Amount = 5m, UntilMonth = new Month(2027, 12) }, token);
         var last = await ruleService.CreateAsync(pool.Id, Input(holiday.Id, AllotmentRuleKind.Target), token);
 
-        last.Should().NotBeNull();
+        last.MadeId.Should().NotBeNull();
         changes.Should().Be(4);
 
         var rules = await ruleService.GetPoolRulesAsync(pool.Id, token);
@@ -48,7 +48,7 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
-        var plot = (await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Bills", token))!;
+        var plot = await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Bills", token);
         var ruleService = services.GetRequiredService<AllotmentRuleService>();
 
         AllotmentRuleInput[] refused =
@@ -60,17 +60,21 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
             Input(plot.Id, AllotmentRuleKind.Percentage),
             Input(plot.Id, AllotmentRuleKind.Percentage) with { Percentage = 0m },
             Input(plot.Id, AllotmentRuleKind.Percentage) with { Percentage = 100.01m },
-            Input(plot.Id, AllotmentRuleKind.Target) with { UntilMonth = new Month(2026, 12) },
-            Input(plot.Id, (AllotmentRuleKind)99)
+            Input(plot.Id, AllotmentRuleKind.Target) with { UntilMonth = new Month(2026, 12) }
         ];
 
         foreach (var input in refused)
         {
-            var act = () => ruleService.CreateAsync(pool.Id, input, token);
+            var result = await ruleService.CreateAsync(pool.Id, input, token);
 
-            await act.Should().ThrowAsync<ArgumentException>(input.ToString());
+            result.Outcome.Should().Be(ChangeOutcome.Refused, input.ToString());
+            result.Refusal.Should().NotBeNullOrWhiteSpace("a refusal says what is wrong");
         }
 
+        // A kind there is none of is a mistake of the code that asks, which no dialog lets through.
+        var unknownKind = () => ruleService.CreateAsync(pool.Id, Input(plot.Id, (AllotmentRuleKind)99), token);
+
+        await unknownKind.Should().ThrowAsync<ArgumentException>();
         (await ruleService.GetPoolRulesAsync(pool.Id, token)).Should().BeEmpty();
     }
 
@@ -81,17 +85,14 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var plotService = services.GetRequiredService<PlotService>();
-        var bills = (await plotService.CreateAsync(pool.Id, "Bills", token))!;
-        var food = (await plotService.CreateAsync(pool.Id, "Food", token))!;
+        var bills = await plotService.CreateAsync(pool.Id, "Bills", token);
+        var food = await plotService.CreateAsync(pool.Id, "Food", token);
         var ruleService = services.GetRequiredService<AllotmentRuleService>();
-        var needs = (await ruleService.CreateAsync(pool.Id, Input(bills.Id, AllotmentRuleKind.Needs), token))!;
-        var fixedRule = (await ruleService.CreateAsync(pool.Id, Input(food.Id, AllotmentRuleKind.Fixed) with { Amount = 10m, Currency = "GBP" }, token))!;
+        var needs = await ruleService.CreateAsync(pool.Id, Input(bills.Id, AllotmentRuleKind.Needs), token);
+        var fixedRule = await ruleService.CreateAsync(pool.Id, Input(food.Id, AllotmentRuleKind.Fixed) with { Amount = 10m, Currency = "GBP" }, token);
 
-        var second = () => ruleService.CreateAsync(pool.Id, Input(bills.Id, AllotmentRuleKind.Needs), token);
-        var moved = () => ruleService.UpdateAsync(fixedRule.Id, Input(bills.Id, AllotmentRuleKind.Needs), token);
-
-        await second.Should().ThrowAsync<ArgumentException>();
-        await moved.Should().ThrowAsync<ArgumentException>();
+        (await ruleService.CreateAsync(pool.Id, Input(bills.Id, AllotmentRuleKind.Needs), token)).Should().Be(ChangeResult.Refused(AllotmentRuleService.SecondNeeds));
+        (await ruleService.UpdateAsync(fixedRule.Id, Input(bills.Id, AllotmentRuleKind.Needs), token)).Should().Be(ChangeResult.Refused(AllotmentRuleService.SecondNeeds));
 
         // The rule itself is changed without tripping over itself, and another plot takes one of its own.
         await ruleService.UpdateAsync(needs.Id, Input(bills.Id, AllotmentRuleKind.Needs) with { UntilMonth = new Month(2028, 1) }, token);
@@ -109,9 +110,9 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
-        var plot = (await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Bills", token))!;
+        var plot = await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Bills", token);
         var ruleService = services.GetRequiredService<AllotmentRuleService>();
-        var rule = (await ruleService.CreateAsync(pool.Id, Input(plot.Id, AllotmentRuleKind.Target), token))!;
+        var rule = await ruleService.CreateAsync(pool.Id, Input(plot.Id, AllotmentRuleKind.Target), token);
 
         await ruleService.DeleteAsync(rule.Id, token);
 
@@ -147,7 +148,7 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
         var ownerRules = ownerServices.GetRequiredService<AllotmentRuleService>();
         var friendRules = friendServices.GetRequiredService<AllotmentRuleService>();
         var fixedInput = Input(friendsPlot.Id, AllotmentRuleKind.Fixed) with { Amount = 100m, Currency = "GBP" };
-        var rule = (await ownerRules.CreateAsync(home.Id, fixedInput, token))!;
+        var rule = await ownerRules.CreateAsync(home.Id, fixedInput, token);
 
         // The friend sees the rule on the pool and the plot it gives to, without the pool it takes from and
         // without what it gives by: of a pool the friend has no access to, only what arrives is the friend's.
@@ -162,10 +163,10 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
         (await friendRules.GetPlotRulesAsync(homePlot.Id, token)).Should().BeEmpty();
 
         // The friend changes nothing of it, and takes nothing from the home or into it.
-        await friendRules.UpdateAsync(rule.Id, fixedInput with { Amount = 1m }, token);
-        await friendRules.DeleteAsync(rule.Id, token);
-        (await friendRules.CreateAsync(home.Id, fixedInput, token)).Should().BeNull();
-        (await friendRules.CreateAsync(friends.Id, Input(homePlot.Id, AllotmentRuleKind.Target), token)).Should().BeNull();
+        (await friendRules.UpdateAsync(rule.Id, fixedInput with { Amount = 1m }, token)).Should().Be(ChangeResult.Gone);
+        (await friendRules.DeleteAsync(rule.Id, token)).Should().Be(ChangeResult.Gone);
+        (await friendRules.CreateAsync(home.Id, fixedInput, token)).Should().Be(ChangeResult.Gone);
+        (await friendRules.CreateAsync(friends.Id, Input(homePlot.Id, AllotmentRuleKind.Target), token)).Should().Be(ChangeResult.Gone);
 
         var strangerRules = strangerServices.GetRequiredService<AllotmentRuleService>();
         (await strangerRules.GetPoolRulesAsync(home.Id, token)).Should().BeEmpty();
@@ -202,10 +203,10 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
         }
 
         var ruleService = services.GetRequiredService<AllotmentRuleService>();
-        var rule = (await ruleService.CreateAsync(home.Id, Input(homePlot.Id, AllotmentRuleKind.Target), token))!;
+        var rule = await ruleService.CreateAsync(home.Id, Input(homePlot.Id, AllotmentRuleKind.Target), token);
 
-        await ruleService.UpdateAsync(rule.Id, Input(viewedPlot.Id, AllotmentRuleKind.Target), token);
-        (await ruleService.CreateAsync(home.Id, Input(viewedPlot.Id, AllotmentRuleKind.Target), token)).Should().BeNull();
+        (await ruleService.UpdateAsync(rule.Id, Input(viewedPlot.Id, AllotmentRuleKind.Target), token)).Should().Be(ChangeResult.Gone);
+        (await ruleService.CreateAsync(home.Id, Input(viewedPlot.Id, AllotmentRuleKind.Target), token)).Should().Be(ChangeResult.Gone);
 
         (await ruleService.GetPoolRulesAsync(home.Id, token)).Should().ContainSingle().Which.Plot!.Id.Should().Be(homePlot.Id);
     }
@@ -235,7 +236,7 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
         }
 
         var ruleService = services.GetRequiredService<AllotmentRuleService>();
-        var rule = (await ruleService.CreateAsync(home.Id, Input(friendsPlot.Id, AllotmentRuleKind.Fixed) with { Amount = 100m, Currency = "GBP" }, token))!;
+        var rule = await database.MadeAllotmentRuleAsync(ruleService.CreateAsync(home.Id, Input(friendsPlot.Id, AllotmentRuleKind.Fixed) with { Amount = 100m, Currency = "GBP" }, token), token);
 
         // The friend takes the user out of the pool: the rule stays, and gives to a plot the user no longer sees.
         await using (var context = database.CreateContext())
@@ -258,6 +259,55 @@ public class AllotmentRuleServiceTests(DatabaseFixture database) : IClassFixture
         var stored = await check.AllotmentRules.AsNoTracking().SingleAsync(found => found.Id == rule.Id, token);
         (stored.PlotId, stored.Amount).Should().Be((friendsPlot.Id, 80m));
         (await friendServices.GetRequiredService<AllotmentRuleService>().GetPlotRulesAsync(friendsPlot.Id, token)).Should().ContainSingle().Which.Formula.Should().BeNull();
+    }
+
+    // The check finds no such rule, and the write meets the one another window stored meanwhile: the index
+    // that allows a plot one refuses it, and the answer is the sentence and no error (D55).
+    [Fact]
+    public async Task ASecondNeedsRule_StoredBetweenTheCheckAndTheWrite_IsRefusedWithTheSentence()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherWindow;
+        var pool = await otherWindow.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
+        var bills = await otherWindow.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Bills", token);
+        var otherRules = otherWindow.GetRequiredService<AllotmentRuleService>();
+
+        var meanwhile = new BeforeCommand(BeforeCommand.InsertsInto("AllotmentRules"), () => otherRules.CreateAsync(pool.Id, Input(bills.Id, AllotmentRuleKind.Needs), token));
+        await using var services = database.CreateServicesFor(user, meanwhile);
+        var notices = 0;
+        services.GetRequiredService<ChangeNotifier>().Changed += _ => notices++;
+
+        var second = await services.GetRequiredService<AllotmentRuleService>().CreateAsync(pool.Id, Input(bills.Id, AllotmentRuleKind.Needs), token);
+
+        meanwhile.Matches.Should().Be(1);
+        second.Should().Be(ChangeResult.Refused(AllotmentRuleService.SecondNeeds));
+        notices.Should().Be(0, "a change that was refused tells nobody");
+        (await otherRules.GetPoolRulesAsync(pool.Id, token)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task ARuleChangedIntoASecondNeedsRule_StoredBetweenTheCheckAndTheWrite_IsRefused_AndStaysAsItWas()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (otherWindow, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var otherDisposal = otherWindow;
+        var pool = await otherWindow.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
+        var bills = await otherWindow.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Bills", token);
+        var otherRules = otherWindow.GetRequiredService<AllotmentRuleService>();
+        var fixedRule = await otherRules.CreateAsync(pool.Id, Input(bills.Id, AllotmentRuleKind.Fixed) with { Amount = 10m, Currency = "GBP" }, token);
+
+        var meanwhile = new BeforeCommand(BeforeCommand.Updates("AllotmentRules"), () => otherRules.CreateAsync(pool.Id, Input(bills.Id, AllotmentRuleKind.Needs), token));
+        await using var services = database.CreateServicesFor(user, meanwhile);
+
+        var changed = await services.GetRequiredService<AllotmentRuleService>().UpdateAsync(fixedRule.Id, Input(bills.Id, AllotmentRuleKind.Needs), token);
+
+        meanwhile.Matches.Should().Be(1);
+        changed.Should().Be(ChangeResult.Refused(AllotmentRuleService.SecondNeeds));
+        await using var context = database.CreateContext();
+
+        var stored = await context.AllotmentRules.Where(rule => rule.PoolId == pool.MadeId).OrderBy(rule => rule.Position).Select(rule => rule.Kind).ToListAsync(token);
+        stored.Should().Equal(AllotmentRuleKind.Fixed, AllotmentRuleKind.Needs);
     }
 
     private static AllotmentRuleInput Input(int plotId, AllotmentRuleKind kind) => new() { PlotId = plotId, Kind = kind, FromMonth = _january };

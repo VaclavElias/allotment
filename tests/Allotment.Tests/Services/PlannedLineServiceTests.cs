@@ -39,8 +39,8 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var plotService = services.GetRequiredService<PlotService>();
-        var bills = (await plotService.CreateAsync(pool.Id, "Bills", token))!;
-        var office = (await plotService.CreateAsync(pool.Id, "Office", token))!;
+        var bills = await plotService.CreateAsync(pool.Id, "Bills", token);
+        var office = await plotService.CreateAsync(pool.Id, "Office", token);
         var lineService = services.GetRequiredService<PlannedLineService>();
 
         await lineService.CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Energy", 100m, new DateOnly(2027, 1, 12), shares: [new(bills.Id, 2), new(office.Id, 1)]), token);
@@ -61,7 +61,7 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
-        var plot = (await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Bills", token))!;
+        var plot = await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Bills", token);
         var lineService = services.GetRequiredService<PlannedLineService>();
         var day = new DateOnly(2027, 1, 12);
         PlannedShareInput[] oneShare = [new(plot.Id)];
@@ -82,9 +82,10 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
 
         foreach (var (kind, input) in refused)
         {
-            var act = () => lineService.CreateAsync(pool.Id, kind, input, token);
+            var result = await lineService.CreateAsync(pool.Id, kind, input, token);
 
-            await act.Should().ThrowAsync<ArgumentException>(input.Name);
+            result.Outcome.Should().Be(ChangeOutcome.Refused, input.Name);
+            result.Refusal.Should().NotBeNullOrWhiteSpace("a refusal says what is wrong");
         }
 
         (await lineService.GetPoolLinesAsync(pool.Id, token)).Should().BeEmpty();
@@ -97,11 +98,11 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var plotService = services.GetRequiredService<PlotService>();
-        var bills = (await plotService.CreateAsync(pool.Id, "Bills", token))!;
-        var office = (await plotService.CreateAsync(pool.Id, "Office", token))!;
-        var food = (await plotService.CreateAsync(pool.Id, "Food", token))!;
+        var bills = await plotService.CreateAsync(pool.Id, "Bills", token);
+        var office = await plotService.CreateAsync(pool.Id, "Office", token);
+        var food = await plotService.CreateAsync(pool.Id, "Food", token);
         var lineService = services.GetRequiredService<PlannedLineService>();
-        var line = (await lineService.CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Energy", 100m, new DateOnly(2027, 1, 12), shares: [new(bills.Id, 2), new(office.Id, 1)]), token))!;
+        var line = await database.MadeLineAsync(lineService.CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Energy", 100m, new DateOnly(2027, 1, 12), shares: [new(bills.Id, 2), new(office.Id, 1)]), token), token);
 
         var changed = Input(" Gas and electricity ", 90m, new DateOnly(2027, 2, 1), interval: 3, shares: [new(office.Id, 1), new(food.Id, 1)]) with { Currency = "EUR", EndsOn = new DateOnly(2027, 12, 31) };
         (await lineService.UpdateAsync(line.Id, changed, line.Version, token)).Should().Be(ChangeResult.Stored);
@@ -122,9 +123,9 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
-        var plot = (await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Rent", token))!;
+        var plot = await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Rent", token);
         var lineService = services.GetRequiredService<PlannedLineService>();
-        var line = (await lineService.CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Rent", 900m, new DateOnly(2027, 1, 5), shares: [new(plot.Id)]) with { EndsOn = new DateOnly(2028, 12, 31) }, token))!;
+        var line = await lineService.CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Rent", 900m, new DateOnly(2027, 1, 5), shares: [new(plot.Id)]) with { EndsOn = new DateOnly(2028, 12, 31) }, token);
 
         await lineService.ChangeFromAsync(line.Id, new DateOnly(2027, 6, 10), 950m, token);
 
@@ -150,8 +151,8 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
         var lineService = services.GetRequiredService<PlannedLineService>();
-        var salary = (await lineService.CreateAsync(pool.Id, PlannedLineKind.Income, Input("Salary", 2400m, new DateOnly(2027, 3, 25)), token))!;
-        var bonus = (await lineService.CreateAsync(pool.Id, PlannedLineKind.Income, Input("Bonus", 500m, new DateOnly(2027, 3, 25), interval: 0), token))!;
+        var salary = await lineService.CreateAsync(pool.Id, PlannedLineKind.Income, Input("Salary", 2400m, new DateOnly(2027, 3, 25)), token);
+        var bonus = await lineService.CreateAsync(pool.Id, PlannedLineKind.Income, Input("Bonus", 500m, new DateOnly(2027, 3, 25), interval: 0), token);
 
         await lineService.ChangeFromAsync(salary.Id, new DateOnly(2027, 1, 1), 2500m, token);
         await lineService.ChangeFromAsync(bonus.Id, new DateOnly(2027, 3, 26), 600m, token);
@@ -169,9 +170,9 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         var token = TestContext.Current.CancellationToken;
         await using var services = await database.SignInNewUserAsync(token);
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", "GBP", token);
-        var plot = (await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Rent", token))!;
+        var plot = await services.GetRequiredService<PlotService>().CreateAsync(pool.Id, "Rent", token);
         var lineService = services.GetRequiredService<PlannedLineService>();
-        var line = (await lineService.CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Rent", 900m, new DateOnly(2027, 1, 5), shares: [new(plot.Id)]), token))!;
+        var line = await database.MadeLineAsync(lineService.CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Rent", 900m, new DateOnly(2027, 1, 5), shares: [new(plot.Id)]), token), token);
 
         await lineService.DeleteAsync(line.Id, token);
 
@@ -209,7 +210,7 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
 
         var ownerLines = ownerServices.GetRequiredService<PlannedLineService>();
         var friendLines = friendServices.GetRequiredService<PlannedLineService>();
-        var line = (await ownerLines.CreateAsync(home.Id, PlannedLineKind.Commitment, Input("Energy", 90m, new DateOnly(2027, 1, 12), shares: [new(homePlot.Id, 2), new(friendsPlot.Id, 1)]), token))!;
+        var line = await database.MadeLineAsync(ownerLines.CreateAsync(home.Id, PlannedLineKind.Commitment, Input("Energy", 90m, new DateOnly(2027, 1, 12), shares: [new(homePlot.Id, 2), new(friendsPlot.Id, 1)]), token), token);
 
         var forFriend = (await friendLines.GetPoolLinesAsync(friends.Id, token)).Should().ContainSingle().Subject;
         forFriend.Pool.Should().BeNull("the friend has no access to the home, so its line comes with no pool");
@@ -221,12 +222,12 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         (await friendLines.GetPlotLinesAsync(homePlot.Id, token)).Should().BeEmpty();
 
         (await friendLines.UpdateAsync(line.Id, Input("Taken over", 1m, new DateOnly(2027, 1, 12), shares: [new(friendsPlot.Id)]), line.Version, token)).Should().Be(ChangeResult.Gone);
-        await friendLines.ChangeFromAsync(line.Id, new DateOnly(2027, 6, 1), 1m, token);
-        await friendLines.DeleteAsync(line.Id, token);
+        (await friendLines.ChangeFromAsync(line.Id, new DateOnly(2027, 6, 1), 1m, token)).Should().Be(ChangeResult.Gone);
+        (await friendLines.DeleteAsync(line.Id, token)).Should().Be(ChangeResult.Gone);
 
         // The friend may not put a share into the home, which is not theirs to change.
-        (await friendLines.CreateAsync(friends.Id, PlannedLineKind.Commitment, Input("Reaching in", 10m, new DateOnly(2027, 1, 12), shares: [new(homePlot.Id)]), token)).Should().BeNull();
-        (await friendLines.CreateAsync(home.Id, PlannedLineKind.Income, Input("Not theirs", 10m, new DateOnly(2027, 1, 12)), token)).Should().BeNull();
+        (await friendLines.CreateAsync(friends.Id, PlannedLineKind.Commitment, Input("Reaching in", 10m, new DateOnly(2027, 1, 12), shares: [new(homePlot.Id)]), token)).Should().Be(ChangeResult.Gone);
+        (await friendLines.CreateAsync(home.Id, PlannedLineKind.Income, Input("Not theirs", 10m, new DateOnly(2027, 1, 12)), token)).Should().Be(ChangeResult.Gone);
 
         var forOwner = (await ownerLines.GetPoolLinesAsync(home.Id, token)).Should().ContainSingle().Subject;
         forOwner.Name.Should().Be("Energy");
@@ -258,7 +259,7 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
             await context.SaveChangesAsync(token);
         }
 
-        var line = (await ownerServices.GetRequiredService<PlannedLineService>().CreateAsync(shared.Id, PlannedLineKind.Commitment, Input("Energy", 100m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 1), new(privatePlot.Id, 1)]), token))!;
+        var line = await database.MadeLineAsync(ownerServices.GetRequiredService<PlannedLineService>().CreateAsync(shared.Id, PlannedLineKind.Commitment, Input("Energy", 100m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 1), new(privatePlot.Id, 1)]), token), token);
 
         var editorLines = editorServices.GetRequiredService<PlannedLineService>();
         var forEditor = (await editorLines.GetPoolLinesAsync(shared.Id, token)).Should().ContainSingle().Subject;

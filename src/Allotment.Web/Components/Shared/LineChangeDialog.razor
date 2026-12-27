@@ -29,6 +29,11 @@
                     <input type="number" class="form-control" step="any" min="0" required autofocus @bind="_amount" @bind:event="oninput" />
                 </label>
             </div>
+
+            @if (_error is not null)
+            {
+                <div class="alert theme-danger mb-0" role="alert">@_error</div>
+            }
         </div>
 
         <div class="dialog-footer">
@@ -42,6 +47,7 @@
     private ModalDialog? _dialog;
     private DateOnly _from;
     private decimal? _amount;
+    private string? _error;
     private bool _isSaving;
 
     [Parameter, EditorRequired]
@@ -59,7 +65,16 @@
 
         _isSaving = true;
 
-        await LineService.ChangeFromAsync(Line.Id, _from, _amount.Value, DisposalToken);
+        // A change the user made takes no token: it is stored whatever page is shown by then.
+        _error = ChangeText.Of(await LineService.ChangeFromAsync(Line.Id, _from, _amount.Value));
+
+        // What was refused is said, such as a date after the line's last, and the dialog stays with what was typed.
+        if (_error is not null)
+        {
+            _isSaving = false;
+            return;
+        }
+
         await CloseAsync();
     }
 

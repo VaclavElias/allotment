@@ -191,29 +191,14 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
         };
 
         // A change the user made takes no token: it is stored whatever page is shown by then.
-        try
-        {
-            if (Line is { } line)
-            {
-                var result = await lineService.UpdateAsync(line.Id, input, _version);
-                _error = ChangeText.Of(result);
+        var result = Line is { } line
+            ? await lineService.UpdateAsync(line.Id, input, _version)
+            : From is { } from ? await PlanAsync(input, from) : await lineService.CreateAsync(Pool.Id, Kind, input);
 
-                if (result.Outcome is ChangeOutcome.ChangedMeanwhile or ChangeOutcome.Gone) await OnChangedMeanwhile.InvokeAsync();
-            }
-            else if (From is { } from)
-            {
-                _error = ChangeText.Of(await PlanAsync(input, from));
-            }
-            else
-            {
-                await lineService.CreateAsync(Pool.Id, Kind, input);
-            }
-        }
-        catch (ArgumentException exception)
-        {
-            // What the line's service refuses of a new line says what is wrong, such as a last date before the first.
-            _error = RefusalText.Of(exception);
-        }
+        _error = ChangeText.Of(result);
+
+        // What was changed by somebody this page did not hear of is read again behind the dialog.
+        if (ChangeText.IsBehind(result)) await OnChangedMeanwhile.InvokeAsync();
 
         // What was refused is said, and the dialog stays with what was typed.
         if (_error is not null)

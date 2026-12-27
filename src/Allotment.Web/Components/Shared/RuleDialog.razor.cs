@@ -120,21 +120,14 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
             UntilMonth = _until is { } until ? Month.Of(until) : null
         };
 
-        try
+        // A change the user made takes no token: it is stored whatever page is shown by then.
+        var result = Rule is { } rule ? await ruleService.UpdateAsync(rule.Id, input) : await ruleService.CreateAsync(Pool.Id, input);
+
+        _error = ChangeText.Of(result);
+
+        // What was refused is said, such as a second rule for a plot's needs, and the dialog stays with what was typed.
+        if (_error is not null)
         {
-            if (Rule is { } rule)
-            {
-                await ruleService.UpdateAsync(rule.Id, input, DisposalToken);
-            }
-            else
-            {
-                await ruleService.CreateAsync(Pool.Id, input, DisposalToken);
-            }
-        }
-        catch (ArgumentException exception)
-        {
-            // What the service refuses says what is wrong, such as a second rule for a plot's needs.
-            _error = RefusalText.Of(exception);
             _isSaving = false;
             return;
         }

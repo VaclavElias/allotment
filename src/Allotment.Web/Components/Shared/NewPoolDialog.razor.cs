@@ -9,6 +9,7 @@ public partial class NewPoolDialog(PoolService poolService, NavigationManager na
     private ModalDialog? _dialog;
     private string _name = "";
     private string _currency = Currencies.Euro;
+    private string? _error;
     private bool _isAdding;
 
     [Parameter]
@@ -32,10 +33,22 @@ public partial class NewPoolDialog(PoolService poolService, NavigationManager na
 
         _isAdding = true;
 
-        var pool = await poolService.CreateAsync(_name, _currency, DisposalToken);
+        // A change the user made takes no token: the pool is stored whatever page is shown by then.
+        var result = await poolService.CreateAsync(_name, _currency);
+
+        _error = ChangeText.Of(result);
+
+        // What was refused is said, and the dialog stays with what was typed.
+        if (_error is not null)
+        {
+            _isAdding = false;
+            return;
+        }
+
         await CloseAsync();
 
-        navigation.NavigateTo($"pools/{pool.Id}");
+        // A read-only user made no pool, and a shell that is gone by now opens no page.
+        if (result.MadeId is { } poolId && !DisposalToken.IsCancellationRequested) navigation.NavigateTo($"pools/{poolId}");
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;

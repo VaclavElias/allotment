@@ -43,6 +43,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IStatementReader, SlovenskaSporitelnaStatementReader>();
         services.AddSingleton<StatementReaders>();
 
+        // One for the process: it tells the windows of one user of each other's changes.
+        services.AddSingleton<ChangeRelay>();
+
         services.AddScoped<AccountService>();
         services.AddScoped<AllotmentRuleService>();
         services.AddScoped<BankAccountService>();

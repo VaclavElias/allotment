@@ -24,6 +24,11 @@
                     }
                 </select>
             </label>
+
+            @if (_error is not null)
+            {
+                <div class="alert theme-danger mb-0" role="alert">@_error</div>
+            }
         </div>
 
         <div class="dialog-footer">

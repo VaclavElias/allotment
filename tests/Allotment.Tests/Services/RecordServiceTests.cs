@@ -61,7 +61,7 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         await using var services = await database.SignInNewUserAsync(token);
         var current = await NewAccountAsync(services, "GBP", token);
         var accountService = services.GetRequiredService<BankAccountService>();
-        var savings = (await accountService.CreateAsync(current.PoolId, new BankAccountInput { Name = "Savings", Currency = "GBP" }, token))!;
+        var savings = await accountService.CreateAsync(current.PoolId, new BankAccountInput { Name = "Savings", Currency = "GBP" }, token);
         var elsewhere = await NewAccountAsync(services, "EUR", token);
         var recordService = services.GetRequiredService<RecordService>();
         var recordQueries = services.GetRequiredService<RecordQueries>();
@@ -255,11 +255,11 @@ public class RecordServiceTests(DatabaseFixture database) : IClassFixture<Databa
         forViewer.Should().OnlyContain(row => row.Note == null);
     }
 
-    private static async Task<BankAccount> NewAccountAsync(IServiceProvider services, string currency, CancellationToken token)
+    private async Task<BankAccount> NewAccountAsync(IServiceProvider services, string currency, CancellationToken token)
     {
         var pool = await services.GetRequiredService<PoolService>().CreateAsync("Home", currency, token);
 
-        return (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new BankAccountInput { Name = "Current", Currency = currency }, token))!;
+        return await database.MadeAccountAsync(services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, new BankAccountInput { Name = "Current", Currency = currency }, token), token);
     }
 
     private static RecordInput Input(DateOnly date, string description, decimal amount, string? note = null) =>

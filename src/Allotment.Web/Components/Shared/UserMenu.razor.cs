@@ -40,10 +40,12 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
 
     private async Task SetPrimaryColourAsync(Colour? colour)
     {
-        await settingsService.SetPrimaryColourAsync(colour == UserSettings.DefaultPrimaryColour ? null : colour, DisposalToken);
+        // A change the user made takes no token: it is stored whatever page is shown by then.
+        await settingsService.SetPrimaryColourAsync(colour == UserSettings.DefaultPrimaryColour ? null : colour);
 
-        // Nothing was stored for a read-only user, and loading the page again would take the message that says so with it.
-        if (IsReadOnly) return;
+        // Nothing was stored for a read-only user, and loading the page again would take the message that
+        // says so with it; a shell that is gone by now loads nothing.
+        if (IsReadOnly || DisposalToken.IsCancellationRequested) return;
 
         // The colour's name sits on <html>, which is rendered outside the circuit: load the page again to take it.
         navigation.Refresh(forceReload: true);
@@ -51,18 +53,18 @@ public partial class UserMenu(UserSettingsService settingsService, NavigationMan
 
     private async Task SetSeasonAsync((Season Season, bool ReduceMotion) choice)
     {
-        await settingsService.SetSeasonAsync(choice.Season, choice.ReduceMotion, DisposalToken);
+        await settingsService.SetSeasonAsync(choice.Season, choice.ReduceMotion);
 
-        if (IsReadOnly) return;
+        if (IsReadOnly || DisposalToken.IsCancellationRequested) return;
 
         navigation.Refresh(forceReload: true);
     }
 
     private async Task SetDensityAsync(Density density)
     {
-        await settingsService.SetDensityAsync(density, DisposalToken);
+        await settingsService.SetDensityAsync(density);
 
-        if (IsReadOnly) return;
+        if (IsReadOnly || DisposalToken.IsCancellationRequested) return;
 
         // The density sits on <html> too.
         navigation.Refresh(forceReload: true);

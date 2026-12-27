@@ -4,7 +4,8 @@ namespace Allotment.Core;
 /// What <see cref="ChangeNotifier"/> says of one change (D54): its kinds, since one change can be of the plan
 /// and of the records at once, and the pools it touched. What is a pool's alone, its records, its counts and
 /// its record rules, asks <see cref="MayConcern"/>; what shows the months ahead reads again on any change of
-/// the plan, whatever the pool, since a commitment of one pool moves what a rule of a second gives.
+/// the plan, whatever the pool, since a commitment of one pool moves what a rule of a second gives. A change
+/// the user made in another window is said here too (<see cref="IsFromElsewhere"/>).
 /// </summary>
 public sealed class ChangeNotice
 {
@@ -25,6 +26,13 @@ public sealed class ChangeNotice
         }
     }
 
+    private ChangeNotice(ChangeNotice notice, bool isFromElsewhere)
+    {
+        _kinds = notice._kinds;
+        _poolIds = notice._poolIds;
+        IsFromElsewhere = isFromElsewhere;
+    }
+
     /// <summary>
     /// What of the user's data changed.
     /// </summary>
@@ -38,9 +46,20 @@ public sealed class ChangeNotice
     public IReadOnlyCollection<int> PoolIds => _poolIds;
 
     /// <summary>
+    /// The user made the change in another window, and <see cref="ChangeRelay"/> says it in this one. A page
+    /// reads again as for a change of its own, and a window does not pass on what it was told.
+    /// </summary>
+    public bool IsFromElsewhere { get; }
+
+    /// <summary>
     /// A notice of one kind, of the pools named, or of any pool where none is.
     /// </summary>
     public static ChangeNotice Of(DataChange kind, params int[] poolIds) => new(new[] { kind }, poolIds);
+
+    /// <summary>
+    /// The same notice, as the user's other windows are told it.
+    /// </summary>
+    public ChangeNotice FromElsewhere() => new(this, isFromElsewhere: true);
 
     public bool Is(DataChange kind) => _kinds.Contains(kind);
 

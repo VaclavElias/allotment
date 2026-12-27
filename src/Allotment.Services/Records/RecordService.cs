@@ -14,7 +14,8 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// Creates a record typed by hand in an account, and says its id. Money in is the pool's income until
     /// something else is said, and money out is not explained. What cannot be a record is refused with the
     /// sentence of <see cref="RecordInput.Refusal"/>, and an account that is gone or not the user's to
-    /// change takes none.
+    /// change takes none. It is added under the lock the account's currency is changed under, so the record
+    /// is an amount in the currency the account keeps (D55).
     /// </summary>
     public async Task<ChangeResult> CreateAsync(int accountId, RecordInput input, CancellationToken token = default)
     {
@@ -24,7 +25,9 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var account = await context.BankAccounts.AsNoTracking().EditableBy(userId).SingleOrDefaultAsync(account => account.Id == accountId, token);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+
+        var account = await context.LockedBankAccount(accountId).AsNoTracking().EditableBy(userId).SingleOrDefaultAsync(token);
 
         if (account is null) return ChangeResult.Gone;
 
@@ -45,6 +48,7 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         context.Records.Add(record);
         await context.SaveChangesAsync(token);
+        await transaction.CommitAsync(token);
 
         changes.Notify(DataChange.Records, account.PoolId);
 

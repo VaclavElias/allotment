@@ -2,10 +2,16 @@ namespace Allotment.Services;
 
 /// <summary>
 /// Lists the pools the signed-in user owns or is a member of, each with the user's
-/// <see cref="PoolSummary.Role"/>, creates one, and renames, colours and deletes the user's own.
+/// <see cref="PoolSummary.Role"/>, creates one, and renames, colours and deletes the user's own. Every change
+/// says how it ended (D53) and tells once what it touched (D54): a name and a colour concern every pool,
+/// since other pools' pages show them, and so does a deletion, which takes what of other pools reached in.
 /// </summary>
 public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider, Today today)
 {
+    // What a pool takes with it: its plots, the lines and rules of other pools that reach into them, and the
+    // explanations of records that were given to them.
+    private static readonly DataChange[] _whatADeletionChanges = [DataChange.Pools, DataChange.Plots, DataChange.Plan, DataChange.Records];
+
     /// <summary>
     /// Returns the user's pools and those shared with the user, in the user's order.
     /// </summary>
@@ -66,96 +72,107 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     }
 
     /// <summary>
-    /// Creates a pool in a currency, last in the user's order. Its plan starts in the current month with nothing.
+    /// Creates a pool in a currency, last in the user's order, and says its id. Its plan starts in the current
+    /// month with nothing. A name that is empty or too long is refused with a sentence, and so is a currency
+    /// that is not offered.
     /// </summary>
-    public async Task<Pool> CreateAsync(string name, string currency, CancellationToken token = default)
+    public async Task<ChangeResult> CreateAsync(string name, string currency, CancellationToken token = default)
     {
-        var trimmedName = RequiredText.Trim(name, Pool.NameMaxLength, "pool name");
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
-        if (!Currencies.IsKnown(currency))
-        {
-            throw new ArgumentException($"'{currency}' is not a currency Allotment offers. Use one of Currencies.Codes.", nameof(currency));
-        }
-
-        var userId = currentUser.GetIdForCreating();
+        if ((TypedText.Refusal(name, Pool.NameMaxLength, "pool name") ?? Currencies.Refusal(currency)) is { } refusal) return ChangeResult.Refused(refusal);
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
-
-        var now = timeProvider.GetUtcNow().UtcDateTime;
 
         var pool = new Pool
         {
             OwnerId = userId,
-            Name = trimmedName,
+            Name = name.Trim(),
             Currency = currency,
             StartsOn = today.Month,
             Position = await Access.NextPositionAsync(context, userId, token),
-            CreatedAt = now
+            CreatedAt = timeProvider.GetUtcNow().UtcDateTime
         };
 
         context.Pools.Add(pool);
         await context.SaveChangesAsync(token);
 
-        changes.Notify(DataChange.Pools);
+        changes.Notify(DataChange.Pools, pool.Id);
 
-        return pool;
+        return ChangeResult.Made(pool.Id);
     }
 
     /// <summary>
-    /// Renames a pool, which only its owner does. A pool that is gone or somebody else's is left alone.
+    /// Renames a pool, which only its owner does. A name that is empty or too long is refused with a sentence,
+    /// and a pool that is gone or somebody else's is <see cref="ChangeOutcome.Gone"/>.
     /// </summary>
-    public async Task RenameAsync(int poolId, string name, CancellationToken token = default)
+    public async Task<ChangeResult> RenameAsync(int poolId, string name, CancellationToken token = default)
     {
-        var trimmedName = RequiredText.Trim(name, Pool.NameMaxLength, "pool name");
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
-        await ChangeOwnAsync(poolId, pool => pool.Name = trimmedName, token);
+        if (TypedText.Refusal(name, Pool.NameMaxLength, "pool name") is { } refusal) return ChangeResult.Refused(refusal);
+
+        var trimmedName = name.Trim();
+
+        return await ChangeOwnAsync(userId, poolId, pool => pool.Name == trimmedName, pool => pool.Name = trimmedName, token);
     }
 
     /// <summary>
     /// Gives a pool its colour, or takes it away with <c>null</c>, which only its owner does. A pool that is
-    /// gone or somebody else's is left alone.
+    /// gone or somebody else's is <see cref="ChangeOutcome.Gone"/>.
     /// </summary>
-    public Task SetColourAsync(int poolId, Colour? colour, CancellationToken token = default) =>
-        ChangeOwnAsync(poolId, pool => pool.Colour = colour, token);
+    public async Task<ChangeResult> SetColourAsync(int poolId, Colour? colour, CancellationToken token = default)
+    {
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
+
+        return await ChangeOwnAsync(userId, poolId, pool => pool.Colour == colour, pool => pool.Colour = colour, token);
+    }
 
     /// <summary>
     /// Says in which month the pool's plan starts and what the pool has unallotted at the start of it, which
-    /// its owner and its editors do. A pool that is gone or not the user's to change is left alone.
+    /// its owner and its editors do. A pool that is gone or not the user's to change is <see cref="ChangeOutcome.Gone"/>.
     /// </summary>
-    public async Task SetOpeningAsync(int poolId, Month startsOn, decimal openingRemainder, CancellationToken token = default)
+    public async Task<ChangeResult> SetOpeningAsync(int poolId, Month startsOn, decimal openingRemainder, CancellationToken token = default)
     {
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var pool = await context.Pools.EditableBy(userId).SingleOrDefaultAsync(pool => pool.Id == poolId, token);
 
-        if (pool is null) return;
+        if (pool is null) return ChangeResult.Gone;
+
+        var remainder = Currencies.Round(openingRemainder, pool.Currency);
+
+        if (pool.StartsOn == startsOn && pool.OpeningRemainder == remainder) return ChangeResult.Unchanged;
 
         pool.StartsOn = startsOn;
-        pool.OpeningRemainder = Currencies.Round(openingRemainder, pool.Currency);
+        pool.OpeningRemainder = remainder;
         await context.SaveChangesAsync(token);
 
-        changes.Notify(DataChange.Plan);
+        changes.Notify(DataChange.Plan, poolId);
+
+        return ChangeResult.Stored;
     }
 
     /// <summary>
     /// Starts a pool's plan again from a month, with what is really there at the start of it: what the pool
     /// has unallotted, and what each plot that is named holds. Its owner and its editors do this. A plot that
     /// is not named, and one that starts after that month, keeps its start and its balance. A pool that is
-    /// gone or not the user's to change is left alone.
+    /// gone or not the user's to change is <see cref="ChangeOutcome.Gone"/>, and one that stands so already
+    /// is not written.
     /// </summary>
-    public async Task StartAgainAsync(int poolId, Month month, decimal remainder, IReadOnlyDictionary<int, decimal> balances, CancellationToken token = default)
+    public async Task<ChangeResult> StartAgainAsync(int poolId, Month month, decimal remainder, IReadOnlyDictionary<int, decimal> balances, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(balances);
 
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var pool = await context.Pools.EditableBy(userId).Include(pool => pool.Plots).SingleOrDefaultAsync(pool => pool.Id == poolId, token);
 
-        if (pool is null) return;
+        if (pool is null) return ChangeResult.Gone;
 
         pool.StartsOn = month;
         pool.OpeningRemainder = Currencies.Round(remainder, pool.Currency);
@@ -168,48 +185,58 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
             plot.OpeningBalance = Currencies.Round(balance, pool.Currency);
         }
 
-        await context.SaveChangesAsync(token);
+        // The pool and its plots are one save: nothing of it is written where every one stands so already.
+        if (await context.SaveChangesAsync(token) == 0) return ChangeResult.Unchanged;
 
-        changes.Notify(DataChange.Plan);
+        changes.Notify(DataChange.Plan, poolId);
+
+        return ChangeResult.Stored;
     }
 
     /// <summary>
     /// Deletes a pool with everything in it, which only its owner does: its plots, its planned lines, its rules,
     /// its accounts with their records, its members, and what of other pools reaches into its plots and its
-    /// lines. A pool that is gone or somebody else's is left alone.
+    /// lines. Every statement of it names the pool as the owner's (D55), so a pool that is gone or somebody
+    /// else's loses nothing and is <see cref="ChangeOutcome.Gone"/>.
     /// </summary>
-    public async Task DeleteAsync(int poolId, CancellationToken token = default)
+    public async Task<ChangeResult> DeleteAsync(int poolId, CancellationToken token = default)
     {
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return ChangeResult.ReadOnly;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        if (!await context.Pools.OwnedBy(userId).AnyAsync(pool => pool.Id == poolId, token)) return;
+        var pools = context.Pools.OwnedBy(userId).Where(pool => pool.Id == poolId);
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
 
-        await UserData.DeleteLinksToPoolsAsync(context, context.Pools.Where(pool => pool.Id == poolId), token);
-        await context.Pools.Where(pool => pool.Id == poolId).ExecuteDeleteAsync(token);
+        await UserData.DeleteLinksToPoolsAsync(context, pools, token);
+        var deleted = await pools.ExecuteDeleteAsync(token);
         await transaction.CommitAsync(token);
 
-        changes.Notify(DataChange.Pools);
+        if (deleted == 0) return ChangeResult.Gone;
+
+        changes.Notify(_whatADeletionChanges);
+
+        return ChangeResult.Stored;
     }
 
-    // What only a pool's owner changes. A pool that is gone or somebody else's is left alone without an error:
-    // the page is simply out of date.
-    private async Task ChangeOwnAsync(int poolId, Action<Pool> change, CancellationToken token)
+    // What only a pool's owner changes: its name and its colour, which other pools' pages show too, so the
+    // notice names no pool. A pool that is as asked already is not written.
+    private async Task<ChangeResult> ChangeOwnAsync(int userId, int poolId, Func<Pool, bool> isAsAsked, Action<Pool> change, CancellationToken token)
     {
-        if (currentUser.GetIdForWriting() is not { } userId) return;
-
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var pool = await context.Pools.OwnedBy(userId).SingleOrDefaultAsync(pool => pool.Id == poolId, token);
 
-        if (pool is null) return;
+        if (pool is null) return ChangeResult.Gone;
+
+        if (isAsAsked(pool)) return ChangeResult.Unchanged;
 
         change(pool);
         await context.SaveChangesAsync(token);
 
         changes.Notify(DataChange.Pools);
+
+        return ChangeResult.Stored;
     }
 }

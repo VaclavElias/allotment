@@ -1,9 +1,11 @@
 namespace Allotment.Services;
 
 /// <summary>
-/// Reads and changes what the signed-in user has chosen for themselves.
+/// Reads and changes what the signed-in user has chosen for themselves. What a setting does to every page
+/// sits on the page as it is sent, so the menu that changes it loads the page again; the currency of the
+/// totals is told to the pages (<see cref="DataChange.SummaryCurrency"/>), which work their sums out again.
 /// </summary>
-public class UserSettingsService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser)
+public class UserSettingsService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes)
 {
     /// <summary>
     /// Returns the user's settings; the defaults when the user is gone.
@@ -31,15 +33,16 @@ public class UserSettingsService(IDbContextFactory<AllotmentDbContext> contextFa
 
     /// <summary>
     /// Sets the currency the totals across pools are in; <c>null</c> goes back to that of the first pool.
+    /// The pages are told where it is another than before (D54).
     /// </summary>
-    public Task SetSummaryCurrencyAsync(string? currency, CancellationToken token = default)
+    public async Task SetSummaryCurrencyAsync(string? currency, CancellationToken token = default)
     {
         if (currency is not null && !Currencies.IsKnown(currency))
         {
             throw new ArgumentException($"'{currency}' is not a currency Allotment knows. Use one of Currencies.Codes, or null for the currency of the first pool.", nameof(currency));
         }
 
-        return ChangeAsync(settings => settings.SummaryCurrency = currency, token);
+        if (await ChangeAsync(settings => settings.SummaryCurrency = currency, token)) changes.Notify(DataChange.SummaryCurrency);
     }
 
     /// <summary>
@@ -51,17 +54,19 @@ public class UserSettingsService(IDbContextFactory<AllotmentDbContext> contextFa
         settings.ReduceMotion = reduceMotion;
     }, token);
 
-    private async Task ChangeAsync(Action<UserSettings> change, CancellationToken token)
+    // Changes the settings, and says whether anything was written: settings that are as asked already are not.
+    private async Task<bool> ChangeAsync(Action<UserSettings> change, CancellationToken token)
     {
-        if (currentUser.GetIdForWriting() is not { } userId) return;
+        if (currentUser.GetIdForWriting() is not { } userId) return false;
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
         var user = await context.Users.SingleOrDefaultAsync(user => user.Id == userId, token);
 
-        if (user is null) return;
+        if (user is null) return false;
 
         change(user.Settings);
-        await context.SaveChangesAsync(token);
+
+        return await context.SaveChangesAsync(token) > 0;
     }
 }

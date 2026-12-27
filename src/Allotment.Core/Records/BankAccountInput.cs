@@ -28,4 +28,26 @@ public sealed record BankAccountInput
     /// it, and those of that day and of the days before are in it already.
     /// </summary>
     public DateOnly? BalanceDate { get; init; }
+
+    /// <summary>
+    /// The end of the number as it is kept: the blanks around it taken off, and null where nothing is left.
+    /// </summary>
+    public string? KeptNumberEnd => string.IsNullOrWhiteSpace(NumberEnd) ? null : NumberEnd.Trim();
+
+    /// <summary>
+    /// The sentence that says why this cannot be an account, or null where it can: a name that is empty or
+    /// too long, a currency that is not offered, and of the number anything but its last four digits or
+    /// nothing. That an account with records keeps its currency is the database's to say, and
+    /// <c>BankAccountService</c> asks it.
+    /// </summary>
+    public string? Refusal()
+    {
+        if (TypedText.Refusal(Name, BankAccount.NameMaxLength, "name of an account") is { } name) return name;
+
+        if (Currencies.Refusal(Currency) is { } currency) return currency;
+
+        return KeptNumberEnd is { } end && (end.Length != BankAccount.NumberEndLength || !end.All(char.IsAsciiDigit))
+            ? "Of an account's number only its last four digits are kept: type four digits, or nothing."
+            : null;
+    }
 }

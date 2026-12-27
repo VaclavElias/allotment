@@ -9,7 +9,9 @@ namespace Allotment.Web.Components.Pages;
 /// summary currency where the pool's own is another, and the address holds what the Flow tab draws, whether
 /// the Months tab sets the plan beside the records, and a search the Records tab starts with. The tabs are
 /// <see cref="PoolTabs"/>. The page changes the pool through the services and follows what changes there,
-/// here or in the sidebar.
+/// here, in the sidebar or in another window. What it reads comes in one load, taken in together and only
+/// where no later load was asked for (D58), and the months ahead are read for the tabs that draw them alone:
+/// the plan's months and drawing, and the allotments, which say what each rule comes to in the month in hand.
 /// </summary>
 public partial class PoolDetails(PoolService poolService, ProjectionQueries projectionQueries, ChangeNotifier changes, NavigationManager navigation, Today today) : CancellableComponent
 {
@@ -22,8 +24,21 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
     private const string RecordsTab = PoolTabs.Records;
     private const string RulesTab = PoolTabs.Rules;
 
+    private readonly LatestRequest _loads = new();
     private PoolSummary? _pool;
+
+    // The months ahead, with how many were asked for; null while no tab that draws them was shown since they
+    // were read, or since something they depend on changed.
     private PoolProjection? _projection;
+    private int _projectionMonths;
+
+    // What the next load reads again whatever it has: the pool with what goes with it and the currency of
+    // the totals, and the months. A load that is asked for meanwhile takes over what an older one owed.
+    private bool _owesPool;
+    private bool _owesMonths;
+
+    // The pool the address asked for last, which the pool that is shown follows once it is read.
+    private int? _askedPoolId;
 
     // What the Months and Flow tabs show: the projection as it is, or in the summary currency, with what it
     // was made from, so the same one is handed over until either changes.
@@ -125,6 +140,10 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
     // The Flow tab draws the records in the place of the plan, or the Months tab sets the plan beside them.
     private bool IsReal => ShownTab is FlowTab or MonthsTab && string.Equals(View, "real", StringComparison.OrdinalIgnoreCase);
 
+    // The tabs that draw something of the months ahead. The drawing of the records reads its own figures, and
+    // the plan beside the records takes of the months only the rates of its note.
+    private bool DrawsMonths => ShownTab is MonthsTab or AllotmentsTab || (ShownTab == FlowTab && !IsReal);
+
     // "Start again from this month" is for a plan that has started: one that starts later has its start on the Plots tab.
     private bool CanStartAgain => _pool is { CanEdit: true } && _pool.StartsOn <= today.Month;
 
@@ -133,7 +152,10 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
     // The page instance is reused when the address changes from one pool to another.
     protected override async Task OnParametersSetAsync()
     {
-        if (_pool?.Id != PoolId)
+        var isAnotherPool = _askedPoolId != PoolId;
+        _askedPoolId = PoolId;
+
+        if (isAnotherPool)
         {
             _flowIsReal = false;
             _flowOf = null;
@@ -158,15 +180,10 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
             }
         }
 
-        if (_pool?.Id != PoolId)
+        // Another pool is read whole, and a tab that draws the months reads them where they are not there.
+        if (isAnotherPool || (DrawsMonths && _projection is null))
         {
-            _isChangingOpening = false;
-
-            _pool = await poolService.GetAsync(PoolId, DisposalToken);
-            _isMissing = _pool is null;
-            _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-            _projection = await projectionQueries.GetPoolAsync(PoolId, _months, token: DisposalToken);
-            _summaryCurrency = await projectionQueries.GetSummaryCurrencyAsync(DisposalToken);
+            await LoadAsync();
         }
 
         Show();
@@ -179,16 +196,20 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
         base.Dispose(isDisposing);
     }
 
-    private Task RenameAsync(string name) => poolService.RenameAsync(PoolId, name, DisposalToken);
+    // The header and the boxes act on the pool that is shown, which the address is ahead of while another
+    // pool is read (D58). A change the user made takes no token: it is stored whatever page is shown by then.
+    private Task RenameAsync(string name) => _pool is { } pool ? poolService.RenameAsync(pool.Id, name) : Task.CompletedTask;
 
-    private Task SetColourAsync(Colour? colour) => poolService.SetColourAsync(PoolId, colour, DisposalToken);
+    private Task SetColourAsync(Colour? colour) => _pool is { } pool ? poolService.SetColourAsync(pool.Id, colour) : Task.CompletedTask;
 
     // The pool is gone after this, and the page leaves for the overview.
-    private Task DeleteAsync() => poolService.DeleteAsync(PoolId, DisposalToken);
+    private Task DeleteAsync() => _pool is { } pool ? poolService.DeleteAsync(pool.Id) : Task.CompletedTask;
 
     private async Task SetOpeningAsync((Month Month, decimal Amount) opening)
     {
-        await poolService.SetOpeningAsync(PoolId, opening.Month, opening.Amount, DisposalToken);
+        if (_pool is not { } pool) return;
+
+        await poolService.SetOpeningAsync(pool.Id, opening.Month, opening.Amount);
         _isChangingOpening = false;
     }
 
@@ -267,53 +288,85 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
         _shown = currency is null ? _projection : _projection?.In(currency);
     }
 
+    // Another length is another load of the months, which finds that it has fewer or more than were asked for.
     private async Task SetMonthsAsync(int months)
     {
         _months = Math.Clamp(months, 1, ProjectionQueries.MaxMonths);
-        _projection = await projectionQueries.GetPoolAsync(PoolId, _months, token: DisposalToken);
 
-        Show();
+        await LoadAsync();
     }
 
-    // The pool, a plot of it or the plan changed, here or in the sidebar: the event comes from that code, so go
-    // back through the renderer. The records change no month: only what goes with the pool is counted again,
-    // and only where the change may be of this pool (D54).
+    // The event comes from the code that made the change, so go back through the renderer. The months follow
+    // any change of the plan, of the rates and of the currency of the totals, whatever the pool: a commitment
+    // of one pool moves what a rule of a second gives to a plot of a third (D54). The records change no
+    // month: only what goes with the pool is counted again, and only where the change may be of this pool.
     private void OnChanged(ChangeNotice notice)
     {
-        if (notice.IsAny(DataChange.Pools, DataChange.Plots, DataChange.Plan))
+        if (notice.IsAny(DataChange.Pools, DataChange.Plots, DataChange.Plan, DataChange.Rates, DataChange.SummaryCurrency))
         {
-            _ = InvokeAsync(FollowAsync);
+            _ = InvokeAsync(() => FollowAsync(withMonths: true));
         }
         else if (notice.Is(DataChange.Records) && notice.MayConcern(PoolId))
         {
-            _ = InvokeAsync(CountAsync);
+            _ = InvokeAsync(() => FollowAsync(withMonths: false));
         }
     }
 
-    private async Task CountAsync()
+    private async Task FollowAsync(bool withMonths)
     {
-        _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
+        _owesPool = true;
+        _owesMonths |= withMonths;
+
+        await LoadAsync();
         StateHasChanged();
     }
 
-    // A pool that was here and is gone was deleted, and the page leaves for the overview.
-    private async Task FollowAsync()
+    // Reads what the page shows: the pool, what goes with it and the currency of the totals, where another
+    // pool is asked for or a change says so, and the months where the tab draws them and they are not the
+    // ones asked for. It reads into locals and takes the answer in together, the heading with its figures,
+    // only where no later load was asked for (D58). Two notices of one change are one load.
+    private async Task LoadAsync()
     {
-        var pool = await poolService.GetAsync(PoolId, DisposalToken);
+        if (await _loads.BeginAsync() is not { } request) return;
 
-        if (pool is null && _pool is not null)
+        var poolId = PoolId;
+        var months = _months;
+        var isAnotherPool = _pool?.Id != poolId;
+        var readsPool = _owesPool || isAnotherPool;
+        var drawsMonths = DrawsMonths;
+        var readsMonths = drawsMonths && (_owesMonths || isAnotherPool || _projection is null || _projectionMonths != months);
+
+        var pool = readsPool ? await poolService.GetAsync(poolId, DisposalToken) : _pool;
+        var counts = readsPool ? await poolService.GetDeletionCountsAsync(poolId, DisposalToken) ?? default : _counts;
+        var summaryCurrency = readsPool ? await projectionQueries.GetSummaryCurrencyAsync(DisposalToken) : _summaryCurrency;
+        var projection = readsMonths ? await projectionQueries.GetPoolAsync(poolId, months, token: DisposalToken) : _projection;
+
+        if (!_loads.IsLatest(request)) return;
+
+        _owesPool = false;
+        _owesMonths = false;
+
+        // A pool that was here and is gone was deleted, and the page leaves for the overview.
+        if (pool is null && !isAnotherPool)
         {
             navigation.NavigateTo("overview");
             return;
         }
 
+        _isChangingOpening &= !isAnotherPool;
+
         _pool = pool;
         _isMissing = pool is null;
-        _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-        _projection = await projectionQueries.GetPoolAsync(PoolId, _months, token: DisposalToken);
-        _summaryCurrency = await projectionQueries.GetSummaryCurrencyAsync(DisposalToken);
+        _counts = counts;
+        _summaryCurrency = summaryCurrency;
+
+        // Months that no tab draws are not kept: they would be out of date by the time one does.
+        _projection = drawsMonths ? projection : null;
+        _projectionMonths = months;
 
         Show();
-        StateHasChanged();
+
+        // The tab became one that draws the months while this was read: they are read now.
+        if (pool is not null && _projection is null && DrawsMonths) await LoadAsync();
     }
 }
