@@ -19,6 +19,14 @@ public class SchemaMappingTests(DatabaseFixture database) : IClassFixture<Databa
     }
 
     [Fact]
+    public async Task TheDatabase_IsMadeAsTheHostedOneIs_SoAReadTakesNoLock()
+    {
+        var isOn = await database.ScalarAsync<bool>("SELECT is_read_committed_snapshot_on FROM sys.databases WHERE database_id = DB_ID()");
+
+        isOn.Should().BeTrue("Azure SQL has READ_COMMITTED_SNAPSHOT on, and a test that makes changes meet has to meet the locks the hosted database takes");
+    }
+
+    [Fact]
     public async Task EveryEntity_IsWrittenAndReadBack()
     {
         var token = TestContext.Current.CancellationToken;

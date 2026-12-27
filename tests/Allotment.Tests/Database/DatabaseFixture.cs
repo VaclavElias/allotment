@@ -9,6 +9,8 @@ namespace Allotment.Tests.Database;
 /// Creates a database of its own on LocalDB from the scripts under <c>sql/</c>, and drops it when the tests are done.
 /// The development database is never touched. A test class gets one built from every script; a test of a script
 /// asks for one that stops at an older version (<see cref="AtVersionAsync"/>) and runs the later scripts itself.
+/// The database is made with <c>READ_COMMITTED_SNAPSHOT</c> on, as Azure SQL has it and LocalDB by itself has
+/// not: a read then takes no lock, so it neither waits behind a change nor holds a row a change waits for.
 /// </summary>
 public sealed class DatabaseFixture : IAsyncLifetime
 {
@@ -130,9 +132,11 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     /// <summary>
     /// Waits until a piece of work has ended or waits for a lock in this database, whichever comes first. A test
-    /// starts a change that has to wait for another one's lock, and goes on with the other once it does.
+    /// starts a change that has to wait for another one's lock, and goes on with the other once it does. The
+    /// database says how many wait and not which: where one change waits already, the next is waited for by
+    /// asking for two.
     /// </summary>
-    public async Task WaitUntilBlockedAsync(Task work, CancellationToken token)
+    public async Task WaitUntilBlockedAsync(Task work, CancellationToken token, int waiting = 1)
     {
         ArgumentNullException.ThrowIfNull(work);
 
@@ -140,9 +144,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
         while (!work.IsCompleted && DateTime.UtcNow < giveUpAt)
         {
-            var waiting = await ScalarAsync<int>("SELECT COUNT(*) FROM sys.dm_exec_requests WHERE database_id = DB_ID() AND blocking_session_id <> 0");
+            var blocked = await ScalarAsync<int>("SELECT COUNT(*) FROM sys.dm_exec_requests WHERE database_id = DB_ID() AND blocking_session_id <> 0");
 
-            if (waiting > 0) return;
+            if (blocked >= waiting) return;
 
             await Task.Delay(20, token);
         }
@@ -150,7 +154,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        await ExecuteAsync($"{_server};Database=master", $"CREATE DATABASE [{_databaseName}]");
+        await ExecuteAsync(
+            $"{_server};Database=master",
+            $"CREATE DATABASE [{_databaseName}]; ALTER DATABASE [{_databaseName}] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE");
         await UpgradeAsync(_firstVersion);
     }
 

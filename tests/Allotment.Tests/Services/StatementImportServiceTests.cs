@@ -425,7 +425,7 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
             edit = otherRecords.UpdateAsync(coffee, new RecordInput { Date = new DateOnly(2027, 1, 10), Description = "Coffee by the river", Amount = -18m }, token);
             await database.WaitUntilBlockedAsync(edit, token);
             deletion = otherRecords.DeleteAsync(groceries, token);
-            await database.WaitUntilBlockedAsync(deletion, token);
+            await database.WaitUntilBlockedAsync(deletion, token, waiting: 2);
 
             edit.IsCompleted.Should().BeFalse("the edit waits for the account's row, which the reading holds");
             deletion.IsCompleted.Should().BeFalse("and so does the deletion");

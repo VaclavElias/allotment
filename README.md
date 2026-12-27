@@ -41,6 +41,7 @@ With the .NET 11 SDK and SQL Server LocalDB:
 
 ```powershell
 sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "CREATE DATABASE Allotment"
+sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "ALTER DATABASE Allotment SET READ_COMMITTED_SNAPSHOT ON"
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\001-initial.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\002-pools-and-plan.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -d Allotment -I -b -i sql\003-records.sql
@@ -50,6 +51,8 @@ dotnet run --project src/Allotment.Web --launch-profile http
 ```
 
 Then open http://localhost:5210 and choose "Sign in as the local developer".
+
+The second line makes the database read as Azure SQL does, where the option is on from the start: a read takes no lock, so it does not wait behind a change and cannot hold up one. Without it Allotment works, and two changes of one bank account's records at the same moment can end with one of them refused by SQL Server.
 
 Allotment starts from the foundation of [Mortar](https://github.com/VaclavElias/mortar), its sibling project, as a copy that goes its own way.
 
