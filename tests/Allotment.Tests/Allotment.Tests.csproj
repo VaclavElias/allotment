@@ -9,4 +9,9 @@
     <Content Include="..\..\sql\*.sql" Link="sql\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- What the sums gave and what each person was handed, written down: FiguresFile compares a test's lines with these. -->
+  <ItemGroup>
+    <None Update="Figures\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

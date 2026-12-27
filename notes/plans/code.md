@@ -2,7 +2,7 @@
 
 The second round over what is built, asked for by the maintainer on 2026-12-26 after [the look](visual.md): the code, the logic and the tables, made simpler to read and to change, with what [Mortar](https://github.com/VaclavElias/mortar) has gained since the copy. Breaking changes are welcome, in the code and in the tables. What the app does stays: the round adds no feature, and a step that changes what a page shows or a figure says so.
 
-Nothing of this is built. The maintainer answered [the questions](#open-questions) as recommended on 2026-12-26 and had the plan reviewed by another model: [the review](code-review-v1.md). It was merged here on 2026-12-27, and [what became of each of its points](#the-review-and-what-it-changed) is at the end. It changed the order of the steps and my recommendation for four of the nine answers, and it brought three new questions: the maintainer accepted all seven on 2026-12-27, and agreed that the move to `Allotment.Core` stays as step 2. The reviewer read the plan a second time, [the second review](code-review-v2.md), which was merged on 2026-12-27 as well: it would start step 1, and it made D61 and D66 more exact with cases it ran. The one question it brought, Q46, and what it changes of Q40 wait on the maintainer, and building starts when the maintainer says so.
+The maintainer answered [the questions](#open-questions) as recommended on 2026-12-26 and had the plan reviewed by another model: [the review](code-review-v1.md). It was merged here on 2026-12-27, and [what became of each of its points](#the-review-and-what-it-changed) is at the end. It changed the order of the steps and my recommendation for four of the nine answers, and it brought three new questions: the maintainer accepted all seven on 2026-12-27, and agreed that the move to `Allotment.Core` stays as step 2. The reviewer read the plan a second time, [the second review](code-review-v2.md), which was merged on 2026-12-27 as well: it would start step 1, and it made D61 and D66 more exact with cases it ran. The maintainer accepted the one question it brought, Q46, and what it changes of Q40 on 2026-12-27, and said to start: the round is being built, step by step. [Step 1](#step-1-as-built) is built and waits on review.
 
 ## What the survey found
 
@@ -63,7 +63,7 @@ Each gets a test with its mending, in the step that owns it. "Run" is a run of t
 | A record of money in whose income line is deleted, and a refund whose last plot goes, are left "not explained" (`UserData`). Money in starts as income, so such a record is counted as unexplained and no rule or offer takes it | Read | Low | 5; script `005` mends the rows there are |
 | A record typed by hand that pays a commitment keeps that line when its amount is turned from money out to money in (`RecordService.UpdateAsync`): it then fits nothing and is not open | Read and run | Low | 5; script `005` mends the rows there are |
 | An offered line that is accepted late takes a record that was explained by hand meanwhile: `ExplainByLinesAsync` asks whether the line fits, not whether the record is still open | Read | Low | 5 |
-| "Plan this" can leave a line without its records, and takes only the records that still fit without saying so | Read | Low | 5 |
+| "Plan this" can leave a line without its records, and takes only the records that still fit without saying so. Seen at step 1: one of its records was made a transfer in a second window, and the save was not refused and made that record pay the new line again, with nothing said | Read, and seen in part on the session's own build | Medium | 5 |
 | An editor's save of a record's plots takes away the parts in pools the editor does not see (`RecordService.Set`); a line's save keeps them by their weight and still moves what they come to: 30 by 1 and 1 is 15 each, and by 2 and 1 it is 20 and 10 | Read and run | None while no pool is shared, high once one is | 5 |
 | A record rule that leads to a plot of another pool is handed to a member with that plot's and that pool's names (`GetPoolRulesAsync`); an allotment rule hides the pool and leaves the plot's name | Read | None while no pool is shared, high once one is | 4 and 7 |
 | A member's months leave out what a pool the member does not see gives: a plot that is given a quarter of 100 holds nothing for the member, and 20 or 22.50 for whoever sees both pools, by the rate | Run | None while no pool is shared, high once one is | 7 |
@@ -131,7 +131,7 @@ Since 2026-12-27 the maintainer's records are in one database, in Azure SQL: the
 
 Each is left for review on its own, keeps the build without warnings and the tests passing, and raises the version's third number. A round is no milestone, so the second number stays. The order is the review's: tests first, then one page taken all the way, the Records tab, before the same is done to the others. Until step 6 every build runs on the tables as they are, and can be deployed.
 
-1. **What must hold still.** Tests and the fixture alone (D62, D65): the made-up household with its figures written down, the faults of the sums as they are, three people and what each is handed today, and the commands counted both ways (D62). The household has the cases the two reviews ran: a plot that is given to from a pool only its owner sees, at the owner's rates and at another's; a payment shared between a plot in one currency and a plot in another; a division with a part its editor may not change; and a pool that has nothing to do with a result and needs a rate nobody set. Nothing of the app changes.
+1. **What must hold still.** Tests and the fixture alone (D62, D65): the made-up household with its figures written down, the faults of the sums as they are, three people and what each is handed today, and the commands counted both ways (D62). The household has the cases the two reviews ran: a plot that is given to from a pool only its owner sees, at the owner's rates and at another's; a payment shared between a plot in one currency and a plot in another; a division with a part its editor may not change; and a pool that has nothing to do with a result and needs a rate nobody set. Nothing of the app changes. **Built, as version 0.0.35.0, and waiting on review**: [as built](#step-1-as-built).
 2. **The ground.** `Allotment.Core` and the files moved to where D50 puts them, with the folders by area and the tests' folders to match. Nothing behaves differently, and nothing else is in the step. It has the tree to itself.
 3. **Who and when.** `CurrentUser` told at the edge (D56) and one day (D57).
 4. **The Records tab, read.** Its read models: bank accounts, records with the shares the user sees, record rules with where they lead and imports (D51); `RecordQueries` (D52); the unexplained counted once and the rules read once; the tab's loads through `LatestRequest` (D58); what a member is handed, mended (D66).
@@ -151,6 +151,56 @@ A page has no test, so every step that touches one is looked at on a build of th
 
 Beside them, one check of a name: a record of one pool that is given to a plot of another, and that plot renamed in a second window; the record's row says the new name.
 
+## Step 1, as built
+
+Version 0.0.35.0, with no script, waiting on review. Tests and their fixture alone: under `src` only the version changed.
+
+- **The fixture** is Mortar's, in `tests/Allotment.Tests/Database`. `DatabaseFixture` gives a user, a member of a pool, a read-only user, services on a clock that stands (`StandingClock`), services whose commands are counted (`CommandCount`) or met by a second change (`BeforeCommand`, with `WaitUntilBlockedAsync`), and a database at an earlier version, which `AccountBalanceDayScriptTests` now uses in the place of a database it made by hand. `BeforeCommand` and the wait get their first users in step 5; the made-up rows of every table for `UpgradeTests` come with step 6.
+- **The household** is `Household`, built through the services, so what is stored is what they write. It is made at the start of 2027 and looked at in the middle of June. The owner has Everyday, in euros and nobody else's, and Together, in pounds, with an editor and a viewer. A quarter of Everyday's income goes to Holiday in Together, and Together gives to Car in Everyday. A commitment of 10.04 euros is shared by a plot of each pool. Cottage, and a record of a hardware shop, are divided between House, which the editor may change, and Car, which the editor does not see. The viewer has a rate of their own for the pound, 0.90 where the reference is 0.80, and the editor has a pool of their own, Travel, whose income in dollars has no rate.
+- **The figures** are the 21 files under `tests/Allotment.Tests/Figures`, seven for each person: the months ahead of each pool, in its currency and in the other, the months of each plot, the overview, what the records say with what the accounts hold, planned and real, and what the services hand that person of the owner's two pools. They say what the app gives today, faults included: the viewer's Holiday is given 50 pounds a month where the owner's is given 450, and the editor has no months at all. `HouseholdFiguresTests` compares; where a figure differs it writes `<name>.actual.txt` beside the binaries and says the first line that differs. A step that means to move a figure copies that file over the old one by hand and says in its handoff which figures moved and why. Nothing writes into the repository by itself.
+- **Each fault has a test that says it in words**, passes while the fault is there, and is changed by the step that mends it: those of the pure sums in `FaultsOfTheSumsTests`, with the reviews' figures, and those of what a member is handed, and of what an editor's save does to a part that is not the editor's, in `HouseholdMembersTests`.
+
+### The commands, counted both ways
+
+For a call, in `RecordsTabCommandsTests`, as the household's owner. A change that adds a command to a call or saves one changes its number there.
+
+| Call | Commands |
+|---|---|
+| The pools of the sidebar | 1 |
+| The pool; what deleting it would take; its months ahead; the summary currency | 3; 6; 7; 2 |
+| The tab bar's two badges: the unexplained, and the rules that meet | 1; 2 |
+| The Records tab on the way in: the accounts, the unexplained, the lines offered, the records that repeat | 1; 1; 2; 2 |
+| The records listed, whatever the filter | 4 |
+| The Rules tab: the rules, the rules that meet, the records each rule explained | 1; 2; 2 |
+| A note on two records; two records given to a plot | 2; 3 |
+
+For a page, from the log of the session's own build on 2026-12-27, signed in as the development user, on made-up rows of another shape than the household's: a pool with three accounts, 180 records and five rules, beside a second pool.
+
+| Action | Commands |
+|---|---|
+| A fresh visit to the Records tab, which is drawn twice, before the circuit and in it | 83 |
+| From Records to Rules; back to Records | 5; 10 |
+| A filter changed; a search term typed or changed | 4; 4 |
+| The Explain dialog opened for a record | 6 |
+| A record given to a plot, with what the page reads after it | 22 |
+| A note on two ticked records, with what the page reads after it | 21 |
+| Check 1: a fresh visit to Planned and real; a plot's figure followed to its records; Back | 101; 11; 19 |
+| Check 2: Explain opened and saved for a ticked record | 28 |
+| Check 3: what repeats shown and **Plan this** opened; **Plan this** saved | 1; 83 |
+
+What [the walk](#steps) showed, as the tab is today:
+
+1. Back returns to the same year and order, and the records found add up to the figure they were reached from.
+2. The ticks stay when a filter reads the list again and after a note, and go after **Explain**; a tick of a record that a search no longer lists goes with it. The badge stays the pool's while the list shows fewer. A search term reads the records and nothing else. A save reads everything of the tab again: of a note's 21 commands two write, and of an explanation's 22 three.
+3. **Plan this** was not refused. One of its twelve records had been made a transfer in a second window; the save added the line and its rule, took the words out of the older rule that held them, and made that record pay the line again, with nothing said in either window. Step 5 mends it (D55), and [the fault's row](#faults-seen-on-the-way) says what was seen.
+
+The check of a name, a plot of another pool renamed in a second window, was not run: it has no count, and it is first due at step 5.
+
+### What it left
+
+- A page's counts depend on its rows, and the rows of 2026-12-27 are not kept: a step that touches the tab counts the walk before its change and after it, on the same rows, and compares the two.
+- The older tests still add a member with code of their own. `DatabaseFixture.AddMemberAsync` is there for them; moving them is a tidy that no step needs.
+
 ## Open questions
 
 They continue the numbers of the look. The maintainer answered Q34 to Q42 as recommended on 2026-12-26. The review made me change what I would do for four of them, and Q43 to Q45 are new; the maintainer accepted those seven on 2026-12-27, so the third column is what is decided. The second review made Q40, Q43 and Q44 more exact and brought Q46.
@@ -163,13 +213,13 @@ They continue the numbers of the look. The maintainer answered Q34 to Q42 as rec
 | Q37 | Are the scripts made into one, as Mortar's were, once `005` has been run? | **Not in this round, changed.** Mortar's were made into one when its tables had settled; Allotment's have sharing and the rates of past days still to come, and a hosted database that would have to be told of the new first script | Changed, and accepted on 2026-12-27 |
 | Q38 | Is a change heard in the user's other windows (`ChangeRelay`) in this round? | Yes, in step 9, after the planned line's save can say "changed meanwhile". It reaches the windows of one user in one process: another member, and a second server, are sharing's work | Answered; the order is the review's |
 | Q39 | Which day is today: the server's local day, or UTC? | The server's local day, everywhere, and the zone is said outright: `App:TimeZone`, which the hosted app's configuration sets. A time zone of the user's own is an idea for when members live in two | Answered; the setting is the review's |
-| Q40 | One order for a share in another currency? | **The other order, changed**: converted and then divided, as the records do, so the parts add up to what the bank says (D61). What the bank said does not move, nor a plot's part of a payment whose plots are all in one currency. What can move by the smallest unit: what the plan says of a commitment in another currency that is shared between plots, what a Needs rule puts by for one, and, of the past, a plot's part of a payment shared between plots of two currencies and a part that is shown converted. Step 8 says which of step 1's figures did | Changed, and accepted on 2026-12-27. That a figure of the past can move is the second review's, and waits on the maintainer |
+| Q40 | One order for a share in another currency? | **The other order, changed**: converted and then divided, as the records do, so the parts add up to what the bank says (D61). What the bank said does not move, nor a plot's part of a payment whose plots are all in one currency. What can move by the smallest unit: what the plan says of a commitment in another currency that is shared between plots, what a Needs rule puts by for one, and, of the past, a plot's part of a payment shared between plots of two currencies and a part that is shown converted. Step 8 says which of step 1's figures did | Changed, and accepted on 2026-12-27, with what the second review said of the past |
 | Q41 | The other session works in the same folder. Which steps have the tree to themselves? | Steps 2, 6 and 7, which move or rewrite many files: what the other session has is committed first, and it waits until the step is reviewed and committed. The other steps share the tree if the two keep to their own files; the version and `notes/now.md` are both sessions', so each reads them again just before it leaves its work. The version stands at 0.0.34.2, so step 1 would be 0.0.35.0 | Answered; the steps are renumbered |
 | Q42 | Do the decisions move to `notes/decisions.md`, as in Mortar, with the plans of finished work deleted? | Yes, in step 11: what is decided and cannot be read from the code, with the numbers the code cites (30 files name a D or a Q) kept or the citation replaced by its reason. `foundation.md` and the built parts of `m1.md` and `m2.md` go; their open steps and [what the look left](visual.md#still-open) stay, and every link is checked before a plan goes | Answered |
 | Q43 | What does a page say of a place the user has no access to: the plot a rule leads to, the pool a commitment is of? | "Another pool", with no name and no link. Of a commitment of such a pool the user sees its name and the part of the user's own plots, as today, and not the whole; of a rule of such a pool what arrives, and not its formula | New, accepted on 2026-12-27; the formula is the second review's |
 | Q44 | Are a member's months ahead worked out over the whole plan, so that a plot holds the same for a member as for its owner? | Yes, over what they depend on: everyone who looks at a plot gets the same contributions, and at the same rates the same balance. A planning rate of one's own moves one's own months alone, as D31 says, so two people with two rates see two balances. Today a rule whose pool the member does not see is left out, and the member's plot holds less | New, accepted on 2026-12-27; the rates are the second review's |
 | Q45 | A check in a browser that runs with the tests, by a package such as bUnit or Playwright? | Not in this round: the walk written under [the steps](#steps), followed by hand at each step that touches the tab. D60 moves what a component works out to where the tests are, and a package for the rest is the maintainer's to ask for | New, accepted on 2026-12-27 |
-| Q46 | May someone who cannot change every plot of a line or a record change how it is divided? | No. Another weight moves the part of the plot that is not theirs: 30 by 1 and 1 is 15 each, and by 2 and 1 the part nobody touched is 10. Such a user changes a line's name, amount and days and a record's note, and a change of the division is refused with a sentence. Today a line's save lets the other weights change and keeps the stored one | New, from the second review; waits on the maintainer |
+| Q46 | May someone who cannot change every plot of a line or a record change how it is divided? | No. Another weight moves the part of the plot that is not theirs: 30 by 1 and 1 is 15 each, and by 2 and 1 the part nobody touched is 10. Such a user changes a line's name, amount and days and a record's note, and a change of the division is refused with a sentence. Today a line's save lets the other weights change and keeps the stored one | New, from the second review; accepted on 2026-12-27 |
 
 ## The review, and what it changed
 
@@ -210,15 +260,15 @@ They continue the numbers of the look. The maintainer answered Q34 to Q42 as rec
 
 | The second review | Here | |
 |---|---|---|
-| Start step 1, and keep the eleven steps | Taken | It waits on the maintainer's word |
+| Start step 1, and keep the eleven steps | Taken | The maintainer said to start on 2026-12-27 |
 | Mortar's infrastructure references the domain alone; keep Core free of the infrastructure and of the web project | Taken | D50 |
 | A sum gives a destination with a type, and the web project makes the link | Taken | D59 |
 | The same contributions for everyone, each at their own rates | Taken | D66, Q44 |
 | Load what a result depends on, not every pool | Taken | D66 |
 | No formula and no amount of a source the member does not see | Taken | D66, Q43 |
 | The member's correction apart from "no figure moved" | Taken | Step 7 |
-| One division for a plot's planned and real part, in its own currency | Taken | D61, Q40 and step 8. That a figure of the past can then move waits on the maintainer |
-| A weight that is kept still moves a part that is not the editor's | Taken, by refusing the division | D66 and Q46, which waits on the maintainer |
+| One division for a plot's planned and real part, in its own currency | Taken | D61, Q40 and step 8. The maintainer accepted that a figure of the past can then move |
+| A weight that is kept still moves a part that is not the editor's | Taken, by refusing the division | D66 and Q46, which the maintainer accepted |
 | Commands counted for a call and for a page apart | Taken | D62, step 1 |
 | The walk as three checks, and a renamed plot seen from another pool | Taken | Under [the steps](#steps), D54 |
 | "Plan this" asks what the user saw, not whether a record is open | Taken | D55 |
@@ -238,3 +288,5 @@ They continue the numbers of the look. The maintainer answered Q34 to Q42 as rec
 ## Checked, and not
 
 Three reviews of my own read the services, the code behind the components, and the sums with the tests, each beside Mortar; I read the scripts, the context and `Access`, and checked the reviews' main claims against the code. The counts (33 methods, 62 calls, 35 links, 27 queries) are the reviews' or a search's and are near, not exact. For the merge of 2026-12-27 a program outside the repository ran `Shares.Split`, `Projection.Run`, `Recorded.ByMonth` and `Period.Parse` on the first review's made-up figures, and those with `Recorded.OfPlot` and `RecordExplaining` on the second's. Nothing else was built or run: no service, no script, no page, and no fault that is marked "read" was reproduced.
+
+Step 1, on 2026-12-27: the build has no warnings and 604 tests pass, 41 of them new, in the session's own run. The walk through the Records tab was followed once, on the session's own build with made-up rows in a database of its own, which is dropped again, and its commands were counted from the log; the check of a renamed plot was not run. Nothing was run against the hosted database.

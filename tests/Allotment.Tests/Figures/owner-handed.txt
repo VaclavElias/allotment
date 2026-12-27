@@ -1,0 +1,113 @@
+Asked of Everyday, by somebody who is handed Everyday as its Owner, Together as its Owner
+The pool: Everyday in EUR as its Owner, with the plots Groceries, Car, Buffer
+Planned lines:
+  Car insurance: Commitment of 365.25 EUR, of this pool
+    Car: 1 of the parts, which is 365.25
+  Cottage: Commitment of 30.00 GBP, of another pool
+    Car: 1 of the parts, which is 15.00
+    House: 1 of the parts, which is 15.00
+  Salary: Income of 2000.00 EUR, of this pool
+  Streaming: Commitment of 10.04 EUR, of this pool
+    Groceries: 1 of the parts, which is 5.02
+    Holiday: 1 of the parts, which is 5.02
+Allotment rules:
+  Fixed from Everyday to Groceries of Everyday
+  Needs from Everyday to Car of Everyday
+  Target from Everyday to Buffer of Everyday
+  Percentage from Everyday to Holiday of Together
+  Fixed from Together to Car of Everyday
+Rules for records:
+  "grocer" leads to Plots: Groceries of Everyday
+Accounts:
+  Current in EUR: holds 2500.00, with 17 records
+Records, of which 1 are counted as unexplained:
+  2027-06-10 STREAMBOX -10.04: Line, the line Streaming
+    of the line, Groceries of a pool not named: 1 of the parts
+    of the line, Holiday of a pool not named: 1 of the parts
+  2027-06-05 CASH MACHINE -7.77: None
+  2027-05-25 ACME PAYROLL 2000.00: Line, the line Salary
+  2027-05-10 STREAMBOX -10.04: Line, the line Streaming
+    of the line, Groceries of a pool not named: 1 of the parts
+    of the line, Holiday of a pool not named: 1 of the parts
+  2027-05-02 A GIFT 50.00: Income
+  2027-04-25 ACME PAYROLL 2000.00: Line, the line Salary
+  2027-04-12 CORNER GROCER REFUND 12.00: Plots
+    Groceries of Everyday: 1 of the parts, which is 12.00
+  2027-04-10 STREAMBOX -10.04: Line, the line Streaming
+    of the line, Groceries of a pool not named: 1 of the parts
+    of the line, Holiday of a pool not named: 1 of the parts
+  2027-03-25 ACME PAYROLL 2000.00: Line, the line Salary
+  2027-03-10 STREAMBOX -10.04: Line, the line Streaming
+    of the line, Groceries of a pool not named: 1 of the parts
+    of the line, Holiday of a pool not named: 1 of the parts
+  2027-03-01 MOTOR COVER -365.25: Line, the line Car insurance
+    of the line, Car of a pool not named: 1 of the parts
+  2027-02-25 ACME PAYROLL 2000.00: Line, the line Salary
+  2027-02-10 STREAMBOX -10.04: Line, the line Streaming
+    of the line, Groceries of a pool not named: 1 of the parts
+    of the line, Holiday of a pool not named: 1 of the parts
+  2027-02-03 CORNER GROCER -82.30: Plots
+    Groceries of Everyday: 1 of the parts, which is -82.30
+  2027-02-01 TO JOINT -200.00: Transfer
+  2027-01-25 ACME PAYROLL 2000.00: Line, the line Salary
+  2027-01-10 STREAMBOX -10.04: Line, the line Streaming
+    of the line, Groceries of a pool not named: 1 of the parts
+    of the line, Holiday of a pool not named: 1 of the parts
+Asked of Together, by somebody who is handed Everyday as its Owner, Together as its Owner
+The pool: Together in GBP as its Owner, with the plots Holiday, House
+Planned lines:
+  Cottage: Commitment of 30.00 GBP, of this pool
+    Car: 1 of the parts, which is 15.00
+    House: 1 of the parts, which is 15.00
+  Ferry: Commitment of 120.07 EUR, of this pool
+    House: 1 of the parts, which is 120.07
+  Rent received: Income of 300.00 GBP, of this pool
+  Streaming: Commitment of 10.04 EUR, of another pool
+    Groceries: 1 of the parts, which is 5.02
+    Holiday: 1 of the parts, which is 5.02
+Allotment rules:
+  Percentage from Everyday to Holiday of Together
+  Needs from Together to House of Together
+  Fixed from Together to Holiday of Together
+  Fixed from Together to Car of Everyday
+Rules for records:
+  "cottage co" leads to Line: Cottage
+  "garage" leads to Plots: Car of Everyday
+Accounts:
+  Joint in GBP: holds 870.00, with 17 records
+  Euro card in EUR: holds -20.03, with 1 records
+Records, of which 2 are counted as unexplained:
+  2027-06-15 COTTAGE CO -30.00: Line, the line Cottage
+    of the line, Car of a pool not named: 1 of the parts
+    of the line, House of a pool not named: 1 of the parts
+  2027-06-05 TENANT 300.00: Line, the line Rent received
+  2027-06-03 GYM CLUB -25.00: None
+  2027-05-20 FERRY DEPOSIT -20.03: Plots
+    Holiday of Together: 1 of the parts, which is -20.03
+  2027-05-15 COTTAGE CO -30.00: Line, the line Cottage
+    of the line, Car of a pool not named: 1 of the parts
+    of the line, House of a pool not named: 1 of the parts
+  2027-05-05 TENANT 300.00: Line, the line Rent received
+  2027-05-03 GYM CLUB -25.00: None
+  2027-04-15 COTTAGE CO -30.00: Line, the line Cottage
+    of the line, Car of a pool not named: 1 of the parts
+    of the line, House of a pool not named: 1 of the parts
+  2027-04-08 VILLAGE GARAGE -18.40: Plots
+    Car of Everyday: 1 of the parts, which is -18.40
+  2027-04-05 TENANT 300.00: Line, the line Rent received
+  2027-03-20 HARDWARE STORE -45.01: Plots
+    Car of Everyday: 1 of the parts, which is -22.51
+    House of Together: 1 of the parts, which is -22.50
+  2027-03-15 COTTAGE CO -30.00: Line, the line Cottage
+    of the line, Car of a pool not named: 1 of the parts
+    of the line, House of a pool not named: 1 of the parts
+  2027-03-05 TENANT 300.00: Line, the line Rent received
+  2027-02-15 COTTAGE CO -30.00: Line, the line Cottage
+    of the line, Car of a pool not named: 1 of the parts
+    of the line, House of a pool not named: 1 of the parts
+  2027-02-05 TENANT 300.00: Line, the line Rent received
+  2027-02-01 FROM EVERYDAY 160.00: Transfer
+  2027-01-15 COTTAGE CO -30.00: Line, the line Cottage
+    of the line, Car of a pool not named: 1 of the parts
+    of the line, House of a pool not named: 1 of the parts
+  2027-01-05 TENANT 300.00: Line, the line Rent received

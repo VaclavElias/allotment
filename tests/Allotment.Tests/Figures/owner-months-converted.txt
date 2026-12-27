@@ -1,0 +1,316 @@
+The months of Everyday in GBP
+2027-01: income 1600.00, allotted 839.35, remainder 880.65
+  in Salary on 2027-01-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.35, given 39.35
+  Target from Everyday to Buffer: taken 80.00, given 80.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 315.98
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-01-10: 4.02
+  Car: received 64.35, spent 15.00, holds 289.35
+    Needs from Everyday to Car: taken 39.35, given 39.35
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-01-15: 15.00
+  Buffer: received 80.00, spent 0.00, holds 80.00
+    Target from Everyday to Buffer: taken 80.00, given 80.00
+2027-02: income 1600.00, allotted 839.34, remainder 1641.30
+  in Salary on 2027-02-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.34, given 39.34
+  Target from Everyday to Buffer: taken 80.00, given 80.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 631.97
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-02-10: 4.02
+  Car: received 64.34, spent 15.00, holds 338.70
+    Needs from Everyday to Car: taken 39.34, given 39.34
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-02-15: 15.00
+  Buffer: received 80.00, spent 0.00, holds 160.00
+    Target from Everyday to Buffer: taken 80.00, given 80.00
+2027-03: income 1600.00, allotted 839.35, remainder 2401.95
+  in Salary on 2027-03-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.35, given 39.35
+  Target from Everyday to Buffer: taken 80.00, given 80.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 947.95
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-03-10: 4.02
+  Car: received 64.35, spent 307.20, holds 95.85
+    Needs from Everyday to Car: taken 39.35, given 39.35
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Car insurance on 2027-03-01: 292.20
+    out Cottage on 2027-03-15: 15.00
+  Buffer: received 80.00, spent 0.00, holds 240.00
+    Target from Everyday to Buffer: taken 80.00, given 80.00
+2027-04: income 1600.00, allotted 839.35, remainder 3162.60
+  in Salary on 2027-04-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.35, given 39.35
+  Target from Everyday to Buffer: taken 80.00, given 80.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 1263.94
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-04-10: 4.02
+  Car: received 64.35, spent 15.00, holds 145.20
+    Needs from Everyday to Car: taken 39.35, given 39.35
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-04-15: 15.00
+  Buffer: received 80.00, spent 0.00, holds 320.00
+    Target from Everyday to Buffer: taken 80.00, given 80.00
+2027-05: income 1600.00, allotted 839.35, remainder 3923.25
+  in Salary on 2027-05-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.35, given 39.35
+  Target from Everyday to Buffer: taken 80.00, given 80.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 1579.92
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-05-10: 4.02
+  Car: received 64.35, spent 15.00, holds 194.55
+    Needs from Everyday to Car: taken 39.35, given 39.35
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-05-15: 15.00
+  Buffer: received 80.00, spent 0.00, holds 400.00
+    Target from Everyday to Buffer: taken 80.00, given 80.00
+2027-06: income 1600.00, allotted 839.34, remainder 4683.90
+  in Salary on 2027-06-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.34, given 39.34
+  Target from Everyday to Buffer: taken 80.00, given 80.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 1895.90
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-06-10: 4.02
+  Car: received 64.34, spent 15.00, holds 243.90
+    Needs from Everyday to Car: taken 39.34, given 39.34
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-06-15: 15.00
+  Buffer: received 80.00, spent 0.00, holds 480.00
+    Target from Everyday to Buffer: taken 80.00, given 80.00
+2027-07: income 1600.00, allotted 759.35, remainder 5524.55
+  in Salary on 2027-07-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.35, given 39.35
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 2211.89
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-07-10: 4.02
+  Car: received 64.35, spent 15.00, holds 293.25
+    Needs from Everyday to Car: taken 39.35, given 39.35
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-07-15: 15.00
+  Buffer: received 0.00, spent 0.00, holds 480.00
+2027-08: income 1600.00, allotted 759.35, remainder 6365.20
+  in Salary on 2027-08-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.35, given 39.35
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 2527.87
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-08-10: 4.02
+  Car: received 64.35, spent 15.00, holds 342.60
+    Needs from Everyday to Car: taken 39.35, given 39.35
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-08-15: 15.00
+  Buffer: received 0.00, spent 0.00, holds 480.00
+2027-09: income 1600.00, allotted 759.35, remainder 7205.85
+  in Salary on 2027-09-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.35, given 39.35
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 2843.86
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-09-10: 4.02
+  Car: received 64.35, spent 15.00, holds 391.95
+    Needs from Everyday to Car: taken 39.35, given 39.35
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-09-15: 15.00
+  Buffer: received 0.00, spent 0.00, holds 480.00
+2027-10: income 1600.00, allotted 759.34, remainder 8046.50
+  in Salary on 2027-10-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.34, given 39.34
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 3159.84
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-10-10: 4.02
+  Car: received 64.34, spent 15.00, holds 441.30
+    Needs from Everyday to Car: taken 39.34, given 39.34
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-10-15: 15.00
+  Buffer: received 0.00, spent 0.00, holds 480.00
+2027-11: income 1600.00, allotted 759.35, remainder 8887.15
+  in Salary on 2027-11-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.35, given 39.35
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 3475.82
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-11-10: 4.02
+  Car: received 64.35, spent 15.00, holds 490.65
+    Needs from Everyday to Car: taken 39.35, given 39.35
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-11-15: 15.00
+  Buffer: received 0.00, spent 0.00, holds 480.00
+2027-12: income 1600.00, allotted 759.35, remainder 9727.80
+  in Salary on 2027-12-25: 1600.00
+  Fixed from Everyday to Groceries: taken 320.00, given 320.00
+  Needs from Everyday to Car: taken 39.35, given 39.35
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00
+  Groceries: received 320.00, spent 4.02, holds 3791.81
+    Fixed from Everyday to Groceries: taken 320.00, given 320.00
+    out Streaming on 2027-12-10: 4.02
+  Car: received 64.35, spent 15.00, holds 540.00
+    Needs from Everyday to Car: taken 39.35, given 39.35
+    Fixed from Together to Car: taken 25.00, given 25.00
+    out Cottage on 2027-12-15: 15.00
+  Buffer: received 0.00, spent 0.00, holds 480.00
+The months of Together in EUR
+2027-01: income 375.00, allotted 127.51, remainder 272.49
+  in Rent received on 2027-01-05: 375.00
+  Needs from Together to House: taken 33.76, given 33.76
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 557.48
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-01-10: 5.03
+  House: received 33.76, spent 18.75, holds 15.01
+    Needs from Together to House: taken 33.76, given 33.76
+    out Cottage on 2027-01-15: 18.75
+2027-02: income 375.00, allotted 127.51, remainder 519.98
+  in Rent received on 2027-02-05: 375.00
+  Needs from Together to House: taken 33.76, given 33.76
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 1114.95
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-02-10: 5.03
+  House: received 33.76, spent 18.75, holds 30.03
+    Needs from Together to House: taken 33.76, given 33.76
+    out Cottage on 2027-02-15: 18.75
+2027-03: income 375.00, allotted 127.51, remainder 767.46
+  in Rent received on 2027-03-05: 375.00
+  Needs from Together to House: taken 33.76, given 33.76
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 1672.43
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-03-10: 5.03
+  House: received 33.76, spent 18.75, holds 45.04
+    Needs from Together to House: taken 33.76, given 33.76
+    out Cottage on 2027-03-15: 18.75
+2027-04: income 375.00, allotted 127.51, remainder 1014.95
+  in Rent received on 2027-04-05: 375.00
+  Needs from Together to House: taken 33.76, given 33.76
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 2229.90
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-04-10: 5.03
+  House: received 33.76, spent 18.75, holds 60.05
+    Needs from Together to House: taken 33.76, given 33.76
+    out Cottage on 2027-04-15: 18.75
+2027-05: income 375.00, allotted 127.50, remainder 1262.45
+  in Rent received on 2027-05-05: 375.00
+  Needs from Together to House: taken 33.75, given 33.75
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 2787.38
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-05-10: 5.03
+  House: received 33.75, spent 18.75, holds 75.05
+    Needs from Together to House: taken 33.75, given 33.75
+    out Cottage on 2027-05-15: 18.75
+2027-06: income 375.00, allotted 127.51, remainder 1509.94
+  in Rent received on 2027-06-05: 375.00
+  Needs from Together to House: taken 33.76, given 33.76
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 3344.85
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-06-10: 5.03
+  House: received 33.76, spent 18.75, holds 90.06
+    Needs from Together to House: taken 33.76, given 33.76
+    out Cottage on 2027-06-15: 18.75
+2027-07: income 375.00, allotted 127.51, remainder 1757.43
+  in Rent received on 2027-07-05: 375.00
+  Needs from Together to House: taken 33.76, given 33.76
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 3902.33
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-07-10: 5.03
+  House: received 33.76, spent 18.75, holds 105.08
+    Needs from Together to House: taken 33.76, given 33.76
+    out Cottage on 2027-07-15: 18.75
+2027-08: income 375.00, allotted 127.51, remainder 2004.91
+  in Rent received on 2027-08-05: 375.00
+  Needs from Together to House: taken 33.76, given 33.76
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 4459.80
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-08-10: 5.03
+  House: received 33.76, spent 138.83, holds 0.01
+    Needs from Together to House: taken 33.76, given 33.76
+    out Cottage on 2027-08-15: 18.75
+    out Ferry on 2027-08-20: 120.08
+2027-09: income 375.00, allotted 112.50, remainder 2267.41
+  in Rent received on 2027-09-05: 375.00
+  Needs from Together to House: taken 18.75, given 18.75
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 5017.28
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-09-10: 5.03
+  House: received 18.75, spent 18.75, holds 0.01
+    Needs from Together to House: taken 18.75, given 18.75
+    out Cottage on 2027-09-15: 18.75
+2027-10: income 375.00, allotted 112.50, remainder 2529.91
+  in Rent received on 2027-10-05: 375.00
+  Needs from Together to House: taken 18.75, given 18.75
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 5574.75
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-10-10: 5.03
+  House: received 18.75, spent 18.75, holds 0.01
+    Needs from Together to House: taken 18.75, given 18.75
+    out Cottage on 2027-10-15: 18.75
+2027-11: income 375.00, allotted 112.50, remainder 2792.41
+  in Rent received on 2027-11-05: 375.00
+  Needs from Together to House: taken 18.75, given 18.75
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 6132.23
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-11-10: 5.03
+  House: received 18.75, spent 18.75, holds 0.01
+    Needs from Together to House: taken 18.75, given 18.75
+    out Cottage on 2027-11-15: 18.75
+2027-12: income 375.00, allotted 112.50, remainder 3054.91
+  in Rent received on 2027-12-05: 375.00
+  Needs from Together to House: taken 18.75, given 18.75
+  Fixed from Together to Holiday: taken 62.50, given 62.50
+  Fixed from Together to Car: taken 31.25, given 31.25
+  Holiday: received 562.50, spent 5.03, holds 6689.70
+    Fixed from Together to Holiday: taken 62.50, given 62.50
+    Percentage from Everyday to Holiday: taken 500.00, given 500.00
+    out Streaming on 2027-12-10: 5.03
+  House: received 18.75, spent 18.75, holds 0.01
+    Needs from Together to House: taken 18.75, given 18.75
+    out Cottage on 2027-12-15: 18.75

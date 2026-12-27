@@ -8,7 +8,7 @@ namespace Allotment.Tests.Database;
 /// </summary>
 public class AccountBalanceDayScriptTests
 {
-    private const string Script = "004-account-balance-day.sql";
+    private const int Version = 4;
 
     // Three accounts at version 3: one with a record to come, one with a record of the past and one with none.
     private const string MadeUpRows = """
@@ -37,44 +37,25 @@ public class AccountBalanceDayScriptTests
     public async Task AnAccount_GoesOnHoldingWhatItHeld_SaidForTodayOrForTheDayOfItsLastRecord()
     {
         var token = TestContext.Current.CancellationToken;
-        var databaseName = $"Allotment_Test_{Guid.NewGuid():N}";
-        var master = $"{DatabaseFixture.Server};Database=master";
-        var connectionString = $"{DatabaseFixture.Server};Database={databaseName}";
-        var scripts = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "sql"), "*.sql").Order(StringComparer.Ordinal).ToList();
-        var script = scripts.Single(path => Path.GetFileName(path) == Script);
+        await using var database = await DatabaseFixture.AtVersionAsync(Version - 1);
 
-        await ExecuteAsync(master, $"CREATE DATABASE [{databaseName}]", token);
+        await database.ExecuteAsync(MadeUpRows);
+        var before = DateOnly.FromDateTime(DateTime.Now);
 
-        try
-        {
-            foreach (var earlier in scripts.TakeWhile(path => path != script))
-            {
-                await ExecuteAsync(connectionString, await File.ReadAllTextAsync(earlier, token), token);
-            }
+        await database.UpgradeAsync(Version);
 
-            await ExecuteAsync(connectionString, MadeUpRows, token);
-            var before = DateOnly.FromDateTime(DateTime.Now);
+        var accounts = await AccountsAsync(database.ConnectionString, token);
+        var today = DateOnly.FromDateTime(DateTime.Now);
 
-            await ExecuteAsync(connectionString, await File.ReadAllTextAsync(script, token), token);
+        accounts["With a record to come"].Should().Be((129.5m, new DateOnly(2099, 1, 1)));
+        accounts["With a record of the past"].Balance.Should().Be(-15m);
+        accounts["With a record of the past"].On.Should().BeOnOrAfter(before).And.BeOnOrBefore(today);
+        accounts["With no record"].Balance.Should().Be(75m);
+        accounts["With no record"].On.Should().BeOnOrAfter(before).And.BeOnOrBefore(today);
 
-            var accounts = await AccountsAsync(connectionString, token);
-            var today = DateOnly.FromDateTime(DateTime.Now);
+        var again = () => database.RunScriptAsync(Version);
 
-            accounts["With a record to come"].Should().Be((129.5m, new DateOnly(2099, 1, 1)));
-            accounts["With a record of the past"].Balance.Should().Be(-15m);
-            accounts["With a record of the past"].On.Should().BeOnOrAfter(before).And.BeOnOrBefore(today);
-            accounts["With no record"].Balance.Should().Be(75m);
-            accounts["With no record"].On.Should().BeOnOrAfter(before).And.BeOnOrBefore(today);
-
-            var again = () => ExecuteAsync(connectionString, File.ReadAllText(script), token);
-
-            (await again.Should().ThrowAsync<SqlException>()).WithMessage("*version 4 is already applied*");
-        }
-        finally
-        {
-            SqlConnection.ClearAllPools();
-            await ExecuteAsync(master, $"ALTER DATABASE [{databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{databaseName}]", CancellationToken.None);
-        }
+        (await again.Should().ThrowAsync<SqlException>()).WithMessage("*version 4 is already applied*");
     }
 
     private static async Task<Dictionary<string, (decimal Balance, DateOnly On)>> AccountsAsync(string connectionString, CancellationToken token)
@@ -93,14 +74,5 @@ public class AccountBalanceDayScriptTests
         }
 
         return accounts;
-    }
-
-    private static async Task ExecuteAsync(string connectionString, string sql, CancellationToken token)
-    {
-        await using var connection = new SqlConnection(connectionString);
-        await connection.OpenAsync(token);
-
-        await using var command = new SqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync(token);
     }
 }

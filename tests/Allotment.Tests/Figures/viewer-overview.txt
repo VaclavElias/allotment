@@ -1,0 +1,29 @@
+All pools together in GBP
+2027-01: income 300.00, allotted 78.51, spent 19.52, remainder 241.49, in plots 58.99
+2027-02: income 300.00, allotted 78.51, spent 19.52, remainder 462.98, in plots 117.98
+2027-03: income 300.00, allotted 78.51, spent 19.52, remainder 684.47, in plots 176.97
+2027-04: income 300.00, allotted 78.51, spent 19.52, remainder 905.96, in plots 235.96
+2027-05: income 300.00, allotted 78.50, spent 19.52, remainder 1127.46, in plots 294.94
+2027-06: income 300.00, allotted 78.51, spent 19.52, remainder 1348.95, in plots 353.93
+2027-07: income 300.00, allotted 78.51, spent 19.52, remainder 1570.44, in plots 412.92
+2027-08: income 300.00, allotted 78.51, spent 127.58, remainder 1791.93, in plots 363.85
+2027-09: income 300.00, allotted 65.00, spent 19.52, remainder 2026.93, in plots 409.33
+2027-10: income 300.00, allotted 65.00, spent 19.52, remainder 2261.93, in plots 454.81
+2027-11: income 300.00, allotted 65.00, spent 19.52, remainder 2496.93, in plots 500.29
+2027-12: income 300.00, allotted 65.00, spent 19.52, remainder 2731.93, in plots 545.77
+Together in its first month: income 300.00, allotted 78.51, spent 19.52, remainder 241.49, in plots 58.99; in GBP: income 300.00, allotted 78.51, spent 19.52, remainder 241.49, in plots 58.99
+  2027-01: income 300.00, allotted 78.51, spent 19.52, remainder 241.49, in plots 58.99
+  2027-02: income 300.00, allotted 78.51, spent 19.52, remainder 462.98, in plots 117.98
+  2027-03: income 300.00, allotted 78.51, spent 19.52, remainder 684.47, in plots 176.97
+  2027-04: income 300.00, allotted 78.51, spent 19.52, remainder 905.96, in plots 235.96
+  2027-05: income 300.00, allotted 78.50, spent 19.52, remainder 1127.46, in plots 294.94
+  2027-06: income 300.00, allotted 78.51, spent 19.52, remainder 1348.95, in plots 353.93
+  2027-07: income 300.00, allotted 78.51, spent 19.52, remainder 1570.44, in plots 412.92
+  2027-08: income 300.00, allotted 78.51, spent 127.58, remainder 1791.93, in plots 363.85
+  2027-09: income 300.00, allotted 65.00, spent 19.52, remainder 2026.93, in plots 409.33
+  2027-10: income 300.00, allotted 65.00, spent 19.52, remainder 2261.93, in plots 454.81
+  2027-11: income 300.00, allotted 65.00, spent 19.52, remainder 2496.93, in plots 500.29
+  2027-12: income 300.00, allotted 65.00, spent 19.52, remainder 2731.93, in plots 545.77
+At the start of 2027-06 Together has 1127.46 unallotted
+  Holiday holds 227.40
+  House holds 67.54

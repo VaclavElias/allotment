@@ -1,0 +1,193 @@
+The months of the plot Groceries
+2027-01: received 400.00, spent 5.02, holds 394.98
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-01-10: 5.02
+2027-02: received 400.00, spent 5.02, holds 789.96
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-02-10: 5.02
+2027-03: received 400.00, spent 5.02, holds 1184.94
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-03-10: 5.02
+2027-04: received 400.00, spent 5.02, holds 1579.92
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-04-10: 5.02
+2027-05: received 400.00, spent 5.02, holds 1974.90
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-05-10: 5.02
+2027-06: received 400.00, spent 5.02, holds 2369.88
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-06-10: 5.02
+2027-07: received 400.00, spent 5.02, holds 2764.86
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-07-10: 5.02
+2027-08: received 400.00, spent 5.02, holds 3159.84
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-08-10: 5.02
+2027-09: received 400.00, spent 5.02, holds 3554.82
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-09-10: 5.02
+2027-10: received 400.00, spent 5.02, holds 3949.80
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-10-10: 5.02
+2027-11: received 400.00, spent 5.02, holds 4344.78
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-11-10: 5.02
+2027-12: received 400.00, spent 5.02, holds 4739.76
+  Fixed from Everyday to Groceries: taken 400.00, given 400.00
+  out Streaming on 2027-12-10: 5.02
+The months of the plot Car
+2027-01: received 80.44, spent 18.75, holds 361.69
+  Needs from Everyday to Car: taken 49.19, given 49.19
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-01-15: 18.75
+2027-02: received 80.43, spent 18.75, holds 423.37
+  Needs from Everyday to Car: taken 49.18, given 49.18
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-02-15: 18.75
+2027-03: received 80.44, spent 384.00, holds 119.81
+  Needs from Everyday to Car: taken 49.19, given 49.19
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Car insurance on 2027-03-01: 365.25
+  out Cottage on 2027-03-15: 18.75
+2027-04: received 80.44, spent 18.75, holds 181.50
+  Needs from Everyday to Car: taken 49.19, given 49.19
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-04-15: 18.75
+2027-05: received 80.44, spent 18.75, holds 243.19
+  Needs from Everyday to Car: taken 49.19, given 49.19
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-05-15: 18.75
+2027-06: received 80.43, spent 18.75, holds 304.87
+  Needs from Everyday to Car: taken 49.18, given 49.18
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-06-15: 18.75
+2027-07: received 80.44, spent 18.75, holds 366.56
+  Needs from Everyday to Car: taken 49.19, given 49.19
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-07-15: 18.75
+2027-08: received 80.44, spent 18.75, holds 428.25
+  Needs from Everyday to Car: taken 49.19, given 49.19
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-08-15: 18.75
+2027-09: received 80.44, spent 18.75, holds 489.94
+  Needs from Everyday to Car: taken 49.19, given 49.19
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-09-15: 18.75
+2027-10: received 80.43, spent 18.75, holds 551.62
+  Needs from Everyday to Car: taken 49.18, given 49.18
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-10-15: 18.75
+2027-11: received 80.44, spent 18.75, holds 613.31
+  Needs from Everyday to Car: taken 49.19, given 49.19
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-11-15: 18.75
+2027-12: received 80.44, spent 18.75, holds 675.00
+  Needs from Everyday to Car: taken 49.19, given 49.19
+  Fixed from Together to Car: taken 25.00, given 31.25
+  out Cottage on 2027-12-15: 18.75
+The months of the plot Buffer
+2027-01: received 100.00, spent 0.00, holds 100.00
+  Target from Everyday to Buffer: taken 100.00, given 100.00
+2027-02: received 100.00, spent 0.00, holds 200.00
+  Target from Everyday to Buffer: taken 100.00, given 100.00
+2027-03: received 100.00, spent 0.00, holds 300.00
+  Target from Everyday to Buffer: taken 100.00, given 100.00
+2027-04: received 100.00, spent 0.00, holds 400.00
+  Target from Everyday to Buffer: taken 100.00, given 100.00
+2027-05: received 100.00, spent 0.00, holds 500.00
+  Target from Everyday to Buffer: taken 100.00, given 100.00
+2027-06: received 100.00, spent 0.00, holds 600.00
+  Target from Everyday to Buffer: taken 100.00, given 100.00
+2027-07: received 0.00, spent 0.00, holds 600.00
+2027-08: received 0.00, spent 0.00, holds 600.00
+2027-09: received 0.00, spent 0.00, holds 600.00
+2027-10: received 0.00, spent 0.00, holds 600.00
+2027-11: received 0.00, spent 0.00, holds 600.00
+2027-12: received 0.00, spent 0.00, holds 600.00
+The months of the plot Holiday
+2027-01: received 450.00, spent 4.02, holds 445.98
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-01-10: 4.02
+2027-02: received 450.00, spent 4.02, holds 891.96
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-02-10: 4.02
+2027-03: received 450.00, spent 4.02, holds 1337.94
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-03-10: 4.02
+2027-04: received 450.00, spent 4.02, holds 1783.92
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-04-10: 4.02
+2027-05: received 450.00, spent 4.02, holds 2229.90
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-05-10: 4.02
+2027-06: received 450.00, spent 4.02, holds 2675.88
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-06-10: 4.02
+2027-07: received 450.00, spent 4.02, holds 3121.86
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-07-10: 4.02
+2027-08: received 450.00, spent 4.02, holds 3567.84
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-08-10: 4.02
+2027-09: received 450.00, spent 4.02, holds 4013.82
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-09-10: 4.02
+2027-10: received 450.00, spent 4.02, holds 4459.80
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-10-10: 4.02
+2027-11: received 450.00, spent 4.02, holds 4905.78
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-11-10: 4.02
+2027-12: received 450.00, spent 4.02, holds 5351.76
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 500.00, given 400.00
+  out Streaming on 2027-12-10: 4.02
+The months of the plot House
+2027-01: received 27.01, spent 15.00, holds 12.01
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-01-15: 15.00
+2027-02: received 27.01, spent 15.00, holds 24.02
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-02-15: 15.00
+2027-03: received 27.01, spent 15.00, holds 36.03
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-03-15: 15.00
+2027-04: received 27.01, spent 15.00, holds 48.04
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-04-15: 15.00
+2027-05: received 27.00, spent 15.00, holds 60.04
+  Needs from Together to House: taken 27.00, given 27.00
+  out Cottage on 2027-05-15: 15.00
+2027-06: received 27.01, spent 15.00, holds 72.05
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-06-15: 15.00
+2027-07: received 27.01, spent 15.00, holds 84.06
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-07-15: 15.00
+2027-08: received 27.01, spent 111.06, holds 0.01
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-08-15: 15.00
+  out Ferry on 2027-08-20: 96.06
+2027-09: received 15.00, spent 15.00, holds 0.01
+  Needs from Together to House: taken 15.00, given 15.00
+  out Cottage on 2027-09-15: 15.00
+2027-10: received 15.00, spent 15.00, holds 0.01
+  Needs from Together to House: taken 15.00, given 15.00
+  out Cottage on 2027-10-15: 15.00
+2027-11: received 15.00, spent 15.00, holds 0.01
+  Needs from Together to House: taken 15.00, given 15.00
+  out Cottage on 2027-11-15: 15.00
+2027-12: received 15.00, spent 15.00, holds 0.01
+  Needs from Together to House: taken 15.00, given 15.00
+  out Cottage on 2027-12-15: 15.00

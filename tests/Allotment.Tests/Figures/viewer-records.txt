@@ -1,0 +1,96 @@
+What the records of Together say in GBP, converted from EUR
+It has records from 2027-01 to 2027-06, and names the incomes Rent received and the plots Holiday, House
+2027-01: came in 300.00, went out 30.00, moved 0.00, change 270.00, with 2 records, 0 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
+  in Rent received: 300.00
+  Car: 15.00
+  House: 15.00
+2027-02: came in 300.00, went out 30.00, moved 160.00, change 430.00, with 3 records, 0 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 160.00 and out 0.00
+  in Rent received: 300.00
+  Car: 15.00
+  House: 15.00
+2027-03: came in 300.00, went out 75.01, moved 0.00, change 224.99, with 3 records, 0 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
+  in Rent received: 300.00
+  Car: 37.51
+  House: 37.50
+2027-04: came in 300.00, went out 48.40, moved 0.00, change 251.60, with 3 records, 0 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
+  in Rent received: 300.00
+  Car: 33.40
+  House: 15.00
+2027-05: came in 300.00, went out 73.03, moved 0.00, change 226.97, with 4 records, 1 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 25.00, transferred in 0.00 and out 0.00
+  in Rent received: 300.00
+  Car: 15.00
+  Holiday: 18.03
+  House: 15.00
+2027-06: came in 300.00, went out 55.00, moved 0.00, change 245.00, with 3 records, 1 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 25.00, transferred in 0.00 and out 0.00
+  in Rent received: 300.00
+  Car: 15.00
+  House: 15.00
+All of them: came in 1800.00, went out 311.44, moved 160.00, change 1648.56, with 18 records, 2 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 50.00, transferred in 160.00 and out 0.00
+  in Rent received: 1800.00
+  Car: 130.91
+  Holiday: 18.03
+  House: 112.50
+What the records of Together say in EUR, converted from GBP
+It has records from 2027-01 to 2027-06, and names the incomes Rent received and the plots Holiday, House
+2027-01: came in 333.33, went out 33.33, moved 0.00, change 300.00, with 2 records, 0 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
+  in Rent received: 333.33
+  Car: 16.67
+  House: 16.66
+2027-02: came in 333.33, went out 33.33, moved 177.78, change 477.78, with 3 records, 0 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 177.78 and out 0.00
+  in Rent received: 333.33
+  Car: 16.67
+  House: 16.66
+2027-03: came in 333.33, went out 83.34, moved 0.00, change 249.99, with 3 records, 0 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
+  in Rent received: 333.33
+  Car: 41.68
+  House: 41.66
+2027-04: came in 333.33, went out 53.77, moved 0.00, change 279.56, with 3 records, 0 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
+  in Rent received: 333.33
+  Car: 37.11
+  House: 16.66
+2027-05: came in 333.33, went out 81.14, moved 0.00, change 252.19, with 4 records, 1 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 27.78, transferred in 0.00 and out 0.00
+  in Rent received: 333.33
+  Car: 16.67
+  Holiday: 20.03
+  House: 16.66
+2027-06: came in 333.33, went out 61.11, moved 0.00, change 272.22, with 3 records, 1 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 27.78, transferred in 0.00 and out 0.00
+  in Rent received: 333.33
+  Car: 16.67
+  House: 16.66
+All of them: came in 1999.98, went out 346.02, moved 177.78, change 1831.74, with 18 records, 2 of them unexplained
+  other income 0.00, no plot 0.00, unexplained in 0.00 and out 55.56, transferred in 177.78 and out 0.00
+  in Rent received: 1999.98
+  Car: 145.47
+  Holiday: 20.03
+  House: 124.96
+On 2027-06-15 the 2 accounts of Together hold 851.97 GBP, converted from EUR
+  Joint holds 870.00 GBP, with 17 records, the last on 2027-06-15
+  Euro card holds -20.03 EUR, with 1 records, the last on 2027-05-20
+What the records say of the plot Holiday in GBP, with records from 2027-05 to 2027-05
+2027-05: other than its lines 18.03
+What the records say of the plot House in GBP, with records from 2027-01 to 2027-06
+2027-01: other than its lines 0.00
+  Cottage: 15.00
+2027-02: other than its lines 0.00
+  Cottage: 15.00
+2027-03: other than its lines 22.50
+  Cottage: 15.00
+2027-04: other than its lines 0.00
+  Cottage: 15.00
+2027-05: other than its lines 0.00
+  Cottage: 15.00
+2027-06: other than its lines 0.00
+  Cottage: 15.00

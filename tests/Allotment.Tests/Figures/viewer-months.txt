@@ -1,0 +1,122 @@
+The months of Together in GBP
+2027-01: income 300.00, allotted 78.51, remainder 241.49
+  in Rent received on 2027-01-05: 300.00
+  Needs from Together to House: taken 28.51, given 28.51
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 45.48
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-01-10: 4.52
+  House: received 28.51, spent 15.00, holds 13.51
+    Needs from Together to House: taken 28.51, given 28.51
+    out Cottage on 2027-01-15: 15.00
+2027-02: income 300.00, allotted 78.51, remainder 462.98
+  in Rent received on 2027-02-05: 300.00
+  Needs from Together to House: taken 28.51, given 28.51
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 90.96
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-02-10: 4.52
+  House: received 28.51, spent 15.00, holds 27.02
+    Needs from Together to House: taken 28.51, given 28.51
+    out Cottage on 2027-02-15: 15.00
+2027-03: income 300.00, allotted 78.51, remainder 684.47
+  in Rent received on 2027-03-05: 300.00
+  Needs from Together to House: taken 28.51, given 28.51
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 136.44
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-03-10: 4.52
+  House: received 28.51, spent 15.00, holds 40.53
+    Needs from Together to House: taken 28.51, given 28.51
+    out Cottage on 2027-03-15: 15.00
+2027-04: income 300.00, allotted 78.51, remainder 905.96
+  in Rent received on 2027-04-05: 300.00
+  Needs from Together to House: taken 28.51, given 28.51
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 181.92
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-04-10: 4.52
+  House: received 28.51, spent 15.00, holds 54.04
+    Needs from Together to House: taken 28.51, given 28.51
+    out Cottage on 2027-04-15: 15.00
+2027-05: income 300.00, allotted 78.50, remainder 1127.46
+  in Rent received on 2027-05-05: 300.00
+  Needs from Together to House: taken 28.50, given 28.50
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 227.40
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-05-10: 4.52
+  House: received 28.50, spent 15.00, holds 67.54
+    Needs from Together to House: taken 28.50, given 28.50
+    out Cottage on 2027-05-15: 15.00
+2027-06: income 300.00, allotted 78.51, remainder 1348.95
+  in Rent received on 2027-06-05: 300.00
+  Needs from Together to House: taken 28.51, given 28.51
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 272.88
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-06-10: 4.52
+  House: received 28.51, spent 15.00, holds 81.05
+    Needs from Together to House: taken 28.51, given 28.51
+    out Cottage on 2027-06-15: 15.00
+2027-07: income 300.00, allotted 78.51, remainder 1570.44
+  in Rent received on 2027-07-05: 300.00
+  Needs from Together to House: taken 28.51, given 28.51
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 318.36
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-07-10: 4.52
+  House: received 28.51, spent 15.00, holds 94.56
+    Needs from Together to House: taken 28.51, given 28.51
+    out Cottage on 2027-07-15: 15.00
+2027-08: income 300.00, allotted 78.51, remainder 1791.93
+  in Rent received on 2027-08-05: 300.00
+  Needs from Together to House: taken 28.51, given 28.51
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 363.84
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-08-10: 4.52
+  House: received 28.51, spent 123.06, holds 0.01
+    Needs from Together to House: taken 28.51, given 28.51
+    out Cottage on 2027-08-15: 15.00
+    out Ferry on 2027-08-20: 108.06
+2027-09: income 300.00, allotted 65.00, remainder 2026.93
+  in Rent received on 2027-09-05: 300.00
+  Needs from Together to House: taken 15.00, given 15.00
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 409.32
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-09-10: 4.52
+  House: received 15.00, spent 15.00, holds 0.01
+    Needs from Together to House: taken 15.00, given 15.00
+    out Cottage on 2027-09-15: 15.00
+2027-10: income 300.00, allotted 65.00, remainder 2261.93
+  in Rent received on 2027-10-05: 300.00
+  Needs from Together to House: taken 15.00, given 15.00
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 454.80
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-10-10: 4.52
+  House: received 15.00, spent 15.00, holds 0.01
+    Needs from Together to House: taken 15.00, given 15.00
+    out Cottage on 2027-10-15: 15.00
+2027-11: income 300.00, allotted 65.00, remainder 2496.93
+  in Rent received on 2027-11-05: 300.00
+  Needs from Together to House: taken 15.00, given 15.00
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 500.28
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-11-10: 4.52
+  House: received 15.00, spent 15.00, holds 0.01
+    Needs from Together to House: taken 15.00, given 15.00
+    out Cottage on 2027-11-15: 15.00
+2027-12: income 300.00, allotted 65.00, remainder 2731.93
+  in Rent received on 2027-12-05: 300.00
+  Needs from Together to House: taken 15.00, given 15.00
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Holiday: received 50.00, spent 4.52, holds 545.76
+    Fixed from Together to Holiday: taken 50.00, given 50.00
+    out Streaming on 2027-12-10: 4.52
+  House: received 15.00, spent 15.00, holds 0.01
+    Needs from Together to House: taken 15.00, given 15.00
+    out Cottage on 2027-12-15: 15.00

@@ -1,0 +1,46 @@
+All pools together in EUR
+2027-01: income 2375.00, allotted 1176.70, spent 47.55, remainder 1373.30, in plots 1429.16
+2027-02: income 2375.00, allotted 1176.69, spent 47.55, remainder 2571.61, in plots 2558.31
+2027-03: income 2375.00, allotted 1176.70, spent 412.80, remainder 3769.90, in plots 3322.21
+2027-04: income 2375.00, allotted 1176.70, spent 47.55, remainder 4968.20, in plots 4451.37
+2027-05: income 2375.00, allotted 1176.69, spent 47.55, remainder 6166.51, in plots 5580.52
+2027-06: income 2375.00, allotted 1176.69, spent 47.55, remainder 7364.82, in plots 6709.66
+2027-07: income 2375.00, allotted 1076.70, spent 47.55, remainder 8663.12, in plots 7738.82
+2027-08: income 2375.00, allotted 1076.70, spent 167.62, remainder 9961.41, in plots 8647.90
+2027-09: income 2375.00, allotted 1061.69, spent 47.55, remainder 11274.72, in plots 9662.05
+2027-10: income 2375.00, allotted 1061.68, spent 47.55, remainder 12588.04, in plots 10676.18
+2027-11: income 2375.00, allotted 1061.69, spent 47.55, remainder 13901.35, in plots 11690.33
+2027-12: income 2375.00, allotted 1061.69, spent 47.55, remainder 15214.66, in plots 12704.47
+Everyday in its first month: income 2000.00, allotted 1049.19, spent 23.77, remainder 1100.81, in plots 856.67; in EUR: income 2000.00, allotted 1049.19, spent 23.77, remainder 1100.81, in plots 856.67
+  2027-01: income 2000.00, allotted 1049.19, spent 23.77, remainder 1100.81, in plots 856.67
+  2027-02: income 2000.00, allotted 1049.18, spent 23.77, remainder 2051.63, in plots 1413.33
+  2027-03: income 2000.00, allotted 1049.19, spent 389.02, remainder 3002.44, in plots 1604.75
+  2027-04: income 2000.00, allotted 1049.19, spent 23.77, remainder 3953.25, in plots 2161.42
+  2027-05: income 2000.00, allotted 1049.19, spent 23.77, remainder 4904.06, in plots 2718.09
+  2027-06: income 2000.00, allotted 1049.18, spent 23.77, remainder 5854.88, in plots 3274.75
+  2027-07: income 2000.00, allotted 949.19, spent 23.77, remainder 6905.69, in plots 3731.42
+  2027-08: income 2000.00, allotted 949.19, spent 23.77, remainder 7956.50, in plots 4188.09
+  2027-09: income 2000.00, allotted 949.19, spent 23.77, remainder 9007.31, in plots 4644.76
+  2027-10: income 2000.00, allotted 949.18, spent 23.77, remainder 10058.13, in plots 5101.42
+  2027-11: income 2000.00, allotted 949.19, spent 23.77, remainder 11108.94, in plots 5558.09
+  2027-12: income 2000.00, allotted 949.19, spent 23.77, remainder 12159.75, in plots 6014.76
+Together in its first month: income 300.00, allotted 102.01, spent 19.02, remainder 217.99, in plots 457.99; in EUR: income 375.00, allotted 127.51, spent 23.78, remainder 272.49, in plots 572.49
+  2027-01: income 300.00, allotted 102.01, spent 19.02, remainder 217.99, in plots 457.99
+  2027-02: income 300.00, allotted 102.01, spent 19.02, remainder 415.98, in plots 915.98
+  2027-03: income 300.00, allotted 102.01, spent 19.02, remainder 613.97, in plots 1373.97
+  2027-04: income 300.00, allotted 102.01, spent 19.02, remainder 811.96, in plots 1831.96
+  2027-05: income 300.00, allotted 102.00, spent 19.02, remainder 1009.96, in plots 2289.94
+  2027-06: income 300.00, allotted 102.01, spent 19.02, remainder 1207.95, in plots 2747.93
+  2027-07: income 300.00, allotted 102.01, spent 19.02, remainder 1405.94, in plots 3205.92
+  2027-08: income 300.00, allotted 102.01, spent 115.08, remainder 1603.93, in plots 3567.85
+  2027-09: income 300.00, allotted 90.00, spent 19.02, remainder 1813.93, in plots 4013.83
+  2027-10: income 300.00, allotted 90.00, spent 19.02, remainder 2023.93, in plots 4459.81
+  2027-11: income 300.00, allotted 90.00, spent 19.02, remainder 2233.93, in plots 4905.79
+  2027-12: income 300.00, allotted 90.00, spent 19.02, remainder 2443.93, in plots 5351.77
+At the start of 2027-06 Everyday has 4904.06 unallotted
+  Groceries holds 1974.90
+  Car holds 243.19
+  Buffer holds 500.00
+At the start of 2027-06 Together has 1009.96 unallotted
+  Holiday holds 2229.90
+  House holds 60.04
