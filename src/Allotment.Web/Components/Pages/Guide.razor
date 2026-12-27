@@ -166,7 +166,7 @@
             <li><strong>One pool pays into another:</strong> in the pool the money comes from, Freelance, press <strong>New allotment</strong> on the <strong>Allotments</strong> tab. The list of plots has the plots of your other pools too, as "Home: Food". Pick one and choose <strong>An amount each month</strong>, 400.</li>
             <li><strong>Two currencies:</strong> where the two pools keep different currencies, the allotment's row shows the amount in both: what Freelance takes, and under it in brackets what Home is given at the rate in use. The plot's page has the same under <strong>Comes in</strong>, and the <strong>Flow</strong> tab beside the band.</li>
             <li><strong>One pool covers a plot of another whatever it costs:</strong> the same, with <strong>What its commitments need</strong>. A plot takes one such rule, so Home then has none of its own for that plot.</li>
-            <li><strong>One bill out of two pools:</strong> in the commitment's dialog, <strong>Goes out of</strong> offers the plots of your other pools as well. Choose "Bills" and "Freelance: Office", and type the parts.</li>
+            <li><strong>One bill out of two pools:</strong> in the commitment's dialog, <strong>Goes out of</strong> offers the plots of your other pools as well. Choose "Bills" and "Freelance: Office", and type the parts. Where the two pools keep different currencies, the parts divide the bill in its own currency, and each plot's share goes out of it in its pool's currency, at the rate in use: the plot's page says the same share for the plan and for the records.</li>
         </ul>
 
         <p class="mb-3"><strong>What it does:</strong> money always goes to a plot, never to another pool's remainder. For money that should simply arrive in the other pool, give that pool a plot for it, "From freelance" or "Buffer".</p>
@@ -176,7 +176,7 @@
     <GuideSection Id="@_currency.Id" Title="@_currency.Title" When="@_currency.When">
         <ul class="vstack gap-2 ps-6 mb-3">
             <li><strong>A whole pool in another currency:</strong> a flat that is let abroad is a pool of its own, "Flat abroad", created with GBP as its currency. Its plots and what it starts with are in pounds.</li>
-            <li><strong>One line in another currency:</strong> in the dialog of an income or a commitment, pick the <strong>Currency</strong> beside the amount. An invoice of 300 USD comes into a pool in euros as what it is worth in euros.</li>
+            <li><strong>One line in another currency:</strong> in the dialog of an income or a commitment, pick the <strong>Currency</strong> beside the amount. An invoice of 300 USD comes into a pool in euros as what it is worth in euros, and a bill of 120 USD goes out of its plot as what it is worth in euros, which is also what the plot puts by for it.</li>
             <li><strong>The rate:</strong> open <strong>Rates</strong> in the sidebar. Every currency your plan uses besides the euro is there, with the European Central Bank's latest rate and its day. The rates are fetched once a day, and when the bank cannot be reached the last rate it gave stands: its day says how old it is.</li>
             <li><strong>A rate of your own:</strong> open the menu at the end of the currency's row, press <strong>Set a planning rate</strong> and type how much of the currency one euro buys, 0.9 for the pound. <strong>Clear the planning rate</strong>, in the same menu, goes back to the bank's.</li>
         </ul>
@@ -192,7 +192,7 @@
             <li><strong>One pool in that currency:</strong> on the page of a pool in another currency, the <strong>Months</strong> and <strong>Flow</strong> tabs have a switch after the tabs, where the pool's currency stands, <strong>GBP</strong> and <strong>EUR</strong> for the flat abroad. The second shows the months and the drawing in the currency of the totals, and the first goes back. The switch has these two and no other, and a pool in the currency of the totals has none: with a first pool in euros and a second in yen, the second has <strong>JPY</strong> and <strong>EUR</strong> and the first has no switch.</li>
         </ul>
 
-        <p class="mb-3"><strong>What it does:</strong> nothing is stored in another currency. The total and the switch convert what the plan works out, at the rates of the <strong>Rates</strong> page, each amount on its own, so a sum of converted amounts can be 0.01 off. A pool's plots, lines and allotments stay in the currency they were typed in.</p>
+        <p class="mb-3"><strong>What it does:</strong> nothing is stored in another currency. The total and the switch convert what the plan works out and what the records say, at the rates of the <strong>Rates</strong> page, each amount on its own and rounded on its own, so a sum can differ a little from its parts added up, or from what it is in the pool's currency at that rate. A pool's plots, lines and allotments stay in the currency they were typed in.</p>
         <p class="mb-0"><strong>Money between pools</strong> is counted once: it leaves what the first pool has not allotted and arrives in a plot of the second, so the total of what is held does not change with it. A pool whose plan starts later has no amounts until it does.</p>
     </GuideSection>
 

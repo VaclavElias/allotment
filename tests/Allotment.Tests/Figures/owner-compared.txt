@@ -86,38 +86,38 @@ So far, of the months with a plan: came in 12000.00 planned and 10050.00 real, w
   Buffer: 0.00 planned and 0.00 real
 Planned and real of Everyday for 2027 in GBP, looked at in 2027-06
 It names the incomes Salary
-2027-01: came in 1600.00 planned and 1600.00 real, went out 19.02 planned and 8.03 real, left 1580.98 planned and 1591.97 real
-  other income 0.00, elsewhere 4.01, unexplained 0.00, moved 0.00
+2027-01: came in 1600.00 planned and 1600.00 real, went out 19.02 planned and 8.04 real, left 1580.98 planned and 1591.96 real
+  other income 0.00, elsewhere 4.02, unexplained 0.00, moved 0.00
   in Salary: 1600.00 planned and 1600.00 real
   Groceries: 4.02 planned and 4.02 real
   Car: 15.00 planned and 0.00 real
   Buffer: 0.00 planned and 0.00 real
-2027-02: came in 1600.00 planned and 1600.00 real, went out 19.02 planned and 73.87 real, left 1580.98 planned and 1526.13 real
-  other income 0.00, elsewhere 4.01, unexplained 0.00, moved -160.00
+2027-02: came in 1600.00 planned and 1600.00 real, went out 19.02 planned and 73.88 real, left 1580.98 planned and 1526.12 real
+  other income 0.00, elsewhere 4.02, unexplained 0.00, moved -160.00
   in Salary: 1600.00 planned and 1600.00 real
   Groceries: 4.02 planned and 69.86 real
   Car: 15.00 planned and 0.00 real
   Buffer: 0.00 planned and 0.00 real
-2027-03: came in 1600.00 planned and 1600.00 real, went out 311.22 planned and 300.23 real, left 1288.78 planned and 1299.77 real
-  other income 0.00, elsewhere 4.01, unexplained 0.00, moved 0.00
+2027-03: came in 1600.00 planned and 1600.00 real, went out 311.22 planned and 300.24 real, left 1288.78 planned and 1299.76 real
+  other income 0.00, elsewhere 4.02, unexplained 0.00, moved 0.00
   in Salary: 1600.00 planned and 1600.00 real
   Groceries: 4.02 planned and 4.02 real
   Car: 307.20 planned and 292.20 real
   Buffer: 0.00 planned and 0.00 real
-2027-04: came in 1600.00 planned and 1600.00 real, went out 19.02 planned and -1.57 real, left 1580.98 planned and 1601.57 real
-  other income 0.00, elsewhere 4.01, unexplained 0.00, moved 0.00
+2027-04: came in 1600.00 planned and 1600.00 real, went out 19.02 planned and -1.56 real, left 1580.98 planned and 1601.56 real
+  other income 0.00, elsewhere 4.02, unexplained 0.00, moved 0.00
   in Salary: 1600.00 planned and 1600.00 real
   Groceries: 4.02 planned and -5.58 real
   Car: 15.00 planned and 0.00 real
   Buffer: 0.00 planned and 0.00 real
-2027-05: came in 1600.00 planned and 1640.00 real, went out 19.02 planned and 8.03 real, left 1580.98 planned and 1631.97 real
-  other income 40.00, elsewhere 4.01, unexplained 0.00, moved 0.00
+2027-05: came in 1600.00 planned and 1640.00 real, went out 19.02 planned and 8.04 real, left 1580.98 planned and 1631.96 real
+  other income 40.00, elsewhere 4.02, unexplained 0.00, moved 0.00
   in Salary: 1600.00 planned and 1600.00 real
   Groceries: 4.02 planned and 4.02 real
   Car: 15.00 planned and 0.00 real
   Buffer: 0.00 planned and 0.00 real
-2027-06: came in 1600.00 planned and 0.00 real, went out 19.02 planned and 14.25 real, left 1580.98 planned and -14.25 real
-  other income 0.00, elsewhere 4.01, unexplained 6.22, moved 0.00
+2027-06: came in 1600.00 planned and 0.00 real, went out 19.02 planned and 14.26 real, left 1580.98 planned and -14.26 real
+  other income 0.00, elsewhere 4.02, unexplained 6.22, moved 0.00
   in Salary: 1600.00 planned and 0.00 real
   Groceries: 4.02 planned and 4.02 real
   Car: 15.00 planned and 0.00 real
@@ -158,14 +158,14 @@ It names the incomes Salary
   Groceries: 4.02 planned and 0.00 real
   Car: 15.00 planned and 0.00 real
   Buffer: 0.00 planned and 0.00 real
-So far: came in 9600.00 planned and 8040.00 real, went out 406.32 planned and 402.84 real, left 9193.68 planned and 7637.16 real
-  other income 40.00, elsewhere 24.06, unexplained 6.22, moved -160.00
+So far: came in 9600.00 planned and 8040.00 real, went out 406.32 planned and 402.90 real, left 9193.68 planned and 7637.10 real
+  other income 40.00, elsewhere 24.12, unexplained 6.22, moved -160.00
   in Salary: 9600.00 planned and 8000.00 real
   Groceries: 24.12 planned and 80.36 real
   Car: 382.20 planned and 292.20 real
   Buffer: 0.00 planned and 0.00 real
-So far, of the months with a plan: came in 9600.00 planned and 8040.00 real, went out 406.32 planned and 402.84 real, left 9193.68 planned and 7637.16 real
-  other income 40.00, elsewhere 24.06, unexplained 6.22, moved -160.00
+So far, of the months with a plan: came in 9600.00 planned and 8040.00 real, went out 406.32 planned and 402.90 real, left 9193.68 planned and 7637.10 real
+  other income 40.00, elsewhere 24.12, unexplained 6.22, moved -160.00
   in Salary: 9600.00 planned and 8000.00 real
   Groceries: 24.12 planned and 80.36 real
   Car: 382.20 planned and 292.20 real
@@ -254,8 +254,8 @@ It names the incomes Rent received
   in Rent received: 375.00 planned and 375.00 real
   Holiday: 5.03 planned and 0.00 real
   House: 18.75 planned and 18.75 real
-2027-03: came in 375.00 planned and 375.00 real, went out 23.78 planned and 93.76 real, left 351.22 planned and 281.24 real
-  other income 0.00, elsewhere 46.88, unexplained 0.00, moved 0.00
+2027-03: came in 375.00 planned and 375.00 real, went out 23.78 planned and 93.77 real, left 351.22 planned and 281.23 real
+  other income 0.00, elsewhere 46.89, unexplained 0.00, moved 0.00
   in Rent received: 375.00 planned and 375.00 real
   Holiday: 5.03 planned and 0.00 real
   House: 18.75 planned and 46.88 real
@@ -304,13 +304,13 @@ It names the incomes Rent received
   in Rent received: 375.00 planned and 0.00 real
   Holiday: 5.03 planned and 0.00 real
   House: 18.75 planned and 0.00 real
-So far: came in 2250.00 planned and 2250.00 real, went out 142.68 planned and 386.79 real, left 2107.32 planned and 1863.21 real
-  other income 0.00, elsewhere 163.63, unexplained 62.50, moved 200.00
+So far: came in 2250.00 planned and 2250.00 real, went out 142.68 planned and 386.80 real, left 2107.32 planned and 1863.20 real
+  other income 0.00, elsewhere 163.64, unexplained 62.50, moved 200.00
   in Rent received: 2250.00 planned and 2250.00 real
   Holiday: 30.18 planned and 20.03 real
   House: 112.50 planned and 140.63 real
-So far, of the months with a plan: came in 2250.00 planned and 2250.00 real, went out 142.68 planned and 386.79 real, left 2107.32 planned and 1863.21 real
-  other income 0.00, elsewhere 163.63, unexplained 62.50, moved 200.00
+So far, of the months with a plan: came in 2250.00 planned and 2250.00 real, went out 142.68 planned and 386.80 real, left 2107.32 planned and 1863.20 real
+  other income 0.00, elsewhere 163.64, unexplained 62.50, moved 200.00
   in Rent received: 2250.00 planned and 2250.00 real
   Holiday: 30.18 planned and 20.03 real
   House: 112.50 planned and 140.63 real
@@ -350,7 +350,7 @@ It names the lines Car insurance, Cottage
   Cottage: 18.75 planned and 18.75 real
 2027-02: went out 18.75 planned and 18.75 real, other than its lines 0.00
   Cottage: 18.75 planned and 18.75 real
-2027-03: went out 384.00 planned and 412.13 real, other than its lines 28.13
+2027-03: went out 384.00 planned and 412.14 real, other than its lines 28.14
   Car insurance: 365.25 planned and 365.25 real
   Cottage: 18.75 planned and 18.75 real
 2027-04: went out 18.75 planned and 41.75 real, other than its lines 23.00
@@ -371,10 +371,10 @@ It names the lines Car insurance, Cottage
   Cottage: 18.75 planned and 0.00 real
 2027-12: went out 18.75 planned and 0.00 real, other than its lines 0.00
   Cottage: 18.75 planned and 0.00 real
-So far: went out 477.75 planned and 528.88 real, other than its lines 51.13
+So far: went out 477.75 planned and 528.89 real, other than its lines 51.14
   Cottage: 112.50 planned and 112.50 real
   Car insurance: 365.25 planned and 365.25 real
-So far, of the months with a plan: went out 477.75 planned and 528.88 real, other than its lines 51.13
+So far, of the months with a plan: went out 477.75 planned and 528.89 real, other than its lines 51.14
   Cottage: 112.50 planned and 112.50 real
   Car insurance: 365.25 planned and 365.25 real
 Planned and real of the plot Buffer for 2027 in EUR, looked at in 2027-06, with records from no month to no month
@@ -395,18 +395,18 @@ So far: went out 0.00 planned and 0.00 real, other than its lines 0.00
 So far, of the months with a plan: went out 0.00 planned and 0.00 real, other than its lines 0.00
 Planned and real of the plot Holiday for 2027 in GBP, looked at in 2027-06, with records from 2027-01 to 2027-06
 It names the lines Streaming
-2027-01: went out 4.02 planned and 4.01 real, other than its lines 0.00
-  Streaming: 4.02 planned and 4.01 real
-2027-02: went out 4.02 planned and 4.01 real, other than its lines 0.00
-  Streaming: 4.02 planned and 4.01 real
-2027-03: went out 4.02 planned and 4.01 real, other than its lines 0.00
-  Streaming: 4.02 planned and 4.01 real
-2027-04: went out 4.02 planned and 4.01 real, other than its lines 0.00
-  Streaming: 4.02 planned and 4.01 real
-2027-05: went out 4.02 planned and 20.03 real, other than its lines 16.02
-  Streaming: 4.02 planned and 4.01 real
-2027-06: went out 4.02 planned and 4.01 real, other than its lines 0.00
-  Streaming: 4.02 planned and 4.01 real
+2027-01: went out 4.02 planned and 4.02 real, other than its lines 0.00
+  Streaming: 4.02 planned and 4.02 real
+2027-02: went out 4.02 planned and 4.02 real, other than its lines 0.00
+  Streaming: 4.02 planned and 4.02 real
+2027-03: went out 4.02 planned and 4.02 real, other than its lines 0.00
+  Streaming: 4.02 planned and 4.02 real
+2027-04: went out 4.02 planned and 4.02 real, other than its lines 0.00
+  Streaming: 4.02 planned and 4.02 real
+2027-05: went out 4.02 planned and 20.04 real, other than its lines 16.02
+  Streaming: 4.02 planned and 4.02 real
+2027-06: went out 4.02 planned and 4.02 real, other than its lines 0.00
+  Streaming: 4.02 planned and 4.02 real
 2027-07: went out 4.02 planned and 0.00 real, other than its lines 0.00
   Streaming: 4.02 planned and 0.00 real
 2027-08: went out 4.02 planned and 0.00 real, other than its lines 0.00
@@ -419,10 +419,10 @@ It names the lines Streaming
   Streaming: 4.02 planned and 0.00 real
 2027-12: went out 4.02 planned and 0.00 real, other than its lines 0.00
   Streaming: 4.02 planned and 0.00 real
-So far: went out 24.12 planned and 40.08 real, other than its lines 16.02
-  Streaming: 24.12 planned and 24.06 real
-So far, of the months with a plan: went out 24.12 planned and 40.08 real, other than its lines 16.02
-  Streaming: 24.12 planned and 24.06 real
+So far: went out 24.12 planned and 40.14 real, other than its lines 16.02
+  Streaming: 24.12 planned and 24.12 real
+So far, of the months with a plan: went out 24.12 planned and 40.14 real, other than its lines 16.02
+  Streaming: 24.12 planned and 24.12 real
 Planned and real of the plot House for 2027 in GBP, looked at in 2027-06, with records from 2027-01 to 2027-06
 It names the lines Cottage, Ferry
 2027-01: went out 15.00 planned and 15.00 real, other than its lines 0.00

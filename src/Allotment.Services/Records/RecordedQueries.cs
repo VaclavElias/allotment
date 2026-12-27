@@ -31,17 +31,17 @@ public class RecordedQueries(IDbContextFactory<AllotmentDbContext> contextFactor
 
         var shownIn = currency ?? poolCurrency;
         var lineNames = records.Select(record => record.Line).OfType<PlannedLine>().Where(line => line.Kind == PlannedLineKind.Income).DistinctBy(line => line.Id).ToDictionary(line => line.Id, line => line.Name);
-        var counted = records.ConvertAll(Counted);
+        var currencyOfPlot = await CurrenciesOfPlotsAsync(context, records, token);
+        var counted = records.ConvertAll(record => Counted(record, currencyOfPlot));
         var convertedFrom = counted.Select(record => record.Amount.Currency).Where(from => from != shownIn).Distinct().Order(StringComparer.Ordinal).ToList();
 
         // Every share is added up, and of the plots only those of the pools the user sees are named.
-        var plotIds = counted.SelectMany(record => record.Shares.Concat(record.Line?.Shares ?? [])).Select(share => share.PlotId).Distinct().ToList();
-        var seen = await Summaries.SeenPlotsAsync(context, userId, plotIds, token);
+        var seen = await Summaries.SeenPlotsAsync(context, userId, currencyOfPlot.Keys, token);
         List<NamedPlot> plots = [.. seen.Values.OrderBy(plot => plot.Id)];
 
         try
         {
-            return new PoolRecorded(shownIn, Recorded.ByMonth(counted, shownIn, rates.Rates), lineNames, plots, firstMonth, lastMonth, rates, convertedFrom);
+            return new PoolRecorded(shownIn, Recorded.ByMonth(counted, poolCurrency, rates.Rates, shownIn), lineNames, plots, firstMonth, lastMonth, rates, convertedFrom);
         }
         catch (MissingRateException missing)
         {
@@ -75,10 +75,11 @@ public class RecordedQueries(IDbContextFactory<AllotmentDbContext> contextFactor
 
         var records = await LoadAsync(ofThePlot, first, last, token);
         var (firstMonth, lastMonth) = await MonthsOfAsync(ofThePlot, token);
+        var currencyOfPlot = await CurrenciesOfPlotsAsync(context, records, token);
 
         try
         {
-            return new PlotRecorded(currency, Recorded.OfPlot(records.ConvertAll(Counted), plotId, currency, rates.Rates), firstMonth, lastMonth);
+            return new PlotRecorded(currency, Recorded.OfPlot(records.ConvertAll(record => Counted(record, currencyOfPlot)), plotId, currency, rates.Rates), firstMonth, lastMonth);
         }
         catch (MissingRateException missing)
         {
@@ -112,8 +113,27 @@ public class RecordedQueries(IDbContextFactory<AllotmentDbContext> contextFactor
             .ToListAsync(token);
     }
 
-    // A record as the sums take it. Its account was loaded with it (LoadAsync).
-    private static CountedRecord Counted(Record record)
+    // The currency of every plot the records are divided between, of their lines' plots too. It is read
+    // whoever asks, since a part is worked out over all the plots, each in its own currency (D61), and
+    // nothing else is read of a plot the user does not see.
+    private static async Task<Dictionary<int, string>> CurrenciesOfPlotsAsync(AllotmentDbContext context, List<Record> records, CancellationToken token)
+    {
+        var plotIds = records
+            .SelectMany(record => record.Shares.Select(share => share.PlotId).Concat(record.Line?.Shares.Select(share => share.PlotId) ?? []))
+            .Distinct()
+            .ToList();
+
+        if (plotIds.Count == 0) return [];
+
+        return await context.Plots.AsNoTracking()
+            .Where(plot => plotIds.Contains(plot.Id))
+            .Select(plot => new { plot.Id, plot.Pool!.Currency })
+            .ToDictionaryAsync(plot => plot.Id, plot => plot.Currency, token);
+    }
+
+    // A record as the sums take it. Its account was loaded with it (LoadAsync). A plot that was deleted
+    // since the records were read has no currency here and is taken to be in the account's.
+    private static CountedRecord Counted(Record record, Dictionary<int, string> currencyOfPlot)
     {
         if (record.BankAccount is not { } account)
         {
@@ -122,9 +142,11 @@ public class RecordedQueries(IDbContextFactory<AllotmentDbContext> contextFactor
 
         return new CountedRecord(record.Date, new Money(record.Amount, account.Currency), record.Explanation)
         {
-            Line = record.Line is { } line ? new CountedLine(line.Id, line.Kind, [.. line.Shares.Select(share => new PlotShare(share.PlotId, share.Parts))]) : null,
-            Shares = [.. record.Shares.Select(share => new PlotShare(share.PlotId, share.Parts))]
+            Line = record.Line is { } line ? new CountedLine(line.Id, line.Kind, [.. line.Shares.Select(share => ShareOf(share.PlotId, share.Parts))]) : null,
+            Shares = [.. record.Shares.Select(share => ShareOf(share.PlotId, share.Parts))]
         };
+
+        PlotShare ShareOf(int plotId, decimal parts) => new(plotId, currencyOfPlot.GetValueOrDefault(plotId, account.Currency), parts);
     }
 
     // The months of the earliest and of the latest of the records, of all there are; none where there is no record.

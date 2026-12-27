@@ -118,14 +118,11 @@
         return $"The whole {whole} is shared in proportion to these numbers, with nothing left over: {Example}. To give each plot an amount of its own, type amounts that add up to {whole.AmountText}.";
     }
 
-    // What each chosen plot takes, in the order a service works the shares out in, by the plots' ids.
+    // What each chosen plot takes of the amount, in the amount's currency, as a service works it out.
     private Dictionary<int, decimal> ShareAmounts()
     {
         if (Amount is not { } amount || amount == 0 || Parts.Count == 0) return [];
 
-        var plotIds = Parts.Keys.Order().ToList();
-        var amounts = Shares.Split(amount, [.. plotIds.Select(plotId => Parts[plotId])], Currency);
-
-        return plotIds.Zip(amounts).ToDictionary(pair => pair.First, pair => pair.Second);
+        return Shares.Split(amount, Currency, Parts).ToDictionary(part => part.Id, part => part.Amount);
     }
 }

@@ -16,8 +16,8 @@ public sealed record PoolProjection(PoolSummary Pool, IReadOnlyList<Monthly<Proj
     public string Currency { get; init; } = Pool.Currency;
 
     /// <summary>
-    /// The amounts are not in the pool's own currency: they are to look at, and a sum of them can be the
-    /// currency's smallest unit off.
+    /// The amounts are not in the pool's own currency: they are to look at, each converted and rounded on
+    /// its own, so a sum of them can differ from its parts added up.
     /// </summary>
     public bool IsConverted => Currency != Pool.Currency;
 

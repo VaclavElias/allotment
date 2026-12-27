@@ -116,9 +116,9 @@ public class ComparedTests
     {
         var december = _january.AddMonths(-1);
         var february = _january.AddMonths(1);
-        var water = new CountedLine(20, PlannedLineKind.Commitment, [new PlotShare(Bills), new PlotShare(Food, 2)]);
+        var water = new CountedLine(20, PlannedLineKind.Commitment, [new PlotShare(Bills, "GBP"), new PlotShare(Food, "GBP", 2)]);
 
-        CountedRecord Given(DateOnly date, decimal amount, int plotId) => new(date, new Money(amount, "GBP"), RecordExplanation.Plots) { Shares = [new PlotShare(plotId)] };
+        CountedRecord Given(DateOnly date, decimal amount, int plotId) => new(date, new Money(amount, "GBP"), RecordExplanation.Plots) { Shares = [new PlotShare(plotId, "GBP")] };
 
         CountedRecord[] records =
         [

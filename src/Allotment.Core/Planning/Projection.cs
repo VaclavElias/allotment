@@ -43,7 +43,15 @@ public static class Projection
 
             _commitments = [.. plan.Lines
                 .Where(line => line.Kind == PlannedLineKind.Commitment && line.Shares.Count > 0)
-                .Select(line => new Commitment(line, Shares.Split(line.Amount.Amount, [.. line.Shares.Select(share => share.Parts)], line.Amount.Currency)))];
+                .Select(line => new Commitment(line, plan.Rates))];
+
+            foreach (var share in _commitments.SelectMany(commitment => commitment.Line.Shares))
+            {
+                if (_plotsById.TryGetValue(share.PlotId, out var plot) && plot.Currency != share.Currency)
+                {
+                    throw new ArgumentException($"A share of plot {share.PlotId} says {share.Currency}, and the plot's pool is in {plot.Currency}. A share comes with the currency of its plot's pool.", nameof(plan));
+                }
+            }
 
             _rules = [.. plan.Rules
                 .Where(rule => _poolsById.ContainsKey(rule.PoolId) && _plotsById.ContainsKey(rule.PlotId))
@@ -179,18 +187,23 @@ public static class Projection
 
         // What the plot's commitments need this month: each time a commitment falls is put by in equal steps
         // over the months of its interval that end with it, and one that falls once over the months from the
-        // rule's start to its own.
+        // rule's start to its own. The steps are of the plot's part in the plot's own currency, so they add
+        // up to what goes out of it.
         private decimal NeedOf(PlotState plot, PlanRule rule, Month month)
         {
             var need = 0m;
 
-            foreach (var commitment in _commitments)
+            foreach (var commitment in _commitments.Where(commitment => commitment.GoesOutOf(plot.Plot.Id)))
             {
                 var schedule = commitment.Line.Schedule;
 
                 if (schedule.NextFrom(month) is not { } next) continue;
 
                 var falls = Month.Of(next);
+
+                // What falls before its line's pool starts is not paid (PayCommitments), so nothing is put by for it.
+                if (_poolsById.TryGetValue(commitment.Line.PoolId, out var pool) && falls < pool.Pool.StartsOn) continue;
+
                 var start = rule.From > plot.StartsOn ? rule.From : plot.StartsOn;
                 var steps = schedule.IsOnce ? start.MonthsUntil(falls) + 1 : schedule.IntervalMonths;
                 var step = steps - month.MonthsUntil(falls);
@@ -198,13 +211,7 @@ public static class Projection
                 // Before the first step, the commitment is too far ahead to put anything by yet.
                 if (step < 1) continue;
 
-                for (var index = 0; index < commitment.Line.Shares.Count; index++)
-                {
-                    if (commitment.Line.Shares[index].PlotId != plot.Plot.Id) continue;
-
-                    var currency = commitment.Line.Amount.Currency;
-                    need += _plan.Rates.Convert(Shares.Step(commitment.Amounts[index], step, steps, currency), currency, plot.Currency);
-                }
+                need += Shares.Step(commitment.PartOf(plot.Plot.Id), step, steps, plot.Currency);
             }
 
             return need;
@@ -235,13 +242,12 @@ public static class Projection
 
                 if (line.Schedule.DateIn(month) is not { } date) continue;
 
-                for (var index = 0; index < line.Shares.Count; index++)
+                foreach (var part in commitment.Parts)
                 {
-                    if (!_plotsById.TryGetValue(line.Shares[index].PlotId, out var plot) || !plot.IsOpen) continue;
+                    if (!_plotsById.TryGetValue(part.Id, out var plot) || !plot.IsOpen) continue;
 
-                    var amount = _plan.Rates.Convert(commitment.Amounts[index], line.Amount.Currency, plot.Currency);
-                    plot.Balance -= amount;
-                    plot.Commitments.Add(new ProjectedLine(line.Id, date, amount));
+                    plot.Balance -= part.Amount.Amount;
+                    plot.Commitments.Add(new ProjectedLine(line.Id, date, part.Amount.Amount));
                 }
             }
         }
@@ -303,6 +309,17 @@ public static class Projection
         public List<ProjectedLine> Commitments { get; set; } = [];
     }
 
-    // A commitment with what each of its shares comes to, in the line's currency and in the order of the shares.
-    private sealed record Commitment(PlanLine Line, decimal[] Amounts);
+    // A commitment with what each of its plots takes of it, in the plot's own currency (Shares.Split). The
+    // parts are worked out when the commitment is first paid or put by for, so one that never falls in the
+    // months of a run asks for no rate.
+    private sealed class Commitment(PlanLine line, ExchangeRates rates)
+    {
+        public PlanLine Line { get; } = line;
+
+        public IReadOnlyList<ById<Money>> Parts => field ??= Shares.Split(Line.Amount, Line.Shares, rates);
+
+        public bool GoesOutOf(int plotId) => Line.Shares.Any(share => share.PlotId == plotId);
+
+        public decimal PartOf(int plotId) => Parts.Single(part => part.Id == plotId).Amount.Amount;
+    }
 }

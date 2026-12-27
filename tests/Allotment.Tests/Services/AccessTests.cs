@@ -153,8 +153,8 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         // What a page is handed of the parts is said by Summaries: the plots the user sees, by their names,
         // and each part's amount as it is among all of them.
         var stored = await record.SelectMany(record => record.Shares).Select(share => new { share.PlotId, share.Parts }).ToListAsync(token);
-        List<(int PlotId, decimal Parts)> shares = [.. stored.Select(share => (share.PlotId, share.Parts))];
-        List<int> plotIds = [.. shares.Select(share => share.PlotId)];
+        var shares = stored.ToDictionary(share => share.PlotId, share => share.Parts);
+        List<int> plotIds = [.. shares.Keys];
         var seenByOwner = await Summaries.SeenPlotsAsync(context, household.OwnerId, plotIds, token);
         var seenByStranger = await Summaries.SeenPlotsAsync(context, household.StrangerId, plotIds, token);
 

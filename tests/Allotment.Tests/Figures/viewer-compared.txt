@@ -72,36 +72,36 @@ So far, of the months with a plan: came in 1800.00 planned and 1800.00 real, wen
   House: 90.00 planned and 112.50 real
 Planned and real of Together for 2027 in EUR, looked at in 2027-06
 It names the incomes Rent received
-2027-01: came in 333.33 planned and 333.33 real, went out 21.69 planned and 33.33 real, left 311.64 planned and 300.00 real
+2027-01: came in 333.33 planned and 333.33 real, went out 21.69 planned and 33.34 real, left 311.64 planned and 299.99 real
   other income 0.00, elsewhere 16.67, unexplained 0.00, moved 0.00
   in Rent received: 333.33 planned and 333.33 real
   Holiday: 5.02 planned and 0.00 real
-  House: 16.67 planned and 16.66 real
-2027-02: came in 333.33 planned and 333.33 real, went out 21.69 planned and 33.33 real, left 311.64 planned and 300.00 real
+  House: 16.67 planned and 16.67 real
+2027-02: came in 333.33 planned and 333.33 real, went out 21.69 planned and 33.34 real, left 311.64 planned and 299.99 real
   other income 0.00, elsewhere 16.67, unexplained 0.00, moved 177.78
   in Rent received: 333.33 planned and 333.33 real
   Holiday: 5.02 planned and 0.00 real
-  House: 16.67 planned and 16.66 real
-2027-03: came in 333.33 planned and 333.33 real, went out 21.69 planned and 83.34 real, left 311.64 planned and 249.99 real
+  House: 16.67 planned and 16.67 real
+2027-03: came in 333.33 planned and 333.33 real, went out 21.69 planned and 83.35 real, left 311.64 planned and 249.98 real
   other income 0.00, elsewhere 41.68, unexplained 0.00, moved 0.00
   in Rent received: 333.33 planned and 333.33 real
   Holiday: 5.02 planned and 0.00 real
-  House: 16.67 planned and 41.66 real
-2027-04: came in 333.33 planned and 333.33 real, went out 21.69 planned and 53.77 real, left 311.64 planned and 279.56 real
+  House: 16.67 planned and 41.67 real
+2027-04: came in 333.33 planned and 333.33 real, went out 21.69 planned and 53.78 real, left 311.64 planned and 279.55 real
   other income 0.00, elsewhere 37.11, unexplained 0.00, moved 0.00
   in Rent received: 333.33 planned and 333.33 real
   Holiday: 5.02 planned and 0.00 real
-  House: 16.67 planned and 16.66 real
-2027-05: came in 333.33 planned and 333.33 real, went out 21.69 planned and 81.14 real, left 311.64 planned and 252.19 real
+  House: 16.67 planned and 16.67 real
+2027-05: came in 333.33 planned and 333.33 real, went out 21.69 planned and 81.15 real, left 311.64 planned and 252.18 real
   other income 0.00, elsewhere 16.67, unexplained 27.78, moved 0.00
   in Rent received: 333.33 planned and 333.33 real
   Holiday: 5.02 planned and 20.03 real
-  House: 16.67 planned and 16.66 real
-2027-06: came in 333.33 planned and 333.33 real, went out 21.69 planned and 61.11 real, left 311.64 planned and 272.22 real
+  House: 16.67 planned and 16.67 real
+2027-06: came in 333.33 planned and 333.33 real, went out 21.69 planned and 61.12 real, left 311.64 planned and 272.21 real
   other income 0.00, elsewhere 16.67, unexplained 27.78, moved 0.00
   in Rent received: 333.33 planned and 333.33 real
   Holiday: 5.02 planned and 0.00 real
-  House: 16.67 planned and 16.66 real
+  House: 16.67 planned and 16.67 real
 2027-07: came in 333.33 planned and 0.00 real, went out 21.69 planned and 0.00 real, left 311.64 planned and 0.00 real
   other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
   in Rent received: 333.33 planned and 0.00 real
@@ -132,16 +132,16 @@ It names the incomes Rent received
   in Rent received: 333.33 planned and 0.00 real
   Holiday: 5.02 planned and 0.00 real
   House: 16.67 planned and 0.00 real
-So far: came in 1999.98 planned and 1999.98 real, went out 130.14 planned and 346.02 real, left 1869.84 planned and 1653.96 real
+So far: came in 1999.98 planned and 1999.98 real, went out 130.14 planned and 346.08 real, left 1869.84 planned and 1653.90 real
   other income 0.00, elsewhere 145.47, unexplained 55.56, moved 177.78
   in Rent received: 1999.98 planned and 1999.98 real
   Holiday: 30.12 planned and 20.03 real
-  House: 100.02 planned and 124.96 real
-So far, of the months with a plan: came in 1999.98 planned and 1999.98 real, went out 130.14 planned and 346.02 real, left 1869.84 planned and 1653.96 real
+  House: 100.02 planned and 125.02 real
+So far, of the months with a plan: came in 1999.98 planned and 1999.98 real, went out 130.14 planned and 346.08 real, left 1869.84 planned and 1653.90 real
   other income 0.00, elsewhere 145.47, unexplained 55.56, moved 177.78
   in Rent received: 1999.98 planned and 1999.98 real
   Holiday: 30.12 planned and 20.03 real
-  House: 100.02 planned and 124.96 real
+  House: 100.02 planned and 125.02 real
 Planned and real of the plot Holiday for 2027 in GBP, looked at in 2027-06, with records from 2027-05 to 2027-05
 It names the lines Streaming
 2027-01: went out 4.52 planned and 0.00 real, other than its lines 0.00

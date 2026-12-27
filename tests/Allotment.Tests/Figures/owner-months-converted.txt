@@ -193,19 +193,19 @@ The months of Together in EUR
   House: received 33.76, spent 18.75, holds 30.03
     Needs from Together to House: taken 33.76, given 33.76
     out Cottage on 2027-02-15: 18.75
-2027-03: income 375.00, allotted 127.51, remainder 767.46
+2027-03: income 375.00, allotted 127.50, remainder 767.48
   in Rent received on 2027-03-05: 375.00
-  Needs from Together to House: taken 33.76, given 33.76
+  Needs from Together to House: taken 33.75, given 33.75
   Fixed from Together to Holiday: taken 62.50, given 62.50
   Fixed from Together to Car: taken 31.25, given 31.25
   Holiday: received 562.50, spent 5.03, holds 1672.43
     Fixed from Together to Holiday: taken 62.50, given 62.50
     Percentage from Everyday to Holiday: taken 500.00, given 500.00
     out Streaming on 2027-03-10: 5.03
-  House: received 33.76, spent 18.75, holds 45.04
-    Needs from Together to House: taken 33.76, given 33.76
+  House: received 33.75, spent 18.75, holds 45.03
+    Needs from Together to House: taken 33.75, given 33.75
     out Cottage on 2027-03-15: 18.75
-2027-04: income 375.00, allotted 127.51, remainder 1014.95
+2027-04: income 375.00, allotted 127.51, remainder 1014.96
   in Rent received on 2027-04-05: 375.00
   Needs from Together to House: taken 33.76, given 33.76
   Fixed from Together to Holiday: taken 62.50, given 62.50
@@ -214,20 +214,20 @@ The months of Together in EUR
     Fixed from Together to Holiday: taken 62.50, given 62.50
     Percentage from Everyday to Holiday: taken 500.00, given 500.00
     out Streaming on 2027-04-10: 5.03
-  House: received 33.76, spent 18.75, holds 60.05
+  House: received 33.76, spent 18.75, holds 60.04
     Needs from Together to House: taken 33.76, given 33.76
     out Cottage on 2027-04-15: 18.75
-2027-05: income 375.00, allotted 127.50, remainder 1262.45
+2027-05: income 375.00, allotted 127.51, remainder 1262.45
   in Rent received on 2027-05-05: 375.00
-  Needs from Together to House: taken 33.75, given 33.75
+  Needs from Together to House: taken 33.76, given 33.76
   Fixed from Together to Holiday: taken 62.50, given 62.50
   Fixed from Together to Car: taken 31.25, given 31.25
   Holiday: received 562.50, spent 5.03, holds 2787.38
     Fixed from Together to Holiday: taken 62.50, given 62.50
     Percentage from Everyday to Holiday: taken 500.00, given 500.00
     out Streaming on 2027-05-10: 5.03
-  House: received 33.75, spent 18.75, holds 75.05
-    Needs from Together to House: taken 33.75, given 33.75
+  House: received 33.76, spent 18.75, holds 75.05
+    Needs from Together to House: taken 33.76, given 33.76
     out Cottage on 2027-05-15: 18.75
 2027-06: income 375.00, allotted 127.51, remainder 1509.94
   in Rent received on 2027-06-05: 375.00
@@ -241,19 +241,19 @@ The months of Together in EUR
   House: received 33.76, spent 18.75, holds 90.06
     Needs from Together to House: taken 33.76, given 33.76
     out Cottage on 2027-06-15: 18.75
-2027-07: income 375.00, allotted 127.51, remainder 1757.43
+2027-07: income 375.00, allotted 127.50, remainder 1757.44
   in Rent received on 2027-07-05: 375.00
-  Needs from Together to House: taken 33.76, given 33.76
+  Needs from Together to House: taken 33.75, given 33.75
   Fixed from Together to Holiday: taken 62.50, given 62.50
   Fixed from Together to Car: taken 31.25, given 31.25
   Holiday: received 562.50, spent 5.03, holds 3902.33
     Fixed from Together to Holiday: taken 62.50, given 62.50
     Percentage from Everyday to Holiday: taken 500.00, given 500.00
     out Streaming on 2027-07-10: 5.03
-  House: received 33.76, spent 18.75, holds 105.08
-    Needs from Together to House: taken 33.76, given 33.76
+  House: received 33.75, spent 18.75, holds 105.06
+    Needs from Together to House: taken 33.75, given 33.75
     out Cottage on 2027-07-15: 18.75
-2027-08: income 375.00, allotted 127.51, remainder 2004.91
+2027-08: income 375.00, allotted 127.51, remainder 2004.93
   in Rent received on 2027-08-05: 375.00
   Needs from Together to House: taken 33.76, given 33.76
   Fixed from Together to Holiday: taken 62.50, given 62.50
@@ -262,11 +262,11 @@ The months of Together in EUR
     Fixed from Together to Holiday: taken 62.50, given 62.50
     Percentage from Everyday to Holiday: taken 500.00, given 500.00
     out Streaming on 2027-08-10: 5.03
-  House: received 33.76, spent 138.83, holds 0.01
+  House: received 33.76, spent 138.83, holds 0.00
     Needs from Together to House: taken 33.76, given 33.76
     out Cottage on 2027-08-15: 18.75
     out Ferry on 2027-08-20: 120.08
-2027-09: income 375.00, allotted 112.50, remainder 2267.41
+2027-09: income 375.00, allotted 112.50, remainder 2267.43
   in Rent received on 2027-09-05: 375.00
   Needs from Together to House: taken 18.75, given 18.75
   Fixed from Together to Holiday: taken 62.50, given 62.50
@@ -275,10 +275,10 @@ The months of Together in EUR
     Fixed from Together to Holiday: taken 62.50, given 62.50
     Percentage from Everyday to Holiday: taken 500.00, given 500.00
     out Streaming on 2027-09-10: 5.03
-  House: received 18.75, spent 18.75, holds 0.01
+  House: received 18.75, spent 18.75, holds 0.00
     Needs from Together to House: taken 18.75, given 18.75
     out Cottage on 2027-09-15: 18.75
-2027-10: income 375.00, allotted 112.50, remainder 2529.91
+2027-10: income 375.00, allotted 112.50, remainder 2529.93
   in Rent received on 2027-10-05: 375.00
   Needs from Together to House: taken 18.75, given 18.75
   Fixed from Together to Holiday: taken 62.50, given 62.50
@@ -287,10 +287,10 @@ The months of Together in EUR
     Fixed from Together to Holiday: taken 62.50, given 62.50
     Percentage from Everyday to Holiday: taken 500.00, given 500.00
     out Streaming on 2027-10-10: 5.03
-  House: received 18.75, spent 18.75, holds 0.01
+  House: received 18.75, spent 18.75, holds 0.00
     Needs from Together to House: taken 18.75, given 18.75
     out Cottage on 2027-10-15: 18.75
-2027-11: income 375.00, allotted 112.50, remainder 2792.41
+2027-11: income 375.00, allotted 112.50, remainder 2792.43
   in Rent received on 2027-11-05: 375.00
   Needs from Together to House: taken 18.75, given 18.75
   Fixed from Together to Holiday: taken 62.50, given 62.50
@@ -299,10 +299,10 @@ The months of Together in EUR
     Fixed from Together to Holiday: taken 62.50, given 62.50
     Percentage from Everyday to Holiday: taken 500.00, given 500.00
     out Streaming on 2027-11-10: 5.03
-  House: received 18.75, spent 18.75, holds 0.01
+  House: received 18.75, spent 18.75, holds 0.00
     Needs from Together to House: taken 18.75, given 18.75
     out Cottage on 2027-11-15: 18.75
-2027-12: income 375.00, allotted 112.50, remainder 3054.91
+2027-12: income 375.00, allotted 112.50, remainder 3054.93
   in Rent received on 2027-12-05: 375.00
   Needs from Together to House: taken 18.75, given 18.75
   Fixed from Together to Holiday: taken 62.50, given 62.50
@@ -311,6 +311,6 @@ The months of Together in EUR
     Fixed from Together to Holiday: taken 62.50, given 62.50
     Percentage from Everyday to Holiday: taken 500.00, given 500.00
     out Streaming on 2027-12-10: 5.03
-  House: received 18.75, spent 18.75, holds 0.01
+  House: received 18.75, spent 18.75, holds 0.00
     Needs from Together to House: taken 18.75, given 18.75
     out Cottage on 2027-12-15: 18.75

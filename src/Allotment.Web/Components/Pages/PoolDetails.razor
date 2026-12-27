@@ -36,7 +36,7 @@ else if (_pool is not null)
 
         @if (IsShownTabConvertible && !(IsReal && ShownTab == FlowTab) && _shown is { IsConverted: true } converted)
         {
-            <p class="fs-sm fg-2 mb-5" role="note">Shown in @converted.Currency to look at, at @RateText.Of(converted.Rates, [_pool.Currency], converted.Currency). The pool keeps its money in @_pool.Currency, and its plots, lines and allotments stay in it. Each amount is converted on its own, so a sum can be 0.01 off.</p>
+            <p class="fs-sm fg-2 mb-5" role="note">Shown in @converted.Currency to look at, at @RateText.Of(converted.Rates, [_pool.Currency], converted.Currency). The pool keeps its money in @_pool.Currency, and its plots, lines and allotments stay in it. Each amount is converted and rounded on its own, so a sum can differ a little from its parts added up, or from what it is in @_pool.Currency at that rate.</p>
         }
 
         @if (ShownTab == PlotsTab)

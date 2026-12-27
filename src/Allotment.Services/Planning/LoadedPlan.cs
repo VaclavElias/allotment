@@ -18,12 +18,14 @@ internal sealed class LoadedPlan
     private readonly List<Pool> _pools;
     private readonly List<PlannedLine> _lines;
     private readonly List<AllotmentRule> _rules;
+    private readonly Dictionary<int, string> _currencyOfPlot;
 
     private LoadedPlan(List<Pool> pools, List<PlannedLine> lines, List<AllotmentRule> rules, RatesInUse rates, int userId)
     {
         _pools = pools;
         _lines = lines;
         _rules = rules;
+        _currencyOfPlot = pools.SelectMany(pool => pool.Plots.Select(plot => (plot.Id, pool.Currency))).ToDictionary(plot => plot.Id, plot => plot.Currency);
 
         Rates = rates;
         Seen = [.. Access.InTheUsersOrder(pools.Where(pool => PoolAccess.Sees(pool, userId)), userId).Select(pool => Summaries.Of(pool, userId))];
@@ -77,9 +79,10 @@ internal sealed class LoadedPlan
     }
 
     /// <summary>
-    /// The plan the projection takes, for the months asked for. The shares are in the order of their plots,
-    /// as <see cref="PlannedLineService"/> has them, so a share comes to the same amount here as in the list
-    /// of lines.
+    /// The plan the projection takes, for the months asked for. A share comes with the currency of its
+    /// plot's pool, which is among the pools read: a commitment ties its pool to those of its plots. A plot
+    /// that a line was given to after the pools were read is not among them, and is taken to be in the
+    /// line's currency until the next read.
     /// </summary>
     internal Plan From(Month first, int months) => new()
     {
@@ -89,7 +92,7 @@ internal sealed class LoadedPlan
         Plots = [.. _pools.SelectMany(pool => pool.Plots).Select(plot => new PlanPlot(plot.Id, plot.PoolId, plot.StartsOn, plot.OpeningBalance, plot.Target, plot.TargetMonth))],
         Lines = [.. _lines.Select(line => new PlanLine(line.Id, line.PoolId, line.Kind, new Money(line.Amount, line.Currency), new Schedule(line.StartsOn, line.IntervalMonths, line.EndsOn))
         {
-            Shares = [.. line.Shares.OrderBy(share => share.PlotId).Select(share => new PlotShare(share.PlotId, share.Parts))]
+            Shares = [.. line.Shares.Select(share => new PlotShare(share.PlotId, _currencyOfPlot.GetValueOrDefault(share.PlotId, line.Currency), share.Parts))]
         })],
         Rules = [.. _rules.Select(rule => new PlanRule(rule.Id, rule.PoolId, rule.PlotId, rule.Kind, rule.FromMonth)
         {

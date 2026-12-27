@@ -38,42 +38,42 @@ All of them: came in 10050.00, went out 503.56, moved -200.00, change 9346.44, w
   Holiday: 30.12
 What the records of Everyday say in GBP, converted from EUR
 It has records from 2027-01 to 2027-06, and names the incomes Salary and the plots Groceries, Car, Holiday
-2027-01: came in 1600.00, went out 8.03, moved 0.00, change 1591.97, with 2 records, 0 of them unexplained
+2027-01: came in 1600.00, went out 8.04, moved 0.00, change 1591.96, with 2 records, 0 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
   in Salary: 1600.00
   Groceries: 4.02
-  Holiday: 4.01
-2027-02: came in 1600.00, went out 73.87, moved -160.00, change 1366.13, with 4 records, 0 of them unexplained
+  Holiday: 4.02
+2027-02: came in 1600.00, went out 73.88, moved -160.00, change 1366.12, with 4 records, 0 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 160.00
   in Salary: 1600.00
   Groceries: 69.86
-  Holiday: 4.01
-2027-03: came in 1600.00, went out 300.23, moved 0.00, change 1299.77, with 3 records, 0 of them unexplained
+  Holiday: 4.02
+2027-03: came in 1600.00, went out 300.24, moved 0.00, change 1299.76, with 3 records, 0 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
   in Salary: 1600.00
   Groceries: 4.02
   Car: 292.20
-  Holiday: 4.01
-2027-04: came in 1605.58, went out 4.01, moved 0.00, change 1601.57, with 3 records, 0 of them unexplained
+  Holiday: 4.02
+2027-04: came in 1605.58, went out 4.02, moved 0.00, change 1601.56, with 3 records, 0 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
   in Salary: 1600.00
   Groceries: -5.58
-  Holiday: 4.01
-2027-05: came in 1640.00, went out 8.03, moved 0.00, change 1631.97, with 3 records, 0 of them unexplained
+  Holiday: 4.02
+2027-05: came in 1640.00, went out 8.04, moved 0.00, change 1631.96, with 3 records, 0 of them unexplained
   other income 40.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
   in Salary: 1600.00
   Groceries: 4.02
-  Holiday: 4.01
-2027-06: came in 0.00, went out 14.25, moved 0.00, change -14.25, with 2 records, 1 of them unexplained
+  Holiday: 4.02
+2027-06: came in 0.00, went out 14.26, moved 0.00, change -14.26, with 2 records, 1 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 6.22, transferred in 0.00 and out 0.00
   Groceries: 4.02
-  Holiday: 4.01
-All of them: came in 8040.00, went out 402.84, moved -160.00, change 7477.16, with 17 records, 1 of them unexplained
+  Holiday: 4.02
+All of them: came in 8040.00, went out 402.90, moved -160.00, change 7477.10, with 17 records, 1 of them unexplained
   other income 40.00, no plot 0.00, unexplained in 0.00 and out 6.22, transferred in 0.00 and out 160.00
   in Salary: 8000.00
   Groceries: 80.36
   Car: 292.20
-  Holiday: 24.06
+  Holiday: 24.12
 On 2027-06-15 the 1 accounts of Everyday hold 2500.00 EUR, converted from nothing
   Current holds 2500.00 EUR, with 17 records, the last on 2027-06-10
 What the records of Together say in GBP, converted from EUR
@@ -127,10 +127,10 @@ It has records from 2027-01 to 2027-06, and names the incomes Rent received and 
   in Rent received: 375.00
   Car: 18.75
   House: 18.75
-2027-03: came in 375.00, went out 93.76, moved 0.00, change 281.24, with 3 records, 0 of them unexplained
+2027-03: came in 375.00, went out 93.77, moved 0.00, change 281.23, with 3 records, 0 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
   in Rent received: 375.00
-  Car: 46.88
+  Car: 46.89
   House: 46.88
 2027-04: came in 375.00, went out 60.50, moved 0.00, change 314.50, with 3 records, 0 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
@@ -148,10 +148,10 @@ It has records from 2027-01 to 2027-06, and names the incomes Rent received and 
   in Rent received: 375.00
   Car: 18.75
   House: 18.75
-All of them: came in 2250.00, went out 386.79, moved 200.00, change 2063.21, with 18 records, 2 of them unexplained
+All of them: came in 2250.00, went out 386.80, moved 200.00, change 2063.20, with 18 records, 2 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 62.50, transferred in 200.00 and out 0.00
   in Rent received: 2250.00
-  Car: 163.63
+  Car: 163.64
   Holiday: 20.03
   House: 140.63
 On 2027-06-15 the 2 accounts of Together hold 853.98 GBP, converted from EUR
@@ -175,7 +175,7 @@ What the records say of the plot Car in EUR, with records from 2027-01 to 2027-0
   Cottage: 18.75
 2027-02: other than its lines 0.00
   Cottage: 18.75
-2027-03: other than its lines 28.13
+2027-03: other than its lines 28.14
   Car insurance: 365.25
   Cottage: 18.75
 2027-04: other than its lines 23.00
@@ -187,17 +187,17 @@ What the records say of the plot Car in EUR, with records from 2027-01 to 2027-0
 What the records say of the plot Buffer in EUR, with records from no month to no month
 What the records say of the plot Holiday in GBP, with records from 2027-01 to 2027-06
 2027-01: other than its lines 0.00
-  Streaming: 4.01
+  Streaming: 4.02
 2027-02: other than its lines 0.00
-  Streaming: 4.01
+  Streaming: 4.02
 2027-03: other than its lines 0.00
-  Streaming: 4.01
+  Streaming: 4.02
 2027-04: other than its lines 0.00
-  Streaming: 4.01
+  Streaming: 4.02
 2027-05: other than its lines 16.02
-  Streaming: 4.01
+  Streaming: 4.02
 2027-06: other than its lines 0.00
-  Streaming: 4.01
+  Streaming: 4.02
 What the records say of the plot House in GBP, with records from 2027-01 to 2027-06
 2027-01: other than its lines 0.00
   Cottage: 15.00

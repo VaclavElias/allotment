@@ -54,34 +54,34 @@ The months of the plot House
 2027-02: received 28.51, spent 15.00, holds 27.02
   Needs from Together to House: taken 28.51, given 28.51
   out Cottage on 2027-02-15: 15.00
-2027-03: received 28.51, spent 15.00, holds 40.53
-  Needs from Together to House: taken 28.51, given 28.51
+2027-03: received 28.50, spent 15.00, holds 40.52
+  Needs from Together to House: taken 28.50, given 28.50
   out Cottage on 2027-03-15: 15.00
-2027-04: received 28.51, spent 15.00, holds 54.04
+2027-04: received 28.51, spent 15.00, holds 54.03
   Needs from Together to House: taken 28.51, given 28.51
   out Cottage on 2027-04-15: 15.00
-2027-05: received 28.50, spent 15.00, holds 67.54
-  Needs from Together to House: taken 28.50, given 28.50
+2027-05: received 28.51, spent 15.00, holds 67.54
+  Needs from Together to House: taken 28.51, given 28.51
   out Cottage on 2027-05-15: 15.00
 2027-06: received 28.51, spent 15.00, holds 81.05
   Needs from Together to House: taken 28.51, given 28.51
   out Cottage on 2027-06-15: 15.00
-2027-07: received 28.51, spent 15.00, holds 94.56
-  Needs from Together to House: taken 28.51, given 28.51
+2027-07: received 28.50, spent 15.00, holds 94.55
+  Needs from Together to House: taken 28.50, given 28.50
   out Cottage on 2027-07-15: 15.00
-2027-08: received 28.51, spent 123.06, holds 0.01
+2027-08: received 28.51, spent 123.06, holds 0.00
   Needs from Together to House: taken 28.51, given 28.51
   out Cottage on 2027-08-15: 15.00
   out Ferry on 2027-08-20: 108.06
-2027-09: received 15.00, spent 15.00, holds 0.01
+2027-09: received 15.00, spent 15.00, holds 0.00
   Needs from Together to House: taken 15.00, given 15.00
   out Cottage on 2027-09-15: 15.00
-2027-10: received 15.00, spent 15.00, holds 0.01
+2027-10: received 15.00, spent 15.00, holds 0.00
   Needs from Together to House: taken 15.00, given 15.00
   out Cottage on 2027-10-15: 15.00
-2027-11: received 15.00, spent 15.00, holds 0.01
+2027-11: received 15.00, spent 15.00, holds 0.00
   Needs from Together to House: taken 15.00, given 15.00
   out Cottage on 2027-11-15: 15.00
-2027-12: received 15.00, spent 15.00, holds 0.01
+2027-12: received 15.00, spent 15.00, holds 0.00
   Needs from Together to House: taken 15.00, given 15.00
   out Cottage on 2027-12-15: 15.00

@@ -172,7 +172,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
             Line = row is { LineId: { } lineId, LineKind: { } lineKind }
                 ? new RecordLine(lineId, row.PoolId, row.LineName, lineKind, [.. row.LinePlotIds.Where(seen.ContainsKey).Select(plotId => seen[plotId])], row.LinePlotIds.Exists(plotId => !seen.ContainsKey(plotId)))
                 : null,
-            Shares = Summaries.PartsOf(row.Amount, row.Currency, [.. row.Shares.Select(share => (share.PlotId, share.Parts))], seen),
+            Shares = Summaries.PartsOf(row.Amount, row.Currency, row.Shares.ToDictionary(share => share.PlotId, share => share.Parts), seen),
             HasPartElsewhere = row.Shares.Exists(share => !seen.ContainsKey(share.PlotId))
         })];
     }

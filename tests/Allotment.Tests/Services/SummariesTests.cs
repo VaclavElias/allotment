@@ -14,7 +14,7 @@ public class SummariesTests
     {
         var seen = new Dictionary<int, NamedPlot> { [_car.Id] = _car, [_house.Id] = _house };
 
-        var parts = Summaries.PartsOf(-45.01m, "GBP", [(_house.Id, 1m), (_car.Id, 1m)], seen);
+        var parts = Summaries.PartsOf(-45.01m, "GBP", new Dictionary<int, decimal> { [_house.Id] = 1m, [_car.Id] = 1m }, seen);
 
         parts.Select(part => (part.Plot, part.Parts, part.Amount)).Should().Equal((_car, 1m, -22.51m), (_house, 1m, -22.50m));
         parts.Sum(part => part.Amount).Should().Be(-45.01m);
@@ -25,11 +25,11 @@ public class SummariesTests
     {
         var seen = new Dictionary<int, NamedPlot> { [_house.Id] = _house };
 
-        var parts = Summaries.PartsOf(-45.01m, "GBP", [(_car.Id, 1m), (_house.Id, 1m)], seen);
+        var parts = Summaries.PartsOf(-45.01m, "GBP", new Dictionary<int, decimal> { [_car.Id] = 1m, [_house.Id] = 1m }, seen);
 
         // House is not given the whole record because Car is out of sight.
         parts.Select(part => (part.PlotId, part.Amount)).Should().Equal((_house.Id, -22.50m));
-        Summaries.PartsOf(-45.01m, "GBP", [(_car.Id, 1m)], seen).Should().BeEmpty();
-        Summaries.PartsOf(-45.01m, "GBP", [], seen).Should().BeEmpty();
+        Summaries.PartsOf(-45.01m, "GBP", new Dictionary<int, decimal> { [_car.Id] = 1m }, seen).Should().BeEmpty();
+        Summaries.PartsOf(-45.01m, "GBP", new Dictionary<int, decimal>(), seen).Should().BeEmpty();
     }
 }

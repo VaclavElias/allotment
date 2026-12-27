@@ -8,111 +8,7 @@ namespace Allotment.Tests.Core;
 public class FaultsOfTheSumsTests
 {
     private static readonly Month _january = new(2027, 1);
-    private static readonly Month _february = new(2027, 2);
     private static readonly DateOnly _day = new(2027, 1, 10);
-
-    [Fact]
-    public void AnAmountDividedIntoMorePartsThanItHasCents_GivesTheLastPartTheOppositeSign_AndTheRecordsCountItAsMoneyIn()
-    {
-        var parts = Shares.Split(0.03m, [1, 1, 1, 1, 1], "EUR");
-
-        parts.Should().Equal(0.01m, 0.01m, 0.01m, 0.01m, -0.01m);
-
-        var paid = Paid(-0.03m, "EUR", Line(1, 2, 3, 4, 5));
-        var sums = Recorded.ByMonth([paid], "EUR", ExchangeRates.None).Should().ContainSingle().Subject.Sums;
-
-        // Three cents went out: the sums say four went out and one came in.
-        (sums.CameIn, sums.WentOut).Should().Be((0.01m, 0.04m));
-    }
-
-    [Fact]
-    public void ACommitmentInAnotherCurrency_IsDividedThenConvertedByThePlan_AndConvertedThenDividedByTheRecords()
-    {
-        var rates = Rates(gbpPerEuro: 1.6m);
-        var plan = new Plan
-        {
-            FirstMonth = _january,
-            Months = 1,
-            Pools = [new PlanPool(1, "GBP", _january)],
-            Plots = [.. Enumerable.Range(1, 5).Select(plot => new PlanPlot(plot, 1, _january))],
-            Lines = [new PlanLine(1, 1, PlannedLineKind.Commitment, new Money(0.05m, "EUR"), Schedule.Once(_day)) { Shares = [.. Enumerable.Range(1, 5).Select(plot => new PlotShare(plot))] }],
-            Rates = rates
-        };
-
-        var planned = Projection.Run(plan)[0].Pools[0].Plots.Select(plot => plot.Spent);
-        var paid = Paid(-0.05m, "EUR", Line(1, 2, 3, 4, 5));
-        var real = Recorded.ByMonth([paid], "GBP", rates)[0].Sums.Plots.Select(plot => plot.Amount);
-
-        // Five cents of a euro are eight pence. The plan's parts come to ten, and the records' to eight.
-        planned.Should().Equal(0.02m, 0.02m, 0.02m, 0.02m, 0.02m);
-        real.Should().Equal(0.02m, 0.02m, 0.02m, 0.02m, 0.00m);
-    }
-
-    [Fact]
-    public void APaymentSharedBetweenAPlotInEurosAndAPlotInPounds_ComesToOneAmountInThePlan_AndToAnotherInTheRecords()
-    {
-        var rates = Rates(gbpPerEuro: 0.80m);
-        var plan = new Plan
-        {
-            FirstMonth = _january,
-            Months = 1,
-            Pools = [new PlanPool(1, "EUR", _january), new PlanPool(2, "GBP", _january)],
-            Plots = [new PlanPlot(1, 1, _january), new PlanPlot(2, 2, _january)],
-            Lines = [new PlanLine(1, 1, PlannedLineKind.Commitment, new Money(0.04m, "EUR"), Schedule.Once(_day)) { Shares = [new PlotShare(1), new PlotShare(2)] }],
-            Rates = rates
-        };
-
-        var month = Projection.Run(plan)[0];
-        var line = Line(1, 2);
-
-        (month.Pools[0].Plots[0].Spent, month.Pools[1].Plots[0].Spent).Should().Be((0.02m, 0.02m));
-
-        // The plot in pounds: two pence by the plan, one by its records.
-        Recorded.OfPlot([Paid(-0.04m, "EUR", line)], 1, "EUR", rates)[0].Sums.Lines[0].Amount.Should().Be(0.02m);
-        Recorded.OfPlot([Paid(-0.04m, "EUR", line)], 2, "GBP", rates)[0].Sums.Lines[0].Amount.Should().Be(0.01m);
-
-        // The pool looked at in pounds: three pence went out, two and one.
-        Recorded.ByMonth([Paid(-0.04m, "EUR", line)], "GBP", rates)[0].Sums.Plots.Select(plot => plot.Amount).Should().Equal(0.02m, 0.01m);
-    }
-
-    [Fact]
-    public void WhatANeedsRulePutsByForACommitmentInAnotherCurrency_IsConvertedStepByStep_AndDoesNotAddUpToThePayment()
-    {
-        var plan = new Plan
-        {
-            FirstMonth = _january,
-            Months = 2,
-            Pools = [new PlanPool(1, "GBP", _january)],
-            Plots = [new PlanPlot(1, 1, _january)],
-            Lines = [new PlanLine(1, 1, PlannedLineKind.Commitment, new Money(0.02m, "EUR"), Schedule.Once(new DateOnly(2027, 2, 10))) { Shares = [new PlotShare(1)] }],
-            Rules = [new PlanRule(1, 1, 1, AllotmentRuleKind.Needs, _january)],
-            Rates = Rates(gbpPerEuro: 1.6m)
-        };
-
-        var plot = Projection.Run(plan).Select(month => month.Pools[0].Plots[0]).ToList();
-
-        // Two steps of a cent are two pence each, and the two cents paid are three: the plot keeps a penny.
-        plot.Select(month => (month.Received, month.Spent, month.Balance)).Should().Equal((0.02m, 0m, 0.02m), (0.02m, 0.03m, 0.01m));
-    }
-
-    [Fact]
-    public void ANeedsRule_PutsByForACommitmentOfAPoolThatHasNotStarted_WhichIsThenNotPaid()
-    {
-        var plan = new Plan
-        {
-            FirstMonth = _january,
-            Months = 3,
-            Pools = [new PlanPool(1, "EUR", _january), new PlanPool(2, "EUR", _february)],
-            Plots = [new PlanPlot(1, 1, _january)],
-            Lines = [new PlanLine(1, 2, PlannedLineKind.Commitment, new Money(10m, "EUR"), Schedule.Monthly(_day)) { Shares = [new PlotShare(1)] }],
-            Rules = [new PlanRule(1, 1, 1, AllotmentRuleKind.Needs, _january)]
-        };
-
-        var plot = Projection.Run(plan).Select(month => month.Pools[0].Plots[0]).ToList();
-
-        // January's ten are put by and never paid, since the line's pool starts in February: the plot holds them for good.
-        plot.Select(month => (month.Received, month.Spent, month.Balance)).Should().Equal((10m, 0m, 10m), (10m, 10m, 10m), (10m, 10m, 10m));
-    }
 
     [Fact]
     public void APlotThatIsGivenToFromAPoolThePlanDoesNotHold_IsGivenNothing_AndAtARateOfItsOwnADifferentAmount()
@@ -190,11 +86,4 @@ public class FaultsOfTheSumsTests
     }
 
     private static ExchangeRates Rates(decimal gbpPerEuro) => new(new Dictionary<string, decimal> { ["GBP"] = gbpPerEuro });
-
-    // A commitment shared equally between the plots of the given ids.
-    private static CountedLine Line(params int[] plotIds) => new(1, PlannedLineKind.Commitment, [.. plotIds.Select(plotId => new PlotShare(plotId))]);
-
-    // A record of an account in the given currency that pays the line.
-    private static CountedRecord Paid(decimal amount, string currency, CountedLine line) =>
-        new(_day, new Money(amount, currency), RecordExplanation.Line) { Line = line };
 }

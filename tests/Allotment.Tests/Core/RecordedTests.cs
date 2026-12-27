@@ -6,7 +6,8 @@ public class RecordedTests
     private const int Bills = 2;
     private const int Fun = 3;
 
-    // The currencies of two made-up accounts: the one the records are in unless they say so, and one abroad.
+    // The currencies of two made-up accounts: the one the records are in unless they say so, which is the
+    // pool's and so its plots' too, and one abroad.
     private const string Current = "GBP";
     private const string Abroad = "EUR";
 
@@ -86,6 +87,76 @@ public class RecordedTests
     }
 
     [Fact]
+    public void AnAmountDividedIntoMorePlotsThanItHasCents_WentOutWhole_AndNothingOfItCameIn()
+    {
+        var shared = Line(13, PlannedLineKind.Commitment, (1, 1), (2, 1), (3, 1), (4, 1), (5, 1));
+
+        var sums = Recorded.ByMonth([Of(new DateOnly(2027, 1, 10), -0.03m, RecordExplanation.Line, shared)], "GBP", ExchangeRates.None).Single().Sums;
+
+        sums.Plots.Select(plot => plot.Amount).Should().Equal(0.01m, 0.01m, 0.01m, 0m, 0m);
+        (sums.CameIn, sums.WentOut).Should().Be((0m, 0.03m));
+    }
+
+    [Fact]
+    public void WhatAPaymentTakesOutOfAPlot_IsWhatThePlanSaysOfTheCommitment_InThePlotsOwnCurrency()
+    {
+        var january = new Month(2027, 1);
+        var day = new DateOnly(2027, 1, 10);
+
+        // Five cents of a euro between five plots of a pool in pounds, at 1.6: eight pence.
+        var atSixteen = new ExchangeRates(new Dictionary<string, decimal> { ["GBP"] = 1.6m });
+        PlotShare[] five = [.. Enumerable.Range(1, 5).Select(plot => new PlotShare(plot, "GBP"))];
+        var inPounds = new Plan
+        {
+            FirstMonth = january,
+            Months = 1,
+            Pools = [new PlanPool(1, "GBP", january)],
+            Plots = [.. five.Select(share => new PlanPlot(share.PlotId, 1, january))],
+            Lines = [new PlanLine(20, 1, PlannedLineKind.Commitment, new Money(0.05m, "EUR"), Schedule.Once(day)) { Shares = five }],
+            Rates = atSixteen
+        };
+        var paidInPounds = new CountedRecord(day, new Money(-0.05m, "EUR"), RecordExplanation.Line) { Line = new CountedLine(20, PlannedLineKind.Commitment, five) };
+
+        var planned = Projection.Run(inPounds)[0].Pools[0].Plots.Select(plot => plot.Spent);
+        var real = Recorded.ByMonth([paidInPounds], "GBP", atSixteen)[0].Sums.Plots.Select(plot => plot.Amount);
+
+        planned.Should().Equal(0.02m, 0.02m, 0.02m, 0.02m, 0m);
+        real.Should().Equal(planned);
+
+        // Four cents between a plot of a pool in euros and a plot of a pool in pounds, at 0.80.
+        PlotShare[] two = [new PlotShare(1, "EUR"), new PlotShare(2, "GBP")];
+        var inBoth = new Plan
+        {
+            FirstMonth = january,
+            Months = 1,
+            Pools = [new PlanPool(1, "EUR", january), new PlanPool(2, "GBP", january)],
+            Plots = [new PlanPlot(1, 1, january), new PlanPlot(2, 2, january)],
+            Lines = [new PlanLine(20, 1, PlannedLineKind.Commitment, new Money(0.04m, "EUR"), Schedule.Once(day)) { Shares = two }],
+            Rates = _rates
+        };
+        CountedRecord[] paidInBoth = [new(day, new Money(-0.04m, "EUR"), RecordExplanation.Line) { Line = new CountedLine(20, PlannedLineKind.Commitment, two) }];
+
+        var month = Projection.Run(inBoth)[0];
+
+        (month.Pools[0].Plots[0].Spent, month.Pools[1].Plots[0].Spent).Should().Be((0.02m, 0.02m));
+        Recorded.OfPlot(paidInBoth, 1, "EUR", _rates)[0].Sums.Lines[0].Amount.Should().Be(0.02m);
+        Recorded.OfPlot(paidInBoth, 2, "GBP", _rates)[0].Sums.Lines[0].Amount.Should().Be(0.02m);
+
+        // The sums of a pool add up to its records. Of the pool in euros they are the four cents the bank
+        // said. Of a pool in pounds they are the three pence those are, of which the plot in pounds has its
+        // two and the other plot the one that is left.
+        Recorded.ByMonth(paidInBoth, "EUR", _rates)[0].Sums.Plots.Select(plot => plot.Amount).Should().Equal(0.02m, 0.02m);
+        Recorded.ByMonth(paidInBoth, "GBP", _rates)[0].Sums.Plots.Select(plot => plot.Amount).Should().Equal(0.01m, 0.02m);
+
+        // The pool in euros looked at in pounds: each part is converted on its own, as the plan's is, so the
+        // two say four pence of a payment of three. A converted view can differ so.
+        var converted = Recorded.ByMonth(paidInBoth, "EUR", _rates, shownIn: "GBP")[0].Sums;
+
+        converted.Plots.Select(plot => plot.Amount).Should().Equal(0.02m, 0.02m);
+        month.Pools[0].In(_rates, "EUR", "GBP").Plots[0].Spent.Should().Be(0.02m);
+    }
+
+    [Fact]
     public void ACommitmentWithNoPlot_IsCountedByItself_AndARecordWithoutItsLineOrItsPlots_IsNotExplained()
     {
         var subscription = Line(12, PlannedLineKind.Commitment);
@@ -99,7 +170,7 @@ public class RecordedTests
     }
 
     private static CountedLine Line(int id, PlannedLineKind kind, params (int PlotId, decimal Parts)[] shares) =>
-        new(id, kind, [.. shares.Select(share => new PlotShare(share.PlotId, share.Parts))]);
+        new(id, kind, [.. shares.Select(share => new PlotShare(share.PlotId, Current, share.Parts))]);
 
     // A record said to be something with no plots of its own: one that pays a line comes with it, and one
     // whose line is gone comes without.
@@ -109,5 +180,5 @@ public class RecordedTests
     private static CountedRecord Given(DateOnly date, decimal amount, params (int PlotId, decimal Parts)[] shares) => Given(date, amount, Current, shares);
 
     private static CountedRecord Given(DateOnly date, decimal amount, string currency, params (int PlotId, decimal Parts)[] shares) =>
-        new(date, new Money(amount, currency), RecordExplanation.Plots) { Shares = [.. shares.Select(share => new PlotShare(share.PlotId, share.Parts))] };
+        new(date, new Money(amount, currency), RecordExplanation.Plots) { Shares = [.. shares.Select(share => new PlotShare(share.PlotId, Current, share.Parts))] };
 }

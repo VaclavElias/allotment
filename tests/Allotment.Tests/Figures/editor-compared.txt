@@ -82,8 +82,8 @@ It names the incomes Rent received
   in Rent received: 375.00 planned and 375.00 real
   Holiday: 5.03 planned and 0.00 real
   House: 18.75 planned and 18.75 real
-2027-03: came in 375.00 planned and 375.00 real, went out 23.78 planned and 93.76 real, left 351.22 planned and 281.24 real
-  other income 0.00, elsewhere 46.88, unexplained 0.00, moved 0.00
+2027-03: came in 375.00 planned and 375.00 real, went out 23.78 planned and 93.77 real, left 351.22 planned and 281.23 real
+  other income 0.00, elsewhere 46.89, unexplained 0.00, moved 0.00
   in Rent received: 375.00 planned and 375.00 real
   Holiday: 5.03 planned and 0.00 real
   House: 18.75 planned and 46.88 real
@@ -132,13 +132,13 @@ It names the incomes Rent received
   in Rent received: 375.00 planned and 0.00 real
   Holiday: 5.03 planned and 0.00 real
   House: 18.75 planned and 0.00 real
-So far: came in 2250.00 planned and 2250.00 real, went out 142.68 planned and 386.79 real, left 2107.32 planned and 1863.21 real
-  other income 0.00, elsewhere 163.63, unexplained 62.50, moved 200.00
+So far: came in 2250.00 planned and 2250.00 real, went out 142.68 planned and 386.80 real, left 2107.32 planned and 1863.20 real
+  other income 0.00, elsewhere 163.64, unexplained 62.50, moved 200.00
   in Rent received: 2250.00 planned and 2250.00 real
   Holiday: 30.18 planned and 20.03 real
   House: 112.50 planned and 140.63 real
-So far, of the months with a plan: came in 2250.00 planned and 2250.00 real, went out 142.68 planned and 386.79 real, left 2107.32 planned and 1863.21 real
-  other income 0.00, elsewhere 163.63, unexplained 62.50, moved 200.00
+So far, of the months with a plan: came in 2250.00 planned and 2250.00 real, went out 142.68 planned and 386.80 real, left 2107.32 planned and 1863.20 real
+  other income 0.00, elsewhere 163.64, unexplained 62.50, moved 200.00
   in Rent received: 2250.00 planned and 2250.00 real
   Holiday: 30.18 planned and 20.03 real
   House: 112.50 planned and 140.63 real

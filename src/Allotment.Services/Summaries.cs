@@ -64,7 +64,7 @@ internal static class Summaries
     /// </summary>
     internal static LineSummary Of(PlannedLine line, NamedPool? pool, IReadOnlyDictionary<int, NamedPlot> seenPlots)
     {
-        var parts = PartsOf(line.Amount, line.Currency, [.. line.Shares.Select(share => (share.PlotId, share.Parts))], seenPlots);
+        var parts = PartsOf(line.Amount, line.Currency, line.Shares.ToDictionary(share => share.PlotId, share => share.Parts), seenPlots);
 
         return new LineSummary
         {
@@ -133,20 +133,16 @@ internal static class Summaries
     }
 
     /// <summary>
-    /// The parts of a line or of a record as the user sees them. What each comes to is worked out over every
-    /// part, in the order of the plots' ids, so that they add up to the amount, and only then are the parts
-    /// of plots the user does not see left out.
+    /// The parts of a line or of a record as the user sees them, in the order of the plots' ids. What each
+    /// comes to is worked out over every part (<see cref="Shares"/>), in the currency of what is divided, so
+    /// that they add up to the amount, and only then are the parts of plots the user does not see left out.
     /// </summary>
-    internal static List<PlotPart> PartsOf(decimal amount, string currency, IReadOnlyList<(int PlotId, decimal Parts)> shares, IReadOnlyDictionary<int, NamedPlot> seen)
+    internal static List<PlotPart> PartsOf(decimal amount, string currency, IReadOnlyDictionary<int, decimal> partsByPlot, IReadOnlyDictionary<int, NamedPlot> seen)
     {
-        if (shares.Count == 0) return [];
+        if (partsByPlot.Count == 0) return [];
 
-        var inOrder = shares.OrderBy(share => share.PlotId).ToList();
-        var amounts = Shares.Split(amount, [.. inOrder.Select(share => share.Parts)], currency);
-
-        return [.. inOrder
-            .Select((share, index) => (share.PlotId, share.Parts, Amount: amounts[index]))
-            .Where(part => seen.ContainsKey(part.PlotId))
-            .Select(part => new PlotPart(seen[part.PlotId], part.Parts, part.Amount))];
+        return [.. Shares.Split(amount, currency, partsByPlot)
+            .Where(part => seen.ContainsKey(part.Id))
+            .Select(part => new PlotPart(seen[part.Id], partsByPlot[part.Id], part.Amount))];
     }
 }

@@ -20,7 +20,7 @@ public class ProjectionTests
         var plan = PersonalPlan(3) with
         {
             Plots = [new PlanPlot(10, Personal, _january)],
-            Lines = [Salary(3000m), Commitment(101, 400m, Schedule.Monthly(new DateOnly(2027, 1, 5)), new PlotShare(10))],
+            Lines = [Salary(3000m), Commitment(101, 400m, Schedule.Monthly(new DateOnly(2027, 1, 5)), new PlotShare(10, "GBP"))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -47,7 +47,7 @@ public class ProjectionTests
         var plan = PersonalPlan(24) with
         {
             Plots = [new PlanPlot(10, Personal, _january)],
-            Lines = [Salary(3000m), Commitment(101, 100m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlotShare(10))],
+            Lines = [Salary(3000m), Commitment(101, 100m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlotShare(10, "GBP"))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -65,7 +65,7 @@ public class ProjectionTests
         var plan = PersonalPlan(12) with
         {
             Plots = [new PlanPlot(10, Personal, new Month(2027, 10))],
-            Lines = [Salary(3000m), Commitment(101, 600m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlotShare(10))],
+            Lines = [Salary(3000m), Commitment(101, 600m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlotShare(10, "GBP"))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -82,7 +82,7 @@ public class ProjectionTests
         var plan = PersonalPlan(12) with
         {
             Plots = [new PlanPlot(10, Personal, new Month(2027, 10), OpeningBalance: 450m)],
-            Lines = [Salary(3000m), Commitment(101, 600m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlotShare(10))],
+            Lines = [Salary(3000m), Commitment(101, 600m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlotShare(10, "GBP"))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -95,7 +95,7 @@ public class ProjectionTests
         var plan = PersonalPlan(6) with
         {
             Plots = [new PlanPlot(10, Personal, _january)],
-            Lines = [Salary(3000m), Commitment(101, 1000m, Schedule.Once(new DateOnly(2027, 4, 10)), new PlotShare(10))],
+            Lines = [Salary(3000m), Commitment(101, 1000m, Schedule.Once(new DateOnly(2027, 4, 10)), new PlotShare(10, "GBP"))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -198,7 +198,7 @@ public class ProjectionTests
         var plan = TwoPoolPlan(1) with
         {
             Plots = [new PlanPlot(10, Personal, _january, OpeningBalance: 100m), new PlanPlot(20, House, _january, OpeningBalance: 100m)],
-            Lines = [Commitment(101, 90m, Schedule.Monthly(new DateOnly(2027, 1, 12)), new PlotShare(20, 2), new PlotShare(10, 1))]
+            Lines = [Commitment(101, 90m, Schedule.Monthly(new DateOnly(2027, 1, 12)), new PlotShare(20, "EUR", 2), new PlotShare(10, "GBP", 1))]
         };
 
         var pools = Projection.Run(plan)[0].Pools;
@@ -216,7 +216,7 @@ public class ProjectionTests
             Lines =
             [
                 Salary(3000m),
-                new PlanLine(101, House, PlannedLineKind.Commitment, new Money(250m, "EUR"), Schedule.Monthly(new DateOnly(2027, 1, 20))) { Shares = [new PlotShare(21)] }
+                new PlanLine(101, House, PlannedLineKind.Commitment, new Money(250m, "EUR"), Schedule.Monthly(new DateOnly(2027, 1, 20))) { Shares = [new PlotShare(21, "EUR")] }
             ],
             Rules =
             [
@@ -290,13 +290,79 @@ public class ProjectionTests
         var plan = PersonalPlan(1) with
         {
             Plots = [new PlanPlot(10, Personal, _january)],
-            Lines = [Commitment(101, 90m, Schedule.Monthly(new DateOnly(2027, 1, 12)), new PlotShare(99, 2), new PlotShare(10, 1))],
+            Lines = [Commitment(101, 90m, Schedule.Monthly(new DateOnly(2027, 1, 12)), new PlotShare(99, "GBP", 2), new PlotShare(10, "GBP", 1))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
         var plot = Projection.Run(plan)[0].Pools[0].Plots[0];
 
         plot.Should().BeEquivalentTo(new { Received = 30m, Spent = 30m, Balance = 0m });
+    }
+
+    [Fact]
+    public void WhatANeedsRulePutsByForACommitmentInAnotherCurrency_IsSteppedInThePlotsCurrency_AndAddsUpToThePayment()
+    {
+        var plan = PersonalPlan(2) with
+        {
+            Plots = [new PlanPlot(10, Personal, _january)],
+            Lines = [new PlanLine(101, Personal, PlannedLineKind.Commitment, new Money(0.02m, "EUR"), Schedule.Once(new DateOnly(2027, 2, 10))) { Shares = [new PlotShare(10, "GBP")] }],
+            Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)],
+            Rates = new ExchangeRates(new Dictionary<string, decimal> { ["GBP"] = 1.6m })
+        };
+
+        var plot = Projection.Run(plan).Select(month => month.Pools[0].Plots[0]).ToList();
+
+        // Two cents of a euro are three pence at 1.6: two are put by and then one, and the plot holds nothing after it paid.
+        plot.Select(month => (month.Received, month.Spent, month.Balance)).Should().Equal((0.02m, 0m, 0.02m), (0.01m, 0.03m, 0m));
+    }
+
+    [Fact]
+    public void ANeedsRule_PutsNothingByForWhatFallsBeforeItsLinesPoolStarts_WhichIsNotPaid()
+    {
+        var february = _january.AddMonths(1);
+        var plan = new Plan
+        {
+            FirstMonth = _january,
+            Months = 3,
+            Pools = [new PlanPool(Personal, "EUR", _january), new PlanPool(House, "EUR", february)],
+            Plots = [new PlanPlot(10, Personal, _january)],
+            Lines = [new PlanLine(101, House, PlannedLineKind.Commitment, new Money(10m, "EUR"), Schedule.Monthly(new DateOnly(2027, 1, 10))) { Shares = [new PlotShare(10, "EUR")] }],
+            Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
+        };
+
+        var plot = Projection.Run(plan).Select(month => month.Pools[0].Plots[0]).ToList();
+
+        // The line's pool starts in February: January's ten are neither paid nor put by, and the plot holds nothing over.
+        plot.Select(month => (month.Received, month.Spent, month.Balance)).Should().Equal((0m, 0m, 0m), (10m, 10m, 0m), (10m, 10m, 0m));
+    }
+
+    [Fact]
+    public void ACommitmentThatNeverFallsInTheMonths_AsksForNoRate()
+    {
+        var plan = PersonalPlan(2) with
+        {
+            Plots = [new PlanPlot(10, Personal, _january)],
+            Lines = [new PlanLine(101, Personal, PlannedLineKind.Commitment, new Money(40m, "USD"), Schedule.Once(new DateOnly(2026, 6, 10))) { Shares = [new PlotShare(10, "GBP")] }],
+            Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
+        };
+
+        var months = Projection.Run(plan);
+
+        months.Should().OnlyContain(month => month.Pools[0].Plots[0].Spent == 0m && month.Pools[0].Plots[0].Received == 0m);
+    }
+
+    [Fact]
+    public void AShareThatSaysAnotherCurrencyThanItsPlotsPool_IsRefused()
+    {
+        var plan = PersonalPlan(1) with
+        {
+            Plots = [new PlanPlot(10, Personal, _january)],
+            Lines = [Commitment(101, 90m, Schedule.Monthly(new DateOnly(2027, 1, 12)), new PlotShare(10, "EUR"))]
+        };
+
+        var run = () => Projection.Run(plan);
+
+        run.Should().Throw<ArgumentException>().WithMessage("*plot 10 says EUR*GBP*");
     }
 
     [Fact]

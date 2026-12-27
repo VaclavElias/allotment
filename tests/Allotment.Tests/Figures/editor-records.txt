@@ -49,10 +49,10 @@ It has records from 2027-01 to 2027-06, and names the incomes Rent received and 
   in Rent received: 375.00
   Car: 18.75
   House: 18.75
-2027-03: came in 375.00, went out 93.76, moved 0.00, change 281.24, with 3 records, 0 of them unexplained
+2027-03: came in 375.00, went out 93.77, moved 0.00, change 281.23, with 3 records, 0 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
   in Rent received: 375.00
-  Car: 46.88
+  Car: 46.89
   House: 46.88
 2027-04: came in 375.00, went out 60.50, moved 0.00, change 314.50, with 3 records, 0 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 0.00, transferred in 0.00 and out 0.00
@@ -70,10 +70,10 @@ It has records from 2027-01 to 2027-06, and names the incomes Rent received and 
   in Rent received: 375.00
   Car: 18.75
   House: 18.75
-All of them: came in 2250.00, went out 386.79, moved 200.00, change 2063.21, with 18 records, 2 of them unexplained
+All of them: came in 2250.00, went out 386.80, moved 200.00, change 2063.20, with 18 records, 2 of them unexplained
   other income 0.00, no plot 0.00, unexplained in 0.00 and out 62.50, transferred in 200.00 and out 0.00
   in Rent received: 2250.00
-  Car: 163.63
+  Car: 163.64
   Holiday: 20.03
   House: 140.63
 On 2027-06-15 the 2 accounts of Together hold 853.98 GBP, converted from EUR
