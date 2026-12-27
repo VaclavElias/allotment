@@ -95,7 +95,7 @@ public static class Repeats
     /// out is what stopped, with no record for two intervals before today, and what a planned line looks
     /// like already.
     /// </summary>
-    public static IReadOnlyList<Repeat> Among(IEnumerable<CandidateRecord> records, IEnumerable<PlannedLine> lines, DateOnly today)
+    public static IReadOnlyList<Repeat> Among(IEnumerable<CandidateRecord> records, IEnumerable<CandidateLine> lines, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(records);
         ArgumentNullException.ThrowIfNull(lines);

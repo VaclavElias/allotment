@@ -19,7 +19,7 @@ public partial class NewPoolDialog(PoolService poolService, NavigationManager na
     {
         var pools = await poolService.GetPoolsAsync(DisposalToken);
 
-        if (pools.LastOrDefault(pool => pool.Role == PoolRole.Owner) is { } last)
+        if (pools.LastOrDefault(pool => pool.IsOwner) is { } last)
         {
             _currency = last.Currency;
         }

@@ -52,7 +52,7 @@ public sealed record RecordSummary
     /// <summary>
     /// The parts of a record that is given to plots, those of plots the user sees, by the plots' ids.
     /// </summary>
-    public IReadOnlyList<RecordPart> Shares { get; init; } = [];
+    public IReadOnlyList<PlotPart> Shares { get; init; } = [];
 
     /// <summary>
     /// True where a part of the record is given to a plot of a pool the user has no access to: the row says

@@ -7,19 +7,19 @@ namespace Allotment.Web.Components.Pages;
 /// what comes into it and what goes out of it, under its pool's tabs and the pool's plots as tabs. The page
 /// changes the plot through the service and follows what changes there.
 /// </summary>
-public partial class PlotDetails(PlotService plotService, PoolService poolService, PlannedLineService lineService, AllotmentRuleService ruleService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation, Today today) : CancellableComponent
+public partial class PlotDetails(PlotService plotService, PoolService poolService, PlannedLineService lineService, AllotmentRuleService ruleService, ProjectionQueries projectionQueries, ChangeNotifier changes, NavigationManager navigation, Today today) : CancellableComponent
 {
-    private Plot? _plot;
+    private PlotSummary? _plot;
 
     // The pool's Records tab with the search for this plot's records, of every month.
     private string? RecordsAddress => _plot is null ? null :
         $"{PoolTabs.AddressOf(_plot.PoolId, PoolTabs.Records)}&find={Uri.EscapeDataString(RecordSearch.PlotTerm(_plot.Name))}";
 
     // The plot's pool with its plots, for the tabs that lead to them.
-    private Pool? _pool;
+    private PoolSummary? _pool;
     private PlotProjection? _projection;
-    private List<PlannedLine> _lines = [];
-    private List<AllotmentRule> _rules = [];
+    private List<LineSummary> _lines = [];
+    private List<RuleSummary> _rules = [];
     private DeletionCounts _counts;
     private bool _isMissing;
     private bool _isChangingOpening;
@@ -29,7 +29,7 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
     public int PlotId { get; set; }
 
     // The first of the plot's months ahead, which says what each rule gives; null when it is not known.
-    private PlotMonth? MonthInHand => _projection?.Months.FirstOrDefault();
+    private Monthly<ProjectedPlot>? MonthInHand => _projection?.Months.FirstOrDefault();
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
@@ -55,7 +55,7 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
     }
 
     // What a rule gives the plot in the month in hand, and what its pool takes for it.
-    private MovedAmounts? MovedBy(AllotmentRule rule) => MonthInHand is { } month ? MovedAmounts.Of(rule, month.Sums.Allotments) : null;
+    private MovedAmounts? MovedBy(RuleSummary rule) => MonthInHand is { } month ? MovedAmounts.Of(rule, month.Sums.Allotments) : null;
 
     private Task RenameAsync(string name) => plotService.RenameAsync(PlotId, name, DisposalToken);
 
@@ -115,7 +115,7 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
 
         // The month is asked for once: the months start in the one their number was counted from.
         var now = today.Month;
-        _projection = await projectionService.GetPlotAsync(PlotId, MonthsToShow(now), now, DisposalToken);
+        _projection = await projectionQueries.GetPlotAsync(PlotId, MonthsToShow(now), now, DisposalToken);
     }
 
     // A year, or as far as the month the plot's target is to be reached in when that is later.
@@ -123,6 +123,6 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
     {
         var toTheTarget = _plot?.TargetMonth is { } targetMonth ? now.MonthsUntil(targetMonth) + 1 : 0;
 
-        return Math.Clamp(toTheTarget, ProjectionService.DefaultMonths, ProjectionService.MaxMonths);
+        return Math.Clamp(toTheTarget, ProjectionQueries.DefaultMonths, ProjectionQueries.MaxMonths);
     }
 }

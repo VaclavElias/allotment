@@ -33,7 +33,7 @@ public sealed record OverviewFigure(string Title, Func<OverviewSums, decimal> Of
     /// Where the sum comes from on a pool's page. The months are the page's first tab, which needs no name in
     /// the address.
     /// </summary>
-    public string AddressIn(Pool pool)
+    public string AddressIn(PoolSummary pool)
     {
         ArgumentNullException.ThrowIfNull(pool);
 

@@ -1,15 +1,147 @@
-Planned and real of Together for 2027 in GBP, looked at in 2027-06: no sums, the rate of USD is missing
-It names the incomes nothing
-So far: came in nothing planned and 0.00 real, went out nothing planned and 0.00 real, left nothing planned and 0.00 real
+Planned and real of Together for 2027 in GBP, looked at in 2027-06
+It names the incomes Rent received
+2027-01: came in 300.00 planned and 300.00 real, went out 19.02 planned and 30.00 real, left 280.98 planned and 270.00 real
+  other income 0.00, elsewhere 15.00, unexplained 0.00, moved 0.00
+  in Rent received: 300.00 planned and 300.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 15.00 planned and 15.00 real
+2027-02: came in 300.00 planned and 300.00 real, went out 19.02 planned and 30.00 real, left 280.98 planned and 270.00 real
+  other income 0.00, elsewhere 15.00, unexplained 0.00, moved 160.00
+  in Rent received: 300.00 planned and 300.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 15.00 planned and 15.00 real
+2027-03: came in 300.00 planned and 300.00 real, went out 19.02 planned and 75.01 real, left 280.98 planned and 224.99 real
+  other income 0.00, elsewhere 37.51, unexplained 0.00, moved 0.00
+  in Rent received: 300.00 planned and 300.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 15.00 planned and 37.50 real
+2027-04: came in 300.00 planned and 300.00 real, went out 19.02 planned and 48.40 real, left 280.98 planned and 251.60 real
+  other income 0.00, elsewhere 33.40, unexplained 0.00, moved 0.00
+  in Rent received: 300.00 planned and 300.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 15.00 planned and 15.00 real
+2027-05: came in 300.00 planned and 300.00 real, went out 19.02 planned and 71.02 real, left 280.98 planned and 228.98 real
+  other income 0.00, elsewhere 15.00, unexplained 25.00, moved 0.00
+  in Rent received: 300.00 planned and 300.00 real
+  Holiday: 4.02 planned and 16.02 real
+  House: 15.00 planned and 15.00 real
+2027-06: came in 300.00 planned and 300.00 real, went out 19.02 planned and 55.00 real, left 280.98 planned and 245.00 real
+  other income 0.00, elsewhere 15.00, unexplained 25.00, moved 0.00
+  in Rent received: 300.00 planned and 300.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 15.00 planned and 15.00 real
+2027-07: came in 300.00 planned and 0.00 real, went out 19.02 planned and 0.00 real, left 280.98 planned and 0.00 real
   other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
-So far, of the months with a plan: came in nothing planned and 0.00 real, went out nothing planned and 0.00 real, left nothing planned and 0.00 real
+  in Rent received: 300.00 planned and 0.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 15.00 planned and 0.00 real
+2027-08: came in 300.00 planned and 0.00 real, went out 115.08 planned and 0.00 real, left 184.92 planned and 0.00 real
   other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
-Planned and real of Together for 2027 in EUR, looked at in 2027-06: no sums, the rate of USD is missing
-It names the incomes nothing
-So far: came in nothing planned and 0.00 real, went out nothing planned and 0.00 real, left nothing planned and 0.00 real
+  in Rent received: 300.00 planned and 0.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 111.06 planned and 0.00 real
+2027-09: came in 300.00 planned and 0.00 real, went out 19.02 planned and 0.00 real, left 280.98 planned and 0.00 real
   other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
-So far, of the months with a plan: came in nothing planned and 0.00 real, went out nothing planned and 0.00 real, left nothing planned and 0.00 real
+  in Rent received: 300.00 planned and 0.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 15.00 planned and 0.00 real
+2027-10: came in 300.00 planned and 0.00 real, went out 19.02 planned and 0.00 real, left 280.98 planned and 0.00 real
   other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
+  in Rent received: 300.00 planned and 0.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 15.00 planned and 0.00 real
+2027-11: came in 300.00 planned and 0.00 real, went out 19.02 planned and 0.00 real, left 280.98 planned and 0.00 real
+  other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
+  in Rent received: 300.00 planned and 0.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 15.00 planned and 0.00 real
+2027-12: came in 300.00 planned and 0.00 real, went out 19.02 planned and 0.00 real, left 280.98 planned and 0.00 real
+  other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
+  in Rent received: 300.00 planned and 0.00 real
+  Holiday: 4.02 planned and 0.00 real
+  House: 15.00 planned and 0.00 real
+So far: came in 1800.00 planned and 1800.00 real, went out 114.12 planned and 309.43 real, left 1685.88 planned and 1490.57 real
+  other income 0.00, elsewhere 130.91, unexplained 50.00, moved 160.00
+  in Rent received: 1800.00 planned and 1800.00 real
+  Holiday: 24.12 planned and 16.02 real
+  House: 90.00 planned and 112.50 real
+So far, of the months with a plan: came in 1800.00 planned and 1800.00 real, went out 114.12 planned and 309.43 real, left 1685.88 planned and 1490.57 real
+  other income 0.00, elsewhere 130.91, unexplained 50.00, moved 160.00
+  in Rent received: 1800.00 planned and 1800.00 real
+  Holiday: 24.12 planned and 16.02 real
+  House: 90.00 planned and 112.50 real
+Planned and real of Together for 2027 in EUR, looked at in 2027-06
+It names the incomes Rent received
+2027-01: came in 375.00 planned and 375.00 real, went out 23.78 planned and 37.50 real, left 351.22 planned and 337.50 real
+  other income 0.00, elsewhere 18.75, unexplained 0.00, moved 0.00
+  in Rent received: 375.00 planned and 375.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 18.75 planned and 18.75 real
+2027-02: came in 375.00 planned and 375.00 real, went out 23.78 planned and 37.50 real, left 351.22 planned and 337.50 real
+  other income 0.00, elsewhere 18.75, unexplained 0.00, moved 200.00
+  in Rent received: 375.00 planned and 375.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 18.75 planned and 18.75 real
+2027-03: came in 375.00 planned and 375.00 real, went out 23.78 planned and 93.76 real, left 351.22 planned and 281.24 real
+  other income 0.00, elsewhere 46.88, unexplained 0.00, moved 0.00
+  in Rent received: 375.00 planned and 375.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 18.75 planned and 46.88 real
+2027-04: came in 375.00 planned and 375.00 real, went out 23.78 planned and 60.50 real, left 351.22 planned and 314.50 real
+  other income 0.00, elsewhere 41.75, unexplained 0.00, moved 0.00
+  in Rent received: 375.00 planned and 375.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 18.75 planned and 18.75 real
+2027-05: came in 375.00 planned and 375.00 real, went out 23.78 planned and 88.78 real, left 351.22 planned and 286.22 real
+  other income 0.00, elsewhere 18.75, unexplained 31.25, moved 0.00
+  in Rent received: 375.00 planned and 375.00 real
+  Holiday: 5.03 planned and 20.03 real
+  House: 18.75 planned and 18.75 real
+2027-06: came in 375.00 planned and 375.00 real, went out 23.78 planned and 68.75 real, left 351.22 planned and 306.25 real
+  other income 0.00, elsewhere 18.75, unexplained 31.25, moved 0.00
+  in Rent received: 375.00 planned and 375.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 18.75 planned and 18.75 real
+2027-07: came in 375.00 planned and 0.00 real, went out 23.78 planned and 0.00 real, left 351.22 planned and 0.00 real
+  other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
+  in Rent received: 375.00 planned and 0.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 18.75 planned and 0.00 real
+2027-08: came in 375.00 planned and 0.00 real, went out 143.86 planned and 0.00 real, left 231.14 planned and 0.00 real
+  other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
+  in Rent received: 375.00 planned and 0.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 138.83 planned and 0.00 real
+2027-09: came in 375.00 planned and 0.00 real, went out 23.78 planned and 0.00 real, left 351.22 planned and 0.00 real
+  other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
+  in Rent received: 375.00 planned and 0.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 18.75 planned and 0.00 real
+2027-10: came in 375.00 planned and 0.00 real, went out 23.78 planned and 0.00 real, left 351.22 planned and 0.00 real
+  other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
+  in Rent received: 375.00 planned and 0.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 18.75 planned and 0.00 real
+2027-11: came in 375.00 planned and 0.00 real, went out 23.78 planned and 0.00 real, left 351.22 planned and 0.00 real
+  other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
+  in Rent received: 375.00 planned and 0.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 18.75 planned and 0.00 real
+2027-12: came in 375.00 planned and 0.00 real, went out 23.78 planned and 0.00 real, left 351.22 planned and 0.00 real
+  other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
+  in Rent received: 375.00 planned and 0.00 real
+  Holiday: 5.03 planned and 0.00 real
+  House: 18.75 planned and 0.00 real
+So far: came in 2250.00 planned and 2250.00 real, went out 142.68 planned and 386.79 real, left 2107.32 planned and 1863.21 real
+  other income 0.00, elsewhere 163.63, unexplained 62.50, moved 200.00
+  in Rent received: 2250.00 planned and 2250.00 real
+  Holiday: 30.18 planned and 20.03 real
+  House: 112.50 planned and 140.63 real
+So far, of the months with a plan: came in 2250.00 planned and 2250.00 real, went out 142.68 planned and 386.79 real, left 2107.32 planned and 1863.21 real
+  other income 0.00, elsewhere 163.63, unexplained 62.50, moved 200.00
+  in Rent received: 2250.00 planned and 2250.00 real
+  Holiday: 30.18 planned and 20.03 real
+  House: 112.50 planned and 140.63 real
 Planned and real of Travel for 2027 in EUR, looked at in 2027-06: no sums, the rate of USD is missing
 It names the incomes nothing
 So far: came in nothing planned and 0.00 real, went out nothing planned and 0.00 real, left nothing planned and 0.00 real
@@ -22,14 +154,67 @@ So far: came in nothing planned and 0.00 real, went out nothing planned and 0.00
   other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
 So far, of the months with a plan: came in nothing planned and 0.00 real, went out nothing planned and 0.00 real, left nothing planned and 0.00 real
   other income 0.00, elsewhere 0.00, unexplained 0.00, moved 0.00
-Planned and real of the plot Holiday for 2027 in GBP, looked at in 2027-06, with records from 2027-05 to 2027-05: no sums, the rate of USD is missing
-It names the lines nothing
-So far: went out nothing planned and 0.00 real, other than its lines 0.00
-So far, of the months with a plan: went out nothing planned and 0.00 real, other than its lines 0.00
-Planned and real of the plot House for 2027 in GBP, looked at in 2027-06, with records from 2027-01 to 2027-06: no sums, the rate of USD is missing
-It names the lines nothing
-So far: went out nothing planned and 0.00 real, other than its lines 0.00
-So far, of the months with a plan: went out nothing planned and 0.00 real, other than its lines 0.00
+Planned and real of the plot Holiday for 2027 in GBP, looked at in 2027-06, with records from 2027-05 to 2027-05
+It names the lines Streaming
+2027-01: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+2027-02: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+2027-03: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+2027-04: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+2027-05: went out 4.02 planned and 16.02 real, other than its lines 16.02
+  Streaming: 4.02 planned and 0.00 real
+2027-06: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+2027-07: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+2027-08: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+2027-09: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+2027-10: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+2027-11: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+2027-12: went out 4.02 planned and 0.00 real, other than its lines 0.00
+  Streaming: 4.02 planned and 0.00 real
+So far: went out 24.12 planned and 16.02 real, other than its lines 16.02
+  Streaming: 24.12 planned and 0.00 real
+So far, of the months with a plan: went out 24.12 planned and 16.02 real, other than its lines 16.02
+  Streaming: 24.12 planned and 0.00 real
+Planned and real of the plot House for 2027 in GBP, looked at in 2027-06, with records from 2027-01 to 2027-06
+It names the lines Cottage, Ferry
+2027-01: went out 15.00 planned and 15.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 15.00 real
+2027-02: went out 15.00 planned and 15.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 15.00 real
+2027-03: went out 15.00 planned and 37.50 real, other than its lines 22.50
+  Cottage: 15.00 planned and 15.00 real
+2027-04: went out 15.00 planned and 15.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 15.00 real
+2027-05: went out 15.00 planned and 15.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 15.00 real
+2027-06: went out 15.00 planned and 15.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 15.00 real
+2027-07: went out 15.00 planned and 0.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 0.00 real
+2027-08: went out 111.06 planned and 0.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 0.00 real
+  Ferry: 96.06 planned and 0.00 real
+2027-09: went out 15.00 planned and 0.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 0.00 real
+2027-10: went out 15.00 planned and 0.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 0.00 real
+2027-11: went out 15.00 planned and 0.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 0.00 real
+2027-12: went out 15.00 planned and 0.00 real, other than its lines 0.00
+  Cottage: 15.00 planned and 0.00 real
+So far: went out 90.00 planned and 112.50 real, other than its lines 22.50
+  Cottage: 90.00 planned and 90.00 real
+So far, of the months with a plan: went out 90.00 planned and 112.50 real, other than its lines 22.50
+  Cottage: 90.00 planned and 90.00 real
 Planned and real of the plot Tickets for 2027 in EUR, looked at in 2027-06, with records from no month to no month: no sums, the rate of USD is missing
 It names the lines nothing
 So far: went out nothing planned and 0.00 real, other than its lines 0.00

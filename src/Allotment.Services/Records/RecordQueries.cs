@@ -74,7 +74,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
         // commitment that goes out of it.
         if (RecordSearch.Plots(filter.Search) is { Count: > 0 } plotNames)
         {
-            var plots = await seenPlots.AsNoTracking().ToListAsync(token);
+            var plots = await seenPlots.AsNoTracking().Select(plot => new ValueTuple<int, string>(plot.Id, plot.Name)).ToListAsync(token);
 
             foreach (var name in plotNames)
             {
@@ -88,7 +88,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
         // An account a search names is one of the pool's.
         if (RecordSearch.BankAccounts(filter.Search) is { Count: > 0 } accountNames)
         {
-            var accounts = await context.BankAccounts.AsNoTracking().VisibleTo(userId).Where(account => account.PoolId == poolId).ToListAsync(token);
+            var accounts = await context.BankAccounts.AsNoTracking().VisibleTo(userId).Where(account => account.PoolId == poolId).Select(account => new ValueTuple<int, string>(account.Id, account.Name)).ToListAsync(token);
 
             foreach (var name in accountNames)
             {
@@ -243,7 +243,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var lines = await context.PlannedLines.AsNoTracking().VisibleTo(userId).Where(line => line.PoolId == poolId).ToListAsync(token);
+        var lines = await CandidateLinesAsync(context, userId, poolId, token);
 
         if (lines.Count == 0) return [];
 
@@ -263,7 +263,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
             new Money(found.Record.Amount, found.Record.Currency),
             found.Offer.Line.Id,
             found.Offer.Line.Name,
-            new Money(found.Offer.Line.Amount, found.Offer.Line.Currency),
+            found.Offer.Line.Amount,
             found.Offer.IsSure))];
     }
 
@@ -280,7 +280,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         await using var context = await contextFactory.CreateDbContextAsync(token);
 
-        var lines = await context.PlannedLines.AsNoTracking().VisibleTo(userId).Where(line => line.PoolId == poolId).ToListAsync(token);
+        var lines = await CandidateLinesAsync(context, userId, poolId, token);
         var seenPlots = context.Plots.VisibleTo(userId);
 
         var plannable = await context.Records.AsNoTracking()
@@ -307,5 +307,14 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
         });
 
         return [.. Repeats.Among(candidates, lines, today.Date)];
+    }
+
+    // The planned lines of a pool, as LineOffers and Repeats look at them; none where the user has no
+    // access to the pool.
+    private static async Task<List<CandidateLine>> CandidateLinesAsync(AllotmentDbContext context, int userId, int poolId, CancellationToken token)
+    {
+        var lines = await context.PlannedLines.AsNoTracking().VisibleTo(userId).Where(line => line.PoolId == poolId).ToListAsync(token);
+
+        return [.. lines.Select(line => new CandidateLine(line.Id, line.Name, line.Kind, new Money(line.Amount, line.Currency), new Schedule(line.StartsOn, line.IntervalMonths, line.EndsOn)))];
     }
 }

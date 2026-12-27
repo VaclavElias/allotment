@@ -58,14 +58,14 @@ public static class RecordSearch
     /// <summary>
     /// The ids of the plots a name of a search means: those called so, whatever the case and the accents and
     /// with a dash taken as a space, and where none is called so, those with it in their name. So "tax" is
-    /// the plot Tax alone where there is one, and "eat" finds Eating out.
+    /// the plot Tax alone where there is one, and "eat" finds Eating out. The plots come by id and name.
     /// </summary>
-    public static IReadOnlyList<int> PlotsNamed(string name, IEnumerable<Plot> plots)
+    public static IReadOnlyList<int> PlotsNamed(string name, IEnumerable<(int Id, string Name)> plots)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(plots);
 
-        return Named(name, plots.Select(plot => (plot.Id, plot.Name)));
+        return Named(name, plots);
     }
 
     /// <summary>
@@ -89,12 +89,12 @@ public static class RecordSearch
     /// The ids of the accounts a name of a search means, found as plots are: those called so, and where none
     /// is called so, those with it in their name.
     /// </summary>
-    public static IReadOnlyList<int> BankAccountsNamed(string name, IEnumerable<BankAccount> accounts)
+    public static IReadOnlyList<int> BankAccountsNamed(string name, IEnumerable<(int Id, string Name)> accounts)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(accounts);
 
-        return Named(name, accounts.Select(account => (account.Id, account.Name)));
+        return Named(name, accounts);
     }
 
     /// <summary>

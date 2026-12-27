@@ -10,42 +10,42 @@
         }
         else
         {
-            <ColourIcon Name="IconName.Leaf" Colour="Line.Shares.Count > 0 ? Line.Shares[0].Plot?.Colour : null" />
+            <ColourIcon Name="IconName.Leaf" Colour="Line.Parts.Count > 0 ? Line.Parts[0].Plot.Colour : null" />
         }
     </Lead>
     <ChildContent>@Line.Name</ChildContent>
     <Note>
-        <span>@ScheduleText.Of(Line)</span>
+        <span>@ScheduleText.Of(Line.Schedule)</span>
 
         @if (Origin is not null)
         {
             <span>· @Origin</span>
         }
-        else if (PlotId is null && Line.Shares.Count > 0)
+        else if (PlotId is null && Line.Parts.Count > 0)
         {
             <span>· from</span>
 
-            @for (var index = 0; index < Line.Shares.Count; index++)
+            @for (var index = 0; index < Line.Parts.Count; index++)
             {
-                var share = Line.Shares[index];
+                var part = Line.Parts[index];
 
-                <span class="d-inline-flex align-items-center gap-1" @key="share.PlotId">
-                    <ColourIcon Name="IconName.Leaf" Colour="share.Plot?.Colour" Size="12" /> @ShareText(index)
+                <span class="d-inline-flex align-items-center gap-1" @key="part.PlotId">
+                    <ColourIcon Name="IconName.Leaf" Colour="part.Plot.Colour" Size="12" /> @PartText(index)
                 </span>
             }
 
-            @if (!IsWhole)
+            @if (Line.HasPartElsewhere)
             {
                 <span>and plots of another pool</span>
             }
         }
     </Note>
     <Trailing>
-        <div><Amount Value="new Money(Amount, Line.Currency)" /></div>
+        <div><Amount Value="Amount" /></div>
 
-        @if (Amount != Line.Amount)
+        @if (Line.Pool is not null && Amount != Line.Amount)
         {
-            <div class="row-note fs-sm fg-2">of @(new Money(Line.Amount, Line.Currency))</div>
+            <div class="row-note fs-sm fg-2">of @Line.Amount</div>
         }
     </Trailing>
     <Menu>
@@ -57,7 +57,7 @@
 
 @code {
     [Parameter, EditorRequired]
-    public required PlannedLine Line { get; set; }
+    public required LineSummary Line { get; set; }
 
     /// <summary>
     /// The plot whose page the row is on: the row then shows that plot's share and names no plot.
@@ -83,17 +83,16 @@
     [Parameter]
     public EventCallback OnDelete { get; set; }
 
-    private decimal Amount => PlotId is { } plotId && Line.Shares.Find(share => share.PlotId == plotId) is { } share ? share.Amount : Line.Amount;
+    // The plot's part on its own page, and elsewhere the line's amount: the whole, or of a line of a pool the
+    // user has no access to what goes out of the user's plots, which is all that is said of it.
+    private Money Amount => PlotId is { } plotId && Line.PartOf(plotId) is { } part ? part : Line.Amount;
 
-    // False when a share goes out of a plot the user does not see, of another pool.
-    private bool IsWhole => Line.Shares.Sum(share => share.Amount) == Line.Amount;
-
-    // A share the user sees: its plot, with its amount unless it takes the whole line, and a comma before the next.
-    private string ShareText(int index)
+    // A part the user sees: its plot, with its amount unless it takes the whole line, and a comma before the next.
+    private string PartText(int index)
     {
-        var share = Line.Shares[index];
-        var text = share.Amount == Line.Amount ? share.Plot?.Name : $"{share.Plot?.Name} {new Money(share.Amount, Line.Currency)}";
+        var part = Line.Parts[index];
+        var text = part.Amount == Line.Amount.Amount ? part.Plot.Name : $"{part.Plot.Name} {new Money(part.Amount, Line.Amount.Currency)}";
 
-        return index < Line.Shares.Count - 1 ? $"{text}," : text ?? "";
+        return index < Line.Parts.Count - 1 ? $"{text}," : text;
     }
 }

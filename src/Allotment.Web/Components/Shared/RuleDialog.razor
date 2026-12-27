@@ -19,7 +19,7 @@
             {
                 <Loading />
             }
-            else if (_plots.Count == 0)
+            else if (_plots.Count == 0 && _keptName is null)
             {
                 <p class="fg-2 mb-0">An allotment gives to a plot, and there is none yet. Add a plot first.</p>
             }
@@ -28,6 +28,11 @@
                 <label class="d-flex flex-column gap-1 fs-sm fg-2">
                     From @Pool.Name to the plot
                     <select class="form-control" @bind="_plotId">
+                        @if (_keptName is not null)
+                        {
+                            <option value="@KeptPlot">@_keptName</option>
+                        }
+
                         @foreach (var plot in _plots)
                         {
                             <option value="@plot.Id" @key="plot.Id">@PlotName(plot)</option>

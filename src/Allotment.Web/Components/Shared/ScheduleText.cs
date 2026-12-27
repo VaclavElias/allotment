@@ -7,21 +7,19 @@ namespace Allotment.Web.Components.Shared;
 /// </summary>
 internal static class ScheduleText
 {
-    internal static string Of(PlannedLine line)
+    internal static string Of(Schedule schedule)
     {
-        ArgumentNullException.ThrowIfNull(line);
+        var first = Month.Of(schedule.StartsOn);
 
-        var first = Month.Of(line.StartsOn);
-
-        var text = line.IntervalMonths switch
+        var text = schedule.IntervalMonths switch
         {
-            0 => $"Once, on {Date(line.StartsOn)}",
-            1 => $"Every month on the {Ordinal(line.StartsOn.Day)}, from {first.Name}",
-            12 => $"Every year on {line.StartsOn.ToString("d MMMM", CultureInfo.InvariantCulture)}, from {first.Year}",
-            _ => $"Every {line.IntervalMonths} months on the {Ordinal(line.StartsOn.Day)}, from {first.Name}"
+            0 => $"Once, on {Date(schedule.StartsOn)}",
+            1 => $"Every month on the {Ordinal(schedule.StartsOn.Day)}, from {first.Name}",
+            12 => $"Every year on {schedule.StartsOn.ToString("d MMMM", CultureInfo.InvariantCulture)}, from {first.Year}",
+            _ => $"Every {schedule.IntervalMonths} months on the {Ordinal(schedule.StartsOn.Day)}, from {first.Name}"
         };
 
-        return line.EndsOn is { } endsOn ? $"{text}, until {Date(endsOn)}" : text;
+        return schedule.EndsOn is { } endsOn ? $"{text}, until {Date(endsOn)}" : text;
     }
 
     internal static string Date(DateOnly date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);

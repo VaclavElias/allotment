@@ -14,6 +14,38 @@ public sealed record ProjectedPool(
     IReadOnlyList<ProjectedPlot> Plots)
 {
     /// <summary>
+    /// A plot's sums in this month; null when the plot has not started by then.
+    /// </summary>
+    public ProjectedPlot? Of(int plotId) => Plots.FirstOrDefault(plot => plot.PlotId == plotId);
+
+    /// <summary>
+    /// What the pool's allotments gave to the plots of another pool in this month: what they took from this
+    /// pool, in the currency of the month's amounts, and what that pool was given, in its own. With no pool
+    /// named it is what went to the pools the user has no access to, all of them together.
+    /// </summary>
+    public (decimal Taken, decimal Given) GivenTo(int? poolId)
+    {
+        var allotments = Allotments.Where(allotment => allotment.ToPoolId == poolId).ToList();
+
+        return (allotments.Sum(allotment => allotment.Taken), allotments.Sum(allotment => allotment.Given));
+    }
+
+    /// <summary>
+    /// The same month as somebody with access to these pools is handed it: every allotment with the end that
+    /// user sees (<see cref="ProjectedAllotment.SeenWith"/>). The sums are the same for whoever looks.
+    /// </summary>
+    public ProjectedPool SeenWith(IReadOnlySet<int> poolIds)
+    {
+        ArgumentNullException.ThrowIfNull(poolIds);
+
+        return this with
+        {
+            Allotments = [.. Allotments.Select(allotment => allotment.SeenWith(poolIds))],
+            Plots = [.. Plots.Select(plot => plot.SeenWith(poolIds))]
+        };
+    }
+
+    /// <summary>
     /// The same month in another currency, to look at and not to plan with: every amount is converted and
     /// rounded on its own, so a sum of them can differ from the converted sum by the currency's smallest
     /// unit. An allotment has one amount at both of its ends, that of the end that is in this pool.

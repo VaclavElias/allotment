@@ -19,7 +19,7 @@ public partial class BankAccountDialog(BankAccountService accountService, Today 
     /// The pool the account is of.
     /// </summary>
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     /// <summary>
     /// The account to change with what it holds, as <see cref="BankAccountService"/> gave it; null for a new one.

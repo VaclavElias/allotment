@@ -46,17 +46,6 @@ public class Pool
     public byte[] Version { get; set; } = [];
 
     /// <summary>
-    /// What the signed-in user may do in the pool. It is not stored: the service that loads a pool sets it,
-    /// and a pool nobody set it for has the least role.
-    /// </summary>
-    public PoolRole Role { get; set; }
-
-    /// <summary>
-    /// Says whether the signed-in user may add and change the pool's plots, planned lines and rules.
-    /// </summary>
-    public bool CanEdit => Role >= PoolRole.Editor;
-
-    /// <summary>
     /// The users the pool is shared with. A service loads only the signed-in user's own row.
     /// </summary>
     public List<PoolMember> Members { get; } = [];

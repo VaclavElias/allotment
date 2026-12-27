@@ -18,7 +18,7 @@ public class FaultsOfTheSumsTests
 
         parts.Should().Equal(0.01m, 0.01m, 0.01m, 0.01m, -0.01m);
 
-        var paid = Paid(-0.03m, "EUR", Line(0.03m, "EUR", 1, 2, 3, 4, 5));
+        var paid = Paid(-0.03m, "EUR", Line(1, 2, 3, 4, 5));
         var sums = Recorded.ByMonth([paid], "EUR", ExchangeRates.None).Should().ContainSingle().Subject.Sums;
 
         // Three cents went out: the sums say four went out and one came in.
@@ -35,12 +35,12 @@ public class FaultsOfTheSumsTests
             Months = 1,
             Pools = [new PlanPool(1, "GBP", _january)],
             Plots = [.. Enumerable.Range(1, 5).Select(plot => new PlanPlot(plot, 1, _january))],
-            Lines = [new PlanLine(1, 1, PlannedLineKind.Commitment, new Money(0.05m, "EUR"), Schedule.Once(_day)) { Shares = [.. Enumerable.Range(1, 5).Select(plot => new PlanShare(plot))] }],
+            Lines = [new PlanLine(1, 1, PlannedLineKind.Commitment, new Money(0.05m, "EUR"), Schedule.Once(_day)) { Shares = [.. Enumerable.Range(1, 5).Select(plot => new PlotShare(plot))] }],
             Rates = rates
         };
 
         var planned = Projection.Run(plan)[0].Pools[0].Plots.Select(plot => plot.Spent);
-        var paid = Paid(-0.05m, "EUR", Line(0.05m, "EUR", 1, 2, 3, 4, 5));
+        var paid = Paid(-0.05m, "EUR", Line(1, 2, 3, 4, 5));
         var real = Recorded.ByMonth([paid], "GBP", rates)[0].Sums.Plots.Select(plot => plot.Amount);
 
         // Five cents of a euro are eight pence. The plan's parts come to ten, and the records' to eight.
@@ -58,18 +58,18 @@ public class FaultsOfTheSumsTests
             Months = 1,
             Pools = [new PlanPool(1, "EUR", _january), new PlanPool(2, "GBP", _january)],
             Plots = [new PlanPlot(1, 1, _january), new PlanPlot(2, 2, _january)],
-            Lines = [new PlanLine(1, 1, PlannedLineKind.Commitment, new Money(0.04m, "EUR"), Schedule.Once(_day)) { Shares = [new PlanShare(1), new PlanShare(2)] }],
+            Lines = [new PlanLine(1, 1, PlannedLineKind.Commitment, new Money(0.04m, "EUR"), Schedule.Once(_day)) { Shares = [new PlotShare(1), new PlotShare(2)] }],
             Rates = rates
         };
 
         var month = Projection.Run(plan)[0];
-        var line = Line(0.04m, "EUR", 1, 2);
+        var line = Line(1, 2);
 
         (month.Pools[0].Plots[0].Spent, month.Pools[1].Plots[0].Spent).Should().Be((0.02m, 0.02m));
 
         // The plot in pounds: two pence by the plan, one by its records.
-        Recorded.OfPlot([Paid(-0.04m, "EUR", line)], 1, "EUR", rates)[0].Lines[0].Amount.Should().Be(0.02m);
-        Recorded.OfPlot([Paid(-0.04m, "EUR", line)], 2, "GBP", rates)[0].Lines[0].Amount.Should().Be(0.01m);
+        Recorded.OfPlot([Paid(-0.04m, "EUR", line)], 1, "EUR", rates)[0].Sums.Lines[0].Amount.Should().Be(0.02m);
+        Recorded.OfPlot([Paid(-0.04m, "EUR", line)], 2, "GBP", rates)[0].Sums.Lines[0].Amount.Should().Be(0.01m);
 
         // The pool looked at in pounds: three pence went out, two and one.
         Recorded.ByMonth([Paid(-0.04m, "EUR", line)], "GBP", rates)[0].Sums.Plots.Select(plot => plot.Amount).Should().Equal(0.02m, 0.01m);
@@ -84,7 +84,7 @@ public class FaultsOfTheSumsTests
             Months = 2,
             Pools = [new PlanPool(1, "GBP", _january)],
             Plots = [new PlanPlot(1, 1, _january)],
-            Lines = [new PlanLine(1, 1, PlannedLineKind.Commitment, new Money(0.02m, "EUR"), Schedule.Once(new DateOnly(2027, 2, 10))) { Shares = [new PlanShare(1)] }],
+            Lines = [new PlanLine(1, 1, PlannedLineKind.Commitment, new Money(0.02m, "EUR"), Schedule.Once(new DateOnly(2027, 2, 10))) { Shares = [new PlotShare(1)] }],
             Rules = [new PlanRule(1, 1, 1, AllotmentRuleKind.Needs, _january)],
             Rates = Rates(gbpPerEuro: 1.6m)
         };
@@ -104,7 +104,7 @@ public class FaultsOfTheSumsTests
             Months = 3,
             Pools = [new PlanPool(1, "EUR", _january), new PlanPool(2, "EUR", _february)],
             Plots = [new PlanPlot(1, 1, _january)],
-            Lines = [new PlanLine(1, 2, PlannedLineKind.Commitment, new Money(10m, "EUR"), Schedule.Monthly(_day)) { Shares = [new PlanShare(1)] }],
+            Lines = [new PlanLine(1, 2, PlannedLineKind.Commitment, new Money(10m, "EUR"), Schedule.Monthly(_day)) { Shares = [new PlotShare(1)] }],
             Rules = [new PlanRule(1, 1, 1, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -192,16 +192,9 @@ public class FaultsOfTheSumsTests
     private static ExchangeRates Rates(decimal gbpPerEuro) => new(new Dictionary<string, decimal> { ["GBP"] = gbpPerEuro });
 
     // A commitment shared equally between the plots of the given ids.
-    private static PlannedLine Line(decimal amount, string currency, params int[] plotIds)
-    {
-        var line = new PlannedLine { Id = 1, Name = "made up", Amount = amount, Currency = currency, Kind = PlannedLineKind.Commitment };
-
-        line.Shares.AddRange(plotIds.Select(plotId => new PlannedLineShare { PlotId = plotId, Parts = 1 }));
-
-        return line;
-    }
+    private static CountedLine Line(params int[] plotIds) => new(1, PlannedLineKind.Commitment, [.. plotIds.Select(plotId => new PlotShare(plotId))]);
 
     // A record of an account in the given currency that pays the line.
-    private static Record Paid(decimal amount, string currency, PlannedLine line) =>
-        new() { Amount = amount, Date = _day, Explanation = RecordExplanation.Line, Line = line, Description = "made up", BankAccount = new BankAccount { Name = "made up", Currency = currency } };
+    private static CountedRecord Paid(decimal amount, string currency, CountedLine line) =>
+        new(_day, new Money(amount, currency), RecordExplanation.Line) { Line = line };
 }

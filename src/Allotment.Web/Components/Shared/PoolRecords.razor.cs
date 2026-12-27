@@ -70,7 +70,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     private bool IsReadOnly { get; set; }
 
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     /// <summary>
     /// A search to start with, which a link brought, as a total's does: it stands in the box as if it were

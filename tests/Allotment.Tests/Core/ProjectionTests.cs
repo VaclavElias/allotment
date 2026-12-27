@@ -20,7 +20,7 @@ public class ProjectionTests
         var plan = PersonalPlan(3) with
         {
             Plots = [new PlanPlot(10, Personal, _january)],
-            Lines = [Salary(3000m), Commitment(101, 400m, Schedule.Monthly(new DateOnly(2027, 1, 5)), new PlanShare(10))],
+            Lines = [Salary(3000m), Commitment(101, 400m, Schedule.Monthly(new DateOnly(2027, 1, 5)), new PlotShare(10))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -31,7 +31,7 @@ public class ProjectionTests
         var pool = months[0].Pools.Should().ContainSingle().Subject;
         pool.Should().BeEquivalentTo(new { PoolId = Personal, Income = 3000m, Allotted = 400m, Remainder = 2600m });
         pool.Incomes.Should().Equal(new ProjectedLine(100, new DateOnly(2027, 1, 28), 3000m));
-        pool.Allotments.Should().Equal(new ProjectedAllotment(200, Personal, 10, 400m, 400m));
+        pool.Allotments.Should().Equal(new ProjectedAllotment(200, Personal, 10, Personal, 400m, 400m));
 
         var plot = pool.Plots.Should().ContainSingle().Subject;
         plot.Should().BeEquivalentTo(new { PlotId = 10, Received = 400m, Spent = 400m, Balance = 0m });
@@ -47,7 +47,7 @@ public class ProjectionTests
         var plan = PersonalPlan(24) with
         {
             Plots = [new PlanPlot(10, Personal, _january)],
-            Lines = [Salary(3000m), Commitment(101, 100m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlanShare(10))],
+            Lines = [Salary(3000m), Commitment(101, 100m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlotShare(10))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -65,7 +65,7 @@ public class ProjectionTests
         var plan = PersonalPlan(12) with
         {
             Plots = [new PlanPlot(10, Personal, new Month(2027, 10))],
-            Lines = [Salary(3000m), Commitment(101, 600m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlanShare(10))],
+            Lines = [Salary(3000m), Commitment(101, 600m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlotShare(10))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -82,7 +82,7 @@ public class ProjectionTests
         var plan = PersonalPlan(12) with
         {
             Plots = [new PlanPlot(10, Personal, new Month(2027, 10), OpeningBalance: 450m)],
-            Lines = [Salary(3000m), Commitment(101, 600m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlanShare(10))],
+            Lines = [Salary(3000m), Commitment(101, 600m, Schedule.Yearly(new DateOnly(2027, 12, 15)), new PlotShare(10))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -95,7 +95,7 @@ public class ProjectionTests
         var plan = PersonalPlan(6) with
         {
             Plots = [new PlanPlot(10, Personal, _january)],
-            Lines = [Salary(3000m), Commitment(101, 1000m, Schedule.Once(new DateOnly(2027, 4, 10)), new PlanShare(10))],
+            Lines = [Salary(3000m), Commitment(101, 1000m, Schedule.Once(new DateOnly(2027, 4, 10)), new PlotShare(10))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -198,7 +198,7 @@ public class ProjectionTests
         var plan = TwoPoolPlan(1) with
         {
             Plots = [new PlanPlot(10, Personal, _january, OpeningBalance: 100m), new PlanPlot(20, House, _january, OpeningBalance: 100m)],
-            Lines = [Commitment(101, 90m, Schedule.Monthly(new DateOnly(2027, 1, 12)), new PlanShare(20, 2), new PlanShare(10, 1))]
+            Lines = [Commitment(101, 90m, Schedule.Monthly(new DateOnly(2027, 1, 12)), new PlotShare(20, 2), new PlotShare(10, 1))]
         };
 
         var pools = Projection.Run(plan)[0].Pools;
@@ -216,7 +216,7 @@ public class ProjectionTests
             Lines =
             [
                 Salary(3000m),
-                new PlanLine(101, House, PlannedLineKind.Commitment, new Money(250m, "EUR"), Schedule.Monthly(new DateOnly(2027, 1, 20))) { Shares = [new PlanShare(21)] }
+                new PlanLine(101, House, PlannedLineKind.Commitment, new Money(250m, "EUR"), Schedule.Monthly(new DateOnly(2027, 1, 20))) { Shares = [new PlotShare(21)] }
             ],
             Rules =
             [
@@ -229,7 +229,7 @@ public class ProjectionTests
         var personal = pools.Single(pool => pool.PoolId == Personal);
         var house = pools.Single(pool => pool.PoolId == House);
 
-        personal.Allotments.Should().Equal(new ProjectedAllotment(200, Personal, 20, 240m, 300m), new ProjectedAllotment(201, Personal, 21, 200m, 250m));
+        personal.Allotments.Should().Equal(new ProjectedAllotment(200, Personal, 20, House, 240m, 300m), new ProjectedAllotment(201, Personal, 21, House, 200m, 250m));
         personal.Should().BeEquivalentTo(new { Allotted = 440m, Remainder = 2560m });
         house.Should().BeEquivalentTo(new { Income = 0m, Allotted = 0m, Remainder = 0m });
         house.Plots.Select(plot => plot.Balance).Should().Equal(300m, 0m);
@@ -290,7 +290,7 @@ public class ProjectionTests
         var plan = PersonalPlan(1) with
         {
             Plots = [new PlanPlot(10, Personal, _january)],
-            Lines = [Commitment(101, 90m, Schedule.Monthly(new DateOnly(2027, 1, 12)), new PlanShare(99, 2), new PlanShare(10, 1))],
+            Lines = [Commitment(101, 90m, Schedule.Monthly(new DateOnly(2027, 1, 12)), new PlotShare(99, 2), new PlotShare(10, 1))],
             Rules = [new PlanRule(200, Personal, 10, AllotmentRuleKind.Needs, _january)]
         };
 
@@ -342,6 +342,6 @@ public class ProjectionTests
     private static PlanLine Income(int id, decimal amount, Schedule schedule) =>
         new(id, Personal, PlannedLineKind.Income, new Money(amount, "GBP"), schedule);
 
-    private static PlanLine Commitment(int id, decimal amount, Schedule schedule, params PlanShare[] shares) =>
+    private static PlanLine Commitment(int id, decimal amount, Schedule schedule, params PlotShare[] shares) =>
         new(id, Personal, PlannedLineKind.Commitment, new Money(amount, "GBP"), schedule) { Shares = shares };
 }

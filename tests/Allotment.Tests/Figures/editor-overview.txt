@@ -1,8 +1,8 @@
 All pools together in GBP: no sums, the rate of USD is missing
 Together in its first month: no sums; in GBP: no sums
 Travel in its first month: no sums; in GBP: no sums
-At the start of 2027-06 Together has 20.00 unallotted: no sums, the rate of USD is missing
-  Holiday holds 0.00
-  House holds 0.00
+At the start of 2027-06 Together has 1009.96 unallotted
+  Holiday holds 2229.90
+  House holds 60.04
 At the start of 2027-06 Travel has 0.00 unallotted: no sums, the rate of USD is missing
   Tickets holds 0.00

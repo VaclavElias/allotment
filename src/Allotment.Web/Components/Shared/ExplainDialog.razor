@@ -44,7 +44,7 @@
 
                             @foreach (var line in _lines)
                             {
-                                <option value="@line.Id" @key="line.Id">@line.Name: @(new Money(line.Amount, line.Currency)), @LineFalls(line)</option>
+                                <option value="@line.Id" @key="line.Id">@line.Name: @line.Amount, @LineFalls(line)</option>
                             }
                         </select>
                     </label>

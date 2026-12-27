@@ -15,11 +15,11 @@
         : null;
 }
 
-<ListRow Trailing="movedText" MenuLabel="@($"Settings of the allotment to {Rule.Plot?.Name}")" ShowMenu="CanEdit">
+<ListRow Trailing="movedText" MenuLabel="@($"Settings of the allotment to {Rule.Plot?.Name ?? PlotElsewhere}")" ShowMenu="CanEdit">
     <Lead>
         @if (ShowsPool)
         {
-            <ColourIcon Name="IconName.Folder" Colour="Rule.Pool?.Colour" />
+            <ColourIcon Name="IconName.Folder" Colour="Rule.From?.Colour" />
         }
         else
         {
@@ -36,7 +36,7 @@
 
 @code {
     [Parameter, EditorRequired]
-    public required AllotmentRule Rule { get; set; }
+    public required RuleSummary Rule { get; set; }
 
     /// <summary>
     /// The pool whose page the row is on; null on a plot's page, where the row names the pool the rule takes from.
@@ -60,23 +60,30 @@
     [Parameter]
     public EventCallback OnDelete { get; set; }
 
+    /// <summary>
+    /// What a row says of a plot of a pool the user has no access to, in the place of its name (Q43).
+    /// </summary>
+    internal const string PlotElsewhere = "a plot of another pool";
+
     // A rule of another pool is shown by where it comes from, on the page of the pool it gives to as well.
-    private bool ShowsPool => PoolId != Rule.PoolId;
+    private bool ShowsPool => !TakesHere;
 
     // On the page of the pool the rule takes from, the amount is what it takes; on the page of the plot or of
     // the plot's pool, what it gives.
-    private bool TakesHere => PoolId == Rule.PoolId;
+    private bool TakesHere => PoolId is { } poolId && Rule.TakesFrom(poolId);
 
+    // A pool the user has no access to has no name here, and neither has a plot of one.
     private string Name
     {
         get
         {
-            var plot = Rule.Plot;
-            var plotName = plot is null ? "" : plot.PoolId == Rule.PoolId || plot.Pool is null ? plot.Name : $"{plot.Pool.Name}: {plot.Name}";
+            var from = Rule.From?.Name ?? "another pool";
 
-            if (PoolId is null) return $"From {Rule.Pool?.Name ?? "another pool"}";
+            if (PoolId is not { } poolId) return $"From {from}";
 
-            return ShowsPool ? $"{plot?.Name}, from {Rule.Pool?.Name ?? "another pool"}" : plotName;
+            if (ShowsPool) return $"{Rule.Plot?.Name}, from {from}";
+
+            return Rule.Plot is { } plot ? plot.NameIn(poolId) : "A plot of another pool";
         }
     }
 }

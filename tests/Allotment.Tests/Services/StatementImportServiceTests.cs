@@ -484,10 +484,10 @@ public class StatementImportServiceTests(DatabaseFixture database) : IClassFixtu
     private static async Task<BankAccount> NewAccountAsync(ServiceProvider services, string currency = "GBP", decimal balance = 0m, DateOnly? balanceDate = null, string? numberEnd = null, CancellationToken token = default)
     {
         var poolService = services.GetRequiredService<PoolService>();
-        var pool = (await poolService.GetPoolsAsync(token)).FirstOrDefault() ?? await poolService.CreateAsync("Home", "GBP", token);
+        var poolId = (await poolService.GetPoolsAsync(token)).FirstOrDefault()?.Id ?? (await poolService.CreateAsync("Home", "GBP", token)).Id;
         var input = new BankAccountInput { Name = $"Account {numberEnd}", Currency = currency, NumberEnd = numberEnd, Balance = balance, BalanceDate = balanceDate ?? _yearEnd };
 
-        return (await services.GetRequiredService<BankAccountService>().CreateAsync(pool.Id, input, token))!;
+        return (await services.GetRequiredService<BankAccountService>().CreateAsync(poolId, input, token))!;
     }
 
     // The account's records in the order they were stored.

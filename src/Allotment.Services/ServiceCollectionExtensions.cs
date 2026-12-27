@@ -54,12 +54,12 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PlannedLineService>();
         services.AddScoped<PlotService>();
         services.AddScoped<PoolService>();
-        services.AddScoped<ProjectionService>();
+        services.AddScoped<ProjectionQueries>();
         services.AddScoped<RateService>();
         services.AddScoped<RecordQueries>();
         services.AddScoped<RecordService>();
-        services.AddScoped<RecordedService>();
-        services.AddScoped<ComparisonService>();
+        services.AddScoped<RecordedQueries>();
+        services.AddScoped<ComparisonQueries>();
         services.AddScoped<RecordRuleService>();
         services.AddScoped<StatementImportService>();
         services.AddScoped<UserService>();

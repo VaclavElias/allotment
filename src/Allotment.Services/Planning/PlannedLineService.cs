@@ -14,10 +14,10 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
 
     /// <summary>
     /// Returns the lines of a pool the user has access to, and the commitments of other pools that go out of
-    /// one of its plots, by name. Each line has the shares the user sees, each with its plot and its
-    /// <see cref="PlannedLineShare.Amount"/>.
+    /// one of its plots, by name. Each line has the parts the user sees, each with its plot and what it
+    /// comes to.
     /// </summary>
-    public async Task<List<PlannedLine>> GetPoolLinesAsync(int poolId, CancellationToken token = default)
+    public async Task<List<LineSummary>> GetPoolLinesAsync(int poolId, CancellationToken token = default)
     {
         var userId = currentUser.GetId();
 
@@ -29,10 +29,10 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
     }
 
     /// <summary>
-    /// Returns the commitments that go out of a plot the user has access to, by name, each with the shares
+    /// Returns the commitments that go out of a plot the user has access to, by name, each with the parts
     /// the user sees.
     /// </summary>
-    public async Task<List<PlannedLine>> GetPlotLinesAsync(int plotId, CancellationToken token = default)
+    public async Task<List<LineSummary>> GetPlotLinesAsync(int plotId, CancellationToken token = default)
     {
         var userId = currentUser.GetId();
 
@@ -302,33 +302,22 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
         }
     }
 
-    // A share's amount is worked out from all the parts of its line, in the order of the plots' ids, as the
-    // projection has them, and only then are the shares the user does not see left out.
-    private static async Task<List<PlannedLine>> LoadAsync(AllotmentDbContext context, int userId, Func<IQueryable<PlannedLine>, IQueryable<PlannedLine>> filter, CancellationToken token)
+    // Every share of a line is loaded, since the parts of all of them decide what each comes to, as the
+    // projection has them. What the user sees of the line is then said by Summaries: its pool, and the parts
+    // of the plots, where the user has access to them.
+    private static async Task<List<LineSummary>> LoadAsync(AllotmentDbContext context, int userId, Func<IQueryable<PlannedLine>, IQueryable<PlannedLine>> filter, CancellationToken token)
     {
-        var visiblePoolIds = await context.Pools.VisibleTo(userId).Select(pool => pool.Id).ToListAsync(token);
-
         var lines = await filter(context.PlannedLines.AsNoTracking().VisibleTo(userId))
-            .Include(line => line.Shares.OrderBy(share => share.PlotId))
-            .ThenInclude(share => share.Plot)
+            .Include(line => line.Shares)
             .OrderBy(line => line.Name)
             .ThenBy(line => line.StartsOn)
             .ThenBy(line => line.Id)
             .AsSplitQuery()
             .ToListAsync(token);
 
-        foreach (var line in lines.Where(line => line.Shares.Count > 0))
-        {
-            var amounts = Shares.Split(line.Amount, [.. line.Shares.Select(share => share.Parts)], line.Currency);
+        var seenPools = await Summaries.SeenPoolsAsync(context, userId, [.. lines.Select(line => line.PoolId).Distinct()], token);
+        var seenPlots = await Summaries.SeenPlotsAsync(context, userId, [.. lines.SelectMany(line => line.Shares).Select(share => share.PlotId).Distinct()], token);
 
-            for (var index = 0; index < line.Shares.Count; index++)
-            {
-                line.Shares[index].Amount = amounts[index];
-            }
-
-            line.Shares.RemoveAll(share => !visiblePoolIds.Contains(share.Plot!.PoolId));
-        }
-
-        return lines;
+        return [.. lines.Select(line => Summaries.Of(line, seenPools.GetValueOrDefault(line.PoolId), seenPlots))];
     }
 }

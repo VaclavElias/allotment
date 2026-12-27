@@ -70,7 +70,7 @@
                         var isInOther = pool.Pool.Currency != _overview.Currency;
 
                         <div class="g-col-12 md:g-col-6 lg:g-col-4 2xl:g-col-3" @key="@($"pool-{pool.Pool.Id}")">
-                            <OverviewCard Pool="pool.Pool" Name="@pool.Pool.Name" Currency="@pool.Pool.Currency" Colour="pool.Pool.Colour" Note="@(pool.Pool.Role != PoolRole.Owner ? "Shared with you" : null)" Sums="pool.Own" InOther="@(isInOther ? pool.InSummary : null)" OtherCurrency="@(isInOther ? _overview.Currency : null)" Missing="@MissingOf(pool)" Months="pool.Months" />
+                            <OverviewCard Pool="pool.Pool" Name="@pool.Pool.Name" Currency="@pool.Pool.Currency" Colour="pool.Pool.Colour" Note="@(!pool.Pool.IsOwner ? "Shared with you" : null)" Sums="pool.Own" InOther="@(isInOther ? pool.InSummary : null)" OtherCurrency="@(isInOther ? _overview.Currency : null)" Missing="@MissingOf(pool)" Months="pool.Months" />
                         </div>
                     }
 

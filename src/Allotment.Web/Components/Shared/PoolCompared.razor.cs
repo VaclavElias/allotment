@@ -4,10 +4,10 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// The plan of a pool set beside the records of its accounts, a year at a time, on the pool's Months tab. The
-/// sums are <see cref="ComparisonService"/>'s, asked anew for every year and after every change; the year is
+/// sums are <see cref="ComparisonQueries"/>'s, asked anew for every year and after every change; the year is
 /// kept by whoever shows the table, which is told when another is asked for, and so is the order of the plots.
 /// </summary>
-public partial class PoolCompared(ComparisonService comparisonService, ChangeNotifier changes, Today today) : CancellableComponent
+public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNotifier changes, Today today) : CancellableComponent
 {
     // The orders the plots can stand in: what an address calls each, and what the box that picks one does.
     private static readonly (PlotOrder Order, string Key, string Name)[] _orders =
@@ -27,7 +27,7 @@ public partial class PoolCompared(ComparisonService comparisonService, ChangeNot
     private int _shown;
 
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     /// <summary>
     /// The currency the page shows the table in; the pool's own when it says none.
@@ -88,14 +88,14 @@ public partial class PoolCompared(ComparisonService comparisonService, ChangeNot
     // to this year: a year ahead has no record to set its plan beside.
     private int FirstYear => Math.Min(Now.Year, Math.Min(_comparison?.Recorded.First?.Year ?? Now.Year, (_comparison?.Pool ?? Pool).StartsOn.Year));
 
-    private IReadOnlyList<ComparedMonth> Months => _comparison?.Months ?? [];
+    private IReadOnlyList<Monthly<ComparedSums>> Months => _comparison?.Months ?? [];
 
     private PlotOrder ShownOrder => Array.Find(_orders, order => string.Equals(order.Key, Order, StringComparison.OrdinalIgnoreCase)).Order;
 
     // The plots in the order picked: as they were added, by name, or by an amount of the Total column, the
     // largest first, and by name where two are level. Over the plan is what the total is marked by, the months
     // the plan covers, and of the plots level there the one that took the most comes first.
-    private IEnumerable<Plot> Plots
+    private IEnumerable<PlotSummary> Plots
     {
         get
         {
@@ -135,7 +135,7 @@ public partial class PoolCompared(ComparisonService comparisonService, ChangeNot
 
     // The Records tab, searching for what a plot's total of the year adds up: the records of the year that are
     // given to the plot or pay a commitment out of it.
-    private string RecordsOf(Plot plot) =>
+    private string RecordsOf(PlotSummary plot) =>
         $"{RecordsAddress}&find={Uri.EscapeDataString($"{RecordSearch.PlotTerm(plot.Name)} {RecordSearch.DateTerm(Core.Period.OfYear(_year))}")}";
 
     private string PartsTitle => ShowsIncomes ? "Hide the incomes" : "Show each income";
@@ -143,7 +143,7 @@ public partial class PoolCompared(ComparisonService comparisonService, ChangeNot
     // The planned incomes the year's months say something of, by name.
     private IEnumerable<(int LineId, string Name)> Incomes => Months
         .SelectMany(month => month.Sums.Incomes)
-        .Select(income => income.LineId)
+        .Select(income => income.Id)
         .Distinct()
         .Select(lineId => (lineId, _comparison?.IncomeNames.GetValueOrDefault(lineId) ?? "An income"))
         .OrderBy(income => income.Item2, StringComparer.CurrentCultureIgnoreCase)
@@ -245,7 +245,7 @@ public partial class PoolCompared(ComparisonService comparisonService, ChangeNot
     private async Task LoadAsync()
     {
         var asked = (_year, Currency);
-        var comparison = await comparisonService.GetPoolAsync(Pool.Id, _year, Currency, DisposalToken);
+        var comparison = await comparisonQueries.GetPoolAsync(Pool.Id, _year, Currency, DisposalToken);
 
         if (asked != (_year, Currency)) return;
 

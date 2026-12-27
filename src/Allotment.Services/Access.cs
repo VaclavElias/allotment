@@ -4,8 +4,8 @@ namespace Allotment.Services;
 /// Who may see and who may change what, in one place: a plot, a planned line, a rule, a bank account and a
 /// record are seen and changed through their pool, and who sees and who changes a pool is said once, in
 /// <see cref="PoolAccess"/>, which every rule here asks. Every query of a service starts from one of these,
-/// so none reaches a row the signed-in user has no access to. A pool's place among the user's pools is read
-/// here too, and nowhere else.
+/// so none reaches a row the signed-in user has no access to; the one that reads further, and says why, is
+/// <see cref="LoadedPlan"/>. A pool's place among the user's pools is read here too, and nowhere else.
 /// </summary>
 internal static class Access
 {
@@ -28,7 +28,8 @@ internal static class Access
         pools.Where(pool => pool.OwnerId == userId);
 
     /// <summary>
-    /// Loads with each pool the user's own membership, which <see cref="SetRoles(IEnumerable{Pool}, int)"/> reads.
+    /// Loads with each pool the user's own membership, which says the user's role (<see cref="Summaries.RoleIn"/>)
+    /// and the pool's place among the user's pools (<see cref="PositionFor"/>).
     /// </summary>
     internal static IQueryable<Pool> WithMembershipOf(this IQueryable<Pool> pools, int userId) =>
         pools.Include(pool => pool.Members.Where(member => member.UserId == userId));
@@ -58,12 +59,6 @@ internal static class Access
     /// </summary>
     internal static IQueryable<PlannedLine> EditableBy(this IQueryable<PlannedLine> lines, int userId) =>
         lines.Allowed(line => line.Pool!.IsChangedBy(userId));
-
-    /// <summary>
-    /// Loads a line's shares as the user sees them: those in plots of pools the user has access to.
-    /// </summary>
-    internal static IQueryable<PlannedLine> WithSharesFor(this IQueryable<PlannedLine> lines, int userId) =>
-        lines.Include(PoolAccess.Written((PlannedLine line) => line.Shares.Where(share => share.Plot!.Pool!.IsSeenBy(userId))));
 
     /// <summary>
     /// The rules that take from a pool the user has access to or give to a plot of one.
@@ -125,19 +120,6 @@ internal static class Access
     /// </summary>
     internal static IQueryable<StatementImport> EditableBy(this IQueryable<StatementImport> imports, int userId) =>
         imports.Allowed(import => import.BankAccount!.Pool!.IsChangedBy(userId));
-
-    /// <summary>
-    /// Says on each pool what the user may do in it. The pools must have been loaded with the user's own membership.
-    /// </summary>
-    internal static void SetRoles(IEnumerable<Pool> pools, int userId)
-    {
-        foreach (var pool in pools)
-        {
-            pool.Role = pool.OwnerId == userId
-                ? PoolRole.Owner
-                : pool.Members.Find(member => member.UserId == userId)?.Role ?? PoolRole.Viewer;
-        }
-    }
 
     /// <summary>
     /// The pool's place among the user's pools: the owner's own, or the member's.

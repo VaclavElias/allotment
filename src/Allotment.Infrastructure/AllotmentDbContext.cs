@@ -107,9 +107,6 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             pool.Property(p => p.Colour).HasConversion<string>().HasMaxLength(20);
             MapVersion(pool.Property(p => p.Version));
             pool.HasOne(p => p.Owner).WithMany(u => u.Pools).HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.NoAction);
-
-            // The signed-in user's role is worked out by the service that loads the pool.
-            pool.Ignore(p => p.Role);
         });
 
         modelBuilder.Entity<PoolMember>(member =>
@@ -150,7 +147,6 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
         {
             share.HasKey(s => new { s.PlannedLineId, s.PlotId });
             share.Property(s => s.Parts).HasPrecision(9, 4);
-            share.Ignore(s => s.Amount);
             share.HasOne(s => s.Line).WithMany(l => l.Shares).HasForeignKey(s => s.PlannedLineId).OnDelete(DeleteBehavior.Cascade);
             share.HasOne(s => s.Plot).WithMany(p => p.Shares).HasForeignKey(s => s.PlotId).OnDelete(DeleteBehavior.NoAction);
         });

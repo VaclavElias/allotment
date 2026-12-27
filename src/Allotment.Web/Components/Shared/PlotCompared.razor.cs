@@ -4,10 +4,10 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// The plan of one plot set beside the records, a year at a time, on the plot's page. The sums are
-/// <see cref="ComparisonService"/>'s, asked anew for every year and after every change; the year is kept
+/// <see cref="ComparisonQueries"/>'s, asked anew for every year and after every change; the year is kept
 /// here, while the page is open.
 /// </summary>
-public partial class PlotCompared(ComparisonService comparisonService, ChangeNotifier changes, Today today) : CancellableComponent
+public partial class PlotCompared(ComparisonQueries comparisonQueries, ChangeNotifier changes, Today today) : CancellableComponent
 {
     private PlotComparison? _comparison;
     private int _loadedPlotId;
@@ -20,7 +20,7 @@ public partial class PlotCompared(ComparisonService comparisonService, ChangeNot
     /// The plot.
     /// </summary>
     [Parameter, EditorRequired]
-    public required Plot Plot { get; set; }
+    public required PlotSummary Plot { get; set; }
 
     private Month Now => _comparison?.Now ?? today.Month;
 
@@ -29,7 +29,7 @@ public partial class PlotCompared(ComparisonService comparisonService, ChangeNot
     // The years that can be shown run from the first record that touches the plot to this year.
     private int FirstYear => Math.Min(Now.Year, _comparison?.First?.Year ?? Now.Year);
 
-    private IReadOnlyList<ComparedPlotMonth> Months => _comparison?.Months ?? [];
+    private IReadOnlyList<Monthly<ComparedPlotSums>> Months => _comparison?.Months ?? [];
 
     private ComparedPlotSums Total => _comparison?.SoFar ?? ComparedPlotSums.None;
 
@@ -53,7 +53,7 @@ public partial class PlotCompared(ComparisonService comparisonService, ChangeNot
             var address = $"pools/{Plot.PoolId}?tab=lines";
             var lines = Months
                 .SelectMany(month => month.Sums.Lines)
-                .Select(line => line.LineId)
+                .Select(line => line.Id)
                 .Distinct()
                 .Select(lineId => (LineId: lineId, Name: _comparison?.LineNames.GetValueOrDefault(lineId) ?? "A commitment"))
                 .OrderBy(line => line.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -98,7 +98,7 @@ public partial class PlotCompared(ComparisonService comparisonService, ChangeNot
     private async Task LoadAsync()
     {
         var asked = (Plot.Id, _year);
-        var comparison = await comparisonService.GetPlotAsync(Plot.Id, _year, DisposalToken);
+        var comparison = await comparisonQueries.GetPlotAsync(Plot.Id, _year, DisposalToken);
 
         if (asked != (Plot.Id, _year)) return;
 

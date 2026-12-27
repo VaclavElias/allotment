@@ -6,7 +6,11 @@ namespace Allotment.Core;
 /// </summary>
 public sealed record AllotmentRuleInput
 {
-    public required int PlotId { get; init; }
+    /// <summary>
+    /// The plot the rule gives to. Null only in a change, which then leaves the rule with the plot it has: a
+    /// rule can give to a plot of a pool the user has no access to, and a page is not handed such a plot.
+    /// </summary>
+    public required int? PlotId { get; init; }
 
     public required AllotmentRuleKind Kind { get; init; }
 

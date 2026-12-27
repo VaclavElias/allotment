@@ -11,7 +11,7 @@ namespace Allotment.Web.Components.Pages;
 /// <see cref="PoolTabs"/>. The page changes the pool through the services and follows what changes there,
 /// here or in the sidebar.
 /// </summary>
-public partial class PoolDetails(PoolService poolService, ProjectionService projectionService, ChangeNotifier changes, NavigationManager navigation, Today today) : CancellableComponent
+public partial class PoolDetails(PoolService poolService, ProjectionQueries projectionQueries, ChangeNotifier changes, NavigationManager navigation, Today today) : CancellableComponent
 {
     private const string MonthsTab = PoolTabs.Months;
     private const string FlowTab = PoolTabs.Flow;
@@ -22,7 +22,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private const string RecordsTab = PoolTabs.Records;
     private const string RulesTab = PoolTabs.Rules;
 
-    private Pool? _pool;
+    private PoolSummary? _pool;
     private PoolProjection? _projection;
 
     // What the Months and Flow tabs show: the projection as it is, or in the summary currency, with what it
@@ -31,7 +31,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
     private PoolProjection? _shownIsOf;
     private string? _shownIn;
     private string? _summaryCurrency;
-    private int _months = ProjectionService.DefaultMonths;
+    private int _months = ProjectionQueries.DefaultMonths;
 
     // What the Flow tab drew last, the plan or the records and the month or the year: its link on another tab
     // leads back to that, for as long as the page shows this pool.
@@ -165,8 +165,8 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
             _pool = await poolService.GetAsync(PoolId, DisposalToken);
             _isMissing = _pool is null;
             _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-            _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
-            _summaryCurrency = await projectionService.GetSummaryCurrencyAsync(DisposalToken);
+            _projection = await projectionQueries.GetPoolAsync(PoolId, _months, token: DisposalToken);
+            _summaryCurrency = await projectionQueries.GetSummaryCurrencyAsync(DisposalToken);
         }
 
         Show();
@@ -269,8 +269,8 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
 
     private async Task SetMonthsAsync(int months)
     {
-        _months = Math.Clamp(months, 1, ProjectionService.MaxMonths);
-        _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
+        _months = Math.Clamp(months, 1, ProjectionQueries.MaxMonths);
+        _projection = await projectionQueries.GetPoolAsync(PoolId, _months, token: DisposalToken);
 
         Show();
     }
@@ -310,8 +310,8 @@ public partial class PoolDetails(PoolService poolService, ProjectionService proj
         _pool = pool;
         _isMissing = pool is null;
         _counts = await poolService.GetDeletionCountsAsync(PoolId, DisposalToken) ?? default;
-        _projection = await projectionService.GetPoolAsync(PoolId, _months, token: DisposalToken);
-        _summaryCurrency = await projectionService.GetSummaryCurrencyAsync(DisposalToken);
+        _projection = await projectionQueries.GetPoolAsync(PoolId, _months, token: DisposalToken);
+        _summaryCurrency = await projectionQueries.GetSummaryCurrencyAsync(DisposalToken);
 
         Show();
         StateHasChanged();

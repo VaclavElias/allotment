@@ -28,8 +28,8 @@ public class PlotServiceTests(DatabaseFixture database) : IClassFixture<Database
         changes.Should().Be(2);
 
         var loaded = (await plotService.GetAsync(rent.Id, token))!;
-        loaded.Pool!.Name.Should().Be("Home");
-        loaded.Pool.Role.Should().Be(PoolRole.Owner);
+        (loaded.PoolName, loaded.Currency, loaded.CanEdit).Should().Be(("Home", "GBP", true));
+        loaded.Named.Should().Be(new NamedPlot(rent.Id, pool.Id, "Rent", "Home", loaded.Colour));
     }
 
     [Theory]
@@ -136,8 +136,8 @@ public class PlotServiceTests(DatabaseFixture database) : IClassFixture<Database
         var forViewer = (await viewerPlots.GetAsync(plot.Id, token))!;
         forViewer.Name.Should().Be("The rent");
         forViewer.OpeningBalance.Should().Be(0m);
-        forViewer.Pool!.Role.Should().Be(PoolRole.Viewer);
-        (await editorPlots.GetAsync(plot.Id, token))!.Pool!.CanEdit.Should().BeTrue();
+        forViewer.CanEdit.Should().BeFalse();
+        (await editorPlots.GetAsync(plot.Id, token))!.CanEdit.Should().BeTrue();
 
         await using (var context = database.CreateContext())
         {

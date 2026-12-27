@@ -16,7 +16,7 @@
         </div>
 
         <div class="dialog-body d-flex flex-column gap-4">
-            <p class="fs-sm fg-2 mb-0">Now @(new Money(Line.Amount, Line.Currency)). What was planned before the date stays as it was, and the new amount holds from the first time the line falls on that date or after it.</p>
+            <p class="fs-sm fg-2 mb-0">Now @Line.Amount. What was planned before the date stays as it was, and the new amount holds from the first time the line falls on that date or after it.</p>
 
             <div class="d-flex flex-wrap gap-3">
                 <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
@@ -25,7 +25,7 @@
                 </label>
 
                 <label class="d-flex flex-column gap-1 fs-sm fg-2 flex-fill">
-                    New amount (@Line.Currency)
+                    New amount (@Line.Amount.Currency)
                     <input type="number" class="form-control" step="any" min="0" required autofocus @bind="_amount" @bind:event="oninput" />
                 </label>
             </div>
@@ -45,7 +45,7 @@
     private bool _isSaving;
 
     [Parameter, EditorRequired]
-    public required PlannedLine Line { get; set; }
+    public required LineSummary Line { get; set; }
 
     [Parameter]
     public EventCallback OnClosed { get; set; }

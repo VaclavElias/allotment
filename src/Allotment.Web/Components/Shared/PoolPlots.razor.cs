@@ -14,16 +14,16 @@ public partial class PoolPlots(PlotService plotService) : CancellableComponent
 
     // What uses each plot, and the pool it was counted for: nothing is said until it is counted.
     private Dictionary<int, PlotUse>? _uses;
-    private Pool? _countedFor;
+    private PoolSummary? _countedFor;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     // By name, as a list that is looked through is: the Months tab keeps the order the plots were added in.
-    private IEnumerable<Plot> Plots => Pool.Plots.OrderBy(plot => plot.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(plot => plot.Id);
+    private IEnumerable<PlotSummary> Plots => Pool.Plots.OrderBy(plot => plot.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(plot => plot.Id);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -66,7 +66,7 @@ public partial class PoolPlots(PlotService plotService) : CancellableComponent
         _uses is not null && _uses.TryGetValue(plotId, out var use) && use.Records > 0 ? Plural.Of(use.Records, "record", "records") : null;
 
     // The Records tab with the search for a plot's records, of every month.
-    private string RecordsAddressOf(Plot plot) =>
+    private string RecordsAddressOf(PlotSummary plot) =>
         $"{PoolTabs.AddressOf(Pool.Id, PoolTabs.Records)}&find={Uri.EscapeDataString(RecordSearch.PlotTerm(plot.Name))}";
 
     private Task AddAsync(string name) => plotService.CreateAsync(Pool.Id, name, DisposalToken);

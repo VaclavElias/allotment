@@ -5,13 +5,13 @@
     @foreach (var pool in Pools)
     {
         var isOwn = pool.Key == PoolId;
-        var name = pool.First().Pool?.Name ?? "Another pool";
+        var name = pool.First().PoolName;
 
         <div class="d-flex flex-column gap-2" @key="pool.Key">
             @if (!isOwn)
             {
                 <div class="d-flex align-items-center gap-2 fs-sm fg-2">
-                    <ColourIcon Name="IconName.Folder" Colour="pool.First().Pool?.Colour" Size="14" /> @name
+                    <ColourIcon Name="IconName.Folder" Colour="pool.First().PoolColour" Size="14" /> @name
                 </div>
             }
 
@@ -44,10 +44,10 @@
 
 @code {
     /// <summary>
-    /// The plots to choose among, loaded with their pools.
+    /// The plots to choose among, each with its pool's name.
     /// </summary>
     [Parameter, EditorRequired]
-    public required IReadOnlyList<Plot> Plots { get; set; }
+    public required IReadOnlyList<PlotSummary> Plots { get; set; }
 
     /// <summary>
     /// The parts of the chosen plots, by the plot's id: changed here, in place.
@@ -74,15 +74,15 @@
     public EventCallback OnChanged { get; set; }
 
     // The plots by their pools, the pool's own first: the others keep the order they came in.
-    private IEnumerable<IGrouping<int, Plot>> Pools => Plots.GroupBy(plot => plot.PoolId).OrderBy(pool => pool.Key == PoolId ? 0 : 1);
+    private IEnumerable<IGrouping<int, PlotSummary>> Pools => Plots.GroupBy(plot => plot.PoolId).OrderBy(pool => pool.Key == PoolId ? 0 : 1);
 
     // Where the parts are asked, a plot of another pool has its pool's name before its own.
-    private string PlotName(Plot plot) => plot.PoolId == PoolId ? plot.Name : $"{plot.Pool?.Name}: {plot.Name}";
+    private string PlotName(PlotSummary plot) => plot.Named.NameIn(PoolId);
 
     // The parts come with the four decimals of the database and are shown without the zeros.
-    private string PartsText(Plot plot) => Parts[plot.Id].ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+    private string PartsText(PlotSummary plot) => Parts[plot.Id].ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
 
-    private Task ToggleAsync(Plot plot)
+    private Task ToggleAsync(PlotSummary plot)
     {
         if (!Parts.Remove(plot.Id))
         {
@@ -93,7 +93,7 @@
     }
 
     // A box that is emptied or holds no number keeps the parts it had.
-    private Task SetPartsAsync(Plot plot, ChangeEventArgs change)
+    private Task SetPartsAsync(PlotSummary plot, ChangeEventArgs change)
     {
         if (decimal.TryParse(change.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var parts) && parts > 0)
         {

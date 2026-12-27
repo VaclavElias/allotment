@@ -8,7 +8,7 @@ namespace Allotment.Core;
 /// <param name="Months">The months, the first one first; none when a rate is missing.</param>
 /// <param name="Rates">The rates the sums were worked out with, and where they come from.</param>
 /// <param name="MissingRate">The currency a sum needed a rate for and found none; null when the months are there.</param>
-public sealed record PoolProjection(Pool Pool, IReadOnlyList<PoolMonth> Months, RatesInUse Rates, string? MissingRate = null)
+public sealed record PoolProjection(PoolSummary Pool, IReadOnlyList<Monthly<ProjectedPool>> Months, RatesInUse Rates, string? MissingRate = null)
 {
     /// <summary>
     /// The currency the months' amounts are in: the pool's own, or the one they were converted to.
@@ -22,10 +22,11 @@ public sealed record PoolProjection(Pool Pool, IReadOnlyList<PoolMonth> Months, 
     public bool IsConverted => Currency != Pool.Currency;
 
     /// <summary>
-    /// The other pools the user sees, each with its plots: a plot of another pool that an allotment of this
-    /// one gives to is one of theirs (<see cref="PoolMonth.GivenTo"/>).
+    /// The other pools the user has access to that these months depend on, in the user's order: an
+    /// allotment's other end is one of them where the user sees it (<see cref="ProjectedPool.GivenTo"/>),
+    /// and "another pool" where it is none.
     /// </summary>
-    public IReadOnlyList<Pool> OtherPools { get; init; } = [];
+    public IReadOnlyList<NamedPool> OtherPools { get; init; } = [];
 
     /// <summary>
     /// The same months in another currency, at the rates they were worked out with. A currency with no rate
@@ -37,7 +38,7 @@ public sealed record PoolProjection(Pool Pool, IReadOnlyList<PoolMonth> Months, 
 
         try
         {
-            return this with { Currency = currency, Months = [.. Months.Select(month => new PoolMonth(month.Month, month.Sums.In(Rates.Rates, Currency, currency)))] };
+            return this with { Currency = currency, Months = [.. Months.Select(month => month with { Sums = month.Sums.In(Rates.Rates, Currency, currency) })] };
         }
         catch (MissingRateException missing)
         {

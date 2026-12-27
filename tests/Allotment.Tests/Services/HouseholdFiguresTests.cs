@@ -22,7 +22,7 @@ public class HouseholdFiguresTests(HouseholdDatabase database) : IClassFixture<H
         var token = TestContext.Current.CancellationToken;
         var person = Household.PersonOf(who);
         await using var services = Household.SignIn(person);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
         var said = new FigureLines(Household);
         var lines = new List<string>();
 
@@ -44,7 +44,7 @@ public class HouseholdFiguresTests(HouseholdDatabase database) : IClassFixture<H
         var token = TestContext.Current.CancellationToken;
         var person = Household.PersonOf(who);
         await using var services = Household.SignIn(person);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
         var said = new FigureLines(Household);
         var lines = new List<string>();
 
@@ -66,7 +66,7 @@ public class HouseholdFiguresTests(HouseholdDatabase database) : IClassFixture<H
         var token = TestContext.Current.CancellationToken;
         var person = Household.PersonOf(who);
         await using var services = Household.SignIn(person);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
         var said = new FigureLines(Household);
         var lines = new List<string>();
 
@@ -88,7 +88,7 @@ public class HouseholdFiguresTests(HouseholdDatabase database) : IClassFixture<H
         var token = TestContext.Current.CancellationToken;
         var person = Household.PersonOf(who);
         await using var services = Household.SignIn(person);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
         var said = new FigureLines(Household);
         var lines = said.Of(await projections.GetOverviewAsync(Months, Household.January, token)).ToList();
 
@@ -110,7 +110,7 @@ public class HouseholdFiguresTests(HouseholdDatabase database) : IClassFixture<H
         var token = TestContext.Current.CancellationToken;
         var person = Household.PersonOf(who);
         await using var services = Household.SignIn(person);
-        var recorded = services.GetRequiredService<RecordedService>();
+        var recorded = services.GetRequiredService<RecordedQueries>();
         var accounts = services.GetRequiredService<BankAccountService>();
         var said = new FigureLines(Household);
         var lines = new List<string>();
@@ -147,7 +147,7 @@ public class HouseholdFiguresTests(HouseholdDatabase database) : IClassFixture<H
         var token = TestContext.Current.CancellationToken;
         var person = Household.PersonOf(who);
         await using var services = Household.SignIn(person);
-        var comparisons = services.GetRequiredService<ComparisonService>();
+        var comparisons = services.GetRequiredService<ComparisonQueries>();
         var said = new FigureLines(Household);
         var lines = new List<string>();
 

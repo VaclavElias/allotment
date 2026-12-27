@@ -2,11 +2,11 @@ namespace Allotment.Services;
 
 /// <summary>
 /// The plan of a pool set beside the records of its accounts (D46). The plan is the one that stands today,
-/// worked out by <see cref="ProjectionService"/>, the records are added up by <see cref="RecordedService"/>, and
-/// the incomes are named by <see cref="PlannedLineService"/>:
-/// nothing of either is changed, and nothing is stored.
+/// worked out by <see cref="ProjectionQueries"/>, the records are added up by <see cref="RecordedQueries"/>,
+/// and the incomes are named by <see cref="PlannedLineService"/>: nothing of either is changed, and nothing
+/// is stored.
 /// </summary>
-public class ComparisonService(ProjectionService projectionService, RecordedService recordedService, PlannedLineService lineService, Today today)
+public class ComparisonQueries(ProjectionQueries projectionQueries, RecordedQueries recordedQueries, PlannedLineService lineService, Today today)
 {
     /// <summary>
     /// Returns a year of a pool, month by month, in the pool's currency unless another is asked for. Null
@@ -18,8 +18,8 @@ public class ComparisonService(ProjectionService projectionService, RecordedServ
         var first = new Month(year, 1);
         var last = new Month(year, 12);
 
-        var projection = await projectionService.GetPoolAsync(poolId, 12, first, token);
-        var recorded = await recordedService.GetPoolAsync(poolId, first, last, currency, token);
+        var projection = await projectionQueries.GetPoolAsync(poolId, 12, first, token);
+        var recorded = await recordedQueries.GetPoolAsync(poolId, first, last, currency, token);
 
         if (projection is null || recorded is null) return null;
 
@@ -39,7 +39,7 @@ public class ComparisonService(ProjectionService projectionService, RecordedServ
             recorded.Months);
 
         var lines = await lineService.GetPoolLinesAsync(poolId, token);
-        var incomeNames = lines.Where(line => line.Kind == PlannedLineKind.Income && line.PoolId == poolId).ToDictionary(line => line.Id, line => line.Name);
+        var incomeNames = lines.Where(line => line.Kind == PlannedLineKind.Income && line.IsOf(poolId)).ToDictionary(line => line.Id, line => line.Name);
 
         return new PoolComparison(projection.Pool, recorded.Currency, year, months, now, recorded, incomeNames);
     }
@@ -55,8 +55,8 @@ public class ComparisonService(ProjectionService projectionService, RecordedServ
         var first = new Month(year, 1);
         var last = new Month(year, 12);
 
-        var projection = await projectionService.GetPlotAsync(plotId, 12, first, token);
-        var recorded = await recordedService.GetPlotAsync(plotId, first, last, token);
+        var projection = await projectionQueries.GetPlotAsync(plotId, 12, first, token);
+        var recorded = await recordedQueries.GetPlotAsync(plotId, first, last, token);
 
         if (projection is null || recorded is null) return null;
 

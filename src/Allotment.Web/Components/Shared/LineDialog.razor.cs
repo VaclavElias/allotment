@@ -18,7 +18,7 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     private static readonly int[] _offeredIntervals = [0, 1, 3, 6, 12];
 
     private ModalDialog? _dialog;
-    private List<Plot>? _plots;
+    private List<PlotSummary>? _plots;
     private readonly Dictionary<int, decimal> _parts = [];
     private string _name = "";
     private decimal? _amount;
@@ -40,7 +40,7 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     /// The pool the line is in.
     /// </summary>
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     [Parameter, EditorRequired]
     public PlannedLineKind Kind { get; set; }
@@ -49,7 +49,7 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     /// The line to change, as <see cref="PlannedLineService"/> gave it; null for a new one.
     /// </summary>
     [Parameter]
-    public PlannedLine? Line { get; set; }
+    public LineSummary? Line { get; set; }
 
     /// <summary>
     /// The records a new line is made of, as <see cref="RecordQueries.GetRepeatsAsync"/> or
@@ -79,7 +79,13 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     // The amount the chosen plots share, which each plot's part is shown of, once one is typed.
     private decimal? SharedAmount => _amount is > 0 ? Currencies.Round(_amount.Value, _currency) : null;
 
-    private IEnumerable<Plot> ChosenPlots => _plots?.Where(plot => _parts.ContainsKey(plot.Id)) ?? [];
+    private IEnumerable<PlotSummary> ChosenPlots => _plots?.Where(plot => _parts.ContainsKey(plot.Id)) ?? [];
+
+    // A part of the line goes out of a plot the user may not change, one of a pool the user has no access to
+    // among them: how the line is divided is then not the user's to change (Q46). The dialog says so in the
+    // place of the plots, and sends the parts it was opened with, as the save asks.
+    private bool IsDivisionHeld => Line is { } line && _plots is { } plots
+        && (line.HasPartElsewhere || line.Parts.Any(part => !plots.Exists(plot => plot.Id == part.PlotId)));
 
     private int IntervalMonths => _interval == OtherInterval ? _otherInterval : _interval;
 
@@ -131,20 +137,20 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
         if (Line is { } line)
         {
             _name = line.Name;
-            _amount = Currencies.Round(line.Amount, line.Currency);
-            _currency = line.Currency;
-            _startsOn = line.StartsOn;
-            _endsOn = line.EndsOn;
-            _interval = _offeredIntervals.Contains(line.IntervalMonths) ? line.IntervalMonths : OtherInterval;
-            _otherInterval = _interval == OtherInterval ? line.IntervalMonths : _otherInterval;
+            _amount = Currencies.Round(line.Amount.Amount, line.Amount.Currency);
+            _currency = line.Amount.Currency;
+            _startsOn = line.Schedule.StartsOn;
+            _endsOn = line.Schedule.EndsOn;
+            _interval = _offeredIntervals.Contains(line.Schedule.IntervalMonths) ? line.Schedule.IntervalMonths : OtherInterval;
+            _otherInterval = _interval == OtherInterval ? line.Schedule.IntervalMonths : _otherInterval;
 
             // The version too is taken once: a list read again behind the dialog hands it the line as it is
             // by then, and what was typed here was typed over the line as it was.
             _version = line.Version;
 
-            foreach (var share in line.Shares)
+            foreach (var part in line.Parts)
             {
-                _parts[share.PlotId] = share.Parts;
+                _parts[part.PlotId] = part.Parts;
             }
         }
 

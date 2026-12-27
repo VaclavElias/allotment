@@ -57,14 +57,7 @@ public class RecordSearchTests
     [Fact]
     public void APlotIsFound_ByItsWholeName_AndWhereNoneIsCalledSo_ByAPartOfIt()
     {
-        Plot[] plots =
-        [
-            new() { Id = 1, Name = "Tax" },
-            new() { Id = 2, Name = "Council Tax" },
-            new() { Id = 3, Name = "Eating out" },
-            new() { Id = 4, Name = "Self-employment" },
-            new() { Id = 5, Name = "Údržba" }
-        ];
+        (int Id, string Name)[] plots = [(1, "Tax"), (2, "Council Tax"), (3, "Eating out"), (4, "Self-employment"), (5, "Údržba")];
 
         RecordSearch.PlotsNamed("tax", plots).Should().Equal([1], "the plot called so, and not every plot with the word");
         RecordSearch.PlotsNamed("council", plots).Should().Equal(2);
@@ -80,12 +73,7 @@ public class RecordSearchTests
     [Fact]
     public void AnAccountIsNamed_AfterAccountAndAColon_AndFound_AsAPlotIs()
     {
-        BankAccount[] accounts =
-        [
-            new() { Id = 1, Name = "Current", Currency = "GBP" },
-            new() { Id = 2, Name = "Credit Card", Currency = "GBP" },
-            new() { Id = 3, Name = "Savings - Holiday", Currency = "GBP" }
-        ];
+        (int Id, string Name)[] accounts = [(1, "Current"), (2, "Credit Card"), (3, "Savings - Holiday")];
 
         RecordSearch.BankAccounts("account:credit-card bookshop ACCOUNT:Current account: plot:food > 20").Should().Equal("credit card", "Current");
         RecordSearch.Words("account:credit-card bookshop plot:food").Should().Equal("bookshop");
@@ -109,7 +97,7 @@ public class RecordSearchTests
         RecordSearch.AccountTerm(name).Should().Be(term);
 
         var asked = RecordSearch.BankAccounts(term).Should().ContainSingle().Subject;
-        RecordSearch.BankAccountsNamed(asked, [new BankAccount { Id = 7, Name = name, Currency = "GBP" }]).Should().Equal(7);
+        RecordSearch.BankAccountsNamed(asked, [(7, name)]).Should().Equal(7);
     }
 
     [Theory]
@@ -121,7 +109,7 @@ public class RecordSearchTests
         RecordSearch.PlotTerm(name).Should().Be(term);
 
         var asked = RecordSearch.Plots(term).Should().ContainSingle().Subject;
-        RecordSearch.PlotsNamed(asked, [new Plot { Id = 7, Name = name, StartsOn = new Month(2027, 1) }]).Should().Equal(7);
+        RecordSearch.PlotsNamed(asked, [(7, name)]).Should().Equal(7);
     }
 
     [Fact]

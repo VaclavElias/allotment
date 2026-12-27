@@ -24,12 +24,12 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         var stored = listed.Should().ContainSingle().Subject;
         stored.Name.Should().Be("Salary");
         stored.Kind.Should().Be(PlannedLineKind.Income);
-        stored.Amount.Should().Be(2400.46m);
-        stored.Currency.Should().Be("GBP");
-        stored.StartsOn.Should().Be(new DateOnly(2027, 1, 25));
-        stored.IntervalMonths.Should().Be(1);
-        stored.EndsOn.Should().BeNull();
-        stored.Shares.Should().BeEmpty();
+        stored.Amount.Amount.Should().Be(2400.46m);
+        stored.Amount.Currency.Should().Be("GBP");
+        stored.Schedule.StartsOn.Should().Be(new DateOnly(2027, 1, 25));
+        stored.Schedule.IntervalMonths.Should().Be(1);
+        stored.Schedule.EndsOn.Should().BeNull();
+        stored.Parts.Should().BeEmpty();
     }
 
     [Fact]
@@ -46,11 +46,12 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         await lineService.CreateAsync(pool.Id, PlannedLineKind.Commitment, Input("Energy", 100m, new DateOnly(2027, 1, 12), shares: [new(bills.Id, 2), new(office.Id, 1)]), token);
 
         var line = (await lineService.GetPoolLinesAsync(pool.Id, token)).Should().ContainSingle().Subject;
-        line.Shares.Select(share => (share.PlotId, share.Parts, share.Amount)).Should().Equal((bills.Id, 2m, 66.67m), (office.Id, 1m, 33.33m));
-        line.Shares.Should().OnlyContain(share => share.Plot != null);
+        line.Parts.Select(part => (part.PlotId, part.Parts, part.Amount)).Should().Equal((bills.Id, 2m, 66.67m), (office.Id, 1m, 33.33m));
+        line.Parts.Select(part => part.Plot.Name).Should().Equal("Bills", "Office");
+        line.HasPartElsewhere.Should().BeFalse();
 
         var ofThePlot = (await lineService.GetPlotLinesAsync(office.Id, token)).Should().ContainSingle().Subject;
-        ofThePlot.Shares.Single(share => share.PlotId == office.Id).Amount.Should().Be(33.33m);
+        ofThePlot.PartOf(office.Id).Should().Be(new Money(33.33m, "GBP"));
         (await lineService.GetPlotLinesAsync(bills.Id, token)).Should().ContainSingle();
     }
 
@@ -107,12 +108,12 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
 
         var stored = (await lineService.GetPoolLinesAsync(pool.Id, token)).Should().ContainSingle().Subject;
         stored.Name.Should().Be("Gas and electricity");
-        stored.Amount.Should().Be(90m);
-        stored.Currency.Should().Be("EUR");
-        stored.StartsOn.Should().Be(new DateOnly(2027, 2, 1));
-        stored.IntervalMonths.Should().Be(3);
-        stored.EndsOn.Should().Be(new DateOnly(2027, 12, 31));
-        stored.Shares.Select(share => (share.PlotId, share.Amount)).Should().BeEquivalentTo([(office.Id, 45m), (food.Id, 45m)]);
+        stored.Amount.Amount.Should().Be(90m);
+        stored.Amount.Currency.Should().Be("EUR");
+        stored.Schedule.StartsOn.Should().Be(new DateOnly(2027, 2, 1));
+        stored.Schedule.IntervalMonths.Should().Be(3);
+        stored.Schedule.EndsOn.Should().Be(new DateOnly(2027, 12, 31));
+        stored.Parts.Select(part => (part.PlotId, part.Amount)).Should().BeEquivalentTo([(office.Id, 45m), (food.Id, 45m)]);
     }
 
     [Fact]
@@ -127,19 +128,19 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
 
         await lineService.ChangeFromAsync(line.Id, new DateOnly(2027, 6, 10), 950m, token);
 
-        var lines = (await lineService.GetPoolLinesAsync(pool.Id, token)).OrderBy(stored => stored.StartsOn).ToList();
+        var lines = (await lineService.GetPoolLinesAsync(pool.Id, token)).OrderBy(stored => stored.Schedule.StartsOn).ToList();
         lines.Should().HaveCount(2);
 
         lines[0].Id.Should().Be(line.Id);
-        lines[0].Amount.Should().Be(900m);
-        lines[0].EndsOn.Should().Be(new DateOnly(2027, 7, 4), "the 5th of June is before the date, so the line next falls in July");
+        lines[0].Amount.Amount.Should().Be(900m);
+        lines[0].Schedule.EndsOn.Should().Be(new DateOnly(2027, 7, 4), "the 5th of June is before the date, so the line next falls in July");
 
         lines[1].Name.Should().Be("Rent");
-        lines[1].Amount.Should().Be(950m);
-        lines[1].StartsOn.Should().Be(new DateOnly(2027, 7, 5));
-        lines[1].IntervalMonths.Should().Be(1);
-        lines[1].EndsOn.Should().Be(new DateOnly(2028, 12, 31));
-        lines[1].Shares.Should().ContainSingle().Which.PlotId.Should().Be(plot.Id);
+        lines[1].Amount.Amount.Should().Be(950m);
+        lines[1].Schedule.StartsOn.Should().Be(new DateOnly(2027, 7, 5));
+        lines[1].Schedule.IntervalMonths.Should().Be(1);
+        lines[1].Schedule.EndsOn.Should().Be(new DateOnly(2028, 12, 31));
+        lines[1].Parts.Should().ContainSingle().Which.PlotId.Should().Be(plot.Id);
     }
 
     [Fact]
@@ -157,9 +158,9 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
 
         var lines = await lineService.GetPoolLinesAsync(pool.Id, token);
         lines.Should().HaveCount(2);
-        lines.Single(line => line.Id == salary.Id).Amount.Should().Be(2500m);
-        lines.Single(line => line.Id == salary.Id).EndsOn.Should().BeNull();
-        lines.Single(line => line.Id == bonus.Id).Amount.Should().Be(500m);
+        lines.Single(line => line.Id == salary.Id).Amount.Amount.Should().Be(2500m);
+        lines.Single(line => line.Id == salary.Id).Schedule.EndsOn.Should().BeNull();
+        lines.Single(line => line.Id == bonus.Id).Amount.Amount.Should().Be(500m);
     }
 
     [Fact]
@@ -211,8 +212,11 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         var line = (await ownerLines.CreateAsync(home.Id, PlannedLineKind.Commitment, Input("Energy", 90m, new DateOnly(2027, 1, 12), shares: [new(homePlot.Id, 2), new(friendsPlot.Id, 1)]), token))!;
 
         var forFriend = (await friendLines.GetPoolLinesAsync(friends.Id, token)).Should().ContainSingle().Subject;
-        forFriend.PoolId.Should().Be(home.Id);
-        forFriend.Shares.Should().ContainSingle().Which.Amount.Should().Be(30m);
+        forFriend.Pool.Should().BeNull("the friend has no access to the home, so its line comes with no pool");
+        forFriend.Parts.Should().ContainSingle().Which.Amount.Should().Be(30m);
+        forFriend.Amount.Should().Be(new Money(30m, "GBP"), "of such a line the friend is handed the part of the friend's plots, and not the whole");
+        forFriend.HasPartElsewhere.Should().BeTrue();
+        forFriend.IsOf(friends.Id).Should().BeFalse();
         (await friendLines.GetPoolLinesAsync(home.Id, token)).Should().BeEmpty("the friend does not see the home");
         (await friendLines.GetPlotLinesAsync(homePlot.Id, token)).Should().BeEmpty();
 
@@ -226,8 +230,8 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
 
         var forOwner = (await ownerLines.GetPoolLinesAsync(home.Id, token)).Should().ContainSingle().Subject;
         forOwner.Name.Should().Be("Energy");
-        forOwner.Amount.Should().Be(90m);
-        forOwner.Shares.Select(share => share.Amount).Should().Equal(60m, 30m);
+        forOwner.Amount.Amount.Should().Be(90m);
+        forOwner.Parts.Select(part => part.Amount).Should().Equal(60m, 30m);
     }
 
     [Fact]
@@ -257,7 +261,10 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         var line = (await ownerServices.GetRequiredService<PlannedLineService>().CreateAsync(shared.Id, PlannedLineKind.Commitment, Input("Energy", 100m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 1), new(privatePlot.Id, 1)]), token))!;
 
         var editorLines = editorServices.GetRequiredService<PlannedLineService>();
-        (await editorLines.GetPoolLinesAsync(shared.Id, token)).Should().ContainSingle().Which.Shares.Should().ContainSingle().Which.Amount.Should().Be(50m);
+        var forEditor = (await editorLines.GetPoolLinesAsync(shared.Id, token)).Should().ContainSingle().Subject;
+        forEditor.Parts.Should().ContainSingle().Which.Amount.Should().Be(50m);
+        forEditor.Amount.Should().Be(new Money(100m, "GBP"), "the line is of a pool the editor has access to, so it comes whole");
+        forEditor.HasPartElsewhere.Should().BeTrue("which a page says before the editor tries to divide the line anew");
 
         // Another weight for the plot the editor sees would move the part of the one they do not (D66).
         (await editorLines.UpdateAsync(line.Id, Input("Energy", 120m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 3)]), line.Version, token)).Should().Be(ChangeResult.Refused(ExplainingService.DivisionIsNotYours));
@@ -265,8 +272,8 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
         (await editorLines.UpdateAsync(line.Id, Input("Energy", 120m, new DateOnly(2027, 1, 12), shares: [new(sharedPlot.Id, 1)]), line.Version, token)).Should().Be(ChangeResult.Stored);
 
         var forOwner = (await ownerServices.GetRequiredService<PlannedLineService>().GetPoolLinesAsync(shared.Id, token)).Should().ContainSingle().Subject;
-        forOwner.Amount.Should().Be(120m);
-        forOwner.Shares.Select(share => (share.PlotId, share.Parts, share.Amount)).Should().BeEquivalentTo([(sharedPlot.Id, 1m, 60m), (privatePlot.Id, 1m, 60m)]);
+        forOwner.Amount.Amount.Should().Be(120m);
+        forOwner.Parts.Select(part => (part.PlotId, part.Parts, part.Amount)).Should().BeEquivalentTo([(sharedPlot.Id, 1m, 60m), (privatePlot.Id, 1m, 60m)]);
     }
 
     [Fact]
@@ -337,8 +344,8 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
 
         var plots = await plotService.GetEditablePlotsAsync(token);
 
-        plots.Select(plot => $"{plot.Pool!.Name}: {plot.Name}").Should().Equal("Home: Rent", "Home: Food", "Work: Office");
-        plots.Should().OnlyContain(plot => plot.Pool!.CanEdit);
+        plots.Select(plot => $"{plot.PoolName}: {plot.Name}").Should().Equal("Home: Rent", "Home: Food", "Work: Office");
+        plots.Should().OnlyContain(plot => plot.CanEdit);
     }
 
     private static PlannedLineInput Input(string name, decimal amount, DateOnly startsOn, int interval = 1, IReadOnlyList<PlannedShareInput>? shares = null) => new()

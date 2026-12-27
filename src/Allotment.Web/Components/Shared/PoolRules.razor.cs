@@ -7,27 +7,27 @@ namespace Allotment.Web.Components.Shared;
 /// </summary>
 public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier changes) : CancellableComponent
 {
-    private List<AllotmentRule>? _rules;
+    private List<RuleSummary>? _rules;
     private int _loadedPoolId;
     private bool _isAdding;
-    private AllotmentRule? _editing;
+    private RuleSummary? _editing;
     private int? _deletingId;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     /// <summary>
     /// The first of the pool's months ahead, which says what each rule comes to; null when it is not known.
     /// </summary>
     [Parameter]
-    public PoolMonth? MonthInHand { get; set; }
+    public Monthly<ProjectedPool>? MonthInHand { get; set; }
 
-    private List<AllotmentRule> OwnRules => _rules?.FindAll(rule => rule.PoolId == Pool.Id) ?? [];
+    private List<RuleSummary> OwnRules => _rules?.FindAll(rule => rule.TakesFrom(Pool.Id)) ?? [];
 
-    private List<AllotmentRule> OtherRules => _rules?.FindAll(rule => rule.PoolId != Pool.Id) ?? [];
+    private List<RuleSummary> OtherRules => _rules?.FindAll(rule => !rule.TakesFrom(Pool.Id)) ?? [];
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
@@ -50,28 +50,27 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
 
     // The rules by the name of the plot each gives to, the pool's own plots first and then each other pool's,
     // and those of other pools by the pool that gives. The order the rules are worked out in matters only
-    // between two that give to one plot, and those two keep it.
-    private List<AllotmentRule> InOrder(List<AllotmentRule> rules) =>
+    // between two that give to one plot, and those two keep it: they come in that order, and the sort
+    // leaves two it does not tell apart as they came.
+    private List<RuleSummary> InOrder(List<RuleSummary> rules) =>
     [
         .. rules
             .OrderBy(rule => rule.Plot?.PoolId == Pool.Id ? 0 : 1)
-            .ThenBy(rule => rule.Plot?.Pool?.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(rule => rule.Plot?.PoolName, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(rule => rule.Plot?.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(rule => rule.Pool?.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(rule => rule.Position)
-            .ThenBy(rule => rule.Id)
+            .ThenBy(rule => rule.From?.Name, StringComparer.CurrentCultureIgnoreCase)
     ];
 
     // What a rule moved in the month in hand: one of this pool's by what it took, and one of another pool by
     // what it gave to a plot of this one. A rule that does not hold in that month comes to nothing.
-    private MovedAmounts? MovedBy(AllotmentRule rule)
+    private MovedAmounts? MovedBy(RuleSummary rule)
     {
         if (MonthInHand is null) return null;
 
-        return MovedAmounts.Of(rule, rule.PoolId == Pool.Id ? MonthInHand.Sums.Allotments : MonthInHand.Sums.Plots.SelectMany(plot => plot.Allotments));
+        return MovedAmounts.Of(rule, rule.TakesFrom(Pool.Id) ? MonthInHand.Sums.Allotments : MonthInHand.Sums.Plots.SelectMany(plot => plot.Allotments));
     }
 
-    private async Task DeleteAsync(AllotmentRule rule)
+    private async Task DeleteAsync(RuleSummary rule)
     {
         await ruleService.DeleteAsync(rule.Id, DisposalToken);
         _deletingId = null;

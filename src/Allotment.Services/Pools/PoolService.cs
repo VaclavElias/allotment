@@ -1,15 +1,15 @@
 namespace Allotment.Services;
 
 /// <summary>
-/// Lists the pools the signed-in user owns or is a member of, each with the user's <see cref="Pool.Role"/>,
-/// creates one, and renames, colours and deletes the user's own.
+/// Lists the pools the signed-in user owns or is a member of, each with the user's
+/// <see cref="PoolSummary.Role"/>, creates one, and renames, colours and deletes the user's own.
 /// </summary>
 public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider, Today today)
 {
     /// <summary>
     /// Returns the user's pools and those shared with the user, in the user's order.
     /// </summary>
-    public async Task<List<Pool>> GetPoolsAsync(CancellationToken token = default)
+    public async Task<List<PoolSummary>> GetPoolsAsync(CancellationToken token = default)
     {
         var userId = currentUser.GetId();
 
@@ -20,16 +20,14 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
             .WithMembershipOf(userId)
             .ToListAsync(token);
 
-        Access.SetRoles(pools, userId);
-
-        return Access.InTheUsersOrder(pools, userId);
+        return [.. Access.InTheUsersOrder(pools, userId).Select(pool => Summaries.Of(pool, userId))];
     }
 
     /// <summary>
     /// Returns a pool the user owns or is a member of, with its plots in their order, or null when it is gone
     /// or not shared with the user.
     /// </summary>
-    public async Task<Pool?> GetAsync(int poolId, CancellationToken token = default)
+    public async Task<PoolSummary?> GetAsync(int poolId, CancellationToken token = default)
     {
         var userId = currentUser.GetId();
 
@@ -42,9 +40,7 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
             .AsSplitQuery()
             .SingleOrDefaultAsync(pool => pool.Id == poolId, token);
 
-        if (pool is not null) Access.SetRoles([pool], userId);
-
-        return pool;
+        return pool is null ? null : Summaries.Of(pool, userId);
     }
 
     /// <summary>
@@ -100,7 +96,6 @@ public class PoolService(IDbContextFactory<AllotmentDbContext> contextFactory, C
         context.Pools.Add(pool);
         await context.SaveChangesAsync(token);
 
-        pool.Role = PoolRole.Owner;
         changes.Notify(DataChange.Pools);
 
         return pool;

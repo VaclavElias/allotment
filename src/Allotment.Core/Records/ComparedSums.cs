@@ -13,7 +13,7 @@ namespace Allotment.Core;
 /// <param name="Unexplained">The money out that nobody explained.</param>
 /// <param name="WentOut">What the commitments of the pool's plots said, and all that went out.</param>
 /// <param name="Moved">What the transfers left in the accounts: above zero when they brought more in than they took out.</param>
-public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedLine> Incomes, decimal OtherIncome, IReadOnlyList<ComparedPlot> Plots, decimal Elsewhere, decimal Unexplained, ComparedAmount WentOut, decimal Moved)
+public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ById<ComparedAmount>> Incomes, decimal OtherIncome, IReadOnlyList<ById<ComparedAmount>> Plots, decimal Elsewhere, decimal Unexplained, ComparedAmount WentOut, decimal Moved)
 {
     /// <summary>
     /// Nothing planned and no records.
@@ -33,12 +33,12 @@ public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedL
     /// <summary>
     /// A plot's amounts; nothing planned and nothing recorded for a plot that is not among them.
     /// </summary>
-    public ComparedAmount Of(int plotId) => Plots.FirstOrDefault(plot => plot.PlotId == plotId)?.Amount ?? default;
+    public ComparedAmount Of(int plotId) => Plots.Of(plotId);
 
     /// <summary>
     /// A planned income's amounts; nothing planned and nothing recorded for a line that is not among them.
     /// </summary>
-    public ComparedAmount OfIncome(int lineId) => Incomes.FirstOrDefault(income => income.LineId == lineId)?.Amount ?? default;
+    public ComparedAmount OfIncome(int lineId) => Incomes.Of(lineId);
 
     /// <summary>
     /// Several sums as one, as the months of a year are.
@@ -51,9 +51,9 @@ public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ComparedL
 
         return new ComparedSums(
             ComparedAmount.Of(all.Select(sums => sums.CameIn)),
-            [.. all.SelectMany(sums => sums.Incomes).GroupBy(income => income.LineId).Select(income => new ComparedLine(income.Key, ComparedAmount.Of(income.Select(month => month.Amount))))],
+            all.SelectMany(sums => sums.Incomes).Together(ComparedAmount.Of),
             all.Sum(sums => sums.OtherIncome),
-            [.. all.SelectMany(sums => sums.Plots).GroupBy(plot => plot.PlotId).Select(plot => new ComparedPlot(plot.Key, ComparedAmount.Of(plot.Select(month => month.Amount))))],
+            all.SelectMany(sums => sums.Plots).Together(ComparedAmount.Of),
             all.Sum(sums => sums.Elsewhere),
             all.Sum(sums => sums.Unexplained),
             ComparedAmount.Of(all.Select(sums => sums.WentOut)),

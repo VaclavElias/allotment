@@ -10,5 +10,5 @@ public sealed record PlanLine(int Id, int PoolId, PlannedLineKind Kind, Money Am
     /// A commitment's shares, all of them, also those of plots the plan does not hold: the parts of every
     /// share decide what each one is. An income has none.
     /// </summary>
-    public IReadOnlyList<PlanShare> Shares { get; init; } = [];
+    public IReadOnlyList<PlotShare> Shares { get; init; } = [];
 }

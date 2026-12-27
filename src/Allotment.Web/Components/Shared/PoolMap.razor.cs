@@ -6,9 +6,11 @@ namespace Allotment.Web.Components.Shared;
 /// The map of a pool, on its page: what comes in, the pool, the plots its allotments give to and the
 /// commitments that go out of them, as boxes joined by lines, with the records and the record rules of each
 /// counted on its box. It is made of what the services give for the pool's Lines, Allotments and Rules tabs,
-/// and made again when the page hands over the pool loaded anew.
+/// and made again when the page hands over the pool loaded anew. What belongs to a pool the user has no
+/// access to has no name on it and leads nowhere: the pools that give are one box, "Another pool", and the
+/// plots that are given to are one, "A plot of another pool" (D66).
 /// </summary>
-public partial class PoolMap(PlannedLineService lineService, AllotmentRuleService ruleService, RecordQueries recordQueries, PoolService poolService) : CancellableComponent
+public partial class PoolMap(PlannedLineService lineService, AllotmentRuleService ruleService, RecordQueries recordQueries) : CancellableComponent
 {
     // The drawing is 1000 wide, whatever its width on the page, so a place across it is a part in a thousand:
     // where each of the four columns starts and how wide it is. Down it a unit is a pixel.
@@ -25,7 +27,7 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
     private static readonly string[] _headings = ["Comes in", "Pools", "Plots, by their allotments", "Commitments"];
 
     private Map? _map;
-    private Pool? _madeFor;
+    private PoolSummary? _madeFor;
 
     // The box that was pressed, by its key, and what is connected to it: what leads to it, and what it leads to.
     private string? _picked;
@@ -33,7 +35,7 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
     private HashSet<string> _after = [];
 
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -44,9 +46,8 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
         var lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
         var rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
         var records = await recordQueries.GetUsesAsync(Pool.Id, DisposalToken);
-        var pools = await poolService.GetPoolsAsync(DisposalToken);
 
-        _map = Make(lines, rules, records, pools.ToDictionary(pool => pool.Id));
+        _map = Make(lines, rules, records);
         Pick(null);
     }
 
@@ -55,9 +56,10 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
     // Where a column stands across the map, for a style.
     private static string Across(int column) => $"left: {Number(_columns[column].Left / 10d)}%; width: {Number(_columns[column].Width / 10d)}%";
 
-    private static string PoolKey(int poolId) => $"pool-{poolId}";
+    // With no id, the key of the one box that stands for the pools, or the plots, the user has no access to.
+    private static string PoolKey(int? poolId) => $"pool-{poolId}";
 
-    private static string PlotKey(int plotId) => $"plot-{plotId}";
+    private static string PlotKey(int? plotId) => $"plot-{plotId}";
 
     private static string LineKey(int lineId) => $"line-{lineId}";
 
@@ -93,76 +95,86 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
 
     // The boxes column by column and the lines between them. A plot stands beside its commitments, in the
     // middle of them, and a commitment shared by several plots stands with the first of them.
-    private Map Make(List<PlannedLine> lines, List<AllotmentRule> rules, RecordUses records, Dictionary<int, Pool> pools)
+    private Map Make(List<LineSummary> lines, List<RuleSummary> rules, RecordUses records)
     {
         var byName = StringComparer.CurrentCultureIgnoreCase;
         var boxes = new Dictionary<string, Box>();
         var links = new List<(string From, string To, Colour? Colour)>();
+        var ownRules = rules.Where(rule => rule.TakesFrom(Pool.Id)).ToList();
 
-        string PoolName(int poolId) => poolId == Pool.Id ? Pool.Name : pools.GetValueOrDefault(poolId)?.Name ?? "Another pool";
+        string LineNote(LineSummary line) => Note(line.Amount.ToString(), records.OfLine(line.Id), records.RulesOfLine(line.Id));
 
-        string LineNote(PlannedLine line) => Note(new Money(line.Amount, line.Currency).ToString(), records.OfLine(line.Id), records.RulesOfLine(line.Id));
+        string LineName(LineSummary line) => line.IsOf(Pool.Id) ? line.Name : $"{line.Pool?.Name ?? "Another pool"}: {line.Name}";
 
-        string LineName(PlannedLine line) => line.PoolId == Pool.Id ? line.Name : $"{PoolName(line.PoolId)}: {line.Name}";
+        string? LineHref(LineSummary line) => line.Pool is { } pool ? $"pools/{pool.Id}?tab=lines" : null;
+
+        string Gives(List<RuleSummary> given) => given.Count switch
+        {
+            0 => "No allotment",
+            1 => RuleText.Short(given[0]),
+            _ => Plural.Of(given.Count, "allotment", "allotments")
+        };
 
         // The plots: the pool's own by name, then those of other pools its allotments give to or its
         // commitments go out of, by their pool's name and their own.
-        var otherPlots = rules.Where(rule => rule.PoolId == Pool.Id).Select(rule => rule.Plot)
-            .Concat(lines.SelectMany(line => line.Shares).Select(share => share.Plot))
-            .OfType<Plot>()
+        var otherPlots = ownRules.Select(rule => rule.Plot)
+            .Concat(lines.SelectMany(line => line.Parts).Select(part => part.Plot))
+            .OfType<NamedPlot>()
             .Where(plot => plot.PoolId != Pool.Id)
             .DistinctBy(plot => plot.Id)
-            .OrderBy(plot => PoolName(plot.PoolId), byName)
+            .OrderBy(plot => plot.PoolName, byName)
             .ThenBy(plot => plot.Name, byName);
-        List<Plot> plots = [.. Pool.Plots.OrderBy(plot => plot.Name, byName).ThenBy(plot => plot.Id), .. otherPlots];
+        List<NamedPlot> plots = [.. Pool.Plots.OrderBy(plot => plot.Name, byName).ThenBy(plot => plot.Id).Select(plot => plot.Named), .. otherPlots];
         var placeOfPlot = plots.Select((plot, index) => (plot.Id, index)).ToDictionary(placed => placed.Id, placed => placed.index);
 
         // A commitment stands with the first of its plots, and one with no plot the user sees after them all.
         var commitments = lines.Where(line => line.Kind == PlannedLineKind.Commitment).ToList();
         var commitmentsOfPlot = commitments
-            .Where(line => line.Shares.Any(share => placeOfPlot.ContainsKey(share.PlotId)))
-            .ToLookup(line => line.Shares.Where(share => placeOfPlot.ContainsKey(share.PlotId)).Min(share => placeOfPlot[share.PlotId]));
+            .Where(line => line.Parts.Any(part => placeOfPlot.ContainsKey(part.PlotId)))
+            .ToLookup(line => line.Parts.Where(part => placeOfPlot.ContainsKey(part.PlotId)).Min(part => placeOfPlot[part.PlotId]));
         var row = 0;
 
         foreach (var plot in plots)
         {
             var paid = commitmentsOfPlot[placeOfPlot[plot.Id]].ToList();
-            var given = rules.Where(rule => rule.PlotId == plot.Id).ToList();
-            var gives = given.Count switch
-            {
-                0 => "No allotment",
-                1 => RuleText.Short(given[0]),
-                _ => Plural.Of(given.Count, "allotment", "allotments")
-            };
-            var name = plot.PoolId == Pool.Id ? plot.Name : $"{PoolName(plot.PoolId)}: {plot.Name}";
+            var gives = Gives([.. rules.Where(rule => rule.Plot?.Id == plot.Id)]);
             var top = HeadHeight + ((row + ((Math.Max(paid.Count, 1) - 1) / 2d)) * RowHeight);
 
-            boxes[PlotKey(plot.Id)] = new Box(PlotKey(plot.Id), name, Note(gives, records.OfPlot(plot.Id), records.RulesOfPlot(plot.Id)), $"plots/{plot.Id}", IconName.Leaf, plot.Colour, PlotColumn, top);
+            boxes[PlotKey(plot.Id)] = new Box(PlotKey(plot.Id), plot.NameIn(Pool.Id), Note(gives, records.OfPlot(plot.Id), records.RulesOfPlot(plot.Id)), $"plots/{plot.Id}", IconName.Leaf, plot.Colour, PlotColumn, top);
 
             foreach (var line in paid)
             {
-                boxes[LineKey(line.Id)] = new Box(LineKey(line.Id), LineName(line), LineNote(line), $"pools/{line.PoolId}?tab=lines", null, null, CommitmentColumn, HeadHeight + (row * RowHeight));
+                boxes[LineKey(line.Id)] = new Box(LineKey(line.Id), LineName(line), LineNote(line), LineHref(line), null, null, CommitmentColumn, HeadHeight + (row * RowHeight));
                 row++;
             }
 
             row += paid.Count == 0 ? 1 : 0;
         }
 
+        // What the pool allots to plots of pools the user has no access to: one box, under the plots.
+        if (ownRules.FindAll(rule => rule.Plot is null) is { Count: > 0 } givenElsewhere)
+        {
+            boxes[PlotKey(null)] = new Box(PlotKey(null), "A plot of another pool", Gives(givenElsewhere), null, IconName.Leaf, null, PlotColumn, HeadHeight + (row * RowHeight));
+            links.Add((PoolKey(Pool.Id), PlotKey(null), null));
+            row++;
+        }
+
         foreach (var line in commitments.Where(line => !boxes.ContainsKey(LineKey(line.Id))))
         {
-            boxes[LineKey(line.Id)] = new Box(LineKey(line.Id), LineName(line), Note($"{new Money(line.Amount, line.Currency)}, out of no plot", records.OfLine(line.Id), records.RulesOfLine(line.Id)), $"pools/{line.PoolId}?tab=lines", null, null, CommitmentColumn, HeadHeight + (row * RowHeight));
+            var where = line.HasPartElsewhere ? "out of a plot of another pool" : "out of no plot";
+
+            boxes[LineKey(line.Id)] = new Box(LineKey(line.Id), LineName(line), Note($"{line.Amount}, {where}", records.OfLine(line.Id), records.RulesOfLine(line.Id)), LineHref(line), null, null, CommitmentColumn, HeadHeight + (row * RowHeight));
             row++;
         }
 
         foreach (var line in commitments)
         {
-            links.AddRange(line.Shares.Where(share => placeOfPlot.ContainsKey(share.PlotId)).Select(share => (PlotKey(share.PlotId), LineKey(line.Id), plots[placeOfPlot[share.PlotId]].Colour)));
+            links.AddRange(line.Parts.Where(part => placeOfPlot.ContainsKey(part.PlotId)).Select(part => (PlotKey(part.PlotId), LineKey(line.Id), plots[placeOfPlot[part.PlotId]].Colour)));
         }
 
         // What comes in, by name, with the pool in the middle of it and under the pool the other pools whose
         // allotments give to its plots.
-        var incomes = lines.Where(line => line.Kind == PlannedLineKind.Income && line.PoolId == Pool.Id).ToList();
-        var ownRules = rules.Where(rule => rule.PoolId == Pool.Id).ToList();
+        var incomes = lines.Where(line => line.Kind == PlannedLineKind.Income && line.IsOf(Pool.Id)).ToList();
         var poolTop = HeadHeight + ((Math.Max(incomes.Count, 1) - 1) / 2d * RowHeight);
 
         boxes[PoolKey(Pool.Id)] = new Box(PoolKey(Pool.Id), Pool.Name, ownRules.Count == 0 ? "No allotments yet" : Plural.Of(ownRules.Count, "allotment", "allotments"), $"pools/{Pool.Id}?tab=allotments", IconName.Folder, Pool.Colour, PoolColumn, poolTop);
@@ -175,21 +187,23 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
             links.Add((LineKey(line.Id), PoolKey(Pool.Id), Pool.Colour));
         }
 
-        var givers = rules.Where(rule => rule.PoolId != Pool.Id).GroupBy(rule => rule.PoolId).OrderBy(giver => PoolName(giver.Key), byName).ToList();
+        // The pools the user has no access to are one group, with no id, and one box.
+        var givers = rules.Where(rule => !rule.TakesFrom(Pool.Id)).GroupBy(rule => rule.From?.Id).OrderBy(giver => giver.First().From?.Name ?? "Another pool", byName).ToList();
 
         for (var index = 0; index < givers.Count; index++)
         {
             var giver = givers[index];
-            var known = pools.GetValueOrDefault(giver.Key);
+            var from = giver.First().From;
 
-            boxes[PoolKey(giver.Key)] = new Box(PoolKey(giver.Key), PoolName(giver.Key), $"Gives to {Plural.Of(giver.Select(rule => rule.PlotId).Distinct().Count(), "plot", "plots")} here", known is null ? null : $"pools/{giver.Key}?tab=map", IconName.Folder, known?.Colour, PoolColumn, poolTop + ((index + 1) * RowHeight));
+            boxes[PoolKey(giver.Key)] = new Box(PoolKey(giver.Key), from?.Name ?? "Another pool", $"Gives to {Plural.Of(giver.Select(rule => rule.Plot?.Id).Distinct().Count(), "plot", "plots")} here", from is null ? null : $"pools/{from.Id}?tab=map", IconName.Folder, from?.Colour, PoolColumn, poolTop + ((index + 1) * RowHeight));
         }
 
-        links.AddRange(rules
-            .Where(rule => placeOfPlot.ContainsKey(rule.PlotId))
-            .Select(rule => (rule.PoolId, rule.PlotId))
-            .Distinct()
-            .Select(gift => (PoolKey(gift.PoolId), PlotKey(gift.PlotId), plots[placeOfPlot[gift.PlotId]].Colour)));
+        foreach (var gift in rules.Select(rule => (From: rule.From?.Id, Plot: rule.Plot?.Id)).Distinct())
+        {
+            if (gift.Plot is not { } plotId || !placeOfPlot.TryGetValue(plotId, out var place)) continue;
+
+            links.Add((PoolKey(gift.From), PlotKey(plotId), plots[place].Colour));
+        }
 
         var height = boxes.Values.Max(box => box.Top) + BoxHeight;
 

@@ -10,4 +10,16 @@ public sealed record ProjectedPlot(
     decimal Spent,
     decimal Balance,
     IReadOnlyList<ProjectedAllotment> Allotments,
-    IReadOnlyList<ProjectedLine> Commitments);
+    IReadOnlyList<ProjectedLine> Commitments)
+{
+    /// <summary>
+    /// The same month as somebody with access to these pools is handed it: every allotment with the end that
+    /// user sees (<see cref="ProjectedAllotment.SeenWith"/>).
+    /// </summary>
+    public ProjectedPlot SeenWith(IReadOnlySet<int> poolIds)
+    {
+        ArgumentNullException.ThrowIfNull(poolIds);
+
+        return this with { Allotments = [.. Allotments.Select(allotment => allotment.SeenWith(poolIds))] };
+    }
+}

@@ -122,9 +122,9 @@ public sealed class FigureLines(Household household)
 
         foreach (var month in recorded.Months)
         {
-            yield return $"{month.Month}: other than its lines {Said(month.Other)}";
+            yield return $"{month.Month}: other than its lines {Said(month.Sums.Other)}";
 
-            foreach (var line in month.Lines)
+            foreach (var line in month.Sums.Lines)
             {
                 yield return $"  {household.LineName(line.Id)}: {Said(line.Amount)}";
             }
@@ -203,12 +203,12 @@ public sealed class FigureLines(Household household)
 
         foreach (var income in sums.Incomes)
         {
-            yield return $"  in {household.LineName(income.LineId)}: {Said(income.Amount)}";
+            yield return $"  in {household.LineName(income.Id)}: {Said(income.Amount)}";
         }
 
         foreach (var plot in sums.Plots)
         {
-            yield return $"  {household.PlotName(plot.PlotId)}: {Said(plot.Amount)}";
+            yield return $"  {household.PlotName(plot.Id)}: {Said(plot.Amount)}";
         }
     }
 
@@ -218,11 +218,14 @@ public sealed class FigureLines(Household household)
 
         foreach (var line in sums.Lines)
         {
-            yield return $"  {household.LineName(line.LineId)}: {Said(line.Amount)}";
+            yield return $"  {household.LineName(line.Id)}: {Said(line.Amount)}";
         }
     }
 
-    private string Said(ProjectedAllotment allotment) => $"{household.RuleName(allotment.RuleId)}: taken {Said(allotment.Taken)}, given {Said(allotment.Given)}";
+    // The rule's name is the household's, for whoever reads the file. What was handed is the amounts and the
+    // ends: an end that somebody has no access to is not handed, and the line says so.
+    private string Said(ProjectedAllotment allotment) =>
+        $"{household.RuleName(allotment.RuleId)}: taken {Said(allotment.Taken)}, given {Said(allotment.Given)}{(allotment.FromPoolId is null ? ", its pool not handed" : "")}{(allotment.PlotId is null ? ", its plot not handed" : "")}";
 
     private static string Said(OverviewSums? sums) =>
         sums is null

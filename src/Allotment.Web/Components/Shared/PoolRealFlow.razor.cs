@@ -4,12 +4,12 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// Where the records say a pool's money really went in a month or in a year, on its page: the bands of a
-/// <see cref="FlowDrawing"/>. <see cref="RecordedService"/> adds the records up, in the pool's currency or in
+/// <see cref="FlowDrawing"/>. <see cref="RecordedQueries"/> adds the records up, in the pool's currency or in
 /// the one the page shows, and is asked again whenever <see cref="ChangeNotifier"/> says a record changed, or
 /// the plan, a plot or a rate, since the sums name the lines and the plots and convert with the rates. Which
 /// month or year is drawn is the page's to say, from its address, and the arrows ask the page for another.
 /// </summary>
-public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifier changes, Today today) : CancellableComponent
+public partial class PoolRealFlow(RecordedQueries recordedQueries, ChangeNotifier changes, Today today) : CancellableComponent
 {
     private PoolRecorded? _recorded;
     private bool _isPlaced;
@@ -20,7 +20,7 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
     private int _year;
 
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     /// <summary>
     /// The currency the page shows the drawing in; the pool's own when it says none.
@@ -104,7 +104,7 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
     {
         var asked = (_isYear, _year, _month, Currency);
         var (first, last) = _isYear ? (new Month(_year, 1), new Month(_year, 12)) : (_month, _month);
-        var recorded = await recordedService.GetPoolAsync(Pool.Id, first, last, Currency, DisposalToken);
+        var recorded = await recordedQueries.GetPoolAsync(Pool.Id, first, last, Currency, DisposalToken);
 
         if (asked != (_isYear, _year, _month, Currency)) return;
 
@@ -210,14 +210,15 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
 
     // A band for each plot: the pool's own in the pool's order, then those of other pools under their pool's
     // name, and as one band the plots of pools the user has no access to, which have no name here.
-    private List<FlowBand> PlotBands(IEnumerable<RecordedAmount> amounts, string prefix)
+    private List<FlowBand> PlotBands(IEnumerable<ById<decimal>> amounts, string prefix)
     {
         var bands = new List<FlowBand>();
         var hidden = 0m;
+        List<NamedPlot> own = [.. Pool.Plots.Select(plot => plot.Named)];
 
-        foreach (var amount in amounts.OrderBy(amount => Pool.Plots.FindIndex(plot => plot.Id == amount.Id) is var index && index < 0 ? int.MaxValue : index).ThenBy(amount => amount.Id))
+        foreach (var amount in amounts.OrderBy(amount => own.FindIndex(plot => plot.Id == amount.Id) is var index && index < 0 ? int.MaxValue : index).ThenBy(amount => amount.Id))
         {
-            var plot = Pool.Plots.Find(own => own.Id == amount.Id) ?? _recorded?.Plots.FirstOrDefault(named => named.Id == amount.Id);
+            var plot = own.Find(named => named.Id == amount.Id) ?? _recorded?.Plots.FirstOrDefault(named => named.Id == amount.Id);
 
             if (plot is null)
             {
@@ -225,9 +226,7 @@ public partial class PoolRealFlow(RecordedService recordedService, ChangeNotifie
             }
             else
             {
-                var name = plot.PoolId == Pool.Id || plot.Pool is null ? plot.Name : $"{plot.Pool.Name}: {plot.Name}";
-
-                bands.Add(new FlowBand($"plot-{plot.Id}", prefix + name, amount.Amount, plot.Colour, IconName.Leaf, $"plots/{plot.Id}"));
+                bands.Add(new FlowBand($"plot-{plot.Id}", prefix + plot.NameIn(Pool.Id), amount.Amount, plot.Colour, IconName.Leaf, $"plots/{plot.Id}"));
             }
         }
 

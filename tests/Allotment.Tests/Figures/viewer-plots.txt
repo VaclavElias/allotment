@@ -1,39 +1,51 @@
 The months of the plot Holiday
-2027-01: received 50.00, spent 4.52, holds 45.48
+2027-01: received 500.00, spent 4.52, holds 495.48
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-01-10: 4.52
-2027-02: received 50.00, spent 4.52, holds 90.96
+2027-02: received 500.00, spent 4.52, holds 990.96
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-02-10: 4.52
-2027-03: received 50.00, spent 4.52, holds 136.44
+2027-03: received 500.00, spent 4.52, holds 1486.44
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-03-10: 4.52
-2027-04: received 50.00, spent 4.52, holds 181.92
+2027-04: received 500.00, spent 4.52, holds 1981.92
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-04-10: 4.52
-2027-05: received 50.00, spent 4.52, holds 227.40
+2027-05: received 500.00, spent 4.52, holds 2477.40
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-05-10: 4.52
-2027-06: received 50.00, spent 4.52, holds 272.88
+2027-06: received 500.00, spent 4.52, holds 2972.88
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-06-10: 4.52
-2027-07: received 50.00, spent 4.52, holds 318.36
+2027-07: received 500.00, spent 4.52, holds 3468.36
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-07-10: 4.52
-2027-08: received 50.00, spent 4.52, holds 363.84
+2027-08: received 500.00, spent 4.52, holds 3963.84
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-08-10: 4.52
-2027-09: received 50.00, spent 4.52, holds 409.32
+2027-09: received 500.00, spent 4.52, holds 4459.32
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-09-10: 4.52
-2027-10: received 50.00, spent 4.52, holds 454.80
+2027-10: received 500.00, spent 4.52, holds 4954.80
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-10-10: 4.52
-2027-11: received 50.00, spent 4.52, holds 500.28
+2027-11: received 500.00, spent 4.52, holds 5450.28
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-11-10: 4.52
-2027-12: received 50.00, spent 4.52, holds 545.76
+2027-12: received 500.00, spent 4.52, holds 5945.76
   Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 450.00, given 450.00, its pool not handed
   out Streaming on 2027-12-10: 4.52
 The months of the plot House
 2027-01: received 28.51, spent 15.00, holds 13.51

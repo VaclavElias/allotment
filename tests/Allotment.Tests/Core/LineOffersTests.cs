@@ -24,7 +24,7 @@ public class LineOffersTests
     [Fact]
     public void MoneyIn_IsOfferedAnIncome_AndOnlyALineOfTheAccountsCurrency()
     {
-        var salary = new PlannedLine { Id = 1, Kind = PlannedLineKind.Income, Name = "Salary", Amount = 2400m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 25), IntervalMonths = 1 };
+        var salary = new CandidateLine(1, "Salary", PlannedLineKind.Income, new Money(2400m, "GBP"), Schedule.Monthly(new DateOnly(2027, 1, 25)));
         var rent = Commitment(2, "Rent", 2400m, new DateOnly(2027, 1, 25));
 
         LineOffers.For(_march, 2400m, "GBP", [rent, salary])!.Line.Should().BeSameAs(salary);
@@ -91,7 +91,7 @@ public class LineOffersTests
     public void AmongRecords_OnlyThoseNobodyExplainedAreOffered_AndTwoOfAMonthForOneLineAreNotSure()
     {
         var internet = Commitment(1, "Internet", 32m, new DateOnly(2027, 1, 22));
-        var salary = new PlannedLine { Id = 2, Kind = PlannedLineKind.Income, Name = "Salary", Amount = 2400m, Currency = "GBP", StartsOn = new DateOnly(2027, 1, 25), IntervalMonths = 1 };
+        var salary = new CandidateLine(2, "Salary", PlannedLineKind.Income, new Money(2400m, "GBP"), Schedule.Monthly(new DateOnly(2027, 1, 25)));
 
         var january = Out(1, new DateOnly(2027, 1, 20), -32m);
         var februaryBill = Out(2, new DateOnly(2027, 2, 20), -32m);
@@ -105,8 +105,8 @@ public class LineOffersTests
         offers.Select(found => (found.Record.Id, found.Offer.Line.Id, found.Offer.IsSure)).Should().Equal((1, 1, true), (2, 1, false), (3, 1, false), (5, 2, true));
     }
 
-    private static PlannedLine Commitment(int id, string name, decimal amount, DateOnly startsOn, int interval = 1, DateOnly? endsOn = null) =>
-        new() { Id = id, Kind = PlannedLineKind.Commitment, Name = name, Amount = amount, Currency = "GBP", StartsOn = startsOn, IntervalMonths = interval, EndsOn = endsOn };
+    private static CandidateLine Commitment(int id, string name, decimal amount, DateOnly startsOn, int interval = 1, DateOnly? endsOn = null) =>
+        new(id, name, PlannedLineKind.Commitment, new Money(amount, "GBP"), new Schedule(startsOn, interval, endsOn));
 
     private static CandidateRecord Out(int id, DateOnly date, decimal amount) =>
         new(id, date, "A MADE-UP SHOP", amount, "GBP", RecordExplanation.None);

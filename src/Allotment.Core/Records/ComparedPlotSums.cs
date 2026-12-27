@@ -7,7 +7,7 @@ namespace Allotment.Core;
 /// <param name="Lines">The commitments the plan or the records say something of, each of its own, by the line's id.</param>
 /// <param name="Other">What the records say went out of the plot with no commitment, less what came back into it.</param>
 /// <param name="WentOut">What the plot's commitments said, and all that went out of it.</param>
-public sealed record ComparedPlotSums(IReadOnlyList<ComparedLine> Lines, decimal Other, ComparedAmount WentOut)
+public sealed record ComparedPlotSums(IReadOnlyList<ById<ComparedAmount>> Lines, decimal Other, ComparedAmount WentOut)
 {
     /// <summary>
     /// Nothing planned and no records.
@@ -22,7 +22,7 @@ public sealed record ComparedPlotSums(IReadOnlyList<ComparedLine> Lines, decimal
     /// <summary>
     /// A commitment's amounts; nothing planned and nothing recorded for a line that is not among them.
     /// </summary>
-    public ComparedAmount OfLine(int lineId) => Lines.FirstOrDefault(line => line.LineId == lineId)?.Amount ?? default;
+    public ComparedAmount OfLine(int lineId) => Lines.Of(lineId);
 
     /// <summary>
     /// Several sums as one, as the months of a year are.
@@ -34,7 +34,7 @@ public sealed record ComparedPlotSums(IReadOnlyList<ComparedLine> Lines, decimal
         var all = parts.ToList();
 
         return new ComparedPlotSums(
-            [.. all.SelectMany(sums => sums.Lines).GroupBy(line => line.LineId).Select(line => new ComparedLine(line.Key, ComparedAmount.Of(line.Select(month => month.Amount))))],
+            all.SelectMany(sums => sums.Lines).Together(ComparedAmount.Of),
             all.Sum(sums => sums.Other),
             ComparedAmount.Of(all.Select(sums => sums.WentOut)));
     }

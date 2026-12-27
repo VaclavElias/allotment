@@ -23,7 +23,7 @@ public class PlannedLineVersionTests(DatabaseFixture database) : IClassFixture<D
 
         var moved = await LineAsync(lines, made, token);
         moved.Version.Should().NotEqual(made.Line.Version);
-        moved.Shares.Select(share => share.Parts).Should().Equal(1m, 1m);
+        moved.Parts.Select(part => part.Parts).Should().Equal(1m, 1m);
         notices.Should().Be(1);
 
         // A dialog that was opened before holds the first version, and what was typed in it is not stored.
@@ -31,13 +31,13 @@ public class PlannedLineVersionTests(DatabaseFixture database) : IClassFixture<D
 
         var after = await LineAsync(lines, made, token);
         after.Name.Should().Be("Energy");
-        after.Shares.Select(share => share.Parts).Should().Equal(1m, 1m);
+        after.Parts.Select(part => part.Parts).Should().Equal(1m, 1m);
         after.Version.Should().Equal(moved.Version);
         notices.Should().Be(1, "a save that stored nothing tells nobody");
 
         // Opened again, it is saved by the version it has now.
         (await lines.UpdateAsync(made.Line.Id, AsStored(made) with { Name = "Gas", Shares = [new(made.Bills.Id, 1)] }, moved.Version, token)).Should().Be(ChangeResult.Stored);
-        (await LineAsync(lines, made, token)).Should().Match<PlannedLine>(line => line.Name == "Gas" && line.Shares.Count == 1 && line.Shares[0].PlotId == made.Bills.Id);
+        (await LineAsync(lines, made, token)).Should().Match<LineSummary>(line => line.Name == "Gas" && line.Parts.Count == 1 && line.Parts[0].PlotId == made.Bills.Id);
     }
 
     [Fact]
@@ -88,8 +88,8 @@ public class PlannedLineVersionTests(DatabaseFixture database) : IClassFixture<D
 
         var stored = await LineAsync(services.GetRequiredService<PlannedLineService>(), made, token);
         stored.Name.Should().Be("Energy");
-        stored.Amount.Should().Be(120m);
-        stored.Shares.Select(share => (share.PlotId, share.Parts)).Should().Equal((made.Bills.Id, 2m), (made.Office.Id, 1m));
+        stored.Amount.Amount.Should().Be(120m);
+        stored.Parts.Select(part => (part.PlotId, part.Parts)).Should().Equal((made.Bills.Id, 2m), (made.Office.Id, 1m));
     }
 
     [Fact]
@@ -111,8 +111,8 @@ public class PlannedLineVersionTests(DatabaseFixture database) : IClassFixture<D
         meanwhile.Matches.Should().Be(1);
 
         var stored = await LineAsync(services.GetRequiredService<PlannedLineService>(), made, token);
-        stored.Amount.Should().Be(100m);
-        stored.Shares.Should().ContainSingle().Which.Should().Match<PlannedLineShare>(share => share.PlotId == made.Bills.Id && share.Parts == 2m);
+        stored.Amount.Amount.Should().Be(100m);
+        stored.Parts.Should().ContainSingle().Which.Should().Match<PlotPart>(part => part.PlotId == made.Bills.Id && part.Parts == 2m);
     }
 
     [Fact]
@@ -128,14 +128,14 @@ public class PlannedLineVersionTests(DatabaseFixture database) : IClassFixture<D
 
         var listed = await lines.GetPoolLinesAsync(made.Pool.Id, token);
         var energy = listed.Single(line => line.Id == made.Line.Id);
-        energy.Shares.Should().ContainSingle().Which.PlotId.Should().Be(made.Bills.Id);
+        energy.Parts.Should().ContainSingle().Which.PlotId.Should().Be(made.Bills.Id);
         energy.Version.Should().NotEqual(made.Line.Version);
         listed.Single(line => line.Id == water.Id).Version.Should().Equal(water.Version);
 
         // A dialog that was opened with both parts is late, whatever it sends.
         (await lines.UpdateAsync(made.Line.Id, AsStored(made) with { Amount = 90m }, made.Line.Version, token)).Should().Be(ChangeResult.ChangedMeanwhile);
         (await lines.UpdateAsync(made.Line.Id, AsStored(made) with { Amount = 90m, Shares = [new(made.Bills.Id, 2)] }, made.Line.Version, token)).Should().Be(ChangeResult.ChangedMeanwhile);
-        (await LineAsync(lines, made, token)).Amount.Should().Be(100m);
+        (await LineAsync(lines, made, token)).Amount.Amount.Should().Be(100m);
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public class PlannedLineVersionTests(DatabaseFixture database) : IClassFixture<D
         (await lines.UpdateAsync(made.Line.Id + 1000, AsStored(made) with { Amount = 90m }, version, token)).Should().Be(ChangeResult.Gone);
         (await strangers.GetRequiredService<PlannedLineService>().UpdateAsync(made.Line.Id, AsStored(made) with { Amount = 90m }, version, token)).Should().Be(ChangeResult.Gone);
 
-        (await LineAsync(lines, made, token)).Should().Match<PlannedLine>(line => line.Amount == 100m && line.EndsOn == null && line.Shares.Count == 2 && line.Version.SequenceEqual(version));
+        (await LineAsync(lines, made, token)).Should().Match<LineSummary>(line => line.Amount.Amount == 100m && line.Schedule.EndsOn == null && line.Parts.Count == 2 && line.Version.SequenceEqual(version));
     }
 
     // A pool with two plots and a commitment that goes out of both, two to one.
@@ -187,7 +187,7 @@ public class PlannedLineVersionTests(DatabaseFixture database) : IClassFixture<D
     // What a dialog that was opened over the line as it was made sends when nothing is typed.
     private static PlannedLineInput AsStored(Made made) => Input("Energy", 100m, [new(made.Bills.Id, 2), new(made.Office.Id, 1)]);
 
-    private static async Task<PlannedLine> LineAsync(PlannedLineService lines, Made made, CancellationToken token) =>
+    private static async Task<LineSummary> LineAsync(PlannedLineService lines, Made made, CancellationToken token) =>
         (await lines.GetPoolLinesAsync(made.Pool.Id, token)).Single(line => line.Id == made.Line.Id);
 
     private sealed record Made(Pool Pool, Plot Bills, Plot Office, PlannedLine Line);

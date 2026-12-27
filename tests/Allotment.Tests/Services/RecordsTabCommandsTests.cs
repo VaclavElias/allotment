@@ -5,7 +5,8 @@ namespace Allotment.Tests.Services;
 /// the made-up household as its owner. A change that adds a command to a call, or takes one away, changes its
 /// number here and says so. How often the page makes each call is not seen here: that is counted from the log
 /// of a running app. The tab bar alone counts the unexplained, and the rules come with their counts and their
-/// ties in one call.
+/// ties in one call. The months ahead ask which pools they depend on, one question for each step away: the
+/// pool counted here is tied to one other, which makes two, and a pool that is tied to none asks one.
 /// </summary>
 public class RecordsTabCommandsTests(HouseholdDatabase shared, DatabaseFixture database) : IClassFixture<HouseholdDatabase>, IClassFixture<DatabaseFixture>
 {
@@ -19,7 +20,7 @@ public class RecordsTabCommandsTests(HouseholdDatabase shared, DatabaseFixture d
         await using var services = Household.SignIn(Household.Owner, count);
         var poolId = Household.Together.Id;
         var pools = services.GetRequiredService<PoolService>();
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
 
         List<string> sent =
         [
@@ -36,7 +37,7 @@ public class RecordsTabCommandsTests(HouseholdDatabase shared, DatabaseFixture d
             "the pools of the sidebar: 1",
             "the pool: 3",
             "what deleting it would take: 6",
-            "its months ahead: 7",
+            "its months ahead: 10",
             "the summary currency: 2",
             "the unexplained, for the tab's badge: 1",
             "the rules that meet, for the tab's badge: 2");

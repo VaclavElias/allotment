@@ -17,6 +17,8 @@ internal static class PoolAccess
     private static readonly Expression<Func<Pool, int, bool>> _isChangedBy =
         (pool, userId) => pool.OwnerId == userId || pool.Members.Any(member => member.UserId == userId && member.Role == PoolRole.Editor);
 
+    private static readonly Func<Pool, int, bool> _sees = _isSeenBy.Compile();
+
     /// <summary>
     /// In a rule: the user owns the pool or is a member of it.
     /// </summary>
@@ -26,6 +28,13 @@ internal static class PoolAccess
     /// In a rule: the user owns the pool or is an editor of it.
     /// </summary>
     internal static bool IsChangedBy(this Pool pool, int userId) => throw OnlyInARule(nameof(IsChangedBy));
+
+    /// <summary>
+    /// Whether the user owns a pool in memory or is a member of it: the rule <see cref="IsSeenBy"/> stands
+    /// for, asked of a pool that was loaded with the user's own membership (<see cref="Access.WithMembershipOf"/>).
+    /// <see cref="LoadedPlan"/> asks it, which reads pools whoever they are shared with.
+    /// </summary>
+    internal static bool Sees(Pool pool, int userId) => _sees(pool, userId);
 
     /// <summary>
     /// The rows a rule lets through, with what it asks of a pool written out.
@@ -39,7 +48,7 @@ internal static class PoolAccess
         (Expression<Func<T, TResult>>)new Writer().Visit(rule);
 
     private static InvalidOperationException OnlyInARule(string name) =>
-        new($"{name} stands in a rule of Access, which PoolAccess.Written writes out for the database. A pool in memory is given its role by Access.SetRoles.");
+        new($"{name} stands in a rule of Access, which PoolAccess.Written writes out for the database. Of a pool in memory, ask PoolAccess.Sees, and Summaries.RoleIn for the role.");
 
     // Puts, where a rule asks IsSeenBy or IsChangedBy of a pool, what that says of a pool, with the rule's own
     // pool and user in the place of the two it is written with.

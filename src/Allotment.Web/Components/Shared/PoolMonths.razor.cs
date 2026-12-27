@@ -18,7 +18,7 @@ public partial class PoolMonths
     /// How many months were asked for, which the box that picks the length shows.
     /// </summary>
     [Parameter]
-    public int Months { get; set; } = ProjectionService.DefaultMonths;
+    public int Months { get; set; } = ProjectionQueries.DefaultMonths;
 
     [Parameter]
     public EventCallback<int> OnMonths { get; set; }
@@ -35,13 +35,18 @@ public partial class PoolMonths
     [Parameter]
     public RenderFragment? Lead { get; set; }
 
-    private Pool Pool => Projection.Pool;
+    private PoolSummary Pool => Projection.Pool;
 
     // A pool with no plot and nothing coming in has no months worth a table.
     private bool IsEmpty => Pool.Plots.Count == 0 && Projection.Months.All(month => month.Sums.Income == 0);
 
-    // The other pools the allotments give to in the months shown, in the order the user's pools come in.
-    private List<Pool> PoolsGivenTo => [.. Projection.OtherPools.Where(other => Projection.Months.Any(month => month.GivenTo(other).Taken != 0))];
+    // The other pools the allotments give to in the months shown, in the order the user's pools come in, and
+    // last, as null, the pools the user has no access to, which are one row with no name (D66).
+    private List<NamedPool?> PoolsGivenTo =>
+    [
+        .. Projection.OtherPools.Where(other => IsGiven(other.Id)),
+        .. IsGiven(null) ? new NamedPool?[] { null } : []
+    ];
 
     // What an address takes so that the pool it leads to is shown in the same currency: nothing for the pool's own.
     private string ShownIn => Projection.IsConverted ? $"?in={Projection.Currency}" : "";
@@ -50,7 +55,7 @@ public partial class PoolMonths
     private decimal LastRemainder => Projection.Months.Count == 0 ? 0 : Projection.Months[^1].Sums.Remainder;
 
     // The first month that ends with more allotted than there is.
-    private PoolMonth? FirstShortMonth => Projection.Months.FirstOrDefault(month => month.Sums.Remainder < 0);
+    private Monthly<ProjectedPool>? FirstShortMonth => Projection.Months.FirstOrDefault(month => month.Sums.Remainder < 0);
 
     // A shorter length can leave the month that was shown behind.
     protected override void OnParametersSet() => _shown = Math.Clamp(_shown, 0, Math.Max(0, Projection.Months.Count - 1));
@@ -83,7 +88,7 @@ public partial class PoolMonths
 
         foreach (var month in Projection.Months)
         {
-            if (month.Of(plotId) is not { } sums) continue;
+            if (month.Sums.Of(plotId) is not { } sums) continue;
 
             cameIn += sums.Received;
             wentOut += sums.Spent;
@@ -92,11 +97,14 @@ public partial class PoolMonths
         return (cameIn, wentOut);
     }
 
+    private bool IsGiven(int? poolId) => Projection.Months.Any(month => month.Sums.GivenTo(poolId).Taken != 0);
+
     // What another pool was given over the months shown, in its own currency and in brackets, where that is
-    // another than the one the table is in; nothing keeps the line's height.
-    private string GivenInItsOwn(Pool other) => other.Currency == Projection.Currency || Projection.IsConverted
+    // another than the one the table is in; nothing keeps the line's height. Of a pool the user has no access
+    // to, only what left this one is said.
+    private string GivenInItsOwn(NamedPool? other) => other is null || other.Currency == Projection.Currency || Projection.IsConverted
         ? "\u00A0"
-        : $"({new Money(Projection.Months.Sum(month => month.GivenTo(other).Given), other.Currency)})";
+        : $"({new Money(Projection.Months.Sum(month => month.Sums.GivenTo(other.Id).Given), other.Currency)})";
 
     // What came in and what went out in a month; a month in which nothing moved keeps the line's height.
     private string Flow(decimal cameIn, decimal wentOut)

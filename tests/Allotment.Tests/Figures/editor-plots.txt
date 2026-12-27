@@ -1,3 +1,88 @@
-The months of the plot Holiday: no sums, the rate of USD is missing
-The months of the plot House: no sums, the rate of USD is missing
+The months of the plot Holiday
+2027-01: received 450.00, spent 4.02, holds 445.98
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-01-10: 4.02
+2027-02: received 450.00, spent 4.02, holds 891.96
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-02-10: 4.02
+2027-03: received 450.00, spent 4.02, holds 1337.94
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-03-10: 4.02
+2027-04: received 450.00, spent 4.02, holds 1783.92
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-04-10: 4.02
+2027-05: received 450.00, spent 4.02, holds 2229.90
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-05-10: 4.02
+2027-06: received 450.00, spent 4.02, holds 2675.88
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-06-10: 4.02
+2027-07: received 450.00, spent 4.02, holds 3121.86
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-07-10: 4.02
+2027-08: received 450.00, spent 4.02, holds 3567.84
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-08-10: 4.02
+2027-09: received 450.00, spent 4.02, holds 4013.82
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-09-10: 4.02
+2027-10: received 450.00, spent 4.02, holds 4459.80
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-10-10: 4.02
+2027-11: received 450.00, spent 4.02, holds 4905.78
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-11-10: 4.02
+2027-12: received 450.00, spent 4.02, holds 5351.76
+  Fixed from Together to Holiday: taken 50.00, given 50.00
+  Percentage from Everyday to Holiday: taken 400.00, given 400.00, its pool not handed
+  out Streaming on 2027-12-10: 4.02
+The months of the plot House
+2027-01: received 27.01, spent 15.00, holds 12.01
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-01-15: 15.00
+2027-02: received 27.01, spent 15.00, holds 24.02
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-02-15: 15.00
+2027-03: received 27.01, spent 15.00, holds 36.03
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-03-15: 15.00
+2027-04: received 27.01, spent 15.00, holds 48.04
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-04-15: 15.00
+2027-05: received 27.00, spent 15.00, holds 60.04
+  Needs from Together to House: taken 27.00, given 27.00
+  out Cottage on 2027-05-15: 15.00
+2027-06: received 27.01, spent 15.00, holds 72.05
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-06-15: 15.00
+2027-07: received 27.01, spent 15.00, holds 84.06
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-07-15: 15.00
+2027-08: received 27.01, spent 111.06, holds 0.01
+  Needs from Together to House: taken 27.01, given 27.01
+  out Cottage on 2027-08-15: 15.00
+  out Ferry on 2027-08-20: 96.06
+2027-09: received 15.00, spent 15.00, holds 0.01
+  Needs from Together to House: taken 15.00, given 15.00
+  out Cottage on 2027-09-15: 15.00
+2027-10: received 15.00, spent 15.00, holds 0.01
+  Needs from Together to House: taken 15.00, given 15.00
+  out Cottage on 2027-10-15: 15.00
+2027-11: received 15.00, spent 15.00, holds 0.01
+  Needs from Together to House: taken 15.00, given 15.00
+  out Cottage on 2027-11-15: 15.00
+2027-12: received 15.00, spent 15.00, holds 0.01
+  Needs from Together to House: taken 15.00, given 15.00
+  out Cottage on 2027-12-15: 15.00
 The months of the plot Tickets: no sums, the rate of USD is missing

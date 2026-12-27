@@ -4,17 +4,25 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// Says in words what an allotment rule gives and in which months, as in "10% of the month's income, from
-/// January 2027".
+/// January 2027". Of a rule of a pool the user has no access to it says only that it is one: its formula is
+/// not handed out (D66).
 /// </summary>
 internal static class RuleText
 {
-    internal static string Of(AllotmentRule rule)
+    /// <summary>
+    /// What stands in the place of the formula of a rule of a pool the user has no access to.
+    /// </summary>
+    internal const string Elsewhere = "An allotment of another pool";
+
+    internal static string Of(RuleSummary rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
 
-        var text = $"{Gives(rule)}, from {rule.FromMonth.Name}";
+        if (rule.Formula is not { } formula) return Elsewhere;
 
-        return rule.UntilMonth is { } until ? $"{text}, until {until.Name}" : text;
+        var text = $"{Gives(formula)}, from {formula.From.Name}";
+
+        return formula.Until is { } until ? $"{text}, until {until.Name}" : text;
     }
 
     /// <summary>
@@ -31,24 +39,25 @@ internal static class RuleText
     /// <summary>
     /// What a rule gives, in the few words a drawing has room for, as in "10% of income".
     /// </summary>
-    internal static string Short(AllotmentRule rule)
+    internal static string Short(RuleSummary rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
 
-        return rule.Kind switch
+        return rule.Formula switch
         {
-            AllotmentRuleKind.Fixed when rule.Amount is { } amount && rule.Currency is { } currency => $"{new Money(amount, currency)} a month",
-            AllotmentRuleKind.Percentage when rule.Percentage is { } percentage => $"{percentage.ToString("0.####", CultureInfo.InvariantCulture)}% of income",
-            AllotmentRuleKind.Needs => "What it needs",
+            null => "From another pool",
+            { Kind: AllotmentRuleKind.Fixed, Amount: { } amount } => $"{amount} a month",
+            { Kind: AllotmentRuleKind.Percentage, Percentage: { } percentage } => $"{percentage.ToString("0.####", CultureInfo.InvariantCulture)}% of income",
+            { Kind: AllotmentRuleKind.Needs } => "What it needs",
             _ => "To its target"
         };
     }
 
-    private static string Gives(AllotmentRule rule) => rule.Kind switch
+    private static string Gives(RuleFormula formula) => formula switch
     {
-        AllotmentRuleKind.Fixed when rule.Amount is { } amount && rule.Currency is { } currency => $"{new Money(amount, currency)} each month",
-        AllotmentRuleKind.Percentage when rule.Percentage is { } percentage => $"{percentage.ToString("0.####", CultureInfo.InvariantCulture)}% of the month's income",
-        AllotmentRuleKind.Needs => "What its commitments need, spread evenly over the months",
+        { Kind: AllotmentRuleKind.Fixed, Amount: { } amount } => $"{amount} each month",
+        { Kind: AllotmentRuleKind.Percentage, Percentage: { } percentage } => $"{percentage.ToString("0.####", CultureInfo.InvariantCulture)}% of the month's income",
+        { Kind: AllotmentRuleKind.Needs } => "What its commitments need, spread evenly over the months",
         _ => "What brings it to its target by the target's month"
     };
 }

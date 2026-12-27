@@ -92,8 +92,8 @@ public class OneDayTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
     // pool, of a plot and of the overview, where the pool's standing is taken, and the month a comparison calls now.
     private static async Task<Month[]> MonthsNowAsync(IServiceProvider services, int poolId, int plotId, int year, CancellationToken token)
     {
-        var projections = services.GetRequiredService<ProjectionService>();
-        var comparisons = services.GetRequiredService<ComparisonService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
+        var comparisons = services.GetRequiredService<ComparisonQueries>();
 
         var pool = await projections.GetPoolAsync(poolId, token: token);
         var plot = await projections.GetPlotAsync(plotId, token: token);

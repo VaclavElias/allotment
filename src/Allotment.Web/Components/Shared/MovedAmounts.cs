@@ -14,15 +14,17 @@ public readonly record struct MovedAmounts(Money Taken, Money Given)
     public bool IsInTwoCurrencies => Taken.Currency != Given.Currency;
 
     /// <summary>
-    /// What a rule moved, out of a month's allotments; null when the rule came without its pool or its plot's
-    /// pool, whose currencies the amounts are in. A rule that did not hold in the month moved nothing.
+    /// What a rule moved, out of a month's allotments. A rule that did not hold in the month moved nothing.
+    /// Where the user has no access to one end of the rule, both amounts are that of the end the user sees,
+    /// as the allotments are handed (<see cref="ProjectedAllotment.SeenWith"/>), in that end's currency; null
+    /// for a rule that came with neither end.
     /// </summary>
-    public static MovedAmounts? Of(AllotmentRule rule, IEnumerable<ProjectedAllotment> allotments)
+    public static MovedAmounts? Of(RuleSummary rule, IEnumerable<ProjectedAllotment> allotments)
     {
         ArgumentNullException.ThrowIfNull(rule);
         ArgumentNullException.ThrowIfNull(allotments);
 
-        if (rule.Pool is not { } from || rule.Plot?.Pool is not { } to) return null;
+        if ((rule.From ?? rule.To) is not { } seen) return null;
 
         decimal taken = 0, given = 0;
 
@@ -34,6 +36,6 @@ public readonly record struct MovedAmounts(Money Taken, Money Given)
             given += allotment.Given;
         }
 
-        return new MovedAmounts(new Money(taken, from.Currency), new Money(given, to.Currency));
+        return new MovedAmounts(new Money(taken, (rule.From ?? seen).Currency), new Money(given, (rule.To ?? seen).Currency));
     }
 }

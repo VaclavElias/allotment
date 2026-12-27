@@ -16,7 +16,7 @@
     /// The pool, with its plots.
     /// </summary>
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     /// <summary>
     /// The plot whose page is shown.
@@ -28,5 +28,5 @@
     public string? Class { get; set; }
 
     // By name, as the pool's Plots tab lists them.
-    private IEnumerable<Plot> Plots => Pool.Plots.OrderBy(plot => plot.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(plot => plot.Id);
+    private IEnumerable<PlotSummary> Plots => Pool.Plots.OrderBy(plot => plot.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(plot => plot.Id);
 }

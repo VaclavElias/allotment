@@ -16,7 +16,7 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
     // the records, the month or the year, and the order of the plots. The currency shown is the pool's own matter and stays behind.
     private static readonly string[] _kept = ["tab", "view", "of", "sort"];
 
-    private List<Pool> _pools = [];
+    private List<PoolSummary> _pools = [];
     private bool _isLoaded;
 
     // The pool of the plot whose page is shown, which is marked as it is on its own page; null on any other
@@ -61,12 +61,12 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
         base.Dispose(isDisposing);
     }
 
-    internal static string SharedNote(Pool pool) => $"Shared with you to {(pool.CanEdit ? "edit" : "look at")}";
+    internal static string SharedNote(PoolSummary pool) => $"Shared with you to {(pool.CanEdit ? "edit" : "look at")}";
 
     // Where a pool's link leads: to its page, from another pool's page to the tab shown there, and from the
     // page of another pool's plot to its plots. The link of the pool on the page leads to its first tab, as it
     // always did.
-    private string HrefOf(Pool pool)
+    private string HrefOf(PoolSummary pool)
     {
         if (_plotPoolId is { } plotPoolId && plotPoolId != pool.Id) return PoolTabs.AddressOf(pool.Id, PoolTabs.Plots);
 
@@ -87,16 +87,16 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
 
     private void CloseRow() => _openRow = null;
 
-    private Task SetColourAsync(Pool pool, Colour? colour) => poolService.SetColourAsync(pool.Id, colour, DisposalToken);
+    private Task SetColourAsync(PoolSummary pool, Colour? colour) => poolService.SetColourAsync(pool.Id, colour, DisposalToken);
 
-    private async Task RenameAsync(Pool pool, string name)
+    private async Task RenameAsync(PoolSummary pool, string name)
     {
         await poolService.RenameAsync(pool.Id, name, DisposalToken);
         CloseRow();
     }
 
     // A page that shows the deleted pool leaves by itself when it hears of the change.
-    private async Task DeleteAsync(Pool pool)
+    private async Task DeleteAsync(PoolSummary pool)
     {
         await poolService.DeleteAsync(pool.Id, DisposalToken);
         CloseRow();

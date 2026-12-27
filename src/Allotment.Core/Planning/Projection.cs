@@ -139,7 +139,7 @@ public static class Projection
                 pool.Remainder -= taken;
                 plot.Balance += given;
 
-                var allotment = new ProjectedAllotment(rule.Id, pool.Pool.Id, plot.Plot.Id, taken, given);
+                var allotment = new ProjectedAllotment(rule.Id, pool.Pool.Id, plot.Plot.Id, plot.Pool.Pool.Id, taken, given);
                 pool.Allotments.Add(allotment);
                 plot.Allotments.Add(allotment);
             }
@@ -149,7 +149,7 @@ public static class Projection
         private (decimal Taken, decimal Given) AmountsOf(PlanRule rule, PoolState pool, PlotState plot, Month month)
         {
             var from = pool.Pool.Currency;
-            var to = plot.Pool.Pool.Currency;
+            var to = plot.Currency;
 
             switch (rule.Kind)
             {
@@ -171,6 +171,7 @@ public static class Projection
 
                     return (_plan.Rates.Convert(step, to, from), step);
 
+                // A fixed rule with no amount and a percentage rule with no percentage give nothing.
                 default:
                     return (0, 0);
             }
@@ -189,20 +190,10 @@ public static class Projection
 
                 if (schedule.NextFrom(month) is not { } next) continue;
 
-                var monthsAway = month.MonthsUntil(Month.Of(next));
-                int step, steps;
-
-                if (schedule.IsOnce)
-                {
-                    var start = rule.From > plot.StartsOn ? rule.From : plot.StartsOn;
-                    steps = start.MonthsUntil(Month.Of(next)) + 1;
-                    step = steps - monthsAway;
-                }
-                else
-                {
-                    steps = schedule.IntervalMonths;
-                    step = steps - monthsAway;
-                }
+                var falls = Month.Of(next);
+                var start = rule.From > plot.StartsOn ? rule.From : plot.StartsOn;
+                var steps = schedule.IsOnce ? start.MonthsUntil(falls) + 1 : schedule.IntervalMonths;
+                var step = steps - month.MonthsUntil(falls);
 
                 // Before the first step, the commitment is too far ahead to put anything by yet.
                 if (step < 1) continue;
@@ -212,7 +203,7 @@ public static class Projection
                     if (commitment.Line.Shares[index].PlotId != plot.Plot.Id) continue;
 
                     var currency = commitment.Line.Amount.Currency;
-                    need += _plan.Rates.Convert(Shares.Step(commitment.Amounts[index], step, steps, currency), currency, plot.Pool.Pool.Currency);
+                    need += _plan.Rates.Convert(Shares.Step(commitment.Amounts[index], step, steps, currency), currency, plot.Currency);
                 }
             }
 
@@ -230,7 +221,7 @@ public static class Projection
 
             var monthsLeft = Math.Max(1, month.MonthsUntil(targetMonth) + 1);
 
-            return Currencies.Round(gap / monthsLeft, plot.Pool.Pool.Currency);
+            return Currencies.Round(gap / monthsLeft, plot.Currency);
         }
 
         private void PayCommitments(Month month)
@@ -248,7 +239,7 @@ public static class Projection
                 {
                     if (!_plotsById.TryGetValue(line.Shares[index].PlotId, out var plot) || !plot.IsOpen) continue;
 
-                    var amount = _plan.Rates.Convert(commitment.Amounts[index], line.Amount.Currency, plot.Pool.Pool.Currency);
+                    var amount = _plan.Rates.Convert(commitment.Amounts[index], line.Amount.Currency, plot.Currency);
                     plot.Balance -= amount;
                     plot.Commitments.Add(new ProjectedLine(line.Id, date, amount));
                 }
@@ -297,6 +288,11 @@ public static class Projection
         /// The plot's first month, which is never before its pool's.
         /// </summary>
         public Month StartsOn { get; } = plot.StartsOn > pool.Pool.StartsOn ? plot.StartsOn : pool.Pool.StartsOn;
+
+        /// <summary>
+        /// The currency of the plot's pool, which what the plot holds is in.
+        /// </summary>
+        public string Currency => Pool.Pool.Currency;
 
         public bool IsOpen { get; set; }
 

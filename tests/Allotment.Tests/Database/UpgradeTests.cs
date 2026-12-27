@@ -52,25 +52,25 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
 
         var cottage = pools[0];
         var home = (await poolService.GetAsync(pools[1].Id, token))!;
-        home.Should().Match<Pool>(pool => pool.Colour == Colour.Leaf && pool.OpeningRemainder == 150m);
+        home.Should().Match<PoolSummary>(pool => pool.Colour == Colour.Leaf && pool.OpeningRemainder == 150m);
         home.StartsOn.Should().Be(new Month(2026, 1));
         home.Plots.Select(plot => (plot.Name, plot.OpeningBalance, plot.Target)).Should().Equal(("Bills", 200m, null), ("Food", 0m, null), ("Holiday", 40m, 1200m));
         home.Plots[2].TargetMonth.Should().Be(new Month(2027, 6));
 
         // The insurance goes out of a plot of each of her pools, two to one, and is listed for both.
         var lines = await lineService.GetPoolLinesAsync(home.Id, token);
-        lines.Select(line => (line.Name, line.Kind, line.Amount, line.IntervalMonths)).Should().BeEquivalentTo([("Salary", PlannedLineKind.Income, 2000m, 1), ("Rent", PlannedLineKind.Commitment, 800m, 1), ("Insurance", PlannedLineKind.Commitment, 240m, 12)]);
+        lines.Select(line => (line.Name, line.Kind, line.Amount.Amount, line.Schedule.IntervalMonths)).Should().BeEquivalentTo([("Salary", PlannedLineKind.Income, 2000m, 1), ("Rent", PlannedLineKind.Commitment, 800m, 1), ("Insurance", PlannedLineKind.Commitment, 240m, 12)]);
         var insurance = lines.Single(line => line.Name == "Insurance");
-        insurance.EndsOn.Should().Be(new DateOnly(2030, 4, 10));
-        insurance.Shares.Select(share => (share.Plot!.Name, share.Parts, share.Amount)).Should().BeEquivalentTo([("Bills", 2m, 160m), ("Upkeep", 1m, 80m)]);
+        insurance.Schedule.EndsOn.Should().Be(new DateOnly(2030, 4, 10));
+        insurance.Parts.Select(part => (part.Plot.Name, part.Parts, part.Amount)).Should().BeEquivalentTo([("Bills", 2m, 160m), ("Upkeep", 1m, 80m)]);
         (await lineService.GetPoolLinesAsync(cottage.Id, token)).Select(line => line.Name).Should().BeEquivalentTo("Council", "Insurance");
 
         var rules = await ruleService.GetPoolRulesAsync(home.Id, token);
-        rules.Select(rule => (rule.Kind, rule.Plot!.Name)).Should().Equal((AllotmentRuleKind.Needs, "Bills"), (AllotmentRuleKind.Fixed, "Food"), (AllotmentRuleKind.Target, "Holiday"), (AllotmentRuleKind.Percentage, "Upkeep"));
-        rules[1].Should().Match<AllotmentRule>(rule => rule.Amount == 300m && rule.Currency == "GBP");
-        rules[1].UntilMonth.Should().Be(new Month(2027, 12));
-        rules[3].Percentage.Should().Be(12.5m);
-        (await ruleService.GetPoolRulesAsync(cottage.Id, token)).Select(rule => (rule.Kind, rule.PoolId == home.Id)).Should().Equal((AllotmentRuleKind.Percentage, true), (AllotmentRuleKind.Needs, false));
+        rules.Select(rule => (rule.Formula!.Kind, rule.Plot!.Name)).Should().Equal((AllotmentRuleKind.Needs, "Bills"), (AllotmentRuleKind.Fixed, "Food"), (AllotmentRuleKind.Target, "Holiday"), (AllotmentRuleKind.Percentage, "Upkeep"));
+        rules[1].Formula!.Amount.Should().Be(new Money(300m, "GBP"));
+        rules[1].Formula!.Until.Should().Be(new Month(2027, 12));
+        rules[3].Formula!.Percentage.Should().Be(12.5m);
+        (await ruleService.GetPoolRulesAsync(cottage.Id, token)).Select(rule => (rule.Formula!.Kind, rule.TakesFrom(home.Id))).Should().Equal((AllotmentRuleKind.Percentage, true), (AllotmentRuleKind.Needs, false));
 
         // The accounts hold what they held: what was said for their day, and the records since.
         var accounts = await services.GetRequiredService<BankAccountService>().GetPoolAccountsAsync(home.Id, token);
@@ -131,8 +131,8 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
 
         // He sees both parts of the insurance, the one in Cottage too.
         var lines = services.GetRequiredService<PlannedLineService>();
-        (await lines.GetPoolLinesAsync(home.Id, token)).Single(line => line.Name == "Insurance").Shares.Select(share => (share.Plot!.Name, share.Amount)).Should().BeEquivalentTo([("Bills", 160m), ("Upkeep", 80m)]);
-        (await lines.GetPoolLinesAsync(garden.Id, token)).Should().ContainSingle().Which.Should().Match<PlannedLine>(line => line.Name == "Compost" && line.IntervalMonths == 0 && line.Amount == 10m);
+        (await lines.GetPoolLinesAsync(home.Id, token)).Single(line => line.Name == "Insurance").Parts.Select(part => (part.Plot.Name, part.Amount)).Should().BeEquivalentTo([("Bills", 160m), ("Upkeep", 80m)]);
+        (await lines.GetPoolLinesAsync(garden.Id, token)).Should().ContainSingle().Which.Should().Match<LineSummary>(line => line.Name == "Compost" && line.Schedule.IsOnce && line.Amount.Amount == 10m);
 
         (await recordQueries.GetPoolRecordsAsync(home.Id, new RecordFilter(), token)).Should().HaveCount(14);
         (await recordQueries.GetPoolRecordsAsync(cottage.Id, new RecordFilter(), token))
@@ -170,7 +170,7 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         var (cottage, home) = (pools[0], (await annPools.GetAsync(pools[1].Id, token))!);
         var (bills, food) = (home.Plots[0], home.Plots[1]);
         var insurance = await InsuranceAsync(annLines, home.Id, token);
-        var upkeepId = insurance.Shares.Single(share => share.PlotId != bills.Id).PlotId;
+        var upkeepId = insurance.Parts.Single(part => part.PlotId != bills.Id).PlotId;
         var turned = Record(await benRecords.GetPoolRecordsAsync(home.Id, new RecordFilter(), token), "Fault: money out that is income");
 
         // The owner saves the insurance by the version the script gave it, its parts alone, and a save that
@@ -189,12 +189,12 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
         var left = await InsuranceAsync(annLines, home.Id, token);
 
         saved.Version.Should().NotEqual(insurance.Version);
-        saved.Shares.Select(share => share.Amount).Should().Equal(120m, 120m);
+        saved.Parts.Select(part => part.Amount).Should().Equal(120m, 120m);
         noted.Outcome.Should().Be(ChangeOutcome.Stored);
         explained.Outcome.Should().Be(ChangeOutcome.Stored);
         added.Should().NotBeNull();
         left.Version.Should().NotEqual(saved.Version);
-        left.Shares.Should().ContainSingle().Which.Should().Match<PlannedLineShare>(share => share.PlotId == bills.Id && share.Amount == 240m);
+        left.Parts.Should().ContainSingle().Which.Should().Match<PlotPart>(part => part.PlotId == bills.Id && part.Amount == 240m);
         Record(await benRecords.GetPoolRecordsAsync(home.Id, new RecordFilter(), token), "Fault: money out that is income")
             .Should().Match<RecordSummary>(record => record.Explanation == RecordExplanation.Plots && record.Note == "Was typed as coming in" && record.Shares.Single().Plot.Name == "Food");
         (await annAccounts.GetPoolAccountsAsync(home.Id, token)).Select(account => account.Name).Should().Equal("Current", "Savings", "Joint");
@@ -302,7 +302,7 @@ public class UpgradeTests(UpgradedDatabase upgraded) : IClassFixture<UpgradedDat
 
     private static RecordSummary Record(IEnumerable<RecordSummary> records, string description) => records.Single(record => record.Description == description);
 
-    private static async Task<PlannedLine> InsuranceAsync(PlannedLineService lines, int poolId, CancellationToken token) =>
+    private static async Task<LineSummary> InsuranceAsync(PlannedLineService lines, int poolId, CancellationToken token) =>
         (await lines.GetPoolLinesAsync(poolId, token)).Single(line => line.Name == "Insurance");
 
     // The bank's accounts as one text, by the name their table has at the time.

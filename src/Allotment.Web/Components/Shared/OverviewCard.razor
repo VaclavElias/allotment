@@ -70,7 +70,7 @@
     /// The pool the card is of; null for the card of all pools together, whose amounts lead nowhere.
     /// </summary>
     [Parameter]
-    public Pool? Pool { get; set; }
+    public PoolSummary? Pool { get; set; }
 
     [Parameter, EditorRequired]
     public string Name { get; set; } = "";
@@ -112,7 +112,7 @@
     /// The months from the one in hand, in <see cref="Currency"/>, which the small line draws.
     /// </summary>
     [Parameter]
-    public IReadOnlyList<OverviewMonth> Months { get; set; } = [];
+    public IReadOnlyList<Monthly<OverviewSums>> Months { get; set; } = [];
 
     private string LineLabel => $"Not allotted at the end of each month: from {new Money(Months[0].Sums.Remainder, Currency)} in {Months[0].Month.Name} to {new Money(Months[^1].Sums.Remainder, Currency)} in {Months[^1].Month.Name}";
 

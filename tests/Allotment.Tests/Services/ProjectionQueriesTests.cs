@@ -1,6 +1,6 @@
 namespace Allotment.Tests.Services;
 
-public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
+public class ProjectionQueriesTests(DatabaseFixture database) : IClassFixture<DatabaseFixture>
 {
     private static readonly DateTime _now = new(2026, 12, 21, 9, 0, 0, DateTimeKind.Utc);
     private static readonly Month _january = new(2027, 1);
@@ -13,7 +13,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var (pool, rent, savings) = await SaveHouseholdAsync(user, token);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
 
         var projection = await projections.GetPoolAsync(pool.Id, 3, _january, token);
 
@@ -24,10 +24,10 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         projection.Months.Select(month => month.Month).Should().Equal(_january, new Month(2027, 2), _march);
         projection.Months.Select(month => (month.Sums.Income, month.Sums.Allotted, month.Sums.Remainder)).Should().Equal((2400m, 1100m, 1800m), (2400m, 1100m, 3100m), (2400m, 1100m, 4400m));
 
-        var ofRent = projection.Months[0].Of(rent.Id);
+        var ofRent = projection.Months[0].Sums.Of(rent.Id);
         ofRent.Should().NotBeNull();
         (ofRent.Received, ofRent.Spent, ofRent.Balance).Should().Be((900m, 900m, 0m));
-        projection.Months.Select(month => month.Of(savings.Id)?.Balance).Should().Equal(200m, 400m, 600m);
+        projection.Months.Select(month => month.Sums.Of(savings.Id)?.Balance).Should().Equal(200m, 400m, 600m);
     }
 
     [Fact]
@@ -37,14 +37,14 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         var (pool, _, savings) = await SaveHouseholdAsync(user, token);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
 
         var fromMarch = await projections.GetPoolAsync(pool.Id, 2, _march, token);
 
         fromMarch.Should().NotBeNull();
         fromMarch.Months.Select(month => month.Month).Should().Equal(_march, new Month(2027, 4));
         fromMarch.Months[0].Sums.Remainder.Should().Be(4400m);
-        (fromMarch.Months[0].Of(savings.Id)?.Balance).Should().Be(600m);
+        (fromMarch.Months[0].Sums.Of(savings.Id)?.Balance).Should().Be(600m);
 
         var fromBeforeItsStart = await projections.GetPoolAsync(pool.Id, 2, new Month(2026, 11), token);
 
@@ -66,7 +66,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         home.Rules.Add(new AllotmentRule { Plot = roof, Kind = AllotmentRuleKind.Fixed, Amount = 90m, Currency = "GBP", FromMonth = _january });
         await SaveAsync(token, house, home);
         await services.GetRequiredService<RateService>().SetPlanningRateAsync("GBP", 0.9m, token);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
 
         var ofHome = await projections.GetPoolAsync(home.Id, 1, _january, token);
         var ofHouse = await projections.GetPoolAsync(house.Id, 1, _january, token);
@@ -78,19 +78,70 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
 
         // What went to the other pool is said for that pool, in both currencies, and in one where the months are converted.
         var other = ofHome.OtherPools.Should().ContainSingle().Which;
-        other.Name.Should().Be("House");
-        other.Plots.Select(plot => plot.Id).Should().Equal(roof.Id);
-        ofHome.Months[0].GivenTo(other).Should().Be((90m, 100m));
-        ofHome.In("EUR").Months[0].GivenTo(other).Should().Be((100m, 100m));
+        other.Should().Be(new NamedPool(house.Id, "House", "EUR", house.Colour));
+        ofHome.Months[0].Sums.GivenTo(other.Id).Should().Be((90m, 100m));
+        ofHome.In("EUR").Months[0].Sums.GivenTo(other.Id).Should().Be((100m, 100m));
+        ofHome.Months[0].Sums.GivenTo(null).Should().Be((0m, 0m), "nothing goes to a pool the user has no access to");
+        ofHome.Months[0].Sums.Allotments.Should().ContainSingle().Which.Should().BeEquivalentTo(new { FromPoolId = home.Id, PlotId = roof.Id, ToPoolId = house.Id });
 
         ofHouse.Should().NotBeNull();
-        (ofHouse.Months[0].Of(roof.Id)?.Received).Should().Be(100m);
-        ofHouse.Months[0].GivenTo(ofHouse.OtherPools.Should().ContainSingle().Which).Should().Be((0m, 0m), "the house gives the home nothing");
+        (ofHouse.Months[0].Sums.Of(roof.Id)?.Received).Should().Be(100m);
+        ofHouse.Months[0].Sums.GivenTo(ofHouse.OtherPools.Should().ContainSingle().Which.Id).Should().Be((0m, 0m), "the house gives the home nothing");
 
         ofRoof.Should().NotBeNull();
-        (ofRoof.Plot.Pool?.Name).Should().Be("House");
+        (ofRoof.Plot.PoolName, ofRoof.Plot.Currency).Should().Be(("House", "EUR"));
         ofRoof.Months.Select(month => month.Sums.Balance).Should().Equal(100m, 200m);
         ofRoof.Months[0].Sums.Allotments.Should().ContainSingle().Which.FromPoolId.Should().Be(home.Id);
+    }
+
+    [Fact]
+    public async Task APoolsMonths_AreWorkedOutOverEveryPoolTheyDependOn_HoweverFar_AndOverNoOther()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (friendServices, friend) = await database.CreateServicesForNewUserAsync(token);
+        await using var friendDisposal = friendServices;
+
+        // Home saves towards the roof, a plot of the friend's House, which a second pool of the friend's gives
+        // to as well: what Home gives depends on what that pool gave, two steps away. The friend's third pool
+        // has nothing to do with any of them, and plans in a currency nobody set a rate for.
+        var roof = NewPlot("Roof");
+        roof.Target = 1200m;
+        roof.TargetMonth = new Month(2027, 6);
+        var house = NewPool(friend, "House", "GBP");
+        house.Plots.Add(roof);
+
+        var fund = NewPool(friend, "Fund", "GBP", 5000m);
+        fund.Rules.Add(new AllotmentRule { Plot = roof, Kind = AllotmentRuleKind.Fixed, Amount = 100m, Currency = "GBP", FromMonth = _january });
+
+        var apart = NewPool(friend, "Apart", "GBP");
+        apart.Lines.Add(Income("Royalties", 50m, "USD"));
+
+        var home = NewPool(user, "Home", "GBP", 3000m);
+        home.Members.Add(new PoolMember { UserId = friend.Id, Role = PoolRole.Viewer, AddedAt = _now });
+        home.Rules.Add(new AllotmentRule { Plot = roof, Kind = AllotmentRuleKind.Target, FromMonth = _january });
+        await SaveAsync(token, house, fund, apart, home);
+
+        var forTheUser = await services.GetRequiredService<ProjectionQueries>().GetPoolAsync(home.Id, 3, _january, token);
+        var forTheFriend = await friendServices.GetRequiredService<ProjectionQueries>().GetPoolAsync(home.Id, 3, _january, token);
+
+        // The user has access to Home alone and the friend to all of it: the sums are the same for both.
+        forTheUser.Should().NotBeNull();
+        forTheFriend.Should().NotBeNull();
+        forTheUser.MissingRate.Should().BeNull("Apart is not read for these months");
+        forTheFriend.MissingRate.Should().BeNull();
+
+        // The fund's 100 are in the roof before Home gives: 1,100 are left to save in six months, then 816.67
+        // in five, then 553.34 in four. Without the fund it would be 200 a month.
+        forTheUser.Months.Select(month => (month.Sums.Allotted, month.Sums.Remainder)).Should().Equal((183.33m, 2816.67m), (163.33m, 2653.34m), (138.34m, 2515m));
+        forTheFriend.Months.Select(month => (month.Sums.Allotted, month.Sums.Remainder)).Should().Equal(forTheUser.Months.Select(month => (month.Sums.Allotted, month.Sums.Remainder)));
+
+        // The user is handed what left Home and not where it went; the friend the plot and its pool.
+        forTheUser.OtherPools.Should().BeEmpty();
+        forTheUser.Months[0].Sums.Allotments.Should().ContainSingle().Which.Should().BeEquivalentTo(new { FromPoolId = home.Id, PlotId = (int?)null, ToPoolId = (int?)null });
+        forTheFriend.OtherPools.Select(pool => pool.Name).Should().BeEquivalentTo("House", "Fund");
+        forTheFriend.Months[0].Sums.Allotments.Should().ContainSingle().Which.Should().BeEquivalentTo(new { FromPoolId = home.Id, PlotId = roof.Id, ToPoolId = house.Id });
     }
 
     [Fact]
@@ -106,7 +157,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         // No test stores a reference rate for the Norwegian krone, and this user has no planning rate for it.
         pool.Lines.Add(Income("An invoice", 1000m, "NOK"));
         await SaveAsync(token, pool);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
 
         var ofThePool = await projections.GetPoolAsync(pool.Id, 3, _january, token);
         var ofThePlot = await projections.GetPlotAsync(plot.Id, 3, _january, token);
@@ -138,7 +189,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         house.Plots.Add(roof);
         await SaveAsync(token, house, new AllotmentRule { PoolId = home.Id, Plot = roof, Kind = AllotmentRuleKind.Fixed, Amount = 90m, Currency = "GBP", FromMonth = _january });
         await services.GetRequiredService<RateService>().SetPlanningRateAsync("GBP", 0.9m, token);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
 
         var overview = await projections.GetOverviewAsync(2, _january, token);
 
@@ -181,7 +232,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         var (services, user) = await database.CreateServicesForNewUserAsync(token);
         await using var disposal = services;
         await SaveHouseholdAsync(user, token);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
 
         var overview = await projections.GetOverviewAsync(2, new Month(2026, 12), token);
 
@@ -192,7 +243,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
 
         // Somebody with no pool has an overview with nothing in it, in euros.
         await using var strangers = await database.SignInNewUserAsync(token);
-        var ofNothing = await strangers.GetRequiredService<ProjectionService>().GetOverviewAsync(1, _january, token);
+        var ofNothing = await strangers.GetRequiredService<ProjectionQueries>().GetOverviewAsync(1, _january, token);
 
         ofNothing.Currency.Should().Be("EUR");
         ofNothing.Pools.Should().BeEmpty();
@@ -211,7 +262,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         // No test stores a reference rate for the Norwegian krone, and this user has no planning rate for it.
         await services.GetRequiredService<UserSettingsService>().SetSummaryCurrencyAsync("NOK", token);
 
-        var overview = await services.GetRequiredService<ProjectionService>().GetOverviewAsync(2, _january, token);
+        var overview = await services.GetRequiredService<ProjectionQueries>().GetOverviewAsync(2, _january, token);
 
         (overview.Currency, overview.MissingRate).Should().Be(("NOK", "NOK"));
         overview.Months.Should().BeEmpty();
@@ -230,7 +281,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         var (pool, rent, savings) = await SaveHouseholdAsync(user, token);
         await services.GetRequiredService<RateService>().SetPlanningRateAsync("GBP", 0.9m, token);
 
-        var projection = await services.GetRequiredService<ProjectionService>().GetPoolAsync(pool.Id, 2, _january, token);
+        var projection = await services.GetRequiredService<ProjectionQueries>().GetPoolAsync(pool.Id, 2, _january, token);
 
         projection.Should().NotBeNull();
         (projection.Currency, projection.IsConverted).Should().Be(("GBP", false));
@@ -241,8 +292,8 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         (inEuros.Currency, inEuros.IsConverted, inEuros.MissingRate).Should().Be(("EUR", true, null));
         inEuros.Pool.Currency.Should().Be("GBP");
         inEuros.Months.Select(month => (month.Month, month.Sums.Income, month.Sums.Allotted, month.Sums.Remainder)).Should().Equal((_january, 2666.67m, 1222.22m, 2000m), (new Month(2027, 2), 2666.67m, 1222.22m, 3444.44m));
-        (inEuros.Months[0].Of(rent.Id)?.Spent).Should().Be(1000m);
-        (inEuros.Months[1].Of(savings.Id)?.Balance).Should().Be(444.44m);
+        (inEuros.Months[0].Sums.Of(rent.Id)?.Spent).Should().Be(1000m);
+        (inEuros.Months[1].Sums.Of(savings.Id)?.Balance).Should().Be(444.44m);
 
         // The months that were asked for are as they were.
         projection.Months[0].Sums.Remainder.Should().Be(1800m);
@@ -266,7 +317,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         pool.Rules.Add(new AllotmentRule { Plot = holiday, Kind = AllotmentRuleKind.Target, FromMonth = _january });
         await SaveAsync(token, pool);
 
-        var projection = await services.GetRequiredService<ProjectionService>().GetPlotAsync(holiday.Id, 3, _january, token);
+        var projection = await services.GetRequiredService<ProjectionQueries>().GetPlotAsync(holiday.Id, 3, _january, token);
 
         // 900 are missing in March and six months are left, August included.
         projection.Should().NotBeNull();
@@ -282,7 +333,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         await using var disposal = services;
         var (pool, rent, _) = await SaveHouseholdAsync(user, token);
         await using var strangers = await database.SignInNewUserAsync(token);
-        var projections = strangers.GetRequiredService<ProjectionService>();
+        var projections = strangers.GetRequiredService<ProjectionQueries>();
 
         (await projections.GetPoolAsync(pool.Id, 3, _january, token)).Should().BeNull();
         (await projections.GetPlotAsync(rent.Id, 3, _january, token)).Should().BeNull();
@@ -298,7 +349,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         var (pool, rent, savings) = await SaveHouseholdAsync(user, token);
         var later = new Plot { PoolId = pool.Id, Name = "Later", StartsOn = new Month(2027, 6), OpeningBalance = 50m, CreatedAt = _now };
         await SaveAsync(token, later);
-        var projections = services.GetRequiredService<ProjectionService>();
+        var projections = services.GetRequiredService<ProjectionQueries>();
         var pools = services.GetRequiredService<PoolService>();
         var changes = 0;
         services.GetRequiredService<ChangeNotifier>().Changed += notice => changes += notice.Is(DataChange.Plan) ? 1 : 0;
@@ -332,7 +383,7 @@ public class ProjectionServiceTests(DatabaseFixture database) : IClassFixture<Da
         var afterwards = await projections.GetPoolAsync(pool.Id, 1, _march, token);
         afterwards.Should().NotBeNull();
         afterwards.Months[0].Sums.Remainder.Should().Be(5300m);
-        (afterwards.Months[0].Of(savings.Id)?.Balance).Should().Be(550m);
+        (afterwards.Months[0].Sums.Of(savings.Id)?.Balance).Should().Be(550m);
     }
 
     // A pool in pounds that starts in January 2027 with 500 unallotted: a salary of 2,400 on the 25th, a rent

@@ -13,8 +13,8 @@ public class ProjectedPoolTests
         300m,
         700m,
         [new ProjectedLine(10, new DateOnly(2027, 1, 25), 1000m)],
-        [new ProjectedAllotment(20, 1, 30, 200m, 200m), new ProjectedAllotment(21, 1, 40, 100m, 80m)],
-        [new ProjectedPlot(30, 250m, 50m, 200m, [new ProjectedAllotment(20, 1, 30, 200m, 200m), new ProjectedAllotment(22, 2, 30, 40m, 50m)], [new ProjectedLine(11, new DateOnly(2027, 1, 3), 50m)])]);
+        [new ProjectedAllotment(20, 1, 30, 1, 200m, 200m), new ProjectedAllotment(21, 1, 40, 2, 100m, 80m)],
+        [new ProjectedPlot(30, 250m, 50m, 200m, [new ProjectedAllotment(20, 1, 30, 1, 200m, 200m), new ProjectedAllotment(22, 2, 30, 1, 40m, 50m)], [new ProjectedLine(11, new DateOnly(2027, 1, 3), 50m)])]);
 
     [Fact]
     public void InAnotherCurrency_EveryAmountIsConverted()
@@ -38,6 +38,46 @@ public class ProjectedPoolTests
         // What the pool gave away is what it took, and what its plot was given is what it got.
         inPounds.Allotments.Select(allotment => (allotment.RuleId, allotment.Taken, allotment.Given)).Should().Equal((20, 160m, 160m), (21, 80m, 80m));
         inPounds.Plots[0].Allotments.Select(allotment => (allotment.RuleId, allotment.Taken, allotment.Given)).Should().Equal((20, 160m, 160m), (22, 40m, 40m));
+    }
+
+    [Fact]
+    public void WhatWasGivenToAnotherPool_IsAddedUpByThatPool_AndAPlotOfTheMonthIsFoundByItsId()
+    {
+        _month.GivenTo(2).Should().Be((100m, 80m));
+        _month.GivenTo(1).Should().Be((200m, 200m), "the pool's own plots are a pool too");
+        _month.GivenTo(3).Should().Be((0m, 0m));
+        _month.GivenTo(null).Should().Be((0m, 0m), "every end is named until somebody is handed the month");
+
+        _month.Of(30)!.Balance.Should().Be(200m);
+        _month.Of(40).Should().BeNull("a plot of another pool is not among the month's own");
+    }
+
+    [Fact]
+    public void SomebodyWithAccessToThisPoolAlone_IsHandedTheMonthWithoutTheOtherPool()
+    {
+        var seen = _month.SeenWith(new HashSet<int> { 1 });
+
+        // What went to the other pool: no plot, no pool, and what left this one at both ends.
+        seen.Allotments.Should().Equal(new ProjectedAllotment(20, 1, 30, 1, 200m, 200m), new ProjectedAllotment(21, 1, null, null, 100m, 100m));
+        seen.GivenTo(null).Should().Be((100m, 100m));
+        seen.GivenTo(2).Should().Be((0m, 0m));
+
+        // What came from the other pool: no pool, and what arrived at both ends.
+        seen.Plots[0].Allotments.Should().Equal(new ProjectedAllotment(20, 1, 30, 1, 200m, 200m), new ProjectedAllotment(22, null, 30, 1, 50m, 50m));
+
+        (seen.Income, seen.Allotted, seen.Remainder).Should().Be((_month.Income, _month.Allotted, _month.Remainder), "the sums are the same for whoever looks");
+        _month.SeenWith(new HashSet<int> { 1, 2 }).Should().BeEquivalentTo(_month, "with access to both pools nothing is left out");
+    }
+
+    [Fact]
+    public void AnAllotment_IsHandedWithTheEndsSomebodySees()
+    {
+        var allotment = new ProjectedAllotment(21, 1, 40, 2, 100m, 80m);
+
+        allotment.SeenWith(new HashSet<int> { 1, 2 }).Should().BeSameAs(allotment);
+        allotment.SeenWith(new HashSet<int> { 1 }).Should().Be(new ProjectedAllotment(21, 1, null, null, 100m, 100m));
+        allotment.SeenWith(new HashSet<int> { 2 }).Should().Be(new ProjectedAllotment(21, null, 40, 2, 80m, 80m));
+        allotment.SeenWith(new HashSet<int>()).Should().Be(new ProjectedAllotment(21, null, null, null, 100m, 80m));
     }
 
     [Fact]

@@ -10,16 +10,18 @@ The pool: Together in GBP as its Viewer, with the plots Holiday, House
 Planned lines:
   Cottage: Commitment of 30.00 GBP, of this pool
     House: 1 of the parts, which is 15.00
+    a plot of another pool, not named
   Ferry: Commitment of 120.07 EUR, of this pool
     House: 1 of the parts, which is 120.07
   Rent received: Income of 300.00 GBP, of this pool
-  Streaming: Commitment of 10.04 EUR, of another pool
+  Streaming: Commitment of 5.02 EUR, of a pool not named
     Holiday: 1 of the parts, which is 5.02
+    a plot of another pool, not named
 Allotment rules:
-  Percentage from a pool not named to Holiday of Together
+  No formula from a pool not named to Holiday of Together
   Needs from Together to House of Together
   Fixed from Together to Holiday of Together
-  Fixed from Together to Car of a pool not named
+  Fixed from Together to a plot not named of a pool not named
 Rules for records:
   "cottage co" leads to Line: Cottage, and explains 6 of the records
   "garage" leads to Plots: a plot of another pool, not named, and explains 1 of the records

@@ -9,8 +9,8 @@ namespace Allotment.Web.Components.Shared;
 public partial class ExplainDialog(ExplainingService explainingService, PlannedLineService lineService, PlotService plotService) : CancellableComponent
 {
     private ModalDialog? _dialog;
-    private List<PlannedLine>? _lines;
-    private List<Plot>? _plots;
+    private List<LineSummary>? _lines;
+    private List<PlotSummary>? _plots;
     private readonly Dictionary<int, decimal> _parts = [];
     private RecordExplanation _way;
     private int _lineId;
@@ -23,7 +23,7 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
     /// The pool whose accounts the records are in.
     /// </summary>
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     /// <summary>
     /// The records to explain, as <see cref="RecordQueries"/> gave them: at least one.
@@ -109,8 +109,8 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
         var paid = Math.Abs(First.Amount);
 
         _lines = [.. lines
-            .Where(line => line.PoolId == Pool.Id && line.Kind == kind && (IsIn || IsOut))
-            .OrderBy(line => line.Currency == Currency ? Math.Abs(line.Amount - paid) : decimal.MaxValue)
+            .Where(line => line.IsOf(Pool.Id) && line.Kind == kind && (IsIn || IsOut))
+            .OrderBy(line => line.Amount.Currency == Currency ? Math.Abs(line.Amount.Amount - paid) : decimal.MaxValue)
             .ThenBy(line => line.Name)];
 
         // The pool's own plots first, then those of the user's other pools.
@@ -129,9 +129,9 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
         _ => "Not explained"
     };
 
-    private static string LineFalls(PlannedLine line)
+    private static string LineFalls(LineSummary line)
     {
-        var text = ScheduleText.Of(line);
+        var text = ScheduleText.Of(line.Schedule);
 
         return text.Length == 0 ? text : char.ToLowerInvariant(text[0]) + text[1..];
     }
@@ -167,7 +167,7 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
             return;
         }
 
-        if (IsOne && LineOffers.For(First.Date, First.Amount, Currency, _lines ?? []) is { } offer)
+        if (IsOne && LineOffers.For(First.Date, First.Amount, Currency, (_lines ?? []).Select(known => known.Candidate)) is { } offer)
         {
             _way = RecordExplanation.Line;
             _lineId = offer.Line.Id;

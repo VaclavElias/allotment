@@ -7,10 +7,10 @@ namespace Allotment.Services;
 public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes, TimeProvider timeProvider, Today today)
 {
     /// <summary>
-    /// Returns a plot of a pool the user has access to, with that pool and the user's <see cref="Pool.Role"/>
-    /// in it, or null when it is gone or not the user's to see.
+    /// Returns a plot of a pool the user has access to, with what it says of that pool and whether the user
+    /// may change it, or null when it is gone or not the user's to see.
     /// </summary>
-    public async Task<Plot?> GetAsync(int plotId, CancellationToken token = default)
+    public async Task<PlotSummary?> GetAsync(int plotId, CancellationToken token = default)
     {
         var userId = currentUser.GetId();
 
@@ -22,16 +22,14 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
             .ThenInclude(pool => pool.Members.Where(member => member.UserId == userId))
             .SingleOrDefaultAsync(plot => plot.Id == plotId, token);
 
-        if (plot?.Pool is { } pool) Access.SetRoles([pool], userId);
-
-        return plot;
+        return plot?.Pool is { } pool ? Summaries.Of(plot, pool, Summaries.RoleIn(pool, userId)) : null;
     }
 
     /// <summary>
-    /// Returns the plots the user may change, of every pool, each with its pool: the plots a commitment's
-    /// share or a rule can be put into. They come pool by pool, in the pools' and the plots' own order.
+    /// Returns the plots the user may change, of every pool, each with its pool's name: the plots a
+    /// commitment's share or a rule can be put into. They come pool by pool, in the pools' and the plots' own order.
     /// </summary>
-    public async Task<List<Plot>> GetEditablePlotsAsync(CancellationToken token = default)
+    public async Task<List<PlotSummary>> GetEditablePlotsAsync(CancellationToken token = default)
     {
         var userId = currentUser.GetId();
 
@@ -43,13 +41,12 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
             .ThenInclude(pool => pool.Members.Where(member => member.UserId == userId))
             .ToListAsync(token);
 
-        Access.SetRoles(plots.Select(plot => plot.Pool!).Distinct(), userId);
-
         return [.. plots
             .OrderBy(plot => Access.PositionFor(plot.Pool!, userId))
             .ThenBy(plot => plot.PoolId)
             .ThenBy(plot => plot.Position)
-            .ThenBy(plot => plot.Id)];
+            .ThenBy(plot => plot.Id)
+            .Select(plot => Summaries.Of(plot, plot.Pool!, Summaries.RoleIn(plot.Pool!, userId)))];
     }
 
     /// <summary>

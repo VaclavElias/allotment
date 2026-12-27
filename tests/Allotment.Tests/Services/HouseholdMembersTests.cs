@@ -2,52 +2,90 @@ namespace Allotment.Tests.Services;
 
 /// <summary>
 /// What the members of the made-up household are handed, and what an editor's save does to a part that is not
-/// the editor's, as it is today. Each test says one fault that the round over the code found, in words and with
-/// its figures, and is changed by the step that mends it. The whole of what each person is handed is written
-/// down under <c>Figures/</c> (<see cref="HouseholdFiguresTests"/>).
+/// the editor's. Each test says, in words and with its figures, one rule that the round over the code put in
+/// the place of a fault it found (D66). The whole of what each person is handed is written down under
+/// <c>Figures/</c> (<see cref="HouseholdFiguresTests"/>).
 /// </summary>
 public class HouseholdMembersTests(HouseholdDatabase shared, DatabaseFixture database) : IClassFixture<HouseholdDatabase>, IClassFixture<DatabaseFixture>
 {
     private Household Household => shared.Household;
 
     [Fact]
-    public async Task APlotThatIsGivenToFromAPoolAMemberDoesNotSee_IsGivenNothingOfItInTheMembersMonths()
+    public async Task APlotThatIsGivenToFromAPoolAMemberDoesNotSee_IsGivenItInTheMembersMonths_AtTheMembersOwnRates()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        var forTheOwner = (await FirstMonthOfTogetherAsync(Household.Owner, token)).Of(Household.Holiday.Id);
+        var forTheEditor = (await FirstMonthOfTogetherAsync(Household.Editor, token)).Of(Household.Holiday.Id);
+        var forTheViewer = (await FirstMonthOfTogetherAsync(Household.Viewer, token)).Of(Household.Holiday.Id);
+
+        // A quarter of Everyday's 2,000 euros is 500, which is 400 pounds at the owner's rates and at the
+        // editor's, who has the same, and 450 at the viewer's own. Beside it are the 50 of Together's own rule.
+        forTheOwner.Should().NotBeNull();
+        forTheEditor.Should().NotBeNull();
+        forTheViewer.Should().NotBeNull();
+        (forTheOwner.Received, forTheEditor.Received, forTheViewer.Received).Should().Be((450m, 450m, 500m));
+        (forTheEditor.Spent, forTheEditor.Balance).Should().Be((forTheOwner.Spent, forTheOwner.Balance));
+
+        // The owner is handed both ends of it. A member is handed what arrives: neither the pool nor what
+        // left it, since a quarter beside what it came to would say what comes in there.
+        forTheOwner.Allotments.Should().ContainSingle(allotment => allotment.FromPoolId == Household.Everyday.Id)
+            .Which.Should().BeEquivalentTo(new { Taken = 500m, Given = 400m });
+        forTheEditor.Allotments.Should().ContainSingle(allotment => allotment.FromPoolId == null)
+            .Which.Should().BeEquivalentTo(new { PlotId = Household.Holiday.Id, ToPoolId = Household.Together.Id, Taken = 400m, Given = 400m });
+        forTheViewer.Allotments.Should().ContainSingle(allotment => allotment.FromPoolId == null)
+            .Which.Should().BeEquivalentTo(new { Taken = 450m, Given = 450m });
+    }
+
+    [Fact]
+    public async Task WhatAPoolGivesAPlotAMemberDoesNotSee_LeavesThePoolInTheMembersMonths_AndThePlotIsNotHanded()
     {
         var token = TestContext.Current.CancellationToken;
 
         var forTheOwner = await FirstMonthOfTogetherAsync(Household.Owner, token);
+        var forTheEditor = await FirstMonthOfTogetherAsync(Household.Editor, token);
         var forTheViewer = await FirstMonthOfTogetherAsync(Household.Viewer, token);
 
-        // A quarter of Everyday's 2,000 euros is 500, which is 400 pounds to the owner, beside the 50 of Together's own rule.
-        forTheOwner.Plots.Single(plot => plot.PlotId == Household.Holiday.Id).Received.Should().Be(450m);
-        forTheViewer.Plots.Single(plot => plot.PlotId == Household.Holiday.Id).Received.Should().Be(50m);
+        // Together gives Car, a plot of Everyday, 25 pounds a month, which are 31.25 euros to the owner.
+        forTheOwner.GivenTo(Household.Everyday.Id).Should().Be((25m, 31.25m));
+        forTheOwner.Allotments.Should().ContainSingle(allotment => allotment.PlotId == Household.Car.Id);
+
+        // A member's months take it out of the pool too, as money to another pool: what left, and no plot.
+        foreach (var forTheMember in new[] { forTheEditor, forTheViewer })
+        {
+            forTheMember.GivenTo(null).Should().Be((25m, 25m));
+            forTheMember.Allotments.Should().NotContain(allotment => allotment.PlotId == Household.Car.Id || allotment.ToPoolId == Household.Everyday.Id);
+        }
+
+        // At the same rates the pool is left with the same, whoever looks.
+        (forTheEditor.Income, forTheEditor.Allotted, forTheEditor.Remainder).Should().Be((forTheOwner.Income, forTheOwner.Allotted, forTheOwner.Remainder));
     }
 
     [Fact]
-    public async Task WhatAPoolGivesAPlotAMemberDoesNotSee_StaysInThePoolInTheMembersMonths()
-    {
-        var token = TestContext.Current.CancellationToken;
-
-        var forTheOwner = await FirstMonthOfTogetherAsync(Household.Owner, token);
-        var forTheViewer = await FirstMonthOfTogetherAsync(Household.Viewer, token);
-
-        forTheOwner.Allotments.Where(allotment => allotment.PlotId == Household.Car.Id).Sum(allotment => allotment.Taken).Should().Be(25m);
-        forTheViewer.Allotments.Should().NotContain(allotment => allotment.PlotId == Household.Car.Id);
-    }
-
-    [Fact]
-    public async Task APoolThatHasNothingToDoWithTheOneAskedFor_AndNeedsARateNobodySet_LeavesItsOwnerWithoutMonths()
+    public async Task APoolThatHasNothingToDoWithTheOneAskedFor_IsNotReadForItsMonths_SoARateItLacksTakesNothingFromThem()
     {
         var token = TestContext.Current.CancellationToken;
         await using var services = Household.SignIn(Household.Editor);
+        await using var owners = Household.SignIn(Household.Owner);
+        var projections = services.GetRequiredService<ProjectionQueries>();
 
-        var months = await services.GetRequiredService<ProjectionService>().GetPoolAsync(Household.Together.Id, 12, Household.January, token);
+        var months = await projections.GetPoolAsync(Household.Together.Id, 12, Household.January, token);
+        var forTheOwner = await owners.GetRequiredService<ProjectionQueries>().GetPoolAsync(Household.Together.Id, 12, Household.January, token);
 
-        // Travel is the editor's own and gives Together nothing: its income in dollars is what has no rate.
+        // Travel is the editor's own and gives Together nothing: its income in dollars, which has no rate,
+        // is no part of these months. They are the owner's, sum for sum.
         months.Should().NotBeNull();
-        months.MissingRate.Should().Be("USD");
-        months.Months.Should().BeEmpty();
-        months.OtherPools.Should().BeEmpty();
+        forTheOwner.Should().NotBeNull();
+        months.MissingRate.Should().BeNull();
+        months.Months.Should().HaveCount(12);
+        months.Months.Select(month => (month.Month, month.Sums.Income, month.Sums.Allotted, month.Sums.Remainder))
+            .Should().Equal(forTheOwner.Months.Select(month => (month.Month, month.Sums.Income, month.Sums.Allotted, month.Sums.Remainder)));
+        months.OtherPools.Should().BeEmpty("Everyday is not the editor's to see, and Travel has nothing to do with these months");
+        forTheOwner.OtherPools.Select(pool => pool.Name).Should().Equal("Everyday");
+
+        // Travel's own months need the rate, and so do all the editor's pools together.
+        (await projections.GetPoolAsync(Household.Travel.Id, 12, Household.January, token))!.MissingRate.Should().Be("USD");
+        (await projections.GetOverviewAsync(12, Household.January, token)).MissingRate.Should().Be("USD");
     }
 
     [Fact]
@@ -96,17 +134,27 @@ public class HouseholdMembersTests(HouseholdDatabase shared, DatabaseFixture dat
     }
 
     [Fact]
-    public async Task AnAllotmentRuleToAPlotOfAnotherPool_IsHandedToAMemberWithoutThePool_AndWithThePlotsName()
+    public async Task AnAllotmentRuleOfAnotherPool_IsHandedToAMemberWithTheEndsTheySee_AndWithItsFormulaOnlyWhereThePoolIsTheirs()
     {
         var token = TestContext.Current.CancellationToken;
         await using var services = Household.SignIn(Household.Viewer);
 
         var rules = await services.GetRequiredService<AllotmentRuleService>().GetPoolRulesAsync(Household.Together.Id, token);
 
-        var toCar = rules.Should().ContainSingle(rule => rule.PlotId == Household.Car.Id).Subject;
-        toCar.Plot.Should().NotBeNull();
-        toCar.Plot.Name.Should().Be("Car");
-        toCar.Plot.Pool.Should().BeNull();
+        // Together gives Car, a plot of Everyday: the rule is of a pool the viewer sees, so what it gives by is
+        // theirs, and where it leads is no more than "a plot of another pool" (Q43).
+        var toCar = rules.Should().ContainSingle(rule => rule.Plot == null).Subject;
+        toCar.From.Should().NotBeNull();
+        toCar.From.Name.Should().Be("Together");
+        toCar.To.Should().BeNull();
+        toCar.Formula.Should().Be(new RuleFormula(AllotmentRuleKind.Fixed, new Money(25m, "GBP"), null, Household.January, null));
+
+        // Everyday gives Holiday a quarter of what comes in: of that the viewer is handed what arrives, in the
+        // months, and neither the pool nor the quarter, which beside what it came to would say the income (D66).
+        var fromEveryday = rules.Should().ContainSingle(rule => rule.From == null).Subject;
+        fromEveryday.Formula.Should().BeNull();
+        fromEveryday.Plot.Should().NotBeNull();
+        (fromEveryday.Plot.Name, fromEveryday.To?.Name).Should().Be(("Holiday", "Together"));
     }
 
     [Fact]
@@ -207,7 +255,7 @@ public class HouseholdMembersTests(HouseholdDatabase shared, DatabaseFixture dat
     {
         await using var services = Household.SignIn(person);
 
-        var months = await services.GetRequiredService<ProjectionService>().GetPoolAsync(Household.Together.Id, 1, Household.January, token);
+        var months = await services.GetRequiredService<ProjectionQueries>().GetPoolAsync(Household.Together.Id, 1, Household.January, token);
 
         months.Should().NotBeNull();
 
@@ -227,6 +275,6 @@ public class HouseholdMembersTests(HouseholdDatabase shared, DatabaseFixture dat
     {
         var lines = await services.GetRequiredService<PlannedLineService>().GetPoolLinesAsync(household.Together.Id, token);
 
-        return [.. lines.Single(handed => handed.Id == line.Id).Shares.Select(share => (household.PlotName(share.PlotId), share.Parts, share.Amount))];
+        return [.. lines.Single(handed => handed.Id == line.Id).Parts.Select(part => (household.PlotName(part.PlotId), part.Parts, part.Amount))];
     }
 }

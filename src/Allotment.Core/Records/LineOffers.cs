@@ -24,22 +24,22 @@ public static class LineOffers
     /// is taken to have fallen before its first date as it does after it, so the records of the months
     /// before a plan starts are offered its lines too; a line that falls on a day counts before one that would have.
     /// </summary>
-    public static LineOffer? For(DateOnly date, decimal amount, string currency, IEnumerable<PlannedLine> lines)
+    public static LineOffer? For(DateOnly date, decimal amount, string currency, IEnumerable<CandidateLine> lines)
     {
         ArgumentNullException.ThrowIfNull(lines);
 
         var kind = amount > 0 ? PlannedLineKind.Income : PlannedLineKind.Commitment;
         var paid = Math.Abs(amount);
 
-        var near = new List<(PlannedLine Line, decimal Difference, bool IsBeforeItStarts, int Days)>();
+        var near = new List<(CandidateLine Line, decimal Difference, bool IsBeforeItStarts, int Days)>();
 
-        foreach (var line in lines.Where(line => line.Kind == kind && line.Currency == currency && line.Amount > 0))
+        foreach (var line in lines.Where(line => line.Kind == kind && line.Amount.Currency == currency && line.Amount.Amount > 0))
         {
-            var difference = Math.Abs(line.Amount - paid);
+            var difference = Math.Abs(line.Amount.Amount - paid);
 
-            if (difference > line.Amount * Closeness) continue;
+            if (difference > line.Amount.Amount * Closeness) continue;
 
-            if (NearestDay(line, date) is not { } nearest || nearest.Days > DaysApart) continue;
+            if (NearestDay(line.Schedule, date) is not { } nearest || nearest.Days > DaysApart) continue;
 
             near.Add((line, difference, nearest.IsBeforeItStarts, nearest.Days));
         }
@@ -62,7 +62,7 @@ public static class LineOffers
     /// record nobody said anything of is offered one. Where two records of one month are offered the same
     /// line, neither is sure: the line is paid once.
     /// </summary>
-    public static IReadOnlyList<(CandidateRecord Record, LineOffer Offer)> Among(IEnumerable<CandidateRecord> records, IEnumerable<PlannedLine> lines)
+    public static IReadOnlyList<(CandidateRecord Record, LineOffer Offer)> Among(IEnumerable<CandidateRecord> records, IEnumerable<CandidateLine> lines)
     {
         ArgumentNullException.ThrowIfNull(records);
         ArgumentNullException.ThrowIfNull(lines);
@@ -89,7 +89,7 @@ public static class LineOffers
 
     // How many days lie between the date and the nearest day the line falls on or, before its first date,
     // would have fallen on; null when it has ended long before.
-    private static (int Days, bool IsBeforeItStarts)? NearestDay(PlannedLine line, DateOnly date)
+    private static (int Days, bool IsBeforeItStarts)? NearestDay(Schedule line, DateOnly date)
     {
         if (line.IntervalMonths == 0) return (Math.Abs(date.DayNumber - line.StartsOn.DayNumber), false);
 

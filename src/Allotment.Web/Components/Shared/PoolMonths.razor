@@ -102,7 +102,7 @@
                                     var month = Projection.Months[index];
 
                                     <td class="text-end @Narrow(index)" @key="month.Month">
-                                        @if (month.Of(plot.Id) is { } sums)
+                                        @if (month.Sums.Of(plot.Id) is { } sums)
                                         {
                                             <div class="@(sums.Balance < 0 ? "fg-danger" : null)">@Held(sums.Balance)</div>
                                             <div class="fs-xs fg-2">@Flow(sums.Received, sums.Spent)</div>
@@ -121,12 +121,24 @@
                            what was given, so that the rows add up to what the allotments took. *@
                         @foreach (var other in PoolsGivenTo)
                         {
-                            <tr @key="@($"given-{other.Id}")">
+                            var otherId = other?.Id;
+
+                            <tr @key="@($"given-{otherId}")">
                                 <th scope="row" class="position-sticky start-0 fw-normal">
-                                    <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@($"pools/{other.Id}{ShownIn}")">
-                                        <ColourIcon Name="IconName.Folder" Colour="other.Colour" />
-                                        <span class="min-w-0 text-truncate">Given to @other.Name</span>
-                                    </a>
+                                    @if (other is null)
+                                    {
+                                        <span class="d-flex align-items-center gap-3">
+                                            <ColourIcon Name="IconName.Folder" Colour="null" />
+                                            <span class="min-w-0 text-truncate">Given to another pool</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@($"pools/{other.Id}{ShownIn}")">
+                                            <ColourIcon Name="IconName.Folder" Colour="other.Colour" />
+                                            <span class="min-w-0 text-truncate">Given to @other.Name</span>
+                                        </a>
+                                    }
                                 </th>
 
                                 @for (var index = 0; index < Projection.Months.Count; index++)
@@ -135,14 +147,14 @@
 
                                     <td class="text-end @Narrow(index)" @key="month.Month">
                                         <div>&nbsp;</div>
-                                        <div class="fs-xs fg-2">@Signed('+', month.GivenTo(other).Taken)</div>
+                                        <div class="fs-xs fg-2">@Signed('+', month.Sums.GivenTo(otherId).Taken)</div>
                                     </td>
                                 }
 
                                 @* The table's own currency is the lower line, as it is in the months beside it. *@
                                 <td class="position-sticky end-0 text-end fs-sm">
                                     <div class="fg-2">@GivenInItsOwn(other)</div>
-                                    <div>@Signed('+', Projection.Months.Sum(month => month.GivenTo(other).Taken))</div>
+                                    <div>@Signed('+', Projection.Months.Sum(month => month.Sums.GivenTo(otherId).Taken))</div>
                                 </td>
                             </tr>
                         }

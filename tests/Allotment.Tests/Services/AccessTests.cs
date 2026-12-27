@@ -43,10 +43,15 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         await using var context = database.CreateContext();
 
         var pool = await context.Pools.AsNoTracking().VisibleTo(userId).WithMembershipOf(userId).SingleAsync(pool => pool.Id == household.PoolId, token);
-        Access.SetRoles([pool], userId);
+        var handed = Summaries.Of(pool, userId);
+        var forTheStranger = await context.Pools.AsNoTracking().WithMembershipOf(household.StrangerId).SingleAsync(pool => pool.Id == household.PoolId, token);
 
-        pool.Role.Should().Be(role);
-        pool.CanEdit.Should().Be(canEdit);
+        // Of a pool in memory the rule of VisibleTo is asked without the database, and says the same.
+        PoolAccess.Sees(pool, userId).Should().BeTrue();
+        PoolAccess.Sees(forTheStranger, household.StrangerId).Should().BeFalse();
+
+        Summaries.RoleIn(pool, userId).Should().Be(role);
+        (handed.Role, handed.CanEdit, handed.IsOwner).Should().Be((role, canEdit, role == PoolRole.Owner));
         pool.Members.Should().OnlyContain(member => member.UserId == userId, "nobody else's membership is loaded");
     }
 
@@ -72,11 +77,25 @@ public class AccessTests(DatabaseFixture database) : IClassFixture<DatabaseFixtu
         await using var context = database.CreateContext();
         var line = context.PlannedLines.AsNoTracking().Where(line => line.Id == household.LineId);
 
-        var forStranger = await line.VisibleTo(household.StrangerId).WithSharesFor(household.StrangerId).SingleAsync(token);
-        var forOwner = await line.VisibleTo(household.OwnerId).WithSharesFor(household.OwnerId).SingleAsync(token);
+        (await line.VisibleTo(household.StrangerId).AnyAsync(token)).Should().BeTrue("a part in a plot of the stranger's shows the line there");
+        (await line.VisibleTo(household.OwnerId).AnyAsync(token)).Should().BeTrue();
 
-        forStranger.Shares.Should().ContainSingle().Which.PlotId.Should().Be(household.StrangersPlotId);
-        forOwner.Shares.Should().ContainSingle().Which.PlotId.Should().Be(household.PlotId);
+        // What a page is handed of the line is said by Summaries: its pool where the user has access to it,
+        // and the parts in the plots the user sees.
+        var stored = await line.Include(line => line.Shares).SingleAsync(token);
+        List<int> plotIds = [.. stored.Shares.Select(share => share.PlotId)];
+        var poolOfOwner = await Summaries.SeenPoolsAsync(context, household.OwnerId, [stored.PoolId], token);
+        var poolOfStranger = await Summaries.SeenPoolsAsync(context, household.StrangerId, [stored.PoolId], token);
+        var forOwner = Summaries.Of(stored, poolOfOwner.GetValueOrDefault(stored.PoolId), await Summaries.SeenPlotsAsync(context, household.OwnerId, plotIds, token));
+        var forStranger = Summaries.Of(stored, poolOfStranger.GetValueOrDefault(stored.PoolId), await Summaries.SeenPlotsAsync(context, household.StrangerId, plotIds, token));
+
+        stored.Shares.Should().HaveCount(2);
+        forOwner.Pool.Should().NotBeNull();
+        forOwner.Parts.Should().ContainSingle().Which.PlotId.Should().Be(household.PlotId);
+        forOwner.HasPartElsewhere.Should().BeTrue();
+        forStranger.Pool.Should().BeNull();
+        forStranger.Parts.Should().ContainSingle().Which.PlotId.Should().Be(household.StrangersPlotId);
+        forStranger.Amount.Amount.Should().Be(forStranger.Parts[0].Amount, "of a pool that is not theirs a user is handed what goes out of their own plots, and not the whole");
 
         (await line.EditableBy(household.StrangerId).AnyAsync(token)).Should().BeFalse();
         (await line.EditableBy(household.EditorId).AnyAsync(token)).Should().BeTrue();

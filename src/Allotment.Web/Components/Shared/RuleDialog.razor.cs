@@ -1,16 +1,24 @@
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// A dialog that adds an allotment rule to a pool, or changes one. Whoever shows it takes it away when
-/// <see cref="OnClosed"/> is raised; the change reaches the pages as <see cref="DataChange.Plan"/>.
+/// A dialog that adds an allotment rule to a pool, or changes one. A rule that gives to a plot the user may
+/// not change keeps it, as a choice beside the plots the user may give to: by its name where the user sees
+/// it, and as "a plot of another pool" where the user has no access to its pool (D66). Whoever shows it takes
+/// it away when <see cref="OnClosed"/> is raised; the change reaches the pages as <see cref="DataChange.Plan"/>.
 /// </summary>
 public partial class RuleDialog(AllotmentRuleService ruleService, PlotService plotService, Today today) : CancellableComponent
 {
+    // The value of the choice that leaves the rule with the plot it has.
+    private const int KeptPlot = 0;
+
     private static readonly AllotmentRuleKind[] _kinds = [AllotmentRuleKind.Needs, AllotmentRuleKind.Fixed, AllotmentRuleKind.Percentage, AllotmentRuleKind.Target];
 
     private ModalDialog? _dialog;
-    private List<Plot>? _plots;
+    private List<PlotSummary>? _plots;
     private int _plotId;
+
+    // What the choice of the plot the rule has is called; null where that plot is among the plots, and for a new rule.
+    private string? _keptName;
     private AllotmentRuleKind _kind = AllotmentRuleKind.Needs;
     private decimal? _amount;
     private string _currency = Currencies.Euro;
@@ -24,20 +32,20 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
     /// The pool the rule takes from.
     /// </summary>
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
     /// <summary>
     /// The rule to change, as <see cref="AllotmentRuleService"/> gave it; null for a new one.
     /// </summary>
     [Parameter]
-    public AllotmentRule? Rule { get; set; }
+    public RuleSummary? Rule { get; set; }
 
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
     private string Title => Rule is null ? "New allotment" : "Allotment";
 
-    private Plot? ChosenPlot => _plots?.Find(plot => plot.Id == _plotId);
+    private PlotSummary? ChosenPlot => _plots?.Find(plot => plot.Id == _plotId);
 
     private string Explanation => _kind switch
     {
@@ -48,7 +56,7 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
         _ => "What is still missing of the plot's target, divided by the months left, counted again each month."
     };
 
-    private bool IsComplete => ChosenPlot is not null && _kind switch
+    private bool IsComplete => (ChosenPlot is not null || (_plotId == KeptPlot && _keptName is not null)) && _kind switch
     {
         AllotmentRuleKind.Fixed => _amount > 0,
         AllotmentRuleKind.Percentage => _percentage is > 0 and <= 100,
@@ -61,34 +69,37 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
         _currency = Pool.Currency;
         _from = today.Month.FirstDay;
 
-        if (Rule is { } rule)
+        if (Rule?.Formula is { } formula)
         {
-            _plotId = rule.PlotId;
-            _kind = rule.Kind;
-            _currency = rule.Currency ?? Pool.Currency;
-            _amount = rule.Amount is { } amount ? Currencies.Round(amount, _currency) : null;
-            _percentage = rule.Percentage is { } percentage ? decimal.Parse(percentage.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture), System.Globalization.CultureInfo.InvariantCulture) : null;
-            _from = rule.FromMonth.FirstDay;
-            _until = rule.UntilMonth?.FirstDay;
+            _kind = formula.Kind;
+            _currency = formula.Amount?.Currency ?? Pool.Currency;
+            _amount = formula.Amount is { } amount ? Currencies.Round(amount.Amount, _currency) : null;
+            _percentage = formula.Percentage is { } percentage ? decimal.Parse(percentage.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture), System.Globalization.CultureInfo.InvariantCulture) : null;
+            _from = formula.From.FirstDay;
+            _until = formula.Until?.FirstDay;
         }
 
         // The pool's own plots first, then those of the user's other pools.
         var plots = await plotService.GetEditablePlotsAsync(DisposalToken);
         _plots = [.. plots.Where(plot => plot.PoolId == Pool.Id), .. plots.Where(plot => plot.PoolId != Pool.Id)];
 
-        // A rule keeps a plot the user may not change, which is then the one plot offered beside the others.
-        if (Rule?.Plot is { } current && !_plots.Exists(plot => plot.Id == current.Id))
+        if (Rule is null)
         {
-            _plots.Insert(0, current);
+            _plotId = _plots.Count > 0 ? _plots[0].Id : KeptPlot;
         }
-
-        if (Rule is null && _plots.Count > 0)
+        else if (Rule.Plot is { } current && _plots.Exists(plot => plot.Id == current.Id))
         {
-            _plotId = _plots[0].Id;
+            _plotId = current.Id;
+        }
+        else
+        {
+            // A rule keeps a plot the user may not change, which is then the one choice beside the others.
+            _plotId = KeptPlot;
+            _keptName = Rule.Plot?.NameIn(Pool.Id) ?? "A plot of another pool";
         }
     }
 
-    private string PlotName(Plot plot) => plot.PoolId == Pool.Id || plot.Pool is null ? plot.Name : $"{plot.Pool.Name}: {plot.Name}";
+    private string PlotName(PlotSummary plot) => plot.Named.NameIn(Pool.Id);
 
     // A second Enter while the first is being stored adds nothing.
     private async Task SaveAsync()
@@ -100,7 +111,7 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
 
         var input = new AllotmentRuleInput
         {
-            PlotId = _plotId,
+            PlotId = _plotId == KeptPlot ? null : _plotId,
             Kind = _kind,
             Amount = _amount,
             Currency = _currency,

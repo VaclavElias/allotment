@@ -89,7 +89,7 @@ public class RepeatsTests
             Row(2, new DateOnly(2027, 3, 12), "A MADE-UP GYM", -40m),
             Row(3, new DateOnly(2027, 4, 12), "A MADE-UP GYM", -40m)
         ];
-        var line = new PlannedLine { Id = 1, Kind = PlannedLineKind.Commitment, Name = "Gym", Amount = 40m, Currency = "GBP", StartsOn = new DateOnly(2027, 4, 10), IntervalMonths = 1 };
+        var line = new CandidateLine(1, "Gym", PlannedLineKind.Commitment, new Money(40m, "GBP"), Schedule.Monthly(new DateOnly(2027, 4, 10)));
 
         Repeats.Among(gym, [], _today).Should().ContainSingle();
         Repeats.Among(gym[..2], [], _today).Should().BeEmpty("two records are too few");
@@ -114,7 +114,7 @@ public class RepeatsTests
             Description = "HILL BOOKSHOP 0903",
             Amount = -12.99m,
             Explanation = RecordExplanation.Plots,
-            Shares = [new RecordPart(plot, 1m, -12.99m)]
+            Shares = [new PlotPart(plot, 1m, -12.99m)]
         };
 
         Repeats.Of(record).Should().BeEquivalentTo(new { Kind = PlannedLineKind.Commitment, Words = "HILL BOOKSHOP", Amount = 12.99m, Currency = "GBP", IntervalMonths = 1, StartsOn = new DateOnly(2027, 3, 9), PlotId = (int?)4 });
@@ -137,7 +137,7 @@ public class RepeatsTests
             Description = "HILL BOOKSHOP 0903",
             Amount = -12.99m,
             Explanation = RecordExplanation.Plots,
-            Shares = [new RecordPart(plot, 1m, -6.50m)],
+            Shares = [new PlotPart(plot, 1m, -6.50m)],
             HasPartElsewhere = true
         };
         CandidateRecord[] gym =

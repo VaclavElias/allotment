@@ -5,7 +5,7 @@
 {
     <NotFoundState Title="This plot does not exist any more" />
 }
-else if (_plot?.Pool is { } pool)
+else if (_plot is not null)
 {
     <PageTitle>@_plot.Name - Allotment</PageTitle>
 
@@ -15,9 +15,9 @@ else if (_plot?.Pool is { } pool)
            name leads to the pool, and Plots, which this page is a part of, to the list of them. The row is no
            heading here, since the page's heading is the plot's name, and the pool's menu stays on the pool's page. *@
         <PageHeader Class="flex-wrap">
-            <a class="quiet-link fg-reset fs-lg fw-semibold min-w-0 text-truncate" href="@($"pools/{pool.Id}")">@pool.Name</a>
-            <PoolTabs PoolId="pool.Id" Shown="@PoolTabs.Plots" IsAbove="true" Class="ms-3" />
-            <span class="badge theme-secondary flex-shrink-0">@pool.Currency</span>
+            <a class="quiet-link fg-reset fs-lg fw-semibold min-w-0 text-truncate" href="@($"pools/{_plot.PoolId}")">@_plot.PoolName</a>
+            <PoolTabs PoolId="_plot.PoolId" Shown="@PoolTabs.Plots" IsAbove="true" Class="ms-3" />
+            <span class="badge theme-secondary flex-shrink-0">@_plot.Currency</span>
         </PageHeader>
 
         @if (_pool is not null)
@@ -25,7 +25,7 @@ else if (_plot?.Pool is { } pool)
             <PlotTabs Pool="_pool" ShownId="_plot.Id" Class="mb-5" />
         }
 
-        <TitleHeader Title="@_plot.Name" Icon="IconName.Leaf" NameLabel="Plot name" MaxLength="Plot.NameMaxLength" Colour="_plot.Colour" CanChange="pool.CanEdit" Note="Shared with you to look at" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_plot.Id}")">
+        <TitleHeader Title="@_plot.Name" Icon="IconName.Leaf" NameLabel="Plot name" MaxLength="Plot.NameMaxLength" Colour="_plot.Colour" CanChange="_plot.CanEdit" Note="Shared with you to look at" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_plot.Id}")">
             <DeleteQuestion>Delete this plot? With it go @Plural.Of(_counts.Rules, "allotment that gives to it", "allotments that give to it") and @Plural.Of(_counts.Lines, "commitment that goes out of it alone", "commitments that go out of it alone"). This cannot be undone.</DeleteQuestion>
             <ChildContent>
                 @* The Records tab of the pool, with the search for the records given to this plot or paying out of it. *@
@@ -45,7 +45,7 @@ else if (_plot?.Pool is { } pool)
                     }
                     else
                     {
-                        <BalanceChart Label="Balance" Months="[.. _projection.Months.Select(month => month.Month)]" Values="[.. _projection.Months.Select(month => month.Sums.Balance)]" Currency="@pool.Currency" Colour="_plot.Colour" Target="_plot.Target" />
+                        <BalanceChart Label="Balance" Months="[.. _projection.Months.Select(month => month.Month)]" Values="[.. _projection.Months.Select(month => month.Sums.Balance)]" Currency="@_plot.Currency" Colour="_plot.Colour" Target="_plot.Target" />
 
                         @* The chart's numbers: what a screen reader reads in its place, and what anybody opens to see them. *@
                         <details class="mt-5">
@@ -53,11 +53,11 @@ else if (_plot?.Pool is { } pool)
 
                             <div class="table-responsive overflow-y-hidden mt-3">
                                 <table class="table table-sm table-hover align-middle text-nowrap font-tabular-nums w-auto mb-0">
-                                    <caption class="visually-hidden">What the plot is allotted, what goes out of it and what it holds at the end of each month, in @pool.Currency</caption>
+                                    <caption class="visually-hidden">What the plot is allotted, what goes out of it and what it holds at the end of each month, in @_plot.Currency</caption>
 
                                     <thead>
                                         <tr>
-                                            <th scope="col" class="fs-sm fw-normal fg-2">@pool.Currency</th>
+                                            <th scope="col" class="fs-sm fw-normal fg-2">@_plot.Currency</th>
                                             <th scope="col" class="text-end fs-sm fw-semibold">Comes in</th>
                                             <th scope="col" class="text-end fs-sm fw-semibold">Goes out</th>
                                             <th scope="col" class="text-end fs-sm fw-semibold">Balance</th>
@@ -69,9 +69,9 @@ else if (_plot?.Pool is { } pool)
                                         {
                                             <tr @key="month.Month">
                                                 <th scope="row" class="fw-normal">@month.Month.Name</th>
-                                                <td class="text-end">@(new Money(month.Sums.Received, pool.Currency).AmountText)</td>
-                                                <td class="text-end">@(new Money(month.Sums.Spent, pool.Currency).AmountText)</td>
-                                                <td class="text-end fw-semibold @(month.Sums.Balance < 0 ? "fg-danger" : null)">@(new Money(month.Sums.Balance, pool.Currency).AmountText)</td>
+                                                <td class="text-end">@(new Money(month.Sums.Received, _plot.Currency).AmountText)</td>
+                                                <td class="text-end">@(new Money(month.Sums.Spent, _plot.Currency).AmountText)</td>
+                                                <td class="text-end fw-semibold @(month.Sums.Balance < 0 ? "fg-danger" : null)">@(new Money(month.Sums.Balance, _plot.Currency).AmountText)</td>
                                             </tr>
                                         }
                                     </tbody>
@@ -89,14 +89,14 @@ else if (_plot?.Pool is { } pool)
 
                 @if (_isChangingOpening)
                 {
-                    <MonthAmountBox Month="_plot.StartsOn" Amount="_plot.OpeningBalance" Currency="@pool.Currency" MonthLabel="First month" AmountLabel="Balance at the start of it" OnSave="SetOpeningAsync" OnCancel="() => _isChangingOpening = false" />
+                    <MonthAmountBox Month="_plot.StartsOn" Amount="_plot.OpeningBalance" Currency="@_plot.Currency" MonthLabel="First month" AmountLabel="Balance at the start of it" OnSave="SetOpeningAsync" OnCancel="() => _isChangingOpening = false" />
                 }
                 else
                 {
                     <div class="d-flex flex-wrap align-items-center gap-3">
-                        <p class="mb-0">The plot starts in @_plot.StartsOn.Name with @(new Money(_plot.OpeningBalance, pool.Currency)).</p>
+                        <p class="mb-0">The plot starts in @_plot.StartsOn.Name with @(new Money(_plot.OpeningBalance, _plot.Currency)).</p>
 
-                        @if (pool.CanEdit)
+                        @if (_plot.CanEdit)
                         {
                             <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => _isChangingOpening = true">Change</button>
                         }
@@ -109,21 +109,21 @@ else if (_plot?.Pool is { } pool)
 
                 @if (_isChangingTarget)
                 {
-                    <MonthAmountBox Month="_plot.TargetMonth ?? _plot.StartsOn.AddMonths(12)" Amount="_plot.Target ?? 0" Currency="@pool.Currency" MonthLabel="To hold it by" AmountLabel="Amount to save" MustBePositive="true" OnSave="SetTargetAsync" OnCancel="() => _isChangingTarget = false" />
+                    <MonthAmountBox Month="_plot.TargetMonth ?? _plot.StartsOn.AddMonths(12)" Amount="_plot.Target ?? 0" Currency="@_plot.Currency" MonthLabel="To hold it by" AmountLabel="Amount to save" MustBePositive="true" OnSave="SetTargetAsync" OnCancel="() => _isChangingTarget = false" />
                 }
                 else
                 {
                     <div class="d-flex flex-wrap align-items-center gap-3">
                         @if (_plot is { Target: { } target, TargetMonth: { } targetMonth })
                         {
-                            <p class="mb-0">The plot saves towards @(new Money(target, pool.Currency)) by @targetMonth.Name.</p>
+                            <p class="mb-0">The plot saves towards @(new Money(target, _plot.Currency)) by @targetMonth.Name.</p>
                         }
                         else
                         {
                             <p class="fg-2 mb-0">The plot saves towards nothing in particular.</p>
                         }
 
-                        @if (pool.CanEdit)
+                        @if (_plot.CanEdit)
                         {
                             <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => _isChangingTarget = true">@(_plot.Target is null ? "Set a target" : "Change")</button>
 
@@ -142,7 +142,7 @@ else if (_plot?.Pool is { } pool)
                 @if (_rules.Count == 0)
                 {
                     <EmptyState IsSmall="true" Title="Nothing is allotted to this plot yet">
-                        <p class="mb-0">Allotments are added on <a href="@($"pools/{pool.Id}?tab=allotments")">the pool's page</a>.</p>
+                        <p class="mb-0">Allotments are added on <a href="@($"pools/{_plot.PoolId}?tab=allotments")">the pool's page</a>.</p>
                     </EmptyState>
                 }
                 else
@@ -156,7 +156,7 @@ else if (_plot?.Pool is { } pool)
 
                     @if (MonthInHand is { } month)
                     {
-                        <p class="fs-sm fg-2 mt-3 mb-0">The amounts are what each gives in @month.Month.Name: @(new Money(month.Sums.Received, pool.Currency)) in all.@(_rules.Exists(rule => MovedBy(rule) is { IsInTwoCurrencies: true }) ? " An amount in brackets is what the other pool takes for it, in its currency." : null)</p>
+                        <p class="fs-sm fg-2 mt-3 mb-0">The amounts are what each gives in @month.Month.Name: @(new Money(month.Sums.Received, _plot.Currency)) in all.@(_rules.Exists(rule => MovedBy(rule) is { IsInTwoCurrencies: true }) ? " An amount in brackets is what the other pool takes for it, in its currency." : null)</p>
                     }
                 }
             </section>
@@ -167,7 +167,7 @@ else if (_plot?.Pool is { } pool)
                 @if (_lines.Count == 0)
                 {
                     <EmptyState IsSmall="true" Title="No commitment goes out of this plot yet">
-                        <p class="mb-0">Commitments are added on <a href="@($"pools/{pool.Id}?tab=lines")">the pool's page</a>.</p>
+                        <p class="mb-0">Commitments are added on <a href="@($"pools/{_plot.PoolId}?tab=lines")">the pool's page</a>.</p>
                     </EmptyState>
                 }
                 else

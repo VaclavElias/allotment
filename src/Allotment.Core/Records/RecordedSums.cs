@@ -17,7 +17,7 @@ namespace Allotment.Core;
 /// <param name="TransferredOut">What transfers took out of them.</param>
 /// <param name="Records">How many records there are.</param>
 /// <param name="Unexplained">How many of them nobody explained.</param>
-public sealed record RecordedSums(IReadOnlyList<RecordedAmount> Incomes, decimal OtherIncome, IReadOnlyList<RecordedAmount> Plots, decimal NoPlot, decimal UnexplainedIn, decimal UnexplainedOut, decimal TransferredIn, decimal TransferredOut, int Records, int Unexplained)
+public sealed record RecordedSums(IReadOnlyList<ById<decimal>> Incomes, decimal OtherIncome, IReadOnlyList<ById<decimal>> Plots, decimal NoPlot, decimal UnexplainedIn, decimal UnexplainedOut, decimal TransferredIn, decimal TransferredOut, int Records, int Unexplained)
 {
     /// <summary>
     /// No records.
@@ -70,6 +70,6 @@ public sealed record RecordedSums(IReadOnlyList<RecordedAmount> Incomes, decimal
             all.Sum(sums => sums.Unexplained));
     }
 
-    private static List<RecordedAmount> Together(IEnumerable<RecordedAmount> amounts) =>
-        [.. amounts.GroupBy(amount => amount.Id).OrderBy(group => group.Key).Select(group => new RecordedAmount(group.Key, group.Sum(amount => amount.Amount)))];
+    private static List<ById<decimal>> Together(IEnumerable<ById<decimal>> amounts) =>
+        [.. amounts.Together(parts => parts.Sum()).OrderBy(amount => amount.Id)];
 }

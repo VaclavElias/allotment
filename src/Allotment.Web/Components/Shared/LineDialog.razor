@@ -84,6 +84,10 @@
                     {
                         <p class="fs-sm fg-2 mb-0">A commitment goes out of a plot, and there is none yet. Add a plot first.</p>
                     }
+                    else if (IsDivisionHeld)
+                    {
+                        <p class="fs-sm fg-2 mb-0">@ExplainingService.DivisionIsNotYours</p>
+                    }
                     else
                     {
                         <PlotParts Plots="_plots" Parts="_parts" PoolId="Pool.Id" Amount="SharedAmount" Currency="@_currency" OnChanged="PartsChanged" />

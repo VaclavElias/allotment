@@ -8,20 +8,20 @@ public partial class PoolLines(PlannedLineService lineService, ChangeNotifier ch
 {
     private static readonly PlannedLineKind[] _kinds = [PlannedLineKind.Income, PlannedLineKind.Commitment];
 
-    private List<PlannedLine>? _lines;
+    private List<LineSummary>? _lines;
     private int _loadedPoolId;
     private PlannedLineKind? _addingKind;
-    private PlannedLine? _editing;
-    private PlannedLine? _changing;
+    private LineSummary? _editing;
+    private LineSummary? _changing;
     private int? _deletingId;
 
     [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
     private bool IsReadOnly { get; set; }
 
     [Parameter, EditorRequired]
-    public required Pool Pool { get; set; }
+    public required PoolSummary Pool { get; set; }
 
-    private List<PlannedLine> OtherLines => _lines?.FindAll(line => line.PoolId != Pool.Id) ?? [];
+    private List<LineSummary> OtherLines => _lines?.FindAll(line => !line.IsOf(Pool.Id)) ?? [];
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
@@ -42,9 +42,9 @@ public partial class PoolLines(PlannedLineService lineService, ChangeNotifier ch
         base.Dispose(isDisposing);
     }
 
-    private List<PlannedLine> OwnLines(PlannedLineKind kind) => _lines?.FindAll(line => line.PoolId == Pool.Id && line.Kind == kind) ?? [];
+    private List<LineSummary> OwnLines(PlannedLineKind kind) => _lines?.FindAll(line => line.IsOf(Pool.Id) && line.Kind == kind) ?? [];
 
-    private async Task DeleteAsync(PlannedLine line)
+    private async Task DeleteAsync(LineSummary line)
     {
         await lineService.DeleteAsync(line.Id, DisposalToken);
         _deletingId = null;

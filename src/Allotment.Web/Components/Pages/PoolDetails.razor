@@ -11,7 +11,7 @@ else if (_pool is not null)
 
     <div class="@WidthClass">
         @* Keys of siblings must differ, and the rows below have ids as their own. *@
-        <TitleHeader Title="@_pool.Name" NameLabel="Pool name" MaxLength="Pool.NameMaxLength" Colour="_pool.Colour" CanChange="_pool.Role == PoolRole.Owner" Note="@NavMenu.SharedNote(_pool)" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_pool.Id}")">
+        <TitleHeader Title="@_pool.Name" NameLabel="Pool name" MaxLength="Pool.NameMaxLength" Colour="_pool.Colour" CanChange="_pool.IsOwner" Note="@NavMenu.SharedNote(_pool)" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_pool.Id}")">
             <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")@(_counts.BankAccounts > 0 ? $", and with {Plural.Of(_counts.BankAccounts, "account", "accounts")} and {Plural.Of(_counts.Records, "record", "records")}" : null)? This cannot be undone.</DeleteQuestion>
             <ChildContent>
                 @* A tab keeps what the page has in the address besides it, the currency and what Flow and Months showed last. *@

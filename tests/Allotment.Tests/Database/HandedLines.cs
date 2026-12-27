@@ -30,15 +30,22 @@ public static class HandedLines
 
         foreach (var line in await services.GetRequiredService<PlannedLineService>().GetPoolLinesAsync(pool.Id, token))
         {
-            lines.Add($"  {line.Name}: {line.Kind} of {Said(line.Amount)} {line.Currency}, {(line.PoolId == pool.Id ? "of this pool" : "of another pool")}");
-            lines.AddRange(line.Shares.Select(share => $"    {Named(share.Plot)}: {Parts(share.Parts)}, which is {Said(share.Amount)}"));
+            var where = line.Pool is null ? "of a pool not named" : line.IsOf(pool.Id) ? "of this pool" : "of another pool";
+
+            lines.Add($"  {line.Name}: {line.Kind} of {Said(line.Amount.Amount)} {line.Amount.Currency}, {where}");
+            lines.AddRange(line.Parts.Select(part => $"    {part.Plot.Name}: {Parts(part.Parts)}, which is {Said(part.Amount)}"));
+
+            if (line.HasPartElsewhere)
+            {
+                lines.Add($"    {Elsewhere}");
+            }
         }
 
         lines.Add("Allotment rules:");
 
         foreach (var rule in await services.GetRequiredService<AllotmentRuleService>().GetPoolRulesAsync(pool.Id, token))
         {
-            lines.Add($"  {rule.Kind} from {Named(rule.Pool)} to {Named(rule.Plot)} of {Named(rule.Plot?.Pool)}");
+            lines.Add($"  {rule.Formula?.Kind.ToString() ?? "No formula"} from {Named(rule.From)} to {rule.Plot?.Name ?? "a plot not named"} of {Named(rule.To)}");
         }
 
         lines.Add("Rules for records:");
@@ -89,9 +96,7 @@ public static class HandedLines
 
     private static string Named(NamedPlot? plot) => plot is null ? "a plot not named" : $"{plot.Name} of {plot.PoolName}";
 
-    private static string Named(Pool? pool) => pool?.Name ?? "a pool not named";
-
-    private static string Named(Plot? plot) => plot?.Name ?? "a plot not named";
+    private static string Named(NamedPool? pool) => pool?.Name ?? "a pool not named";
 
     private static string Parts(decimal parts) => $"{parts.ToString("0.##", CultureInfo.InvariantCulture)} of the parts";
 

@@ -8,7 +8,7 @@ namespace Allotment.Web.Components.Pages;
 /// with no pool is asked for the first one. The sums are the projection service's, and are asked for again
 /// after every change; which of them are shown, and in what order, is <see cref="OverviewFigure"/>'s.
 /// </summary>
-public partial class Overview(ProjectionService projectionService, UserSettingsService settingsService, ChangeNotifier changes, Today today) : CancellableComponent
+public partial class Overview(ProjectionQueries projectionQueries, UserSettingsService settingsService, ChangeNotifier changes, Today today) : CancellableComponent
 {
     private OverviewProjection? _overview;
     private int _picks;
@@ -31,7 +31,7 @@ public partial class Overview(ProjectionService projectionService, UserSettingsS
     {
         changes.Changed += OnChanged;
 
-        _overview = await projectionService.GetOverviewAsync(token: DisposalToken);
+        _overview = await projectionQueries.GetOverviewAsync(token: DisposalToken);
     }
 
     protected override void Dispose(bool isDisposing)
@@ -55,7 +55,7 @@ public partial class Overview(ProjectionService projectionService, UserSettingsS
 
         await settingsService.SetSummaryCurrencyAsync(currency, DisposalToken);
 
-        _overview = await projectionService.GetOverviewAsync(token: DisposalToken);
+        _overview = await projectionQueries.GetOverviewAsync(token: DisposalToken);
         _picks++;
     }
 
@@ -65,7 +65,7 @@ public partial class Overview(ProjectionService projectionService, UserSettingsS
     {
         _ = InvokeAsync(async () =>
         {
-            _overview = await projectionService.GetOverviewAsync(token: DisposalToken);
+            _overview = await projectionQueries.GetOverviewAsync(token: DisposalToken);
             StateHasChanged();
         });
     }
