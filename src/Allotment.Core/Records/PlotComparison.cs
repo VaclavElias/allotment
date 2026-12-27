@@ -23,4 +23,44 @@ public sealed record PlotComparison(PlotSummary Plot, string Currency, int Year,
     /// Of the months that have begun, those the plan says something of, as one: what a total is marked by.
     /// </summary>
     public ComparedPlotSums PlannedSoFar { get; } = ComparedPlotSums.Of(Months.Where(month => month.Month <= Now && month.Sums.IsPlanned).Select(month => month.Sums));
+
+    /// <summary>
+    /// The row at the foot: all that went out of the plot.
+    /// </summary>
+    public static ComparedLine<ComparedPlotSums> WentOut { get; } = new("went-out", "Went out", sums => sums.WentOut) { IsStrong = true, Title = "The rows above, added up" };
+
+    /// <summary>
+    /// What follows a total's planned amount where the plot's plan starts within the year: the month it is of
+    /// from, as in " from Mar".
+    /// </summary>
+    public string? TotalNote => Months.FirstOrDefault(month => month.Sums.IsPlanned)?.Month is { Number: > 1 } start ? $" from {start.Abbreviation}" : null;
+
+    /// <summary>
+    /// The years that can be shown: from the first record that touches the plot to this year.
+    /// </summary>
+    public PeriodRange Years => new(new Month(Math.Min(Now.Year, First?.Year ?? Now.Year), 1), Now, Now);
+
+    /// <summary>
+    /// The rows: the commitments the year's months say something of, by name, which lead to the lines of the
+    /// plot's pool, then what went out with no commitment, where there is any.
+    /// </summary>
+    public IReadOnlyList<ComparedLine<ComparedPlotSums>> Lines()
+    {
+        var lines = Months
+            .SelectMany(month => month.Sums.Lines)
+            .Select(line => line.Id)
+            .Distinct()
+            .Select(lineId => (LineId: lineId, Name: LineNames.GetValueOrDefault(lineId) ?? "A commitment"))
+            .OrderBy(line => line.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(line => line.LineId)
+            .Select(line => new ComparedLine<ComparedPlotSums>($"line-{line.LineId}", line.Name, sums => sums.OfLine(line.LineId)) { LeadsTo = PoolTab.Lines })
+            .ToList();
+
+        if (Months.Any(month => month.Sums.Other != 0))
+        {
+            lines.Add(new ComparedLine<ComparedPlotSums>("other", "No commitment", sums => new ComparedAmount(null, sums.Other)) { IsRealAlone = true, Title = "What records gave to the plot itself, less what came back into it" });
+        }
+
+        return lines;
+    }
 }

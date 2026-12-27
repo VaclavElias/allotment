@@ -1,18 +1,18 @@
 using System.Globalization;
 
-namespace Allotment.Web.Components.Shared;
+namespace Allotment.Core;
 
 /// <summary>
 /// Says the rates a sum across currencies was worked out with, each with where it comes from, as in
 /// "1 EUR = 0.83609 GBP, the reference rate of 22 December 2026".
 /// </summary>
-internal static class RateText
+public static class RateText
 {
     /// <summary>
     /// The rate of each of the currencies into the one the sum is in, the sum's own left out; nothing when
     /// there is no other currency or a rate is missing.
     /// </summary>
-    internal static string Of(RatesInUse rates, IEnumerable<string> from, string to)
+    public static string Of(RatesInUse rates, IEnumerable<string> from, string to)
     {
         var parts = new List<string>();
 

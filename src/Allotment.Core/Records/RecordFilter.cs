@@ -29,4 +29,11 @@ public sealed record RecordFilter
     /// (<see cref="RecordSearch.Limits"/>). Case and accents make no difference.
     /// </summary>
     public string? Search { get; init; }
+
+    /// <summary>
+    /// The plot the records are of, by its id, or null: a record is found when it is given to the plot or
+    /// pays a commitment that goes out of it. A plot the user does not see finds nothing. A link from a
+    /// figure asks so, where a search that is typed names a plot by its name (D59).
+    /// </summary>
+    public int? PlotId { get; init; }
 }

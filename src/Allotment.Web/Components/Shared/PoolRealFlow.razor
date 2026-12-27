@@ -1,5 +1,5 @@
 @* A month or a year of a pool as its records have it, as a drawing of where the money really went: what came
-   in, the pool and where it went, which FlowDrawing draws from the bands made here. Above it, whether a month
+   in, the pool and where it went, which FlowDrawing draws from what RecordedFlow makes of the sums. Above it, whether a month
    or a year is added up and the arrows that step through them, from the first record to this month, after
    what whoever shows it puts at the bar's start. The caption says the sums in words. *@
 @inherits CancellableComponent
@@ -20,11 +20,10 @@ else if (_recorded.First is null)
 }
 else
 {
-    var sums = _recorded.Sums;
-    var (comesIn, goesTo) = Bands(sums);
+    var range = Range;
 
     <figure class="mb-0">
-        <PeriodBar Lead="Lead" IsYear="_isYear" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="First <= Now" IsAtNow="IsAtNow" OnPeriod="SetPeriodAsync" OnStep="StepAsync" OnNow="GoToNowAsync" />
+        <PeriodBar Lead="Lead" IsYear="IsYear" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="range.CanGoToNow(IsYear)" IsAtNow="range.IsAtNow(_shown)" OnPeriod="SetSpanAsync" OnStep="StepAsync" OnNow="GoToNowAsync" />
 
         @if (_recorded.MissingRate is { } missingRate)
         {
@@ -32,11 +31,13 @@ else
         }
         else
         {
-            <figcaption class="fs-sm fg-2 text-center mb-5">@Summary(sums)</figcaption>
+            var flow = RecordedFlow.Of(Pool, _recorded, _shown);
 
-            @if (comesIn.Count > 0 || goesTo.Count > 0)
+            <figcaption class="fs-sm fg-2 text-center mb-5">@flow.Summary</figcaption>
+
+            @if (!flow.IsEmpty)
             {
-                <FlowDrawing ComesIn="comesIn" GoesTo="goesTo" Currency="@_recorded.Currency" Title="@($"{Pool.Name}, {_recorded.Currency}")" Colour="Pool.Colour" BeforeLabel="Came in" AfterLabel="Went to" />
+                <FlowDrawing ComesIn="FlowBand.Of(flow.ComesIn)" GoesTo="FlowBand.Of(flow.GoesTo)" Currency="@_recorded.Currency" Title="@($"{Pool.Name}, {_recorded.Currency}")" Colour="Pool.Colour" BeforeLabel="Came in" AfterLabel="Went to" />
 
                 <p class="fs-sm fg-2 mt-5 mb-0">A band is as wide as its amount, in @_recorded.Currency. A transfer is neither income nor spending: only what the transfers of the @Span brought or took, taken together, is drawn.@ConvertedText A name leads to where it is kept: an income to the pool's lines, a plot to its page and what is not explained to the <a href="@RecordsAddress">Records</a> tab.</p>
             }

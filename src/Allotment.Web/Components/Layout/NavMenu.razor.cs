@@ -1,6 +1,5 @@
 using Allotment.Web.Components.Shared;
 using Microsoft.AspNetCore.Components.Routing;
-using Microsoft.AspNetCore.WebUtilities;
 
 namespace Allotment.Web.Components.Layout;
 
@@ -12,10 +11,6 @@ namespace Allotment.Web.Components.Layout;
 /// </summary>
 public partial class NavMenu(PoolService poolService, PlotService plotService, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
-    // What a pool's page has in its address that another pool's page can show as well: the tab, the plan or
-    // the records, the month or the year, and the order of the plots. The currency shown is the pool's own matter and stays behind.
-    private static readonly string[] _kept = ["tab", "view", "of", "sort"];
-
     private readonly LatestRequest _loads = new();
     private List<PoolSummary> _pools = [];
     private bool _isLoaded;
@@ -67,17 +62,11 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
     // always did.
     private string HrefOf(PoolSummary pool)
     {
-        if (_plotPoolId is { } plotPoolId && plotPoolId != pool.Id) return PoolTabs.AddressOf(pool.Id, PoolTabs.Plots);
+        if (_plotPoolId is { } plotPoolId && plotPoolId != pool.Id) return PoolAddress.Of(pool.Id, PoolTab.Plots);
 
-        var address = navigation.ToBaseRelativePath(navigation.Uri).Split('#')[0].Split('?', 2);
-        var path = address[0].Split('/');
+        var shown = PoolAddress.Parse(navigation.ToBaseRelativePath(navigation.Uri));
 
-        if (address.Length < 2 || path is not ["pools", var shown] || !int.TryParse(shown, out var shownId) || shownId == pool.Id) return $"pools/{pool.Id}";
-
-        var query = QueryHelpers.ParseQuery(address[1]);
-        var kept = _kept.Where(query.ContainsKey).ToDictionary(name => name, name => (string?)query[name].ToString());
-
-        return QueryHelpers.AddQueryString($"pools/{pool.Id}", kept);
+        return shown is null || shown.PoolId == pool.Id ? PoolAddress.Of(pool.Id) : shown.InPool(pool.Id).ToString();
     }
 
     private bool IsOpen(int poolId, RowAction action) => _openRow == (poolId, action);

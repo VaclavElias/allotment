@@ -1,23 +1,16 @@
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// The tabs of a pool's page, which a plot's page shows above the plot too. It names the tabs, says where
-/// each leads, and counts what the Records and the Rules tabs say beside their names, anew whenever
+/// The tabs of a pool's page, which a plot's page shows above the plot too. It shows each of
+/// <see cref="PoolTab"/> under its name, leading where <see cref="PoolAddress"/> says, and counts what the
+/// Records and the Rules tabs say beside their names, anew whenever
 /// <see cref="ChangeNotifier"/> says something of the pool changed. It is the one place of a page that counts
 /// the records that are not explained (D54): whoever shows the number too is told it (<see cref="OnUnexplained"/>).
 /// </summary>
 public partial class PoolTabs(RecordQueries recordQueries, RecordRuleService ruleService, ChangeNotifier changes) : CancellableComponent
 {
-    public const string Months = "months";
-    public const string Flow = "flow";
-    public const string Map = "map";
-    public const string Plots = "plots";
-    public const string Lines = "lines";
-    public const string Allotments = "allotments";
-    public const string Records = "records";
-    public const string Rules = "rules";
-
-    private static readonly (string Key, string Title)[] _tabs = [(Months, "Months"), (Flow, "Flow"), (Map, "Map"), (Plots, "Plots"), (Lines, "Lines"), (Allotments, "Allotments"), (Records, "Records"), (Rules, "Rules")];
+    // The tabs in their order: each is called by its name.
+    private static readonly PoolTab[] _tabs = Enum.GetValues<PoolTab>();
 
     private readonly LatestRequest _loads = new();
     private int _countedPoolId;
@@ -34,7 +27,7 @@ public partial class PoolTabs(RecordQueries recordQueries, RecordRuleService rul
     /// The tab that is shown, or the one the page is a part of.
     /// </summary>
     [Parameter, EditorRequired]
-    public string Shown { get; set; } = Months;
+    public PoolTab Shown { get; set; }
 
     /// <summary>
     /// The page shows something of the tab and not the tab itself, as a plot's page does of Plots: the tab is
@@ -44,11 +37,11 @@ public partial class PoolTabs(RecordQueries recordQueries, RecordRuleService rul
     public bool IsAbove { get; set; }
 
     /// <summary>
-    /// Where a tab leads, for a page that keeps more in the address than the tab; <see cref="AddressOf(int, string)"/>
-    /// when there is none.
+    /// Where a tab leads, for a page that keeps more in the address than the tab; the tab alone when there
+    /// is none.
     /// </summary>
     [Parameter]
-    public Func<string, string>? Address { get; set; }
+    public Func<PoolTab, string>? Address { get; set; }
 
     [Parameter]
     public string? Class { get; set; }
@@ -62,17 +55,6 @@ public partial class PoolTabs(RecordQueries recordQueries, RecordRuleService rul
     public EventCallback<(int PoolId, int Unexplained)> OnUnexplained { get; set; }
 
     private string Current => IsAbove ? "true" : "page";
-
-    /// <summary>
-    /// The tab an address asks for, as in "pools/4?tab=lines"; the months when it asks for none, or for one
-    /// there is not.
-    /// </summary>
-    public static string KeyOf(string? tab) => Array.Exists(_tabs, known => known.Key == tab) ? tab ?? Months : Months;
-
-    /// <summary>
-    /// The address of a tab of a pool's page, with nothing else in it.
-    /// </summary>
-    public static string AddressOf(int poolId, string tab) => tab == Months ? $"pools/{poolId}" : $"pools/{poolId}?tab={tab}";
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
@@ -92,7 +74,7 @@ public partial class PoolTabs(RecordQueries recordQueries, RecordRuleService rul
         base.Dispose(isDisposing);
     }
 
-    private string AddressOf(string tab) => Address?.Invoke(tab) ?? AddressOf(PoolId, tab);
+    private string AddressOf(PoolTab tab) => Address?.Invoke(tab) ?? PoolAddress.Of(PoolId, tab);
 
     // Two notices of one change count once, and an answer that another count overtook is dropped (D58).
     private async Task CountAsync()

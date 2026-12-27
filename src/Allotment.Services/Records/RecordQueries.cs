@@ -19,7 +19,7 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// Returns the records of the accounts of a pool the user has access to that a filter asks for, the
     /// newest first: those of one month, all of them, or of every month <see cref="MostShown"/> at most; the
     /// unexplained alone, money in alone or money out alone where it says so; and of these the ones its
-    /// search finds, a plot it names being one the record is given to or one its commitment goes out of, and
+    /// search finds, a plot it names, or asks for by its id, being one the record is given to or one its commitment goes out of, and
     /// an account it names the record's own. Each comes with its account's name and currency, the planned
     /// line it pays with the line's plots, and its parts with what each comes to, the plots and the parts as
     /// far as the user sees them.
@@ -83,6 +83,13 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
                 wanted = wanted.Where(record => record.Shares.Any(share => plotIds.Contains(share.PlotId))
                     || (record.Line != null && record.Line.Shares.Any(share => plotIds.Contains(share.PlotId))));
             }
+        }
+
+        // The plot a link asks for by its id, which is one the user sees: the records a figure of it counted.
+        if (filter.PlotId is { } plotId)
+        {
+            wanted = wanted.Where(record => seenPlots.Any(plot => plot.Id == plotId)
+                && (record.Shares.Any(share => share.PlotId == plotId) || (record.Line != null && record.Line.Shares.Any(share => share.PlotId == plotId))));
         }
 
         // An account a search names is one of the pool's.

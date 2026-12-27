@@ -1,20 +1,20 @@
 using System.Globalization;
 
-namespace Allotment.Web.Components.Shared;
+namespace Allotment.Core;
 
 /// <summary>
 /// Says in words what an allotment rule gives and in which months, as in "10% of the month's income, from
 /// January 2027". Of a rule of a pool the user has no access to it says only that it is one: its formula is
 /// not handed out (D66).
 /// </summary>
-internal static class RuleText
+public static class RuleText
 {
     /// <summary>
     /// What stands in the place of the formula of a rule of a pool the user has no access to.
     /// </summary>
-    internal const string Elsewhere = "An allotment of another pool";
+    public const string Elsewhere = "An allotment of another pool";
 
-    internal static string Of(RuleSummary rule)
+    public static string Of(RuleSummary rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
 
@@ -28,7 +28,7 @@ internal static class RuleText
     /// <summary>
     /// What a kind of rule gives, for a choice of kinds.
     /// </summary>
-    internal static string Of(AllotmentRuleKind kind) => kind switch
+    public static string Of(AllotmentRuleKind kind) => kind switch
     {
         AllotmentRuleKind.Needs => "What its commitments need",
         AllotmentRuleKind.Fixed => "An amount each month",
@@ -39,7 +39,7 @@ internal static class RuleText
     /// <summary>
     /// What a rule gives, in the few words a drawing has room for, as in "10% of income".
     /// </summary>
-    internal static string Short(RuleSummary rule)
+    public static string Short(RuleSummary rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
 

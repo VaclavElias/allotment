@@ -2,7 +2,9 @@ namespace Allotment.Web.Components.Shared;
 
 /// <summary>
 /// The accounts at a bank of a pool and the records of one month, of every month or those that are not
-/// explained yet, money in, money out or both, with a search among them, on the pool's page. It reads them
+/// explained yet, money in, money out or both, with a search among them, or those of one plot that a link
+/// asked for by its id, on the pool's page. What the line above the rows says is
+/// <see cref="RecordListText"/>'s. It reads them
 /// through <see cref="BankAccountService"/> and <see cref="RecordQueries"/>, changes them through
 /// <see cref="BankAccountService"/> and <see cref="RecordService"/>, and loads them again whenever
 /// <see cref="ChangeNotifier"/> says a record changed, or the plan or a plot, since a record names the line it
@@ -38,8 +40,12 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     private string _search = "";
     private int _typed;
 
-    // The search the address asked for that was taken last, so that it is taken once.
+    // The plot whose records are listed, where a link asked for one, until it is let go.
+    private int? _plotId;
+
+    // The search and the plot the address asked for that were taken last, so that each is taken once.
     private string? _found;
+    private int? _askedPlotId;
 
     // The examples of searches under the box, while they are shown. They are made when they are asked for and
     // stay as they are, so the list they are tried on does not change them.
@@ -80,6 +86,14 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     public string? Find { get; set; }
 
     /// <summary>
+    /// A plot to start with, by its id, which a link from a figure of the plot brought: the records given to
+    /// it or paying a commitment out of it are listed, of every month, so they are the ones the figure
+    /// counted whatever another plot is called (D59). It is said under the search, and can be let go.
+    /// </summary>
+    [Parameter]
+    public int? PlotId { get; set; }
+
+    /// <summary>
     /// How many records of the pool are not explained yet, as the tabs counted them: the page counts them
     /// once (D54). Null until they are counted.
     /// </summary>
@@ -105,8 +119,12 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
 
     private bool IsSearching => RecordSearch.IsAny(_search);
 
-    // The list holds a part of what the switch asks for: what a search found, or one way of the money alone.
-    private bool IsNarrowed => IsSearching || _direction != RecordDirection.Any;
+    // The list holds a part of what the switch asks for: what a search found, one plot's records, or one way
+    // of the money alone.
+    private bool IsNarrowed => IsSearching || _plotId is not null || _direction != RecordDirection.Any;
+
+    // The plot whose records are listed, where it is one of the pool's own: another pool's has no name here.
+    private PlotSummary? ShownPlot => Pool.Plots.FirstOrDefault(plot => plot.Id == _plotId);
 
     // A list of more than one month shows each day with its year.
     private bool ShowsYears => _shown != RecordsShown.Month;
@@ -117,121 +135,22 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
         Month = _shown == RecordsShown.Month ? _month : null,
         IsUnexplained = _shown == RecordsShown.Unexplained,
         Direction = _direction,
-        Search = IsSearching ? _search.Trim() : null
+        Search = IsSearching ? _search.Trim() : null,
+        PlotId = _plotId
     };
 
     // Of every month only the newest are listed: true where the list is as long as it can be.
     private bool IsCutShort => _shown != RecordsShown.Month && _records?.Count == RecordQueries.MostShown;
 
-    private string Summary
-    {
-        get
-        {
-            var count = _records?.Count ?? 0;
+    private string Summary => RecordListText.Summary(_records ?? [], _shown, IsNarrowed, IsCutShort, Unexplained);
 
-            if (IsNarrowed)
-            {
-                return IsCutShort
-                    ? $"The newest {count} found are shown: {Sums}."
-                    : $"{Sentence(Plural.Of(count, "record", "records"))} found: {Sums}.";
-            }
+    private string NothingText => HasAccounts
+        ? RecordListText.Nothing(_shown, _direction, IsSearching ? _search : null, _month, _plotId is not null)
+        : "A record is in an account: add an account first.";
 
-            return _shown switch
-            {
-                RecordsShown.Unexplained => UnexplainedSummary,
-                RecordsShown.All when IsCutShort => $"The newest {count} records are shown: search to find an older one.",
-                RecordsShown.All => $"{Sentence(Plural.Of(count, "record", "records"))}, of every month.",
-                _ => $"{Sums}."
-            };
-        }
-    }
+    private string RepeatsText => $"{Plural.Sentence(Plural.Of(_repeats.Count, "payment repeats", "payments repeat"))} with no planned line.";
 
-    private string NothingText
-    {
-        get
-        {
-            if (!HasAccounts) return "A record is in an account: add an account first.";
-
-            var where = _shown switch
-            {
-                RecordsShown.Unexplained => "that is not explained yet",
-                RecordsShown.All => null,
-                _ => $"in {_month.Name}"
-            };
-
-            var way = _direction switch
-            {
-                RecordDirection.In => "in",
-                RecordDirection.Out => "out",
-                _ => null
-            };
-
-            if (IsSearching) return $"No record{(where is null ? null : $" {where}")} has \"{_search.Trim()}\"{(way is null ? null : $" among the money {way}")}.";
-
-            var moved = _direction == RecordDirection.In ? "came in" : "went out";
-
-            return (_shown, way) switch
-            {
-                (RecordsShown.Unexplained, null) => "Every record is explained.",
-                (RecordsShown.Unexplained, _) => $"No money {way} waits to be explained.",
-                (RecordsShown.All, null) => "No records yet.",
-                (RecordsShown.All, _) => $"No money {moved} yet.",
-                (_, null) => $"No records in {_month.Name}.",
-                _ => $"No money {moved} in {_month.Name}."
-            };
-        }
-    }
-
-    // What came in and what went out among the records listed, for each currency the pool's accounts keep. A
-    // transfer between the user's own accounts is neither, and is counted apart.
-    private string Sums
-    {
-        get
-        {
-            var records = _records ?? [];
-            var transfers = records.Count(record => record.Explanation == RecordExplanation.Transfer);
-
-            var sums = records
-                .Where(record => record.Explanation != RecordExplanation.Transfer)
-                .GroupBy(record => record.Currency)
-                .OrderBy(group => group.Key, StringComparer.Ordinal)
-                .Select(group =>
-                {
-                    var cameIn = group.Where(record => record.Amount > 0).Sum(record => record.Amount);
-                    var wentOut = -group.Where(record => record.Amount < 0).Sum(record => record.Amount);
-
-                    return (cameIn, wentOut) switch
-                    {
-                        (> 0, > 0) => $"{new Money(cameIn, group.Key)} came in and {new Money(wentOut, group.Key)} went out",
-                        (> 0, _) => $"{new Money(cameIn, group.Key)} came in",
-                        _ => $"{new Money(wentOut, group.Key)} went out"
-                    };
-                })
-                .ToList();
-
-            var moved = transfers == 0 ? null : $"{Plural.Of(transfers, "transfer is", "transfers are")} not counted";
-
-            return string.Join("; ", moved is null ? sums : [.. sums, moved]);
-        }
-    }
-
-    // The list holds every record that is not explained unless it is cut short: only then does the pool
-    // have more of them, which the tabs counted.
-    private string UnexplainedSummary
-    {
-        get
-        {
-            var listed = _records?.Count ?? 0;
-
-            return IsCutShort && Unexplained is { } all && all > listed
-                ? $"{Sentence(Plural.Of(all, "record is", "records are"))} not explained yet: the newest {listed} are shown, and the rest follow as these are explained."
-                : $"{Sentence(Plural.Of(listed, "record is", "records are"))} not explained yet.";
-        }
-    }
-
-    private string RepeatsText => $"{Sentence(Plural.Of(_repeats.Count, "payment repeats", "payments repeat"))} with no planned line.";
-
-    private string OffersText => $"{Sentence(Plural.Of(_offers.Count, "record looks", "records look"))} like the payment of a planned line.";
+    private string OffersText => $"{Plural.Sentence(Plural.Of(_offers.Count, "record looks", "records look"))} like the payment of a planned line.";
 
     protected override void OnInitialized()
     {
@@ -240,16 +159,19 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     }
 
     // The page hands over a pool loaded anew after every change, so the accounts and the records are loaded
-    // once for each pool and after that when the notifier says so.
+    // once for each pool and after that when the notifier says so. What the address asks for is taken once:
+    // a search stands in the box as if it were typed and a plot under it, among the records of every month.
     protected override async Task OnParametersSetAsync()
     {
-        var isAsked = Find != _found && RecordSearch.IsAny(Find);
+        var isAsked = (Find != _found && RecordSearch.IsAny(Find)) || (PlotId != _askedPlotId && PlotId is not null);
         _found = Find;
+        _askedPlotId = PlotId;
 
         if (isAsked)
         {
             _shown = RecordsShown.All;
             _search = Find?.Trim() ?? "";
+            _plotId = PlotId;
             _typed++;
             _deletingRecordId = null;
         }
@@ -271,9 +193,6 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
 
         base.Dispose(isDisposing);
     }
-
-    // A count in words starts a sentence here: "One record", not "one record".
-    private static string Sentence(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     private static string AccountNote(BankAccountSummary account)
     {
@@ -373,19 +292,23 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
         await LoadRecordsAsync();
     }
 
-    // What was read is shown: the month of the statement's last row, with no search that could hide it.
+    // What was read is shown: the month of the statement's last row, with no search and no plot that could
+    // hide it.
     private async Task ShowImportedAsync(DateOnly lastDate)
     {
         _search = "";
+        _plotId = null;
         _typed++;
 
         await ShowAsync(Month.Of(lastDate));
     }
 
-    // The records of one account, of every month: the search says which, so it can be typed on, or emptied.
+    // The records of one account, of every month and of every plot: the search says which, so it can be
+    // typed on, or emptied.
     private Task ShowAccountAsync(BankAccountSummary account)
     {
         _shown = RecordsShown.All;
+        _plotId = null;
 
         return SearchForAsync(RecordSearch.AccountTerm(account.Name));
     }
@@ -395,6 +318,15 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     {
         _search = text;
         _typed++;
+        _deletingRecordId = null;
+
+        await LoadRecordsAsync();
+    }
+
+    // The plot is let go: the list is again of every plot, with the search that stands in the box.
+    private async Task ShowEveryPlotAsync()
+    {
+        _plotId = null;
         _deletingRecordId = null;
 
         await LoadRecordsAsync();

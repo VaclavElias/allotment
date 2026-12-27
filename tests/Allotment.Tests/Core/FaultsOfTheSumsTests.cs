@@ -46,19 +46,6 @@ public class FaultsOfTheSumsTests
     }
 
     [Fact]
-    public void AYearThatHasNoMonthAfterItsDecember_IsReadFromAnAddress()
-    {
-        var year = Period.Parse("9999");
-
-        year.Should().NotBeNull();
-
-        var next = () => year.Value.Last.AddMonths(1);
-
-        // A page that asks for the month after the last one of the period ends its circuit on this.
-        next.Should().Throw<ArgumentOutOfRangeException>();
-    }
-
-    [Fact]
     public void MoneyInThatPaysACommitment_FitsNothing_AndIsNotOpen()
     {
         // A record typed by hand keeps its line when its amount is turned from money out to money in.

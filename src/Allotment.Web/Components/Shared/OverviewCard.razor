@@ -10,7 +10,7 @@
 
         @if (Pool is not null)
         {
-            <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@($"pools/{Pool.Id}")" title="@Name">@Name</a>
+            <a class="fw-semibold fg-body text-decoration-none min-w-0 text-truncate" href="@PoolAddress.Of(Pool.Id)" title="@Name">@Name</a>
         }
         else
         {

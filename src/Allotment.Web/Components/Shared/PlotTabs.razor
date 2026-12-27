@@ -4,7 +4,7 @@
 <nav class="nav nav-pills d-flex row-gap-1 fs-sm @Class" aria-label="Plots of the pool">
     @foreach (var plot in Plots)
     {
-        <a class="nav-link @(plot.Id == ShownId ? "active" : null)" href="@($"plots/{plot.Id}")" aria-current="@(plot.Id == ShownId ? "page" : null)" @key="plot.Id">
+        <a class="nav-link @(plot.Id == ShownId ? "active" : null)" href="@Links.OfPlot(plot.Id)" aria-current="@(plot.Id == ShownId ? "page" : null)" @key="plot.Id">
             <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
             @plot.Name
         </a>

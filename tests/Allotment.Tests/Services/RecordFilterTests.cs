@@ -102,6 +102,58 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         (await FoundAsync(recordQueries, home.PoolId, "plot:", token)).Should().HaveCount(4, "a search half typed asks for nothing");
     }
 
+    // What a link from a figure asks for (D59): the plot by its id, so the records are those the figure
+    // counted, whatever another plot is called. By its name a plot is found with every plot called so.
+    [Fact]
+    public async Task AFilter_GivesTheRecordsOfAPlotByItsId_WhichAreItsOwn_WhateverAnotherPlotIsCalled()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (services, user) = await database.CreateServicesForNewUserAsync(token);
+        await using var disposal = services;
+        var (strangerServices, stranger) = await database.CreateServicesForNewUserAsync(token);
+        await using var strangerDisposal = strangerServices;
+        var home = await NewHouseholdAsync(user.Id, token);
+        var away = await NewHouseholdAsync(user.Id, token);
+        var theirs = await NewHouseholdAsync(stranger.Id, token, plotName: "Holiday");
+        var explaining = services.GetRequiredService<ExplainingService>();
+        var recordQueries = services.GetRequiredService<RecordQueries>();
+        var stray = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 5), "A MADE-UP SHOP", -5m, token);
+        var grocer = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
+        var network = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK", -32m, token);
+        var market = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 2, 3), "RIVER MARKET", -30m, token);
+        var picnic = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 2, 10), "A MADE-UP BAKERY", -18m, token);
+        int billsId;
+
+        // Both pools have a plot called Food, and the market's record is shared between the two.
+        await explaining.ExplainAsync([grocer], ExplanationInput.Plots(new RecordShareInput(home.FoodId)), token);
+        await explaining.ExplainAsync([picnic], ExplanationInput.Plots(new RecordShareInput(away.FoodId)), token);
+        await explaining.ExplainAsync([market], ExplanationInput.Plots(new RecordShareInput(home.FoodId, 2), new RecordShareInput(away.FoodId, 1)), token);
+        await explaining.ExplainAsync([network], ExplanationInput.Line(home.InternetId), token);
+
+        await using (var context = database.CreateContext())
+        {
+            context.Add(new RecordShare { RecordId = stray, PlotId = theirs.FoodId });
+            await context.SaveChangesAsync(token);
+
+            billsId = await context.Plots.Where(plot => plot.PoolId == home.PoolId && plot.Name == "Bills").Select(plot => plot.Id).SingleAsync(token);
+        }
+
+        Task<List<int>> OfPlotAsync(int plotId, string? search = null, Month? month = null) =>
+            IdsAsync(recordQueries, home.PoolId, new RecordFilter { PlotId = plotId, Search = search, Month = month }, token);
+
+        (await FoundAsync(recordQueries, home.PoolId, "plot:food", token)).Should().Equal([picnic, market, grocer], "by its name the plot is found with the one that is called the same");
+        (await OfPlotAsync(home.FoodId)).Should().Equal([market, grocer], "a record shared between two plots is of each of them");
+        (await OfPlotAsync(away.FoodId)).Should().Equal([picnic, market], "a plot of another pool the user sees, by the records of this pool");
+        (await OfPlotAsync(billsId)).Should().Equal([network], "it pays a commitment that goes out of the plot");
+        (await OfPlotAsync(home.FoodId, "date:2027-02")).Should().Equal(market);
+        (await OfPlotAsync(home.FoodId, "grocer")).Should().Equal([grocer], "a search that is typed narrows the plot's records further");
+        (await OfPlotAsync(home.FoodId, "plot:food")).Should().Equal(market, grocer);
+        (await OfPlotAsync(home.FoodId, month: _january)).Should().Equal(grocer);
+        (await OfPlotAsync(theirs.FoodId)).Should().BeEmpty("a plot of a pool the user does not see is not found by its id either");
+        (await OfPlotAsync(int.MaxValue)).Should().BeEmpty();
+        (await IdsAsync(strangerServices.GetRequiredService<RecordQueries>(), home.PoolId, new RecordFilter { PlotId = home.FoodId }, token)).Should().BeEmpty();
+    }
+
     [Fact]
     public async Task TheRecordsOfAPool_AreCounted_ByTheLineEachPays_AndByThePlotEachIsGivenTo()
     {

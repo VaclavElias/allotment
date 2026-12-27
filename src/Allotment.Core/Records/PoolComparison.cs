@@ -31,4 +31,109 @@ public sealed record PoolComparison(PoolSummary Pool, string Currency, int Year,
     /// that the records of a month before the plan started are not held against it.
     /// </summary>
     public ComparedSums PlannedSoFar { get; } = ComparedSums.Of(Months.Where(month => month.Month <= Now && month.Sums.IsPlanned).Select(month => month.Sums));
+
+    /// <summary>
+    /// What follows a total's planned amount where the plan starts within the year: the month it is of from,
+    /// as in " from Mar".
+    /// </summary>
+    public string? TotalNote => Pool.StartsOn is var start && start.Year == Year && start.Number > 1 ? $" from {start.Abbreviation}" : null;
+
+    /// <summary>
+    /// The years that can be shown: from the first record, or from the plan's start where that is earlier, to
+    /// this year. A year ahead has no record to set its plan beside.
+    /// </summary>
+    public PeriodRange Years => new(new Month(Math.Min(Now.Year, Math.Min(Recorded.First?.Year ?? Now.Year, Pool.StartsOn.Year)), 1), Now, Now);
+
+    /// <summary>
+    /// The plots in an order: as they were added, by name, or by an amount of the total, the largest first,
+    /// and by name where two are level. Over the plan is what the total is marked by, the months the plan
+    /// covers, and of the plots level there the one that took the most comes first.
+    /// </summary>
+    public IReadOnlyList<PlotSummary> PlotsIn(PlotOrder order)
+    {
+        var plots = Pool.Plots;
+        var byName = StringComparer.CurrentCultureIgnoreCase;
+
+        return order switch
+        {
+            PlotOrder.Name => plots.OrderBy(plot => plot.Name, byName).ToList(),
+            PlotOrder.Total => plots.OrderByDescending(plot => SoFar.Of(plot.Id).Real).ThenBy(plot => plot.Name, byName).ToList(),
+            PlotOrder.Plan => plots.OrderByDescending(plot => SoFar.Of(plot.Id).Planned ?? 0).ThenBy(plot => plot.Name, byName).ToList(),
+            PlotOrder.OverPlan => plots
+                .OrderByDescending(plot => Over(PlannedSoFar.Of(plot.Id)))
+                .ThenByDescending(plot => SoFar.Of(plot.Id).Real)
+                .ThenBy(plot => plot.Name, byName)
+                .ToList(),
+            _ => plots
+        };
+    }
+
+    /// <summary>
+    /// The rows under the plots: what went out of no plot of the pool and what nobody explained, each where
+    /// the year has any.
+    /// </summary>
+    public IReadOnlyList<ComparedLine<ComparedSums>> OtherLines()
+    {
+        var lines = new List<ComparedLine<ComparedSums>>();
+
+        if (Months.Any(month => month.Sums.Elsewhere != 0))
+        {
+            lines.Add(new ComparedLine<ComparedSums>("elsewhere", "Elsewhere", sums => new ComparedAmount(null, sums.Elsewhere)) { IsRealAlone = true, Title = "What went out of plots of other pools, and to a commitment that goes out of no plot" });
+        }
+
+        if (Months.Any(month => month.Sums.Unexplained != 0))
+        {
+            lines.Add(new ComparedLine<ComparedSums>("unexplained", "Not explained", sums => new ComparedAmount(null, sums.Unexplained)) { IsRealAlone = true, Title = "The money out that nobody explained yet", LeadsTo = PoolTab.Records });
+        }
+
+        return lines;
+    }
+
+    /// <summary>
+    /// The rows at the foot: what went out, what came in and what that left, and what the transfers moved
+    /// where the year has any. Under what came in stand the incomes it is made of, when they are asked for:
+    /// each planned income the year's months say something of, by name, and what came in as none of them.
+    /// </summary>
+    public IReadOnlyList<ComparedLine<ComparedSums>> FootLines(bool showsIncomes)
+    {
+        var incomes = Months
+            .SelectMany(month => month.Sums.Incomes)
+            .Select(income => income.Id)
+            .Distinct()
+            .Select(lineId => (LineId: lineId, Name: IncomeNames.GetValueOrDefault(lineId) ?? "An income"))
+            .OrderBy(income => income.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(income => income.LineId)
+            .ToList();
+
+        var lines = new List<ComparedLine<ComparedSums>>
+        {
+            new("went-out", "Went out", sums => sums.WentOut) { IsStrong = true, Title = "The rows above, added up" },
+            new("came-in", "Came in", sums => sums.CameIn) { IsIncome = true, HasParts = incomes.Count > 0 }
+        };
+
+        if (showsIncomes && incomes.Count > 0)
+        {
+            foreach (var (lineId, name) in incomes)
+            {
+                lines.Add(new ComparedLine<ComparedSums>($"income-{lineId}", name, sums => sums.OfIncome(lineId)) { IsIncome = true, IsPart = true, LeadsTo = PoolTab.Lines });
+            }
+
+            if (Months.Any(month => month.Sums.OtherIncome != 0))
+            {
+                lines.Add(new ComparedLine<ComparedSums>("other-income", "Other income", sums => new ComparedAmount(null, sums.OtherIncome)) { IsRealAlone = true, IsPart = true, Title = "What came in as no planned income" });
+            }
+        }
+
+        lines.Add(new ComparedLine<ComparedSums>("left", "Left", sums => sums.Left) { IsIncome = true, IsStrong = true, Title = "What came in less what went out" });
+
+        if (Months.Any(month => month.Sums.Moved != 0))
+        {
+            lines.Add(new ComparedLine<ComparedSums>("moved", "Transfers", sums => new ComparedAmount(null, sums.Moved)) { IsRealAlone = true, IsSigned = true, Title = "What the transfers brought in less what they took out: neither income nor spending" });
+        }
+
+        return lines;
+    }
+
+    // What the records say beyond the plan, and below zero what they left of it.
+    private static decimal Over(ComparedAmount amount) => amount.Real - (amount.Planned ?? 0);
 }

@@ -2,7 +2,7 @@
    plot's commitments down, each cell the plot's part of what the records say paid the commitment with what the
    commitment said under it, then what went out of the plot with no commitment, and at the foot all that went
    out. The last column adds up the months that have begun. Above it, the arrows that step through the years.
-   Below md the table shows one month at a time, beside the total. Nothing is shown of a plot no record touches. *@
+   The table is a ComparedTable, as a pool's is. Nothing is shown of a plot no record touches. *@
 @inherits CancellableComponent
 
 @if (_comparison is { First: not null } comparison)
@@ -18,65 +18,17 @@
         }
         else
         {
-            @* Below md one month is shown, and these step through them. *@
-            <div class="d-flex md:d-none align-items-center justify-content-between gap-3 mb-3">
-                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" disabled="@(_shown == 0)" @onclick="() => _shown--">
-                    <Icon Name="IconName.ArrowLeft" />
-                </button>
-
-                <span class="fw-semibold">@Months[_shown].Month.Name</span>
-
-                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" disabled="@(_shown >= Months.Count - 1)" @onclick="() => _shown++">
-                    <Icon Name="IconName.ArrowRight" />
-                </button>
-            </div>
-
-            @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
-            <div class="table-responsive overflow-y-hidden">
-                <table class="pool-months table table-sm table-hover align-middle text-nowrap font-tabular-nums mb-0">
-                    <caption class="visually-hidden">What the records say went out of the plot for each commitment in each month of @Label, with what the commitment said, in @comparison.Currency</caption>
-
-                    <thead>
-                        <tr>
-                            <th scope="col" class="position-sticky start-0 fs-sm fw-normal fg-2">@comparison.Currency</th>
-
-                            @for (var index = 0; index < Months.Count; index++)
-                            {
-                                var month = Months[index].Month;
-
-                                <th scope="col" class="text-end fs-sm fw-semibold @Narrow(index) @(IsAhead(month) ? "fg-2" : null)" @key="month">
-                                    @month.Abbreviation
-
-                                    @if (month == Now)
-                                    {
-                                        <div class="fs-xs fw-normal fg-2">so far</div>
-                                    }
-                                </th>
-                            }
-
-                            <th scope="col" class="position-sticky end-0 text-end fs-sm fw-semibold">
-                                Total
-
-                                @if (IsThisYear)
-                                {
-                                    <div class="fs-xs fw-normal fg-2">so far</div>
-                                }
-                            </th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @foreach (var row in Rows)
-                        {
-                            @RowOf(row)
-                        }
-                    </tbody>
-
-                    <tfoot class="table-group-divider">
-                        @RowOf(WentOut)
-                    </tfoot>
-                </table>
-            </div>
+            <ComparedTable TSums="ComparedPlotSums" Months="comparison.Months" Now="Now" Currency="@comparison.Currency" Caption="@($"What the records say went out of the plot for each commitment in each month of {Label}, with what the commitment said, in {comparison.Currency}")">
+                <Body Context="columns">
+                    @foreach (var line in comparison.Lines())
+                    {
+                        @RowOf(comparison, line, columns)
+                    }
+                </Body>
+                <Foot Context="columns">
+                    @RowOf(comparison, PlotComparison.WentOut, columns)
+                </Foot>
+            </ComparedTable>
 
             <p class="fs-sm fg-2 mt-4 mb-0">The upper amount is the plot's part of what the records say paid the commitment and the lower its part of what the commitment said. In red is one that took more than it said. <strong>No commitment</strong> is what records gave to the plot itself, less what came back into it. A month ahead has the plan alone, and Total adds up the months that have begun. A record of an account in another currency is converted at the rate in use today.</p>
         }
@@ -84,31 +36,7 @@
 }
 
 @code {
-    // A row of the table: its name, a cell for each month and the total.
-    private RenderFragment<Row> RowOf => row =>
-        @<tr @key="row.Key">
-            <th scope="row" class="position-sticky start-0 @(row.IsStrong ? "fw-semibold" : "fw-normal")" title="@row.Title">
-                @if (row.Address is { } address)
-                {
-                    <a class="quiet-link fg-reset" href="@address">@row.Name</a>
-                }
-                else
-                {
-                    @row.Name
-                }
-            </th>
-
-            @for (var index = 0; index < Months.Count; index++)
-            {
-                var month = Months[index];
-
-                <td class="text-end @Narrow(index)" @key="month.Month">
-                    <ComparedCell Amount="row.Of(month.Sums)" Currency="@Currency" IsAhead="IsAhead(month.Month)" IsRealAlone="row.IsRealAlone" IsStrong="row.IsStrong" />
-                </td>
-            }
-
-            <td class="position-sticky end-0 text-end">
-                <ComparedCell Amount="row.Of(Total)" Currency="@Currency" MarkedBy="row.Of(TotalMarkedBy)" PlannedNote="@TotalNote" IsRealAlone="row.IsRealAlone" IsStrong="row.IsStrong" />
-            </td>
-        </tr>;
+    // A row of the table: a commitment's name leads to the lines of the plot's pool.
+    private RenderFragment RowOf(PlotComparison comparison, ComparedLine<ComparedPlotSums> line, ComparedColumns columns) =>
+        @<ComparedRow TSums="ComparedPlotSums" Line="line" Months="comparison.Months" Total="comparison.SoFar" MarkedBy="comparison.PlannedSoFar" TotalNote="@comparison.TotalNote" Columns="columns" Address="@(line.LeadsTo is { } tab ? PoolAddress.Of(Plot.PoolId, tab) : null)" @key="line.Key" />;
 }

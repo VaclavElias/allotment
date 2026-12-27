@@ -44,7 +44,7 @@
                        its own, so the button after it stands above it, and no button stands above another row's menu. *@
                     <ListRow Class="list-group-item-action" TrailingClass="fs-sm fg-2" @key="@($"plot-{plot.Id}")">
                         <Lead><ColourIcon Name="IconName.Leaf" Colour="plot.Colour" /></Lead>
-                        <ChildContent><a class="stretched-link fg-reset text-decoration-none" style="--bs-stretched-link-z-index: auto" href="@($"plots/{plot.Id}")">@plot.Name</a></ChildContent>
+                        <ChildContent><a class="stretched-link fg-reset text-decoration-none" style="--bs-stretched-link-z-index: auto" href="@Links.OfPlot(plot.Id)">@plot.Name</a></ChildContent>
                         <Note>
                             @* The link stands above the row's cover, as the menu's button does, so it leads to the
                                records and not to the plot. *@

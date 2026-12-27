@@ -1,19 +1,19 @@
-namespace Allotment.Web.Components.Shared;
+namespace Allotment.Core;
 
 /// <summary>
 /// Says of a record rule what it looks for and where it leads, as a row of a list shows them.
 /// </summary>
-internal static class RecordRuleText
+public static class RecordRuleText
 {
     /// <summary>
     /// What a row says of a plot of a pool the user has no access to: no name, and no more (D66).
     /// </summary>
-    internal const string Elsewhere = "Another pool";
+    public const string Elsewhere = "Another pool";
 
     /// <summary>
     /// Which records the rule is about, as in "Money out".
     /// </summary>
-    internal static string Direction(RecordRuleSummary rule)
+    public static string Direction(RecordRuleSummary rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
 
@@ -30,7 +30,7 @@ internal static class RecordRuleText
     /// rule's with its pool's name before it, a plot the user does not see as <see cref="Elsewhere"/>, or
     /// the way in words.
     /// </summary>
-    internal static string LeadsTo(RecordRuleSummary rule)
+    public static string LeadsTo(RecordRuleSummary rule)
     {
         ArgumentNullException.ThrowIfNull(rule);
 

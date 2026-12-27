@@ -15,7 +15,7 @@ else if (_pool is not null)
             <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")@(_counts.BankAccounts > 0 ? $", and with {Plural.Of(_counts.BankAccounts, "account", "accounts")} and {Plural.Of(_counts.Records, "record", "records")}" : null)? This cannot be undone.</DeleteQuestion>
             <ChildContent>
                 @* A tab keeps what the page has in the address besides it, the currency and what Flow and Months showed last. *@
-                <PoolTabs PoolId="_pool.Id" Shown="@ShownTab" Address="TabAddress" Class="ms-3" OnUnexplained="counted => _unexplained = counted" />
+                <PoolTabs PoolId="_pool.Id" Shown="ShownTab" Address="TabAddress" Class="ms-3" OnUnexplained="counted => _unexplained = counted" />
 
                 @* The currency stands after the tabs, so they stay where they are when it becomes a switch. The
                    address holds the choice, as it holds the tab, so each of the two is a link, drawn as the tabs
@@ -34,12 +34,12 @@ else if (_pool is not null)
             </ChildContent>
         </TitleHeader>
 
-        @if (IsShownTabConvertible && !(IsReal && ShownTab == FlowTab) && _shown is { IsConverted: true } converted)
+        @if (IsShownTabConvertible && !(IsReal && ShownTab == PoolTab.Flow) && _shown is { IsConverted: true } converted)
         {
             <p class="fs-sm fg-2 mb-5" role="note">Shown in @converted.Currency to look at, at @RateText.Of(converted.Rates, [_pool.Currency], converted.Currency). The pool keeps its money in @_pool.Currency, and its plots, lines and allotments stay in it. Each amount is converted and rounded on its own, so a sum can differ a little from its parts added up, or from what it is in @_pool.Currency at that rate.</p>
         }
 
-        @if (ShownTab == PlotsTab)
+        @if (ShownTab == PoolTab.Plots)
         {
             <div class="vstack gap-9">
                 <section>
@@ -65,35 +65,35 @@ else if (_pool is not null)
                 <PoolPlots Pool="_pool" @key="@($"plots-{_pool.Id}")" />
             </div>
         }
-        else if (ShownTab == LinesTab)
+        else if (ShownTab == PoolTab.Lines)
         {
             <div class="vstack gap-9">
                 <PoolLines Pool="_pool" @key="@($"lines-{_pool.Id}")" />
             </div>
         }
-        else if (ShownTab == AllotmentsTab)
+        else if (ShownTab == PoolTab.Allotments)
         {
             <div class="vstack gap-9">
                 <PoolRules Pool="_pool" MonthInHand="_projection?.Months.FirstOrDefault()" @key="@($"rules-{_pool.Id}")" />
             </div>
         }
-        else if (ShownTab == RecordsTab)
+        else if (ShownTab == PoolTab.Records)
         {
             <div class="vstack gap-9">
-                <PoolRecords Pool="_pool" Find="@Find" Unexplained="Unexplained" @key="@($"records-{_pool.Id}")" />
+                <PoolRecords Pool="_pool" Find="@_asked.Find" PlotId="_asked.PlotId" Unexplained="Unexplained" @key="@($"records-{_pool.Id}")" />
             </div>
         }
-        else if (ShownTab == RulesTab)
+        else if (ShownTab == PoolTab.Rules)
         {
             <div class="vstack gap-9">
                 <PoolRecordRules Pool="_pool" @key="@($"record-rules-{_pool.Id}")" />
             </div>
         }
-        else if (ShownTab == MapTab)
+        else if (ShownTab == PoolTab.Map)
         {
             <PoolMap Pool="_pool" @key="@($"map-{_pool.Id}")" />
         }
-        else if (ShownTab == FlowTab)
+        else if (ShownTab == PoolTab.Flow)
         {
             @* The address holds the choice, as it holds the tab, so each of the two is a link, and the month or the
                year that is drawn goes with it from the one to the other. The switch stands at the start of the bar
@@ -127,7 +127,7 @@ else if (_pool is not null)
 
             @if (IsReal)
             {
-                <PoolCompared Lead="monthsLead" Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_monthsOf" OnPeriod="ShowMonthsOf" Order="@_monthsOrder" OnOrder="ShowMonthsInOrder" ShowsIncomes="_monthsShowsIncomes" OnShowsIncomes="shows => _monthsShowsIncomes = shows" @key="@($"compared-{_pool.Id}")" />
+                <PoolCompared Lead="monthsLead" Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_monthsOf" OnPeriod="ShowMonthsOf" Order="_monthsOrder" OnOrder="ShowMonthsInOrder" ShowsIncomes="_monthsShowsIncomes" OnShowsIncomes="shows => _monthsShowsIncomes = shows" @key="@($"compared-{_pool.Id}")" />
             }
             else if (_shown is not null)
             {

@@ -7,7 +7,7 @@
 
 <section>
     <SectionHeader Title="Rules" Count="_rules?.Count" IsEmpty="_rules is { Count: 0 }">
-        <Explanation>What the pool remembers: a record whose description has a rule's words is explained as the rule says, when a statement is read and when the rule is made. A rule holds one phrase or several with commas between them, and takes a record that has any of them. Where two rules find a record, the longest phrase that was found wins. Neither case nor accents matter. A rule is made on the <a href="pools/@Pool.Id?tab=records">Records tab</a>, where a record is explained, with the tick "Do the same for every record with", and its words are changed here.</Explanation>
+        <Explanation>What the pool remembers: a record whose description has a rule's words is explained as the rule says, when a statement is read and when the rule is made. A rule holds one phrase or several with commas between them, and takes a record that has any of them. Where two rules find a record, the longest phrase that was found wins. Neither case nor accents matter. A rule is made on the <a href="@PoolAddress.Of(Pool.Id, PoolTab.Records)">Records tab</a>, where a record is explained, with the tick "Do the same for every record with", and its words are changed here.</Explanation>
     </SectionHeader>
 
     @if (_rules is null)
@@ -74,13 +74,13 @@
                                kept. A plot of a pool the user has no access to has no name and no link. *@
                             @if (rule.Explanation == RecordExplanation.Plots && rule.Plot is { } plot)
                             {
-                                <a class="quiet-link fg-reset d-inline-flex align-items-center gap-2" href="@($"plots/{plot.Id}")">
+                                <a class="quiet-link fg-reset d-inline-flex align-items-center gap-2" href="@Links.OfPlot(plot.Id)">
                                     <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" Size="14" /> @RecordRuleText.LeadsTo(rule)
                                 </a>
                             }
                             else if (rule.Explanation == RecordExplanation.Line && rule.Line is not null)
                             {
-                                <a class="quiet-link fg-reset" href="@($"pools/{rule.PoolId}?tab=lines")" title="A planned line of the pool">@RecordRuleText.LeadsTo(rule)</a>
+                                <a class="quiet-link fg-reset" href="@PoolAddress.Of(rule.PoolId, PoolTab.Lines)" title="A planned line of the pool">@RecordRuleText.LeadsTo(rule)</a>
                             }
                             else
                             {

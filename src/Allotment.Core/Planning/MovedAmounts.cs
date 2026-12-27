@@ -1,4 +1,4 @@
-namespace Allotment.Web.Components.Shared;
+namespace Allotment.Core;
 
 /// <summary>
 /// What a rule moved in a month, at both of its ends: taken from the pool that gives, and given to the plot,

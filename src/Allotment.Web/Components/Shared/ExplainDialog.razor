@@ -33,7 +33,7 @@
                 }
                 else if (_lines.Count == 0)
                 {
-                    <p class="fs-sm fg-2 mb-0">@(IsIn ? "The pool has no planned income yet" : "The pool has no commitment yet"): add one on the <a href="pools/@Pool.Id?tab=lines">Lines tab</a>, or give the record to plots.</p>
+                    <p class="fs-sm fg-2 mb-0">@(IsIn ? "The pool has no planned income yet" : "The pool has no commitment yet"): add one on the <a href="@PoolAddress.Of(Pool.Id, PoolTab.Lines)">Lines tab</a>, or give the record to plots.</p>
                 }
                 else
                 {
@@ -60,7 +60,7 @@
                 }
                 else if (_plots.Count == 0)
                 {
-                    <p class="fs-sm fg-2 mb-0">There is no plot yet: add one on the <a href="pools/@Pool.Id?tab=plots">Plots tab</a>.</p>
+                    <p class="fs-sm fg-2 mb-0">There is no plot yet: add one on the <a href="@PoolAddress.Of(Pool.Id, PoolTab.Plots)">Plots tab</a>.</p>
                 }
                 else
                 {
@@ -106,15 +106,15 @@
                 <p class="fs-sm fg-2 mb-0">@HeldText</p>
             }
 
-            @if (_error is not null)
+            @if (_save.Said is not null)
             {
-                <div class="alert theme-danger mb-0" role="alert">@_error</div>
+                <div class="alert theme-danger mb-0" role="alert">@_save.Said</div>
             }
         </div>
 
         <div class="dialog-footer">
             <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
-            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || !IsComplete)">Save</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_save.IsSending || !IsComplete)">Save</button>
         </div>
     </form>
 </ModalDialog>

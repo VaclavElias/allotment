@@ -15,8 +15,8 @@ else if (_plot is not null)
            name leads to the pool, and Plots, which this page is a part of, to the list of them. The row is no
            heading here, since the page's heading is the plot's name, and the pool's menu stays on the pool's page. *@
         <PageHeader Class="flex-wrap">
-            <a class="quiet-link fg-reset fs-lg fw-semibold min-w-0 text-truncate" href="@($"pools/{_plot.PoolId}")">@_plot.PoolName</a>
-            <PoolTabs PoolId="_plot.PoolId" Shown="@PoolTabs.Plots" IsAbove="true" Class="ms-3" />
+            <a class="quiet-link fg-reset fs-lg fw-semibold min-w-0 text-truncate" href="@PoolAddress.Of(_plot.PoolId)">@_plot.PoolName</a>
+            <PoolTabs PoolId="_plot.PoolId" Shown="PoolTab.Plots" IsAbove="true" Class="ms-3" />
             <span class="badge theme-secondary flex-shrink-0">@_plot.Currency</span>
         </PageHeader>
 
@@ -142,7 +142,7 @@ else if (_plot is not null)
                 @if (_rules.Count == 0)
                 {
                     <EmptyState IsSmall="true" Title="Nothing is allotted to this plot yet">
-                        <p class="mb-0">Allotments are added on <a href="@($"pools/{_plot.PoolId}?tab=allotments")">the pool's page</a>.</p>
+                        <p class="mb-0">Allotments are added on <a href="@PoolAddress.Of(_plot.PoolId, PoolTab.Allotments)">the pool's page</a>.</p>
                     </EmptyState>
                 }
                 else
@@ -167,7 +167,7 @@ else if (_plot is not null)
                 @if (_lines.Count == 0)
                 {
                     <EmptyState IsSmall="true" Title="No commitment goes out of this plot yet">
-                        <p class="mb-0">Commitments are added on <a href="@($"pools/{_plot.PoolId}?tab=lines")">the pool's page</a>.</p>
+                        <p class="mb-0">Commitments are added on <a href="@PoolAddress.Of(_plot.PoolId, PoolTab.Lines)">the pool's page</a>.</p>
                     </EmptyState>
                 }
                 else

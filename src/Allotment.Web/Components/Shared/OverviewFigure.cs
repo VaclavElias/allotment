@@ -5,13 +5,13 @@ namespace Allotment.Web.Components.Shared;
 /// pool's page that it comes from, and whether it can fall below nothing, which is then shown as a shortfall.
 /// The cards and the table of the months ahead take theirs from here, so both name and order them alike.
 /// </summary>
-public sealed record OverviewFigure(string Title, Func<OverviewSums, decimal> Of, string? Tab, string LeadsTo, bool IsWide = false, bool CanBeShort = false)
+public sealed record OverviewFigure(string Title, Func<OverviewSums, decimal> Of, PoolTab Tab, string LeadsTo, bool IsWide = false, bool CanBeShort = false)
 {
-    private static readonly OverviewFigure _comesIn = new("Comes in", sums => sums.Income, "lines", "its incomes, on the Lines tab");
-    private static readonly OverviewFigure _allotted = new("Allotted", sums => sums.Allotted, "allotments", "its allotments", IsWide: true);
-    private static readonly OverviewFigure _goesOut = new("Goes out", sums => sums.Spent, "lines", "its commitments, on the Lines tab", IsWide: true);
-    private static readonly OverviewFigure _notAllotted = new("Not allotted", sums => sums.Remainder, null, "its months", CanBeShort: true);
-    private static readonly OverviewFigure _inPlots = new("In plots", sums => sums.InPlots, "plots", "its plots", CanBeShort: true);
+    private static readonly OverviewFigure _comesIn = new("Comes in", sums => sums.Income, PoolTab.Lines, "its incomes, on the Lines tab");
+    private static readonly OverviewFigure _allotted = new("Allotted", sums => sums.Allotted, PoolTab.Allotments, "its allotments", IsWide: true);
+    private static readonly OverviewFigure _goesOut = new("Goes out", sums => sums.Spent, PoolTab.Lines, "its commitments, on the Lines tab", IsWide: true);
+    private static readonly OverviewFigure _notAllotted = new("Not allotted", sums => sums.Remainder, PoolTab.Months, "its months", CanBeShort: true);
+    private static readonly OverviewFigure _inPlots = new("In plots", sums => sums.InPlots, PoolTab.Plots, "its plots", CanBeShort: true);
 
     /// <summary>
     /// What moved in the month: what came in, what the allotments took of it and what went out of the plots.
@@ -30,14 +30,13 @@ public sealed record OverviewFigure(string Title, Func<OverviewSums, decimal> Of
     public static OverviewFigure[] All { get; } = [.. Moved, .. Held];
 
     /// <summary>
-    /// Where the sum comes from on a pool's page. The months are the page's first tab, which needs no name in
-    /// the address.
+    /// Where the sum comes from on a pool's page.
     /// </summary>
     public string AddressIn(PoolSummary pool)
     {
         ArgumentNullException.ThrowIfNull(pool);
 
-        return Tab is null ? $"pools/{pool.Id}" : $"pools/{pool.Id}?tab={Tab}";
+        return PoolAddress.Of(pool.Id, Tab);
     }
 
     /// <summary>

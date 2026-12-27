@@ -325,6 +325,39 @@ public class ProjectionQueriesTests(DatabaseFixture database) : IClassFixture<Da
         projection.Months.Select(month => (month.Sums.Received, month.Sums.Balance)).Should().Equal((150m, 450m), (150m, 600m), (150m, 750m));
     }
 
+    // What a plot's page shows: a year from this month, or as far as the month the plot's target is to be
+    // reached in where that is later.
+    [Fact]
+    public async Task APlotsMonthsToItsTarget_AreAYear_OrAsManyAsReachTheTargetsMonth()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var user = await database.CreateUserAsync(token);
+        await using var services = database.CreateServicesFor(user, new StandingClock(new DateTimeOffset(2027, 3, 10, 9, 0, 0, TimeSpan.Zero)));
+        var savings = NewPlot("Savings");
+        var holiday = new Plot { Name = "Holiday", StartsOn = _january, Target = 1200m, TargetMonth = new Month(2027, 8), CreatedAt = _now };
+        var roof = new Plot { Name = "Roof", StartsOn = _january, Target = 9000m, TargetMonth = new Month(2028, 6), CreatedAt = _now };
+        var someday = new Plot { Name = "Someday", StartsOn = _january, Target = 50000m, TargetMonth = new Month(2045, 1), CreatedAt = _now };
+        var pool = NewPool(user, "Home", "GBP");
+        pool.Plots.AddRange([savings, holiday, roof, someday]);
+        pool.Lines.Add(Income("Salary", 2000m, "GBP"));
+        await SaveAsync(token, pool);
+        await using var strangers = await database.SignInNewUserAsync(token);
+        var projections = services.GetRequiredService<ProjectionQueries>();
+
+        async Task<(Month? First, Month? Last, int Count)> MonthsOfAsync(Plot plot)
+        {
+            var months = (await projections.GetPlotToTargetAsync(plot.Id, token))?.Months ?? [];
+
+            return (months.FirstOrDefault()?.Month, months.LastOrDefault()?.Month, months.Count);
+        }
+
+        (await MonthsOfAsync(savings)).Should().Be((_march, new Month(2028, 2), 12), "a plot with no target shows a year");
+        (await MonthsOfAsync(holiday)).Should().Be((_march, new Month(2028, 2), 12), "a target within the year does not shorten it");
+        (await MonthsOfAsync(roof)).Should().Be((_march, new Month(2028, 6), 16), "the target's month is the last");
+        (await MonthsOfAsync(someday)).Should().Be((_march, new Month(2037, 2), ProjectionQueries.MaxMonths), "and no plan is worked out further than ten years");
+        (await strangers.GetRequiredService<ProjectionQueries>().GetPlotToTargetAsync(roof.Id, token)).Should().BeNull();
+    }
+
     [Fact]
     public async Task SomebodyElsesPoolAndPlot_GiveNothing()
     {

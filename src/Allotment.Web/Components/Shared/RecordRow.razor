@@ -24,7 +24,7 @@
         {
             @foreach (var share in Record.Shares)
             {
-                <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"plots/{share.PlotId}")" title="Given to the plot, and paying no commitment" @key="share.PlotId">
+                <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@Links.OfPlot(share.PlotId)" title="Given to the plot, and paying no commitment" @key="share.PlotId">
                     <ColourIcon Name="IconName.Leaf" Colour="share.Plot.Colour" Size="12" /> @share.Plot.NameIn(Record.PoolId)
                 </a>
             }
@@ -36,7 +36,7 @@
         }
         else if (Record.Explanation == RecordExplanation.Line && Record.Line is { } line)
         {
-            <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@($"pools/{line.PoolId}?tab=lines")" title="@LineTitle(line)">
+            <a class="quiet-link d-inline-flex align-items-center gap-1 flex-shrink-0 fg-2" href="@PoolAddress.Of(line.PoolId, PoolTab.Lines)" title="@LineTitle(line)">
                 @foreach (var plot in line.Plots)
                 {
                     <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" Size="12" @key="plot.Id" />

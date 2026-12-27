@@ -7,24 +7,19 @@ namespace Allotment.Web.Components.Pages;
 /// plan is connected, its plots with where its plan starts, its planned lines, its allotments, its accounts
 /// with their records and the rules that explain a record. The months and the drawing can be shown in the
 /// summary currency where the pool's own is another, and the address holds what the Flow tab draws, whether
-/// the Months tab sets the plan beside the records, and a search the Records tab starts with. The tabs are
-/// <see cref="PoolTabs"/>. The page changes the pool through the services and follows what changes there,
+/// the Months tab sets the plan beside the records, and a search or a plot the Records tab starts with: it is
+/// read and written by <see cref="PoolAddress"/> alone (D59). The tabs are <see cref="PoolTabs"/>. The page
+/// changes the pool through the services and follows what changes there,
 /// here, in the sidebar or in another window. What it reads comes in one load, taken in together and only
 /// where no later load was asked for (D58), and the months ahead are read for the tabs that draw them alone:
 /// the plan's months and drawing, and the allotments, which say what each rule comes to in the month in hand.
 /// </summary>
 public partial class PoolDetails(PoolService poolService, ProjectionQueries projectionQueries, ChangeNotifier changes, NavigationManager navigation, Today today) : CancellableComponent
 {
-    private const string MonthsTab = PoolTabs.Months;
-    private const string FlowTab = PoolTabs.Flow;
-    private const string MapTab = PoolTabs.Map;
-    private const string PlotsTab = PoolTabs.Plots;
-    private const string LinesTab = PoolTabs.Lines;
-    private const string AllotmentsTab = PoolTabs.Allotments;
-    private const string RecordsTab = PoolTabs.Records;
-    private const string RulesTab = PoolTabs.Rules;
-
     private readonly LatestRequest _loads = new();
+
+    // What the address asks for, read anew whenever it changes.
+    private PoolAddress _asked = new(0);
     private PoolSummary? _pool;
 
     // The months ahead, with how many were asked for; null while no tab that draws them was shown since they
@@ -59,7 +54,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
 
     // The order the plots stand in where the plan is set beside the records. It is kept from pool to pool,
     // unlike the year: an order is no pool's own.
-    private string? _monthsOrder;
+    private PlotOrder _monthsOrder;
 
     // Each income has a row of its own there, under what came in: kept from pool to pool as the order is, for
     // as long as the page is open, and not in the address.
@@ -122,27 +117,34 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
     [SupplyParameterFromQuery(Name = "find")]
     private string? Find { get; set; }
 
-    private string ShownTab => PoolTabs.KeyOf(Tab);
+    /// <summary>
+    /// The plot whose records the address asks the Records tab for, by its id, as in
+    /// "pools/4?tab=records&amp;plot=12": a link from a plot's figure leads to the records it adds up.
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "plot")]
+    private string? Plot { get; set; }
+
+    private PoolTab ShownTab => _asked.Tab;
 
     /// <summary>
     /// How wide the page is: the months and the drawings have the room of a table, the lists that of a list.
     /// </summary>
-    private string WidthClass => ShownTab is MonthsTab or FlowTab or MapTab ? "page-wide" : "page-narrow";
+    private string WidthClass => ShownTab is PoolTab.Months or PoolTab.Flow or PoolTab.Map ? "page-wide" : "page-narrow";
 
     // The tabs that show what the plan works out; the others show what was typed, in the currency it was typed in.
-    private bool IsShownTabConvertible => ShownTab is MonthsTab or FlowTab;
+    private bool IsShownTabConvertible => ShownTab is PoolTab.Months or PoolTab.Flow;
 
     // The summary currency, where the pool's own is another: what the switch beside the name offers.
     private string? OtherCurrency => _pool is not null && _summaryCurrency is { } currency && currency != _pool.Currency ? currency : null;
 
-    private bool IsInSummary => OtherCurrency is { } currency && string.Equals(In, currency, StringComparison.OrdinalIgnoreCase);
+    private bool IsInSummary => OtherCurrency is { } currency && string.Equals(_asked.In, currency, StringComparison.OrdinalIgnoreCase);
 
     // The Flow tab draws the records in the place of the plan, or the Months tab sets the plan beside them.
-    private bool IsReal => ShownTab is FlowTab or MonthsTab && string.Equals(View, "real", StringComparison.OrdinalIgnoreCase);
+    private bool IsReal => _asked.IsReal;
 
     // The tabs that draw something of the months ahead. The drawing of the records reads its own figures, and
     // the plan beside the records takes of the months only the rates of its note.
-    private bool DrawsMonths => ShownTab is MonthsTab or AllotmentsTab || (ShownTab == FlowTab && !IsReal);
+    private bool DrawsMonths => ShownTab is PoolTab.Months or PoolTab.Allotments || (ShownTab == PoolTab.Flow && !IsReal);
 
     // "Start again from this month" is for a plan that has started: one that starts later has its start on the Plots tab.
     private bool CanStartAgain => _pool is { CanEdit: true } && _pool.StartsOn <= today.Month;
@@ -154,6 +156,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
     {
         var isAnotherPool = _askedPoolId != PoolId;
         _askedPoolId = PoolId;
+        _asked = PoolAddress.Read(PoolId, Tab, View, Of, Sort, In, Find, Plot);
 
         if (isAnotherPool)
         {
@@ -163,20 +166,20 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
             _monthsOf = null;
         }
 
-        if (ShownTab == FlowTab)
+        if (ShownTab == PoolTab.Flow)
         {
             _flowIsReal = IsReal;
-            _flowOf = Period.Parse(Of);
+            _flowOf = _asked.Period;
         }
-        else if (ShownTab == MonthsTab)
+        else if (ShownTab == PoolTab.Months)
         {
             _monthsIsReal = IsReal;
-            _monthsOf = Period.Parse(Of);
+            _monthsOf = _asked.Period;
 
             // Only the plan beside the records has an order, so the plan alone says nothing of it.
             if (IsReal)
             {
-                _monthsOrder = Sort;
+                _monthsOrder = _asked.Order;
             }
         }
 
@@ -214,66 +217,37 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
     }
 
     // A tab keeps the currency that is shown, so it is still there on the way back to the months.
-    private string TabAddress(string tab) => Address(tab, IsInSummary);
+    private string TabAddress(PoolTab tab) => Address(tab, IsInSummary);
 
     // The Flow tab keeps what it drew last, the plan or the records and the month or the year, and the Months
     // tab what it showed.
-    private string Address(string tab, bool inSummary) => tab == MonthsTab
+    private string Address(PoolTab tab, bool inSummary) => tab == PoolTab.Months
         ? Address(tab, inSummary, _monthsIsReal, _monthsOf)
         : Address(tab, inSummary, _flowIsReal, _flowOf);
 
     // The plan, or the plan beside the records, of the year that was shown.
-    private string MonthsAddress(bool isReal) => Address(MonthsTab, IsInSummary, isReal, _monthsOf);
+    private string MonthsAddress(bool isReal) => Address(PoolTab.Months, IsInSummary, isReal, _monthsOf);
 
     // The plan or the records, of the month or the year that is drawn.
-    private string FlowAddress(bool isReal) => Address(FlowTab, IsInSummary, isReal, _flowOf);
+    private string FlowAddress(bool isReal) => Address(PoolTab.Flow, IsInSummary, isReal, _flowOf);
 
-    private string Address(string tab, bool inSummary, bool isReal, Period? of)
-    {
-        var query = new List<string>(5);
-
-        if (tab != MonthsTab)
-        {
-            query.Add($"tab={tab}");
-        }
-
-        if (tab is FlowTab or MonthsTab && isReal)
-        {
-            query.Add("view=real");
-        }
-
-        // The plan's months start from this month, whatever was asked for: only the Flow tab and the plan
-        // beside the records have a month or a year of their own.
-        if ((tab == FlowTab || (tab == MonthsTab && isReal)) && of is { } period)
-        {
-            query.Add($"of={period}");
-        }
-
-        if (tab == MonthsTab && isReal && !string.IsNullOrWhiteSpace(_monthsOrder))
-        {
-            query.Add($"sort={Uri.EscapeDataString(_monthsOrder)}");
-        }
-
-        if (inSummary && OtherCurrency is { } currency)
-        {
-            query.Add($"in={currency}");
-        }
-
-        return query.Count == 0 ? $"pools/{PoolId}" : $"pools/{PoolId}?{string.Join('&', query)}";
-    }
+    // The address says of these only what its tab reads: no other tab than Flow and Months has the records in
+    // the plan's place, a month or a year, or an order.
+    private string Address(PoolTab tab, bool inSummary, bool isReal, Period? of) =>
+        new PoolAddress(PoolId, tab) { IsReal = isReal, Period = of, Order = _monthsOrder, In = inSummary ? OtherCurrency : null }.ToString();
 
     // The drawing asks for another month or year: the address takes it in the place of the one it had, so the
     // way back in the browser leaves the tab and does not step through every month that was looked at.
-    private void ShowFlowOf(Period period) => navigation.NavigateTo(Address(FlowTab, IsInSummary, IsReal, period), replace: true);
+    private void ShowFlowOf(Period period) => navigation.NavigateTo(Address(PoolTab.Flow, IsInSummary, IsReal, period), replace: true);
 
     // The plan beside the records is asked for another year, which the address takes in the same way.
-    private void ShowMonthsOf(Period period) => navigation.NavigateTo(Address(MonthsTab, IsInSummary, true, period), replace: true);
+    private void ShowMonthsOf(Period period) => navigation.NavigateTo(Address(PoolTab.Months, IsInSummary, true, period), replace: true);
 
     // Another order of the plots is asked for, which the address takes likewise.
-    private void ShowMonthsInOrder(string? order)
+    private void ShowMonthsInOrder(PlotOrder order)
     {
         _monthsOrder = order;
-        navigation.NavigateTo(Address(MonthsTab, IsInSummary, true, _monthsOf), replace: true);
+        navigation.NavigateTo(Address(PoolTab.Months, IsInSummary, true, _monthsOf), replace: true);
     }
 
     // The Flow tab loads its year anew for a new projection, so one is made only when there is something new.

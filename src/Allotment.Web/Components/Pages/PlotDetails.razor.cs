@@ -8,7 +8,7 @@ namespace Allotment.Web.Components.Pages;
 /// changes the plot through the service and follows what changes there, here or in another window. What it
 /// reads comes in one load, taken in together and only where no later load was asked for (D58).
 /// </summary>
-public partial class PlotDetails(PlotService plotService, PoolService poolService, PlannedLineService lineService, AllotmentRuleService ruleService, ProjectionQueries projectionQueries, ChangeNotifier changes, NavigationManager navigation, Today today) : CancellableComponent
+public partial class PlotDetails(PlotService plotService, PoolService poolService, PlannedLineService lineService, AllotmentRuleService ruleService, ProjectionQueries projectionQueries, ChangeNotifier changes, NavigationManager navigation) : CancellableComponent
 {
     private readonly LatestRequest _loads = new();
     private PlotSummary? _plot;
@@ -16,9 +16,8 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
     // The plot the address asked for last, which the plot that is shown follows once it is read.
     private int? _askedPlotId;
 
-    // The pool's Records tab with the search for this plot's records, of every month.
-    private string? RecordsAddress => _plot is null ? null :
-        $"{PoolTabs.AddressOf(_plot.PoolId, PoolTabs.Records)}&find={Uri.EscapeDataString(RecordSearch.PlotTerm(_plot.Name))}";
+    // The pool's Records tab with this plot's records, of every month: the plot is named by its id (D59).
+    private string? RecordsAddress => _plot is null ? null : PoolAddress.OfRecords(_plot.PoolId, _plot.Id);
 
     // The plot's pool with its plots, for the tabs that lead to them.
     private PoolSummary? _pool;
@@ -113,9 +112,8 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
         var lines = await lineService.GetPlotLinesAsync(plotId, DisposalToken);
         var counts = await plotService.GetDeletionCountsAsync(plotId, DisposalToken) ?? default;
 
-        // The month is asked for once: the months start in the one their number was counted from.
-        var now = today.Month;
-        var projection = await projectionQueries.GetPlotAsync(plotId, MonthsToShow(plot, now), now, DisposalToken);
+        // A year of the plot's months, or as far as its target where that is later.
+        var projection = await projectionQueries.GetPlotToTargetAsync(plotId, DisposalToken);
 
         if (!_loads.IsLatest(request)) return;
 
@@ -123,7 +121,7 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
         // which sends on to the overview when it is gone too.
         if (plot is null && shown?.Id == plotId)
         {
-            navigation.NavigateTo($"pools/{shown.PoolId}");
+            navigation.NavigateTo(PoolAddress.Of(shown.PoolId));
             return;
         }
 
@@ -140,13 +138,5 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
         _lines = lines;
         _counts = counts;
         _projection = projection;
-    }
-
-    // A year, or as far as the month the plot's target is to be reached in when that is later.
-    private static int MonthsToShow(PlotSummary? plot, Month now)
-    {
-        var toTheTarget = plot?.TargetMonth is { } targetMonth ? now.MonthsUntil(targetMonth) + 1 : 0;
-
-        return Math.Clamp(toTheTarget, ProjectionQueries.DefaultMonths, ProjectionQueries.MaxMonths);
     }
 }

@@ -16,7 +16,7 @@
         <ControlBar Lead="Lead" />
 
         <EmptyState Icon="IconName.Leaf" Title="Nothing is planned yet">
-            <p class="mb-0">Add the pool's <a href="@($"pools/{Pool.Id}?tab=plots")">plots</a>, what comes in and what must go out under <a href="@($"pools/{Pool.Id}?tab=lines")">Lines</a>, and what each plot is given under <a href="@($"pools/{Pool.Id}?tab=allotments")">Allotments</a>. The months ahead are then worked out here.</p>
+            <p class="mb-0">Add the pool's <a href="@PoolAddress.Of(Pool.Id, PoolTab.Plots)">plots</a>, what comes in and what must go out under <a href="@PoolAddress.Of(Pool.Id, PoolTab.Lines)">Lines</a>, and what each plot is given under <a href="@PoolAddress.Of(Pool.Id, PoolTab.Allotments)">Allotments</a>. The months ahead are then worked out here.</p>
         </EmptyState>
     }
     else
@@ -91,7 +91,7 @@
 
                             <tr @key="plot.Id">
                                 <th scope="row" class="position-sticky start-0 fw-normal">
-                                    <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@($"plots/{plot.Id}")">
+                                    <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@Links.OfPlot(plot.Id)">
                                         <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
                                         <span class="min-w-0 text-truncate">@plot.Name</span>
                                     </a>
@@ -134,7 +134,7 @@
                                     }
                                     else
                                     {
-                                        <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@($"pools/{other.Id}{ShownIn}")">
+                                        <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@(new PoolAddress(other.Id) { In = ShownIn })">
                                             <ColourIcon Name="IconName.Folder" Colour="other.Colour" />
                                             <span class="min-w-0 text-truncate">Given to @other.Name</span>
                                         </a>

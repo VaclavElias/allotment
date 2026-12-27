@@ -25,8 +25,7 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
     private decimal? _percentage;
     private DateOnly _from;
     private DateOnly? _until;
-    private string? _error;
-    private bool _isSaving;
+    private readonly ChangeSend _save = new();
 
     /// <summary>
     /// The pool the rule takes from.
@@ -104,10 +103,7 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
     // A second Enter while the first is being stored adds nothing.
     private async Task SaveAsync()
     {
-        if (_isSaving || !IsComplete) return;
-
-        _isSaving = true;
-        _error = null;
+        if (!IsComplete) return;
 
         var input = new AllotmentRuleInput
         {
@@ -120,19 +116,12 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
             UntilMonth = _until is { } until ? Month.Of(until) : null
         };
 
-        // A change the user made takes no token: it is stored whatever page is shown by then.
-        var result = Rule is { } rule ? await ruleService.UpdateAsync(rule.Id, input) : await ruleService.CreateAsync(Pool.Id, input);
-
-        _error = ChangeText.Of(result);
-
-        // What was refused is said, such as a second rule for a plot's needs, and the dialog stays with what was typed.
-        if (_error is not null)
+        // A change the user made takes no token: it is stored whatever page is shown by then. What was refused
+        // is said, such as a second rule for a plot's needs, and the dialog stays with what was typed.
+        if (await _save.SendAsync(() => Rule is { } rule ? ruleService.UpdateAsync(rule.Id, input) : ruleService.CreateAsync(Pool.Id, input)))
         {
-            _isSaving = false;
-            return;
+            await CloseAsync();
         }
-
-        await CloseAsync();
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;

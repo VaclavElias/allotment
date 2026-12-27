@@ -3,8 +3,8 @@
    elsewhere and what nobody explained, and at the foot what went out, what came in, with each income of its
    own under it when its arrow is pressed, what that left and what the transfers moved. The last column adds
    up the months that have begun, and is marked by those of them the plan covers. Above it, what whoever shows
-   it puts at the bar's start, the arrows that step through the years and the order the plots stand in. Below
-   md the table shows one month at a time, beside the total. *@
+   it puts at the bar's start, the arrows that step through the years and the order the plots stand in. The
+   table is a ComparedTable, as a plot's is. *@
 @inherits CancellableComponent
 
 @if (_comparison is null)
@@ -18,117 +18,56 @@ else if (_comparison.Recorded.First is null)
     <ControlBar Lead="Lead" Class="mb-5" />
 
     <EmptyState Icon="IconName.Cards" Title="No records yet">
-        <p class="mb-0">Add the pool's account and read a statement into it under <a href="@RecordsAddress">Records</a>. The plan is then set beside what really happened here.</p>
+        <p class="mb-0">Add the pool's account and read a statement into it under <a href="@PoolAddress.Of(Pool.Id, PoolTab.Records)">Records</a>. The plan is then set beside what really happened here.</p>
     </EmptyState>
 }
 else
 {
+    var comparison = _comparison;
+
     <div>
         <PeriodBar Lead="Lead" IsYear="true" HasSpans="false" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="true" IsAtNow="IsThisYear" OnStep="StepAsync" OnNow="GoToNowAsync">
             <label class="d-flex align-items-center gap-3 fs-sm fg-2">
                 Sort
                 <select class="form-control form-control-sm w-auto" aria-label="The order of the plots" @onchange="SetOrderAsync">
-                    @foreach (var (order, key, name) in _orders)
+                    @foreach (var (order, name) in _orders)
                     {
-                        <option value="@key" selected="@(order == ShownOrder)" @key="key">@name</option>
+                        <option value="@order" selected="@(order == Order)" @key="order">@name</option>
                     }
                 </select>
             </label>
         </PeriodBar>
 
-        @if (_comparison.MissingRate is { } missingRate)
+        @if (comparison.MissingRate is { } missingRate)
         {
             <MissingRateNote Currency="@missingRate" />
         }
         else
         {
-            @* Below md one month is shown, and these step through them. *@
-            <div class="d-flex md:d-none align-items-center justify-content-between gap-3 mb-3">
-                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" disabled="@(_shown == 0)" @onclick="() => _shown--">
-                    <Icon Name="IconName.ArrowLeft" />
-                </button>
+            <ComparedTable TSums="ComparedSums" Months="comparison.Months" Now="Now" Currency="@comparison.Currency" Caption="@($"What the records say went out of each plot in each month of {Label}, with what the plan said, in {comparison.Currency}")">
+                <Body Context="columns">
+                    @foreach (var plot in comparison.PlotsIn(Order))
+                    {
+                        <ComparedRow TSums="ComparedSums" Line="LineOf(plot)" Months="comparison.Months" Total="comparison.SoFar" MarkedBy="comparison.PlannedSoFar" TotalNote="@comparison.TotalNote" Columns="columns" TotalAddress="@RecordsOf(plot)" TotalAddressTitle="The records of the year that this adds up" @key="@($"plot-{plot.Id}")">
+                            <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@Links.OfPlot(plot.Id)">
+                                <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
+                                <span class="min-w-0 text-truncate">@plot.Name</span>
+                            </a>
+                        </ComparedRow>
+                    }
 
-                <span class="fw-semibold">@Months[_shown].Month.Name</span>
-
-                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" disabled="@(_shown >= Months.Count - 1)" @onclick="() => _shown++">
-                    <Icon Name="IconName.ArrowRight" />
-                </button>
-            </div>
-
-            @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
-            <div class="table-responsive overflow-y-hidden">
-                <table class="pool-months table table-sm table-hover align-middle text-nowrap font-tabular-nums mb-0">
-                    <caption class="visually-hidden">What the records say went out of each plot in each month of @Label, with what the plan said, in @ShownIn</caption>
-
-                    <thead>
-                        <tr>
-                            <th scope="col" class="position-sticky start-0 fs-sm fw-normal fg-2">@ShownIn</th>
-
-                            @for (var index = 0; index < Months.Count; index++)
-                            {
-                                var month = Months[index].Month;
-
-                                <th scope="col" class="text-end fs-sm fw-semibold @Narrow(index) @(IsAhead(month) ? "fg-2" : null)" @key="month">
-                                    @month.Abbreviation
-
-                                    @if (month == Now)
-                                    {
-                                        <div class="fs-xs fw-normal fg-2">so far</div>
-                                    }
-                                </th>
-                            }
-
-                            <th scope="col" class="position-sticky end-0 text-end fs-sm fw-semibold">
-                                Total
-
-                                @if (IsThisYear)
-                                {
-                                    <div class="fs-xs fw-normal fg-2">so far</div>
-                                }
-                            </th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @foreach (var plot in Plots)
-                        {
-                            <tr @key="plot.Id">
-                                <th scope="row" class="position-sticky start-0 fw-normal">
-                                    <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@($"plots/{plot.Id}")">
-                                        <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
-                                        <span class="min-w-0 text-truncate">@plot.Name</span>
-                                    </a>
-                                </th>
-
-                                @for (var index = 0; index < Months.Count; index++)
-                                {
-                                    var month = Months[index];
-
-                                    <td class="text-end @Narrow(index)" @key="month.Month">
-                                        <ComparedCell Amount="month.Sums.Of(plot.Id)" Currency="@ShownIn" IsAhead="IsAhead(month.Month)" />
-                                    </td>
-                                }
-
-                                <td class="position-sticky end-0 text-end">
-                                    <ComparedCell Amount="Total.Of(plot.Id)" Currency="@ShownIn" MarkedBy="TotalMarkedBy.Of(plot.Id)" PlannedNote="@TotalNote" Address="@RecordsOf(plot)" AddressTitle="The records of the year that this adds up" />
-                                </td>
-                            </tr>
-                        }
-
-                        @foreach (var line in OtherLines)
-                        {
-                            @LineRow(line)
-                        }
-                    </tbody>
-
-                    <tfoot class="table-group-divider">
-                        @foreach (var line in FootLines)
-                        {
-                            @LineRow(line)
-                        }
-                    </tfoot>
-                </table>
-            </div>
+                    @foreach (var line in comparison.OtherLines())
+                    {
+                        @LineRow(comparison, line, columns)
+                    }
+                </Body>
+                <Foot Context="columns">
+                    @foreach (var line in comparison.FootLines(ShowsIncomes))
+                    {
+                        @LineRow(comparison, line, columns)
+                    }
+                </Foot>
+            </ComparedTable>
 
             <p class="fs-sm fg-2 mt-4 mb-0">The upper amount is what the records say and the lower what the plan said: for a plot what went out of it, less what came back into it, against its commitments of the month. In red is a plot that took more than its commitments, and what came in or was left where a month that is over brought less than planned; "not planned" stands where money went out of a plot that had no commitment in the month. A month ahead has the plan alone, and Total adds up the months that have begun. The arrow beside Came in shows each planned income of its own, with what its line said and what the records that are it add up to.@StartText@ConvertedText</p>
         }
@@ -136,42 +75,18 @@ else
 }
 
 @code {
-    // A row that is no plot's: its name, a cell for each month and the total.
-    private RenderFragment<Line> LineRow => line =>
-        @<tr @key="line.Key">
-            <th scope="row" class="position-sticky start-0 @(line.IsStrong ? "fw-semibold" : "fw-normal") @(line.IsPart ? "ps-6" : null)" title="@line.Title">
-                @if (line.Address is { } address)
-                {
-                    <a class="quiet-link fg-reset" href="@address">@line.Name</a>
-                }
-                else if (line.HasParts)
-                {
-                    @* The arrow shows and hides the rows the amount is made of. *@
-                    <span class="d-inline-flex align-items-center gap-2">
-                        @line.Name
+    // A row that is no plot's: its name leads to a tab of the pool's page where the line says one, and has an
+    // arrow beside it where the row has rows of what it is made of.
+    private RenderFragment LineRow(PoolComparison comparison, ComparedLine<ComparedSums> line, ComparedColumns columns) =>
+        @<ComparedRow TSums="ComparedSums" Line="line" Months="comparison.Months" Total="comparison.SoFar" MarkedBy="comparison.PlannedSoFar" TotalNote="@comparison.TotalNote" Columns="columns" Address="@AddressOf(line)" ChildContent="@(line.HasParts ? NameWithParts(line) : null)" @key="line.Key" />;
 
-                        <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle" aria-expanded="@(ShowsIncomes ? "true" : "false")" aria-label="@PartsTitle" title="@PartsTitle" @onclick="ToggleIncomesAsync">
-                            <Icon Name="@(ShowsIncomes ? IconName.ChevronUp : IconName.ChevronDown)" Size="12" />
-                        </button>
-                    </span>
-                }
-                else
-                {
-                    @line.Name
-                }
-            </th>
+    // The arrow shows and hides the rows the amount is made of.
+    private RenderFragment NameWithParts(ComparedLine<ComparedSums> line) =>
+        @<span class="d-inline-flex align-items-center gap-2">
+            @line.Name
 
-            @for (var index = 0; index < Months.Count; index++)
-            {
-                var month = Months[index];
-
-                <td class="text-end @Narrow(index)" @key="month.Month">
-                    <ComparedCell Amount="line.Of(month.Sums)" Currency="@ShownIn" IsAhead="IsAhead(month.Month)" IsOpen="month.Month == Now" IsIncome="line.IsIncome" IsRealAlone="line.IsRealAlone" IsSigned="line.IsSigned" IsStrong="line.IsStrong" />
-                </td>
-            }
-
-            <td class="position-sticky end-0 text-end">
-                <ComparedCell Amount="line.Of(Total)" Currency="@ShownIn" MarkedBy="line.Of(TotalMarkedBy)" PlannedNote="@TotalNote" IsOpen="IsThisYear" IsIncome="line.IsIncome" IsRealAlone="line.IsRealAlone" IsSigned="line.IsSigned" IsStrong="line.IsStrong" />
-            </td>
-        </tr>;
+            <button type="button" class="btn-text theme-secondary btn-icon btn-xs rounded-circle" aria-expanded="@(ShowsIncomes ? "true" : "false")" aria-label="@PartsTitle" title="@PartsTitle" @onclick="ToggleIncomesAsync">
+                <Icon Name="@(ShowsIncomes ? IconName.ChevronUp : IconName.ChevronDown)" Size="12" />
+            </button>
+        </span>;
 }

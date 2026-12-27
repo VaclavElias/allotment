@@ -14,8 +14,7 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     private DateOnly _date;
     private int _accountId;
     private string _note = "";
-    private string? _error;
-    private bool _isSaving;
+    private readonly ChangeSend _save = new();
 
     /// <summary>
     /// The pool's accounts, of which a new record goes into one.
@@ -91,26 +90,15 @@ public partial class RecordDialog(RecordService recordService) : CancellableComp
     // A second Enter while the first is being stored adds nothing.
     private async Task SaveAsync()
     {
-        if (_isSaving || !IsComplete) return;
+        if (!IsComplete) return;
 
-        _isSaving = true;
-        _error = null;
-
-        var result = await StoreAsync();
-
-        // What was changed by somebody this page did not hear of is read again behind the dialog.
-        if (ChangeText.IsBehind(result)) await OnChangedMeanwhile.InvokeAsync();
-
-        // What the service refuses says what is wrong, such as an amount that rounds to nothing, and the
-        // dialog stays with what was typed.
-        if (ChangeText.Of(result) is { } text)
+        // What was changed by somebody this page did not hear of is read again behind the dialog. What the
+        // service refuses says what is wrong, such as an amount that rounds to nothing, and the dialog stays
+        // with what was typed.
+        if (await _save.SendAsync(StoreAsync, () => OnChangedMeanwhile.InvokeAsync()))
         {
-            _error = text;
-            _isSaving = false;
-            return;
+            await CloseAsync();
         }
-
-        await CloseAsync();
     }
 
     // A change the user made takes no token: it is stored whatever page is shown by then.

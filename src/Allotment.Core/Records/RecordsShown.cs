@@ -1,4 +1,4 @@
-namespace Allotment.Web.Components.Shared;
+namespace Allotment.Core;
 
 /// <summary>
 /// Which records the pool's Records tab lists.

@@ -48,15 +48,15 @@
 
             <p class="fs-sm fg-2 mb-0">They tell two accounts apart, and no more of the number is kept.</p>
 
-            @if (_error is not null)
+            @if (_save.Said is not null)
             {
-                <div class="alert theme-danger mb-0" role="alert">@_error</div>
+                <div class="alert theme-danger mb-0" role="alert">@_save.Said</div>
             }
         </div>
 
         <div class="dialog-footer">
             <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
-            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || !IsComplete)">@(BankAccount is null ? "Add" : "Save")</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_save.IsSending || !IsComplete)">@(BankAccount is null ? "Add" : "Save")</button>
         </div>
     </form>
 </ModalDialog>

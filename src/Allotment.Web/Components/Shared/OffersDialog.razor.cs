@@ -10,8 +10,7 @@ public partial class OffersDialog(ExplainingService explainingService) : Cancell
 {
     private ModalDialog? _dialog;
     private readonly HashSet<int> _ticked = [];
-    private bool _isSaving;
-    private string? _said;
+    private readonly ChangeSend _save = new();
 
     /// <summary>
     /// The offers, as <see cref="RecordQueries.GetLineOffersAsync"/> gave them.
@@ -45,29 +44,30 @@ public partial class OffersDialog(ExplainingService explainingService) : Cancell
     // A second click while the first is being stored accepts nothing twice.
     private async Task AcceptAsync()
     {
-        if (_isSaving || _ticked.Count == 0) return;
-
-        _isSaving = true;
+        if (_save.IsSending || _ticked.Count == 0) return;
 
         var accepted = Offers.Where(offer => _ticked.Contains(offer.RecordId)).ToDictionary(offer => offer.RecordId, offer => offer.LineId);
 
-        // A change the user made takes no token: it is stored whatever page is shown by then.
-        var result = await explainingService.ExplainByLinesAsync(accepted);
-
-        // What was changed by somebody this page did not hear of is read again behind the dialog.
-        if (ChangeText.IsBehind(result)) await OnChangedMeanwhile.InvokeAsync();
-
-        // The offers are of the list as it was: what was left is said, and the dialog is closed by hand.
-        if (result.Left > 0)
+        // A change the user made takes no token: it is stored whatever page is shown by then. What was
+        // changed by somebody this page did not hear of is read again behind the dialog.
+        if (await _save.SendAsync(() => explainingService.ExplainByLinesAsync(accepted), () => OnChangedMeanwhile.InvokeAsync(), LeftText))
         {
-            _said = result.IsStored
-                ? $"The rest is stored, but {Plural.Of(result.Left, "record was", "records were")} left as before: somebody said something of {(result.Left == 1 ? "it" : "them")} meanwhile, or {(result.Left == 1 ? "it is" : "they are")} no longer there."
-                : "Nothing was stored: somebody said something of these records meanwhile, or they are no longer there.";
-            _ticked.Clear();
+            await CloseAsync();
             return;
         }
 
-        await CloseAsync();
+        // The offers are of the list as it was: what was left is said, and the ticks are taken off.
+        _ticked.Clear();
+    }
+
+    // What is said where a record was left as it was: only that keeps the dialog open.
+    private static string? LeftText(ChangeResult result)
+    {
+        if (result.Left == 0) return null;
+
+        return result.IsStored
+            ? $"The rest is stored, but {Plural.Of(result.Left, "record was", "records were")} left as before: somebody said something of {(result.Left == 1 ? "it" : "them")} meanwhile, or {(result.Left == 1 ? "it is" : "they are")} no longer there."
+            : "Nothing was stored: somebody said something of these records meanwhile, or they are no longer there.";
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;

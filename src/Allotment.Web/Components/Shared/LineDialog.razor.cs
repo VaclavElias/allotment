@@ -28,8 +28,7 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     private int _otherInterval = 2;
     private DateOnly? _endsOn;
     private byte[] _version = [];
-    private string? _error;
-    private bool _isSaving;
+    private readonly ChangeSend _save = new();
 
     // For a line made of records: whether a rule is made for the records that come after, and the words it
     // looks for.
@@ -169,15 +168,12 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
 
     // The plots and their parts are PlotParts' to change, in place. The dialog is drawn again, since whether
     // it can be saved goes by them, and what the service refused before is not said of another choice.
-    private void PartsChanged() => _error = null;
+    private void PartsChanged() => _save.Clear();
 
     // A second Enter while the first is being stored adds nothing.
     private async Task SaveAsync()
     {
-        if (_isSaving || !IsComplete || _amount is not { } amount) return;
-
-        _isSaving = true;
-        _error = null;
+        if (!IsComplete || _amount is not { } amount) return;
 
         var input = new PlannedLineInput
         {
@@ -191,23 +187,16 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
         };
 
         // A change the user made takes no token: it is stored whatever page is shown by then.
-        var result = Line is { } line
-            ? await lineService.UpdateAsync(line.Id, input, _version)
-            : From is { } from ? await PlanAsync(input, from) : await lineService.CreateAsync(Pool.Id, Kind, input);
+        Task<ChangeResult> StoreAsync() => Line is { } line
+            ? lineService.UpdateAsync(line.Id, input, _version)
+            : From is { } from ? PlanAsync(input, from) : lineService.CreateAsync(Pool.Id, Kind, input);
 
-        _error = ChangeText.Of(result);
-
-        // What was changed by somebody this page did not hear of is read again behind the dialog.
-        if (ChangeText.IsBehind(result)) await OnChangedMeanwhile.InvokeAsync();
-
-        // What was refused is said, and the dialog stays with what was typed.
-        if (_error is not null)
+        // What was changed by somebody this page did not hear of is read again behind the dialog, and what
+        // was refused is said, and the dialog stays with what was typed.
+        if (await _save.SendAsync(StoreAsync, () => OnChangedMeanwhile.InvokeAsync()))
         {
-            _isSaving = false;
-            return;
+            await CloseAsync();
         }
-
-        await CloseAsync();
     }
 
     // The line, the records it was made of, which pay it or are it, and the rule that says the same of those

@@ -58,17 +58,34 @@ public class ProjectionQueries(IDbContextFactory<AllotmentDbContext> contextFact
     /// of the plot and of its pool where that is later. Null when the plot is gone or not shared with the user.
     /// A sum that needs the rate of a currency that has none gives no months, and the result names the currency.
     /// </summary>
-    public async Task<PlotProjection?> GetPlotAsync(int plotId, int months = DefaultMonths, Month? from = null, CancellationToken token = default)
+    public Task<PlotProjection?> GetPlotAsync(int plotId, int months = DefaultMonths, Month? from = null, CancellationToken token = default)
     {
         CheckLength(months);
 
+        return GetPlotAsync(plotId, (_, _) => months, from, token);
+    }
+
+    /// <summary>
+    /// Returns a plot's months from the current month, as its page shows them: a year, or as far as the month
+    /// the plot's target is to be reached in where that is later, and no further than <see cref="MaxMonths"/>.
+    /// Null when the plot is gone or not shared with the user.
+    /// </summary>
+    public Task<PlotProjection?> GetPlotToTargetAsync(int plotId, CancellationToken token = default) =>
+        GetPlotAsync(plotId, (plot, now) => Math.Clamp(plot.TargetMonth is { } target ? now.MonthsUntil(target) + 1 : 0, DefaultMonths, MaxMonths), null, token);
+
+    // A plot's months, as many as the plot and the month they start from say. The month it is now is asked
+    // for once: the months start in the one their number was counted from.
+    private async Task<PlotProjection?> GetPlotAsync(int plotId, Func<PlotSummary, Month, int> length, Month? from, CancellationToken token)
+    {
         var plan = await LoadAsync(pools => pools.Where(pool => pool.Plots.Any(plot => plot.Id == plotId)), token);
         var pool = plan.Seen.Find(pool => pool.Plots.Any(plot => plot.Id == plotId));
         var plot = pool?.Plots.FirstOrDefault(plot => plot.Id == plotId);
 
         if (pool is null || plot is null) return null;
 
-        var first = Later(Later(from ?? today.Month, pool.StartsOn), plot.StartsOn);
+        var now = from ?? today.Month;
+        var months = length(plot, now);
+        var first = Later(Later(now, pool.StartsOn), plot.StartsOn);
         var ofThePlot = new List<Monthly<ProjectedPlot>>(months);
 
         try

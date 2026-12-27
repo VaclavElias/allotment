@@ -77,9 +77,8 @@ public partial class PoolPlots(PlotService plotService, ChangeNotifier changes) 
     private string? RecordsOf(int plotId) =>
         _uses is not null && _uses.TryGetValue(plotId, out var use) && use.Records > 0 ? Plural.Of(use.Records, "record", "records") : null;
 
-    // The Records tab with the search for a plot's records, of every month.
-    private string RecordsAddressOf(PlotSummary plot) =>
-        $"{PoolTabs.AddressOf(Pool.Id, PoolTabs.Records)}&find={Uri.EscapeDataString(RecordSearch.PlotTerm(plot.Name))}";
+    // The Records tab with a plot's records, of every month: the plot is named by its id (D59).
+    private string RecordsAddressOf(PlotSummary plot) => PoolAddress.OfRecords(Pool.Id, plot.Id);
 
     // A change the user made takes no token: it is stored whatever page is shown by then. The box is
     // emptied in the browser as its form is sent (boxes.js), and is left alone here: an answer that emptied

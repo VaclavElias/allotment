@@ -67,15 +67,15 @@
                 }
             }
 
-            @if (_error is not null)
+            @if (_save.Said is not null)
             {
-                <div class="alert theme-danger mb-0" role="alert">@_error</div>
+                <div class="alert theme-danger mb-0" role="alert">@_save.Said</div>
             }
         </div>
 
         <div class="dialog-footer">
             <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
-            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || !IsComplete)">Start again</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_save.IsSending || !IsComplete)">Start again</button>
         </div>
     </form>
 </ModalDialog>
@@ -86,8 +86,7 @@
     private PoolStanding? _standing;
     private PoolHeld? _held;
     private decimal? _remainder;
-    private string? _error;
-    private bool _isSaving;
+    private readonly ChangeSend _save = new();
 
     /// <summary>
     /// The pool, with its plots.
@@ -163,21 +162,16 @@
     // A second Enter while the first is being stored changes nothing more.
     private async Task SaveAsync()
     {
-        if (_isSaving || _standing is null || _remainder is not { } remainder || !IsComplete) return;
+        if (_standing is not { } standing || _remainder is not { } remainder || !IsComplete) return;
 
-        _isSaving = true;
+        var balances = _balances.ToDictionary(balance => balance.Key, balance => balance.Value ?? 0);
 
-        // A change the user made takes no token: it is stored whatever page is shown by then.
-        _error = ChangeText.Of(await Pools.StartAgainAsync(Pool.Id, _standing.Month, remainder, _balances.ToDictionary(balance => balance.Key, balance => balance.Value ?? 0)));
-
-        // A pool that is gone meanwhile is said, and the dialog stays.
-        if (_error is not null)
+        // A change the user made takes no token: it is stored whatever page is shown by then. A pool that is
+        // gone meanwhile is said, and the dialog stays.
+        if (await _save.SendAsync(() => Pools.StartAgainAsync(Pool.Id, standing.Month, remainder, balances)))
         {
-            _isSaving = false;
-            return;
+            await CloseAsync();
         }
-
-        await CloseAsync();
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;

@@ -30,15 +30,15 @@
                 </label>
             </div>
 
-            @if (_error is not null)
+            @if (_save.Said is not null)
             {
-                <div class="alert theme-danger mb-0" role="alert">@_error</div>
+                <div class="alert theme-danger mb-0" role="alert">@_save.Said</div>
             }
         </div>
 
         <div class="dialog-footer">
             <button type="button" class="btn-text theme-secondary" @onclick="CloseAsync">Cancel</button>
-            <button type="submit" class="btn-solid theme-primary" disabled="@(_isSaving || _amount is not > 0)">Change</button>
+            <button type="submit" class="btn-solid theme-primary" disabled="@(_save.IsSending || _amount is not > 0)">Change</button>
         </div>
     </form>
 </ModalDialog>
@@ -47,8 +47,7 @@
     private ModalDialog? _dialog;
     private DateOnly _from;
     private decimal? _amount;
-    private string? _error;
-    private bool _isSaving;
+    private readonly ChangeSend _save = new();
 
     [Parameter, EditorRequired]
     public required LineSummary Line { get; set; }
@@ -61,21 +60,14 @@
     // A second Enter while the first is being stored changes nothing more.
     private async Task SaveAsync()
     {
-        if (_isSaving || _amount is not > 0) return;
+        if (_amount is not { } amount || amount <= 0) return;
 
-        _isSaving = true;
-
-        // A change the user made takes no token: it is stored whatever page is shown by then.
-        _error = ChangeText.Of(await LineService.ChangeFromAsync(Line.Id, _from, _amount.Value));
-
-        // What was refused is said, such as a date after the line's last, and the dialog stays with what was typed.
-        if (_error is not null)
+        // A change the user made takes no token: it is stored whatever page is shown by then. What was refused
+        // is said, such as a date after the line's last, and the dialog stays with what was typed.
+        if (await _save.SendAsync(() => LineService.ChangeFromAsync(Line.Id, _from, amount)))
         {
-            _isSaving = false;
-            return;
+            await CloseAsync();
         }
-
-        await CloseAsync();
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;

@@ -12,8 +12,7 @@ public partial class BankAccountDialog(BankAccountService accountService, Today 
     private DateOnly _balanceDate;
     private string _currency = Currencies.Euro;
     private string _numberEnd = "";
-    private string? _error;
-    private bool _isSaving;
+    private readonly ChangeSend _save = new();
 
     /// <summary>
     /// The pool the account is of.
@@ -71,29 +70,19 @@ public partial class BankAccountDialog(BankAccountService accountService, Today 
     // A second Enter while the first is being stored adds nothing.
     private async Task SaveAsync()
     {
-        if (_isSaving || !IsComplete) return;
-
-        _isSaving = true;
-        _error = null;
+        if (!IsComplete) return;
 
         var input = new BankAccountInput { Name = _name, Currency = _currency, NumberEnd = _numberEnd, Balance = _balance ?? 0m, BalanceDate = _balanceDate };
 
         // A change the user made takes no token: it is stored whatever page is shown by then.
-        var result = BankAccount is { } account ? await accountService.UpdateAsync(account.Id, input) : await accountService.CreateAsync(Pool.Id, input);
+        Task<ChangeResult> StoreAsync() => BankAccount is { } account ? accountService.UpdateAsync(account.Id, input) : accountService.CreateAsync(Pool.Id, input);
 
-        _error = ChangeText.Of(result);
-
-        // An account that is gone meanwhile is taken off the list behind the dialog.
-        if (ChangeText.IsBehind(result)) await OnChangedMeanwhile.InvokeAsync();
-
-        // What was refused is said, such as a currency changed under records, and the dialog stays with what was typed.
-        if (_error is not null)
+        // An account that is gone meanwhile is taken off the list behind the dialog, and what was refused is
+        // said, such as a currency changed under records, and the dialog stays with what was typed.
+        if (await _save.SendAsync(StoreAsync, () => OnChangedMeanwhile.InvokeAsync()))
         {
-            _isSaving = false;
-            return;
+            await CloseAsync();
         }
-
-        await CloseAsync();
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;

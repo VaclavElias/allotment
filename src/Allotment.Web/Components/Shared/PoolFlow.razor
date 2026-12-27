@@ -1,5 +1,5 @@
 @* A month or a year of a pool as the plan has it, as a drawing of where its money goes: what comes in, the
-   pool and where it goes, which FlowDrawing draws from the bands made here. Above it, whether a month or a
+   pool and where it goes, which FlowDrawing draws from what PlannedFlow makes of the months. Above it, whether a month or a
    year is added up, the arrows that step through them and the way back to this month or this year, after
    what whoever shows it puts at the bar's start. The caption says the sums in words. *@
 @inherits CancellableComponent
@@ -15,10 +15,10 @@ else if (Projection.Months.Count == 0)
     <ControlBar Lead="Lead" Class="mb-5" />
 
     <EmptyState Icon="IconName.Leaf" Title="Nothing is planned yet">
-        <p class="mb-0">Add what comes in under <a href="@($"pools/{Pool.Id}?tab=lines")">Lines</a> and what each plot is given under <a href="@($"pools/{Pool.Id}?tab=allotments")">Allotments</a>. Where the money goes is then drawn here.</p>
+        <p class="mb-0">Add what comes in under <a href="@PoolAddress.Of(Pool.Id, PoolTab.Lines)">Lines</a> and what each plot is given under <a href="@PoolAddress.Of(Pool.Id, PoolTab.Allotments)">Allotments</a>. Where the money goes is then drawn here.</p>
     </EmptyState>
 }
-else if (_lines is null || _rules is null || (_isYear && _yearIsOf is null))
+else if (_lines is null || _rules is null || (IsYear && _yearIsOf is null))
 {
     <ControlBar Lead="Lead" Class="mb-5" />
 
@@ -26,24 +26,24 @@ else if (_lines is null || _rules is null || (_isYear && _yearIsOf is null))
 }
 else
 {
-    var months = MonthsShown;
-    var comesIn = ComesIn(months);
-    var goesTo = GoesTo(months);
+    var drawn = Drawn;
+    var range = Range;
+    var flow = PlannedFlow.Of(Projection, MonthsShown, _lines, _rules, drawn);
 
     <figure class="mb-0">
-        <PeriodBar Lead="Lead" IsYear="_isYear" Label="@(_isYear ? Number(YearDrawn) : Projection.Months[_shown].Month.Name)" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="CanGoToNow" IsAtNow="IsAtNow" OnPeriod="SetPeriodAsync" OnStep="StepAsync" OnNow="GoToNowAsync" />
+        <PeriodBar Lead="Lead" IsYear="IsYear" Label="@drawn.Name" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="range.CanGoToNow(IsYear)" IsAtNow="range.IsAtNow(_shown)" OnPeriod="SetSpanAsync" OnStep="StepAsync" OnNow="GoToNowAsync" />
 
-        <figcaption class="fs-sm fg-2 text-center mb-5">@Summary(months)</figcaption>
+        <figcaption class="fs-sm fg-2 text-center mb-5">@flow.Summary</figcaption>
 
-        @if (comesIn.Count == 0 && goesTo.Count == 0)
+        @if (flow.IsEmpty)
         {
-            <p class="fg-2 text-center mb-0">Nothing comes in and nothing is allotted in this @(_isYear ? "year" : "month").</p>
+            <p class="fg-2 text-center mb-0">Nothing comes in and nothing is allotted in this @(IsYear ? "year" : "month").</p>
         }
         else
         {
-            <FlowDrawing ComesIn="comesIn" GoesTo="goesTo" Currency="@Projection.Currency" Title="@($"{Pool.Name}, {Projection.Currency}")" Colour="Pool.Colour" />
+            <FlowDrawing ComesIn="FlowBand.Of(flow.ComesIn)" GoesTo="FlowBand.Of(flow.GoesTo)" Currency="@Projection.Currency" Title="@($"{Pool.Name}, {Projection.Currency}")" Colour="Pool.Colour" />
 
-            <p class="fs-sm fg-2 mt-5 mb-0">A band is as wide as its amount, in @Projection.Currency.@(comesIn.Concat(goesTo).Any(band => band.Other is not null) ? " An amount in brackets is the same money in the other pool's currency." : null) A name leads to where it is kept: an income to the pool's lines, a plot to its page and another pool to its own drawing. The <a href="@($"pools/{Pool.Id}{ShownIn('?')}")">Months</a> tab has the numbers as a table.</p>
+            <p class="fs-sm fg-2 mt-5 mb-0">A band is as wide as its amount, in @Projection.Currency.@(flow.HasOther ? " An amount in brackets is the same money in the other pool's currency." : null) A name leads to where it is kept: an income to the pool's lines, a plot to its page and another pool to its own drawing. The <a href="@(new PoolAddress(Pool.Id) { In = ShownIn })">Months</a> tab has the numbers as a table.</p>
         }
     </figure>
 }

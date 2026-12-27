@@ -1,0 +1,90 @@
+@* A row of a ComparedTable: its name, a cell for each month and the total, each a ComparedCell that reads its
+   amount as the row's line says. The name is the line's, a link where the row leads somewhere, or what
+   whoever shows the row puts in its place, as a plot's icon. *@
+@typeparam TSums
+
+<tr>
+    <th scope="row" class="position-sticky start-0 @(Line.IsStrong ? "fw-semibold" : "fw-normal") @(Line.IsPart ? "ps-6" : null)" title="@Line.Title">
+        @if (ChildContent is not null)
+        {
+            @ChildContent
+        }
+        else if (Address is not null)
+        {
+            <a class="quiet-link fg-reset" href="@Address">@Line.Name</a>
+        }
+        else
+        {
+            @Line.Name
+        }
+    </th>
+
+    @for (var index = 0; index < Months.Count; index++)
+    {
+        var month = Months[index];
+
+        <td class="text-end @Columns.Narrow(index)" @key="month.Month">
+            <ComparedCell Amount="Line.Of(month.Sums)" Currency="@Columns.Currency" IsAhead="Columns.IsAhead(month.Month)" IsOpen="month.Month == Columns.Now" IsIncome="Line.IsIncome" IsRealAlone="Line.IsRealAlone" IsSigned="Line.IsSigned" IsStrong="Line.IsStrong" />
+        </td>
+    }
+
+    <td class="position-sticky end-0 text-end">
+        <ComparedCell Amount="Line.Of(Total)" Currency="@Columns.Currency" MarkedBy="Line.Of(MarkedBy)" PlannedNote="@TotalNote" Address="@TotalAddress" AddressTitle="@TotalAddressTitle" IsOpen="Columns.IsThisYear" IsIncome="Line.IsIncome" IsRealAlone="Line.IsRealAlone" IsSigned="Line.IsSigned" IsStrong="Line.IsStrong" />
+    </td>
+</tr>
+
+@code {
+    /// <summary>
+    /// What the row is called and how its amount is read from a month's sums and from the total's.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required ComparedLine<TSums> Line { get; set; }
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Monthly<TSums>> Months { get; set; }
+
+    /// <summary>
+    /// The months that have begun, as one.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required TSums Total { get; set; }
+
+    /// <summary>
+    /// What the total is marked by: of the months that have begun, those the plan says something of.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required TSums MarkedBy { get; set; }
+
+    /// <summary>
+    /// What follows the total's planned amount, as " from Dec" does where the plan starts within the year.
+    /// </summary>
+    [Parameter]
+    public string? TotalNote { get; set; }
+
+    /// <summary>
+    /// What the table says of its columns.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required ComparedColumns Columns { get; set; }
+
+    /// <summary>
+    /// Where the row's name leads, where it leads anywhere.
+    /// </summary>
+    [Parameter]
+    public string? Address { get; set; }
+
+    /// <summary>
+    /// Where the total leads: to the records it adds up.
+    /// </summary>
+    [Parameter]
+    public string? TotalAddress { get; set; }
+
+    [Parameter]
+    public string? TotalAddressTitle { get; set; }
+
+    /// <summary>
+    /// What stands in the place of the line's name.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

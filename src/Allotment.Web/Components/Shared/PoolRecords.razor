@@ -1,9 +1,9 @@
 @* The accounts at a bank of a pool, each with what it holds, and under them the records of one month, the
    newest first, with arrows through the months, or the records of every month, all of them or those that are
-   not explained yet, money in, money out or both, with a box that searches among the ones listed. Whoever may
-   change the pool adds an
-   account, reads a statement file of the bank into it, types a record in and says what a record is, of one or
-   of several at once. The rules that explain a record by its words are on the pool's Rules tab. *@
+   not explained yet, money in, money out or both, with a box that searches among the ones listed, and under
+   it the plot whose records a link asked for. Whoever may change the pool adds an account, reads a statement
+   file of the bank into it, types a record in and says what a record is, of one or of several at once. The
+   rules that explain a record by its words are on the pool's Rules tab. *@
 @inherits CancellableComponent
 
 <section>
@@ -54,7 +54,7 @@
 
 <section>
     <SectionHeader Title="Records" IsEmpty="_accounts is { Count: 0 }" CanAdd="Pool.CanEdit" AddText="New record" AddTitle="@NewRecordTitle" IsAddDisabled="!HasAccounts" OnAdd="() => _isAddingRecord = true">
-        <Explanation>What really came in and went out of an account, each on its day, read from the bank's statement or typed in. Money out is explained: it pays a commitment, goes out of plots, or is a transfer between your own accounts. What a rule remembers is on the <a href="pools/@Pool.Id?tab=rules">Rules tab</a>. The plan stays as it is: the records are set beside it. In finance: transactions.</Explanation>
+        <Explanation>What really came in and went out of an account, each on its day, read from the bank's statement or typed in. Money out is explained: it pays a commitment, goes out of plots, or is a transfer between your own accounts. What a rule remembers is on the <a href="@PoolAddress.Of(Pool.Id, PoolTab.Rules)">Rules tab</a>. The plan stays as it is: the records are set beside it. In finance: transactions.</Explanation>
     </SectionHeader>
 
     <PeriodBar HasSpans="false" Label="@(_shown == RecordsShown.Month ? _month.Name : null)" CanStepBack="true" CanStepOn="true" CanGoToNow="true" IsAtNow="_month == ThisMonth" OnStep="StepAsync" OnNow="() => ShowAsync(ThisMonth)">
@@ -90,6 +90,24 @@
                 <SearchExamples Id="recordSearchExamples" Class="mt-3" Examples="_examples" OnPick="SearchForAsync" />
             }
         </div>
+
+        @if (_plotId is not null)
+        {
+            @* The plot a link asked for, as a figure of it does: its records alone are listed until it is let go. *@
+            <div class="d-flex flex-wrap align-items-center gap-3 fs-sm mb-3" role="status">
+                @if (ShownPlot is { } plot)
+                {
+                    <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
+                    <span>The records given to <a class="quiet-link fg-reset fw-semibold" href="@Links.OfPlot(plot.Id)">@plot.Name</a>, or paying a commitment out of it.</span>
+                }
+                else
+                {
+                    <span>The records given to a plot of another pool, or paying a commitment out of it.</span>
+                }
+
+                <button type="button" class="btn-text theme-secondary btn-sm" @onclick="ShowEveryPlotAsync">Show every plot</button>
+            </div>
+        }
     }
 
     @if (Pool.CanEdit && _offers.Count > 0)

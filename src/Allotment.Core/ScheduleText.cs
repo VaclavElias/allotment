@@ -1,13 +1,13 @@
 using System.Globalization;
 
-namespace Allotment.Web.Components.Shared;
+namespace Allotment.Core;
 
 /// <summary>
 /// Says in words when a planned line falls, as in "Every month on the 25th, from January 2027".
 /// </summary>
-internal static class ScheduleText
+public static class ScheduleText
 {
-    internal static string Of(Schedule schedule)
+    public static string Of(Schedule schedule)
     {
         var first = Month.Of(schedule.StartsOn);
 
@@ -22,7 +22,7 @@ internal static class ScheduleText
         return schedule.EndsOn is { } endsOn ? $"{text}, until {Date(endsOn)}" : text;
     }
 
-    internal static string Date(DateOnly date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+    public static string Date(DateOnly date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 
     private static string Ordinal(int day) => (day % 10, day / 10) switch
     {

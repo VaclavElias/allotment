@@ -49,7 +49,7 @@ public partial class PoolMonths
     ];
 
     // What an address takes so that the pool it leads to is shown in the same currency: nothing for the pool's own.
-    private string ShownIn => Projection.IsConverted ? $"?in={Projection.Currency}" : "";
+    private string? ShownIn => Projection.IsConverted ? Projection.Currency : null;
 
     // What is not allotted at the end of the last month shown, which the total says.
     private decimal LastRemainder => Projection.Months.Count == 0 ? 0 : Projection.Months[^1].Sums.Remainder;

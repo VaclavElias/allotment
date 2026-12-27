@@ -1,0 +1,124 @@
+@* The table that sets a plan beside its records, a year at a time: the months across and the total after them,
+   which adds up the months that have begun. Its rows are whoever shows it's, each a ComparedRow, which is told
+   of the columns here. Below md the table shows one month at a time, beside the total, with arrows that step
+   through them: the month it is now first, and of a year that is over its last. *@
+@typeparam TSums
+
+@* Below md one month is shown, and these step through them. *@
+<div class="d-flex md:d-none align-items-center justify-content-between gap-3 mb-3">
+    <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" disabled="@(_shown == 0)" @onclick="() => _shown--">
+        <Icon Name="IconName.ArrowLeft" />
+    </button>
+
+    <span class="fw-semibold">@(Months.Count > 0 ? Months[_shown].Month.Name : null)</span>
+
+    <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" disabled="@(_shown >= Months.Count - 1)" @onclick="() => _shown++">
+        <Icon Name="IconName.ArrowRight" />
+    </button>
+</div>
+
+@* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
+<div class="table-responsive overflow-y-hidden">
+    <table class="pool-months table table-sm table-hover align-middle text-nowrap font-tabular-nums mb-0">
+        <caption class="visually-hidden">@Caption</caption>
+
+        <thead>
+            <tr>
+                <th scope="col" class="position-sticky start-0 fs-sm fw-normal fg-2">@Currency</th>
+
+                @for (var index = 0; index < Months.Count; index++)
+                {
+                    var month = Months[index].Month;
+
+                    <th scope="col" class="text-end fs-sm fw-semibold @Columns.Narrow(index) @(Columns.IsAhead(month) ? "fg-2" : null)" @key="month">
+                        @month.Abbreviation
+
+                        @if (month == Now)
+                        {
+                            <div class="fs-xs fw-normal fg-2">so far</div>
+                        }
+                    </th>
+                }
+
+                <th scope="col" class="position-sticky end-0 text-end fs-sm fw-semibold">
+                    Total
+
+                    @if (IsThisYear)
+                    {
+                        <div class="fs-xs fw-normal fg-2">so far</div>
+                    }
+                </th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @Body(Columns)
+        </tbody>
+
+        @if (Foot is not null)
+        {
+            <tfoot class="table-group-divider">
+                @Foot(Columns)
+            </tfoot>
+        }
+    </table>
+</div>
+
+@code {
+    // The month a narrow screen shows, counted from the first as 0, and the year it was picked in.
+    private int _shown;
+    private int? _year;
+
+    /// <summary>
+    /// The months of the year, each a column.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<Monthly<TSums>> Months { get; set; }
+
+    /// <summary>
+    /// The month it is now: a month after it has not begun.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Month Now { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Currency { get; set; }
+
+    /// <summary>
+    /// What the table shows, for whoever hears it read.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required string Caption { get; set; }
+
+    /// <summary>
+    /// The rows, which are handed what they must know of the columns.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required RenderFragment<ComparedColumns> Body { get; set; }
+
+    /// <summary>
+    /// The rows at the foot, under a line.
+    /// </summary>
+    [Parameter]
+    public RenderFragment<ComparedColumns>? Foot { get; set; }
+
+    private bool IsThisYear => _year == Now.Year;
+
+    private ComparedColumns Columns => new(Now, _shown, Currency, IsThisYear);
+
+    // Another year starts at the month it is now, and a year that is over at its last.
+    protected override void OnParametersSet()
+    {
+        var year = Months.Count > 0 ? Months[0].Month.Year : (int?)null;
+
+        if (year != _year)
+        {
+            _year = year;
+
+            var now = Months.Select(month => month.Month).ToList().IndexOf(Now);
+            _shown = now >= 0 ? now : Months.Count - 1;
+        }
+
+        _shown = Math.Clamp(_shown, 0, Math.Max(0, Months.Count - 1));
+    }
+}

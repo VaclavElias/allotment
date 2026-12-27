@@ -16,8 +16,7 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
     private int _lineId;
     private bool _makesRule;
     private string _ruleText = "";
-    private string? _error;
-    private bool _isSaving;
+    private readonly ChangeSend _save = new();
 
     /// <summary>
     /// The pool whose accounts the records are in.
@@ -185,21 +184,18 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
     }
 
     // The picker changed the parts in place: what the dialog says of them is worked out again.
-    private void PartsChanged() => _error = null;
+    private void PartsChanged() => _save.Clear();
 
     private void Choose(RecordExplanation way)
     {
         _way = way;
-        _error = null;
+        _save.Clear();
     }
 
     // A second Enter while the first is being stored explains nothing twice.
     private async Task SaveAsync()
     {
-        if (_isSaving || !IsComplete) return;
-
-        _isSaving = true;
-        _error = null;
+        if (!IsComplete) return;
 
         var said = _way switch
         {
@@ -214,20 +210,14 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
         }
 
         // A change the user made takes no token: it is stored whatever page is shown by then.
-        var result = await explainingService.ExplainAsync([.. Records.Select(record => record.Id)], said);
+        Task<ChangeResult> StoreAsync() => explainingService.ExplainAsync([.. Records.Select(record => record.Id)], said);
 
-        // What was changed by somebody this page did not hear of is read again behind the dialog.
-        if (ChangeText.IsBehind(result)) await OnChangedMeanwhile.InvokeAsync();
-
-        // What was refused, or left a record as it was, is said, and the dialog stays with what was chosen.
-        if (ChangeText.OfRecords(result) is { } text)
+        // What was changed by somebody this page did not hear of is read again behind the dialog. What was
+        // refused, or left a record as it was, is said, and the dialog stays with what was chosen.
+        if (await _save.SendAsync(StoreAsync, () => OnChangedMeanwhile.InvokeAsync(), ChangeText.OfRecords))
         {
-            _error = text;
-            _isSaving = false;
-            return;
+            await CloseAsync();
         }
-
-        await CloseAsync();
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;
