@@ -3,8 +3,10 @@ namespace Allotment.Web.Components.Shared;
 /// <summary>
 /// A dialog that adds an allotment rule to a pool, or changes one. A rule that gives to a plot the user may
 /// not change keeps it, as a choice beside the plots the user may give to: by its name where the user sees
-/// it, and as "a plot of another pool" where the user has no access to its pool (D66). Whoever shows it takes
-/// it away when <see cref="OnClosed"/> is raised; the change reaches the pages as <see cref="DataChange.Plan"/>.
+/// it, and as "a plot of another pool" where the user has no access to its pool (D66). Where a save finds the
+/// rule gone, <see cref="OnChangedMeanwhile"/> lets whoever shows the rules read them again. Whoever shows it
+/// takes it away when <see cref="OnClosed"/> is raised; the change reaches the pages as
+/// <see cref="DataChange.Plan"/>.
 /// </summary>
 public partial class RuleDialog(AllotmentRuleService ruleService, PlotService plotService, Today today) : CancellableComponent
 {
@@ -38,6 +40,13 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
     /// </summary>
     [Parameter]
     public RuleSummary? Rule { get; set; }
+
+    /// <summary>
+    /// Raised when a save found the rule, its pool or its plot gone since the dialog was opened: the list
+    /// behind is read again, so that it shows what is there once the dialog is closed.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnChangedMeanwhile { get; set; }
 
     [Parameter]
     public EventCallback OnClosed { get; set; }
@@ -118,7 +127,7 @@ public partial class RuleDialog(AllotmentRuleService ruleService, PlotService pl
 
         // A change the user made takes no token: it is stored whatever page is shown by then. What was refused
         // is said, such as a second rule for a plot's needs, and the dialog stays with what was typed.
-        if (await _save.SendAsync(() => Rule is { } rule ? ruleService.UpdateAsync(rule.Id, input) : ruleService.CreateAsync(Pool.Id, input)))
+        if (await _save.SendAsync(() => Rule is { } rule ? ruleService.UpdateAsync(rule.Id, input) : ruleService.CreateAsync(Pool.Id, input), () => OnChangedMeanwhile.InvokeAsync()))
         {
             await CloseAsync();
         }

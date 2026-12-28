@@ -78,5 +78,5 @@
 
 @if (_changing is { } changing)
 {
-    <LineChangeDialog Line="changing" OnClosed="() => _changing = null" />
+    <LineChangeDialog Line="changing" OnChangedMeanwhile="LoadAsync" OnClosed="() => _changing = null" />
 }

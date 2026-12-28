@@ -61,10 +61,10 @@
 
 @if (_isAdding)
 {
-    <RuleDialog Pool="Pool" OnClosed="() => _isAdding = false" />
+    <RuleDialog Pool="Pool" OnChangedMeanwhile="LoadAsync" OnClosed="() => _isAdding = false" />
 }
 
 @if (_editing is { } editing)
 {
-    <RuleDialog Pool="Pool" Rule="editing" OnClosed="() => _editing = null" />
+    <RuleDialog Pool="Pool" Rule="editing" OnChangedMeanwhile="LoadAsync" OnClosed="() => _editing = null" />
 }

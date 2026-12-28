@@ -43,11 +43,17 @@ public partial class PoolLines(PlannedLineService lineService, ChangeNotifier ch
 
     private List<LineSummary> OwnLines(PlannedLineKind kind) => _lines?.FindAll(line => line.IsOf(Pool.Id) && line.Kind == kind) ?? [];
 
-    // A change the user made takes no token: it is stored whatever page is shown by then.
+    // A change the user made takes no token: it is stored whatever page is shown by then. A line that was
+    // gone already, by a change this window did not hear of, brings no notice: the lines are read again.
     private async Task DeleteAsync(LineSummary line)
     {
-        await lineService.DeleteAsync(line.Id);
+        var result = await lineService.DeleteAsync(line.Id);
         _deletingId = null;
+
+        if (ChangeText.IsBehind(result))
+        {
+            await LoadAsync();
+        }
     }
 
     // A line changed, or a plot or a pool that one names: the event comes from that code, so go back
@@ -56,7 +62,7 @@ public partial class PoolLines(PlannedLineService lineService, ChangeNotifier ch
     {
         if (!notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

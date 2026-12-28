@@ -67,7 +67,7 @@ public partial class Overview(ProjectionQueries projectionQueries, UserSettingsS
     {
         if (!notice.IsAny(DataChange.Pools, DataChange.Plots, DataChange.Plan, DataChange.Rates, DataChange.SummaryCurrency)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

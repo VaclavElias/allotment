@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-28, version 0.0.45.0.
+The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-28, version 0.0.45.1.
 
 Allotment is hosted since 2026-12-27, on an Azure web app with your records. You sign in with Google, keep pools with their plots, plan incomes and commitments, allot the income to the plots by rules, and see the months ahead of a pool, of a plot and of all pools together in a currency you pick. You read your banks' statement files into accounts, explain the records by hand, by a rule or from an offer, and set the plan beside what really happened. `sql/` has the scripts `001` to `005`, and you ran all of them on the hosted database.
 
@@ -12,7 +12,14 @@ Allotment is hosted since 2026-12-27, on an Azure web app with your records. You
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- Nothing at the moment.
+- ⏸ **A batch of small mends from the known gaps waits on your review**, version 0.0.45.1, with no script.
+    - **An error after a notice is shown**: what an event from outside the renderer asks of a component, a notice of a change, a navigation, a refusal, goes through `CancellableComponent.InvokeFromOutside` in the eighteen components that started it as `_ = InvokeAsync(...)`. Nobody waited for that work, so its error was lost and the page stayed as it was; now it reaches the strip at the foot of the page, as the error of a click does. `OtherWindows` is a `CancellableComponent` for it.
+    - **A row that was gone already**: a delete whose answer says gone brings no notice, so whoever asked reads again: the lines, the allotments, the record rules, the accounts, the records, the plots, the sidebar's pools, and the pages of a pool and of a plot, which then leave as after a delete of their own. `RuleDialog` and `LineChangeDialog` ask their list to read again, as the other dialogs do.
+    - **The Months tab's sums** are `PoolMonthsTotals` in Core, with tests: the column of totals, the rows of what other pools were given and the first short month. The component keeps how a cell is written.
+    - **Small ones**: the box of a planning rate starts with "0.9" and not "0.90000000" (`CurrencyRate.InUseTrimmed`); **Plan this** is disabled for a read-only user, in a record's menu and in the list of what repeats; a return address after sign-in is judged by the framework's own rule, `RedirectHttpResult.IsLocalUrl`, as in Mortar.
+    - **Read first**: `CancellableComponent`, then `PoolMonthsTotals` with `PoolMonths`.
+    - **Validated**: the build has no warnings and 871 tests pass, 16 more than before; NDepend's check is clean but for ND1407. In a browser, on a build of my own with made-up rows in a throwaway database, which is dropped again: a plot that is added shows, here and in a second window; with a table renamed away so that only the tab bar's count after the notice fails, the plot is stored and the strip says that something went wrong, and the app's log shows that the error came through `CancellableComponent`; a plot, a record and a pool in the sidebar that were deleted behind the app's back leave their lists when the app is asked to delete them, and the page of a pool that was gone leaves for the overview; an allotment's dialog says that the rule is no longer there and the list behind has lost it; the Months tab's totals of two pools, in the pool's currency and in another, add up by hand; the rate box opens with "0.83718" and, after a planning rate of 0.9 is set, with "0.9".
+    - **Not checked**: **Plan this** as a read-only user, since the demo has no records; `LineChangeDialog` with a line that is gone, and a delete of a line, an allotment, a record rule and an account that were gone, which are written as the ones that were tried; an error after a navigation; the dark mode, a narrow screen, the hosted app.
 
 ## 1. Roadmap
 

@@ -70,7 +70,7 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
     {
         if (!notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools, DataChange.Records) || !notice.MayConcern(Pool.Id)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

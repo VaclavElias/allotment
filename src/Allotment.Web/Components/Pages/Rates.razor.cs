@@ -35,11 +35,11 @@ public partial class Rates(RateService rateService, ChangeNotifier changes) : Ca
         ? $"1 EUR = {Number(reference)} {rate.Currency}, the reference rate of {ScheduleText.Date(date)}"
         : "No reference rate has been fetched yet, so a total needs a planning rate.";
 
-    // The box starts with the rate in use, which is what most changes start from.
+    // The box starts with the rate in use, which is what most changes start from, as it would be typed.
     private void Edit(CurrencyRate rate)
     {
         _editing = rate.Currency;
-        _typed = rate.InUse;
+        _typed = rate.InUseTrimmed;
     }
 
     private async Task SaveAsync(CurrencyRate rate)
@@ -58,7 +58,7 @@ public partial class Rates(RateService rateService, ChangeNotifier changes) : Ca
     {
         if (!notice.IsAny(DataChange.Rates, DataChange.Plan, DataChange.Pools)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

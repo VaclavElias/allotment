@@ -207,12 +207,10 @@ Changes and windows:
 - A notice that names no pool, a rename, a colour or a deletion, reads every open page of the user again, once (step 9).
 - The settings other than the summary currency tell nobody, so a second window keeps its colour, its rows and its season until it is loaded again. Low (step 9).
 - A box is not focused in a window that is not in front, a browser's matter (step 9).
-- A load that a notice starts is waited for by nobody (`_ = InvokeAsync(...)`, in about twenty components), so an error in it, other than that of a query cancelled, does not reach the strip at the foot of the page. One helper that hands it to `DispatchExceptionAsync` would mend them all. Medium (step 11).
 - What a page names can run ahead of what it shows, for as long as one query takes: the heading of a compared table or of the real flow, the currency of the Flow tab and the line above the list of records say the new period, currency or search while the rows are the old ones. Low (step 11).
-- An answer that says a row is gone or was changed meanwhile is not followed everywhere: `RuleDialog` and `LineChangeDialog` do not ask their page to read again, and a delete from a row drops the answer, so the row stays until the next notice. Low (step 11).
+- Where a delete finds its row gone already, whoever asked reads again and nobody else is told, since no notice comes: the sidebar keeps a pool that its page found gone until the next notice of the pools. Low.
 - `StartAgainDialog` can stay on its loading line where the pool is gone and the answer comes before the dialog's script is loaded: `ModalDialog` drops a close asked before it opened. Low (step 11).
 - A commitment whose shares are all in plots the user may not change cannot be saved from `LineDialog`, though its name, amount and days are the user's (D66): it asks for a part, and so does `PlannedLineInput`. It cannot happen before sharing (step 11).
-- **Plan this**, in a record's menu and in the list of what repeats, is not disabled for a read-only user, as every other way to add is. There is no such user before the demo's household (step 11).
 - A `<DemoRefusal />` inside a dialog is never seen: an answer that says read only closes the dialog (step 11).
 
 The code and the tests:
@@ -222,7 +220,7 @@ The code and the tests:
 - The tests read `pool.Id` off what a create answered, through an extension of their own in `TestChanges`. Low (step 9).
 - The older tests add a member with code of their own, where `DatabaseFixture.AddMemberAsync` is there for it (step 1).
 - No test makes the scripts `001` to `004` fail half way; `UpgradeTests` start at `005` (step 6).
-- Sums and sentences that are still worked out in a component, with no test: the Months tab's totals and its first short month (`PoolMonths`), the total, the difference and the text of what the accounts hold (`StartAgainDialog`), the amounts by currency and the order of the lines in `ExplainDialog`, what a compared cell marks (`ComparedCell`), and a sentence here and there that a text class of Core would say. D60 puts them in Core (step 11).
+- Sums and sentences that are still worked out in a component, with no test: the total, the difference and the text of what the accounts hold (`StartAgainDialog`), the amounts by currency and the order of the lines in `ExplainDialog`, what a compared cell marks (`ComparedCell`), and a sentence here and there that a text class of Core would say. D60 puts them in Core (step 11).
 - The same code in several components: the stepping through periods and the filter of notices in the two compared tables and the two flows, `ConvertedText` twice, "the pool's own plots first" in three dialogs, `Number(...)` in four drawings. Low (step 11).
 - In the services: `PlotService` writes out the membership that `Access.WithMembershipOf` reads; the rule of the summary currency is twice in `ProjectionQueries`, and a line's `Schedule` is made in four places; `RecordRules.Has` and `Check` need no database and are in the services. Low (step 11).
 - Members that only the tests call: `Schedule.Once`, `Monthly` and `Yearly`, `Csv.Write`, `ChangeNotice.Kinds` (step 11).
@@ -234,7 +232,7 @@ The look:
 
 - A plot that holds nothing has an empty first line in its cells of the months.
 - In the box of a planning rate Escape did not close the box in a session's browser; **Cancel** does. Not looked into.
-- The box of a planning rate starts with the column's eight decimals, "0.90000000", where the row beside it trims them, and a rate has six decimals on the rates page and five in `RateText` (step 11).
+- A rate has six decimals on the rates page and five in `RateText` (step 11).
 - `EmptyState`, `GuideSection`, and the account and theme pages differ from Mortar's by a few lines.
 - At a window 720 pixels high the sign-in page gets a scrollbar; a linked figure of an overview card has no name for a screen reader and no clear mark of the keyboard's focus (the first review of the round's plan, by another model).
 - On a wide screen an overview card with a second currency starts its lower figures and its small chart lower than its neighbours' (the second such review).

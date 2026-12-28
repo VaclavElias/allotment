@@ -64,8 +64,17 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
 
     private Task SetColourAsync(Colour? colour) => _plot is { } plot ? plotService.SetColourAsync(plot.Id, colour) : Task.CompletedTask;
 
-    // The plot is gone after this, and the page leaves for its pool.
-    private Task DeleteAsync() => _plot is { } plot ? plotService.DeleteAsync(plot.Id) : Task.CompletedTask;
+    // The plot is gone after this, and the page leaves for its pool. Where it was gone already, by a change
+    // this window did not hear of, no notice comes, and the page reads again to find that out.
+    private async Task DeleteAsync()
+    {
+        if (_plot is not { } plot) return;
+
+        if (ChangeText.IsBehind(await plotService.DeleteAsync(plot.Id)))
+        {
+            await LoadAsync();
+        }
+    }
 
     private async Task SetOpeningAsync((Month Month, decimal Amount) opening)
     {
@@ -92,7 +101,7 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
     {
         if (!notice.IsAny(DataChange.Pools, DataChange.Plots, DataChange.Plan, DataChange.Rates)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

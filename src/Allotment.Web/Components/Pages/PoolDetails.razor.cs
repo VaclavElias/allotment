@@ -164,8 +164,17 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
 
     private Task SetColourAsync(Colour? colour) => _pool is { } pool ? poolService.SetColourAsync(pool.Id, colour) : Task.CompletedTask;
 
-    // The pool is gone after this, and the page leaves for the overview.
-    private Task DeleteAsync() => _pool is { } pool ? poolService.DeleteAsync(pool.Id) : Task.CompletedTask;
+    // The pool is gone after this, and the page leaves for the overview. Where it was gone already, by a
+    // change this window did not hear of, no notice comes, and the page reads again to find that out.
+    private async Task DeleteAsync()
+    {
+        if (_pool is not { } pool) return;
+
+        if (ChangeText.IsBehind(await poolService.DeleteAsync(pool.Id)))
+        {
+            await FollowAsync(withMonths: true);
+        }
+    }
 
     private async Task SetOpeningAsync((Month Month, decimal Amount) opening)
     {
@@ -221,11 +230,11 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
     {
         if (notice.IsAny(DataChange.Pools, DataChange.Plots, DataChange.Plan, DataChange.Rates, DataChange.SummaryCurrency))
         {
-            _ = InvokeAsync(() => FollowAsync(withMonths: true));
+            InvokeFromOutside(() => FollowAsync(withMonths: true));
         }
         else if (notice.Is(DataChange.Records) && notice.MayConcern(PoolId))
         {
-            _ = InvokeAsync(() => FollowAsync(withMonths: false));
+            InvokeFromOutside(() => FollowAsync(withMonths: false));
         }
     }
 

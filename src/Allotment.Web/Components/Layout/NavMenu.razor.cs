@@ -83,15 +83,21 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
         CloseRow();
     }
 
-    // A page that shows the deleted pool leaves by itself when it hears of the change.
+    // A page that shows the deleted pool leaves by itself when it hears of the change. A pool that was gone
+    // already, by a change this window did not hear of, brings no notice: the rows are read again.
     private async Task DeleteAsync(PoolSummary pool)
     {
-        await poolService.DeleteAsync(pool.Id);
+        var result = await poolService.DeleteAsync(pool.Id);
         CloseRow();
+
+        if (ChangeText.IsBehind(result))
+        {
+            await LoadAsync();
+        }
     }
 
     // The links follow the page: the event comes from the navigation, so go back through the renderer.
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs location) => _ = InvokeAsync(async () =>
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs location) => InvokeFromOutside(async () =>
     {
         await FollowAsync();
         StateHasChanged();
@@ -131,7 +137,7 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
     {
         if (!notice.Is(DataChange.Pools)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

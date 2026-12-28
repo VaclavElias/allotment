@@ -27,7 +27,7 @@
                         <Note>@NoteOf(repeat)</Note>
                         <Trailing>@(new Money(repeat.Kind == PlannedLineKind.Income ? repeat.Amount : -repeat.Amount, repeat.Currency))</Trailing>
                         <Actions>
-                            <button type="button" class="btn-outline theme-primary btn-sm flex-shrink-0" @onclick="() => PlanAsync(repeat)">Plan this</button>
+                            <button type="button" class="btn-outline theme-primary btn-sm flex-shrink-0" disabled="@IsReadOnly" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" @onclick="() => PlanAsync(repeat)">Plan this</button>
                         </Actions>
                     </ListRow>
                 }
@@ -58,6 +58,10 @@
 
     [Parameter]
     public EventCallback OnClosed { get; set; }
+
+    // A planned line is something new, which a read-only user cannot make: the button is disabled for one.
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
 
     private static string NoteOf(Repeat repeat)
     {

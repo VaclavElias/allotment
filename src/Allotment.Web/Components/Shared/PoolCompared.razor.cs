@@ -181,7 +181,7 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
 
         if (!isOfThePlan && !(notice.Is(DataChange.Records) && notice.MayConcern(Pool.Id))) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

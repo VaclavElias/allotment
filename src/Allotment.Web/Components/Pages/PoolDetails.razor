@@ -62,7 +62,7 @@ else if (_pool is not null)
                     }
                 </section>
 
-                <PoolPlots Pool="_pool" @key="@($"plots-{_pool.Id}")" />
+                <PoolPlots Pool="_pool" OnChangedMeanwhile="() => FollowAsync(withMonths: true)" @key="@($"plots-{_pool.Id}")" />
             </div>
         }
         else if (ShownTab == PoolTab.Lines)

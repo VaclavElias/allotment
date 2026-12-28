@@ -153,7 +153,7 @@ public partial class PoolRealFlow(RecordedQueries recordedQueries, ChangeNotifie
 
         if (!isOfThePlan && !(notice.Is(DataChange.Records) && notice.MayConcern(Pool.Id))) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

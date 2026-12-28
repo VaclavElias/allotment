@@ -84,7 +84,7 @@ public partial class PlotCompared(ComparisonQueries comparisonQueries, ChangeNot
 
         if (!isOfThePlan && !(notice.Is(DataChange.Records) && notice.MayConcern(Plot.PoolId))) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

@@ -34,7 +34,8 @@ public partial class PoolBankAccounts(BankAccountService accountService) : Cance
     public EventCallback<DateOnly> OnImported { get; set; }
 
     /// <summary>
-    /// Says that an account was changed by someone else while its dialog was open, so it is loaded again.
+    /// Says that an account was changed by someone else while its dialog was open, or was gone already when
+    /// it was to be deleted, so the accounts are loaded again.
     /// </summary>
     [Parameter]
     public EventCallback OnChangedMeanwhile { get; set; }
@@ -48,10 +49,16 @@ public partial class PoolBankAccounts(BankAccountService accountService) : Cance
         return account.NumberEnd is { } numberEnd ? $"Ends in {numberEnd} · {records}" : records;
     }
 
-    // A change the user made takes no token: it is stored whatever page is shown by then.
+    // A change the user made takes no token: it is stored whatever page is shown by then. An account that was
+    // gone already, by a change this window did not hear of, brings no notice: whoever read the accounts is asked.
     private async Task DeleteAsync(int accountId)
     {
-        await accountService.DeleteAsync(accountId);
+        var result = await accountService.DeleteAsync(accountId);
         _deletingId = null;
+
+        if (ChangeText.IsBehind(result))
+        {
+            await OnChangedMeanwhile.InvokeAsync();
+        }
     }
 }

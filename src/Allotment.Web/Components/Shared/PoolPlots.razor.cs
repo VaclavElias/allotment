@@ -22,6 +22,13 @@ public partial class PoolPlots(PlotService plotService, ChangeNotifier changes) 
     [Parameter, EditorRequired]
     public required PoolSummary Pool { get; set; }
 
+    /// <summary>
+    /// Says that a plot was gone already when it was to be deleted, by a change this window did not hear of:
+    /// the page, which read the pool with its plots, reads it again.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnChangedMeanwhile { get; set; }
+
     // By name, as a list that is looked through is: the Months tab keeps the order the plots were added in.
     private IEnumerable<PlotSummary> Plots => Pool.Plots.OrderBy(plot => plot.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(plot => plot.Id);
 
@@ -106,8 +113,13 @@ public partial class PoolPlots(PlotService plotService, ChangeNotifier changes) 
 
     private async Task DeleteAsync(int plotId)
     {
-        await plotService.DeleteAsync(plotId);
+        var result = await plotService.DeleteAsync(plotId);
         _deletingId = null;
+
+        if (ChangeText.IsBehind(result))
+        {
+            await OnChangedMeanwhile.InvokeAsync();
+        }
     }
 
     // A line, a rule or a record that may be of this pool changed, or a plot: the event comes from that
@@ -116,7 +128,7 @@ public partial class PoolPlots(PlotService plotService, ChangeNotifier changes) 
     {
         if (!notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Records) || !notice.MayConcern(Pool.Id)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await CountAsync();
             StateHasChanged();

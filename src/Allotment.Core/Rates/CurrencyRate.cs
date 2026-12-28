@@ -14,4 +14,10 @@ public sealed record CurrencyRate(string Currency, decimal? Rate, DateOnly? Date
     /// The rate the user's sums use: the planning rate where one is set, and else the reference rate.
     /// </summary>
     public decimal? InUse => PlanningRate ?? Rate;
+
+    /// <summary>
+    /// The rate in use as a box starts with it: every decimal it has, and none of the noughts its column ends
+    /// it with, "0.9" and not "0.90000000". A decimal divided by one keeps its value and drops them.
+    /// </summary>
+    public decimal? InUseTrimmed => InUse is { } rate ? rate / 1.0000000000000000000000000000m : null;
 }

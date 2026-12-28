@@ -95,10 +95,17 @@ public partial class PoolRecordRules(RecordRuleService ruleService, ChangeNotifi
         if (_error is null) StopEditing();
     }
 
+    // A rule that was gone already, by a change this window did not hear of, brings no notice: the rules are
+    // read again.
     private async Task DeleteAsync(int ruleId)
     {
-        await ruleService.DeleteAsync(ruleId);
+        var result = await ruleService.DeleteAsync(ruleId);
         _deletingId = null;
+
+        if (ChangeText.IsBehind(result))
+        {
+            await LoadAsync();
+        }
     }
 
     // A record or a rule changed, or a planned line or a plot that a rule names, of this pool or of one that
@@ -107,7 +114,7 @@ public partial class PoolRecordRules(RecordRuleService ruleService, ChangeNotifi
     {
         if (!notice.IsAny(DataChange.Records, DataChange.Plan, DataChange.Plots) || !notice.MayConcern(_loadedPoolId)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

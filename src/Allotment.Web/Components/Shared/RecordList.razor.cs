@@ -66,7 +66,8 @@ public partial class RecordList(RecordService recordService) : CancellableCompon
     public EventCallback<RecordSummary> OnPlan { get; set; }
 
     /// <summary>
-    /// Says that a record was changed by someone else while its dialog was open, so the list is loaded again.
+    /// Says that a record was changed by someone else while its dialog was open, or was gone already when it
+    /// was to be deleted, so the list is loaded again.
     /// </summary>
     [Parameter]
     public EventCallback OnChangedMeanwhile { get; set; }
@@ -165,10 +166,16 @@ public partial class RecordList(RecordService recordService) : CancellableCompon
         }
     }
 
-    // A record that is gone already is what was asked for, and says nothing.
+    // A record that is gone already is what was asked for, and says nothing. It brings no notice either, so
+    // whoever read the records is asked to read them again.
     private async Task DeleteAsync(int recordId)
     {
-        await recordService.DeleteAsync(recordId);
+        var result = await recordService.DeleteAsync(recordId);
         _deletingId = null;
+
+        if (ChangeText.IsBehind(result))
+        {
+            await OnChangedMeanwhile.InvokeAsync();
+        }
     }
 }

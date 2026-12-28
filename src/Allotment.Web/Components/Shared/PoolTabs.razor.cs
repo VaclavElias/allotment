@@ -106,7 +106,7 @@ public partial class PoolTabs(RecordQueries recordQueries, RecordRuleService rul
     {
         if (!notice.IsAny(DataChange.Records, DataChange.Pools, DataChange.Plots, DataChange.Plan) || !notice.MayConcern(_countedPoolId)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await CountAsync();
             StateHasChanged();

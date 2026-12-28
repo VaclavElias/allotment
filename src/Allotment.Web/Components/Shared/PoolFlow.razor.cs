@@ -168,7 +168,7 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
     {
         if (!notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools, DataChange.Rates)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
 

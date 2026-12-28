@@ -63,7 +63,7 @@
 
         @if (Record.CanBePlanned)
         {
-            <button type="button" class="menu-item" @onclick="OnPlan"><Icon Name="IconName.Repeat" /> Plan this</button>
+            <button type="button" class="menu-item" disabled="@IsReadOnly" title="@(IsReadOnly ? ReadOnlyUser.CannotAdd : null)" @onclick="OnPlan"><Icon Name="IconName.Repeat" /> Plan this</button>
         }
 
         <button type="button" class="menu-item" @onclick="OnEdit"><Icon Name="IconName.Pencil" /> @(Record.IsFromStatement ? "Note" : "Edit")</button>
@@ -116,6 +116,10 @@
 
     [Parameter]
     public EventCallback OnDelete { get; set; }
+
+    // "Plan this" makes a planned line, which a read-only user cannot: it is disabled for one, as every way to add is.
+    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
+    private bool IsReadOnly { get; set; }
 
     // A long note is cut where the row ends: the whole of it is in the row's title and in its dialog.
     private string Rest => string.Join(" · ", new[] { ShowAccount ? Record.BankAccountName : null, Record.Note }.Where(part => part is not null));

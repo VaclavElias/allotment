@@ -1,5 +1,6 @@
 @* Another amount for a planned line from a date on: what was planned before that date stays as it was.
-   The dialog is ModalDialog, the browser's own modal one, so Escape closes it. *@
+   The dialog is ModalDialog, the browser's own modal one, so Escape closes it. Where the save finds the line
+   gone or changed meanwhile, OnChangedMeanwhile lets whoever shows the lines read them again. *@
 @inherits CancellableComponent
 @inject PlannedLineService LineService
 @inject Today Today
@@ -53,6 +54,9 @@
     public required LineSummary Line { get; set; }
 
     [Parameter]
+    public EventCallback OnChangedMeanwhile { get; set; }
+
+    [Parameter]
     public EventCallback OnClosed { get; set; }
 
     protected override void OnInitialized() => _from = Today.Date;
@@ -64,7 +68,7 @@
 
         // A change the user made takes no token: it is stored whatever page is shown by then. What was refused
         // is said, such as a date after the line's last, and the dialog stays with what was typed.
-        if (await _save.SendAsync(() => LineService.ChangeFromAsync(Line.Id, _from, amount)))
+        if (await _save.SendAsync(() => LineService.ChangeFromAsync(Line.Id, _from, amount), () => OnChangedMeanwhile.InvokeAsync()))
         {
             await CloseAsync();
         }

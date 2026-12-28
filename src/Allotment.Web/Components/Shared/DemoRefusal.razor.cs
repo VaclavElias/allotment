@@ -25,7 +25,7 @@ public partial class DemoRefusal(CurrentUser currentUser) : CancellableComponent
         base.Dispose(isDisposing);
     }
 
-    private void OnChangeRefused() => _ = InvokeAsync(ShowRefusalAsync);
+    private void OnChangeRefused() => InvokeFromOutside(ShowRefusalAsync);
 
     // A second refusal while the message shows keeps it for its own few seconds: only the latest one takes it away.
     private async Task ShowRefusalAsync()

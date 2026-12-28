@@ -68,11 +68,17 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
         return MovedAmounts.Of(rule, rule.TakesFrom(Pool.Id) ? MonthInHand.Sums.Allotments : MonthInHand.Sums.Plots.SelectMany(plot => plot.Allotments));
     }
 
-    // A change the user made takes no token: it is stored whatever page is shown by then.
+    // A change the user made takes no token: it is stored whatever page is shown by then. A rule that was
+    // gone already, by a change this window did not hear of, brings no notice: the rules are read again.
     private async Task DeleteAsync(RuleSummary rule)
     {
-        await ruleService.DeleteAsync(rule.Id);
+        var result = await ruleService.DeleteAsync(rule.Id);
         _deletingId = null;
+
+        if (ChangeText.IsBehind(result))
+        {
+            await LoadAsync();
+        }
     }
 
     // A rule changed, or a plot or a pool that one names: the event comes from that code, so go back
@@ -81,7 +87,7 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
     {
         if (!notice.IsAny(DataChange.Plan, DataChange.Plots, DataChange.Pools)) return;
 
-        _ = InvokeAsync(async () =>
+        InvokeFromOutside(async () =>
         {
             await LoadAsync();
             StateHasChanged();

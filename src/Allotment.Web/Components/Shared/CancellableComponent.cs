@@ -3,7 +3,8 @@ namespace Allotment.Web.Components.Shared;
 /// <summary>
 /// A component whose loading stops when it is taken off the page: pass <see cref="DisposalToken"/> to every call
 /// that loads something, and to none that changes something, since a change the user made is stored whatever page
-/// is shown by then (D58). It is for cancellation only; a component that listens to a service overrides
+/// is shown by then (D58). It is for cancellation and for the error of work nobody waits for
+/// (<see cref="InvokeFromOutside"/>), and for nothing else; a component that listens to a service overrides
 /// <see cref="Dispose(bool)"/> to stop listening and calls the base, and one that is
 /// <c>IAsyncDisposable</c> too calls <see cref="Dispose()"/> first in its <c>DisposeAsync</c>: Blazor calls
 /// only that one on such a component, and the token would otherwise never be cancelled. The <c>.razor</c>
@@ -28,6 +29,14 @@ public abstract class CancellableComponent : ComponentBase, IHandleEvent, IDispo
     protected CancellationToken DisposalToken { get; }
 
     public override Task SetParametersAsync(ParameterView parameters) => DropErrorOfCancelledQueryAsync(base.SetParametersAsync(parameters));
+
+    /// <summary>
+    /// Does on the renderer what an event from outside it asks of the component: a notice of a change, a
+    /// navigation, a refusal. Nobody waits for that work, so an error in it is handed to the renderer here,
+    /// which shows it as it shows the error of a click. Never start such work as <c>_ = InvokeAsync(...)</c>:
+    /// its error would pass unnoticed, and the page would stay as it was with nothing said.
+    /// </summary>
+    protected void InvokeFromOutside(Func<Task> work) => _ = InvokeAsync(() => ShowErrorOfAsync(work));
 
     // As ComponentBase handles an event, which cannot be called from here: it draws the component at once,
     // and again when the handler took its time.
@@ -55,6 +64,19 @@ public abstract class CancellableComponent : ComponentBase, IHandleEvent, IDispo
         _disposal.Cancel();
         _disposal.Dispose();
         _isDisposed = true;
+    }
+
+    // What was cancelled is no error, as Blazor has it, and a component that is gone has nowhere to show one.
+    private async Task ShowErrorOfAsync(Func<Task> work)
+    {
+        try
+        {
+            await DropErrorOfCancelledQueryAsync(work());
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException && !DisposalToken.IsCancellationRequested)
+        {
+            await DispatchExceptionAsync(exception);
+        }
     }
 
     private async Task DropErrorOfCancelledQueryAsync(Task work)
