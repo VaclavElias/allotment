@@ -9,8 +9,11 @@
 }
 
 /* "Explain" stands in a line of small text: Bootstrap's smallest button is taller than that line, so the
-   button's own height and padding are set here and the row stays as high as the others. */
+   button's own height and padding are set here and the row stays as high as the others. It keeps a little
+   room under it whatever the Rows setting says, which brings the rows close enough for it to touch the line
+   below. */
 .record-explain {
+    margin-bottom: 0.1875rem;
     --bs-btn-min-height: 1.375rem;
     --bs-btn-padding-y: 0;
     --bs-btn-line-height: 1.375rem;

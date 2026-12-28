@@ -115,16 +115,17 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
 
         var lines = await lineService.GetPoolLinesAsync(Pool.Id, DisposalToken);
         var kind = IsIn ? PlannedLineKind.Income : PlannedLineKind.Commitment;
-        var paid = Math.Abs(First.Amount);
 
+        // By their names, as the plots are: a line is looked for by what it is called.
         _lines = [.. lines
             .Where(line => line.IsOf(Pool.Id) && line.Kind == kind && (IsIn || IsOut))
-            .OrderBy(line => line.Amount.Currency == Currency ? Math.Abs(line.Amount.Amount - paid) : decimal.MaxValue)
-            .ThenBy(line => line.Name)];
+            .OrderBy(line => line.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(line => line.Id)];
 
-        // The pool's own plots first, then those of the user's other pools.
+        // The pool's own plots first, then those of the user's other pools, each pool's by their names.
         var plots = await plotService.GetEditablePlotsAsync(DisposalToken);
-        _plots = [.. plots.Where(plot => plot.PoolId == Pool.Id), .. plots.Where(plot => plot.PoolId != Pool.Id)];
+        var named = plots.OrderBy(plot => plot.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(plot => plot.Id).ToList();
+        _plots = [.. named.Where(plot => plot.PoolId == Pool.Id), .. named.Where(plot => plot.PoolId != Pool.Id)];
 
         StartFrom();
     }

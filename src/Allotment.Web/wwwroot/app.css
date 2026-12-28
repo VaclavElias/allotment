@@ -176,6 +176,48 @@ h1:focus {
     box-shadow: inset 1px 0 0 var(--bs-border-color), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-accent-bg));
 }
 
+/* The words that name what a chart draws, in its caption and at the head of the table's column with the same
+   numbers, have the colour of the chart's line, so the eye ties the two: the colour of the theme they stand
+   in or are given. Bootstrap's text colours are those of the roles, and a chart takes a user's colour. */
+.chart-name {
+    color: var(--bs-theme-bg);
+}
+
+/* A row of a list lights up under the pointer, and while the keyboard is on something in it, in the colour
+   Bootstrap gives a list's row that leads somewhere, as in Mortar: in a long list it says which row an amount
+   at the far end belongs to. */
+.item-row:is(:hover, :has(:focus-visible)) {
+    background-color: var(--bs-list-group-action-hover-bg);
+}
+
+/* A table of months is no taller than the window leaves it under the shell's bar and above its footer, and
+   scrolls in its own frame past that, with its header kept at the top: the frame already scrolls sideways
+   (table-responsive), and a header can stay in place only in what scrolls, so the page cannot be the one. The
+   header's line is a shadow, since a cell that stays in place leaves its border behind, and the corners stand
+   above the cells that stay at the sides. Bootstrap has neither a header that stays nor a height counted from
+   the window. The table's last border reaches a hair below it, which the frame's padding takes in, so a
+   table that fits has no scrollbar. */
+.table-frame {
+    max-height: calc(100dvh - var(--app-bar-height, 3.5rem) - var(--app-footer-height, 1.5rem) - 2rem);
+    padding-bottom: 1px;
+    overflow-y: auto;
+}
+
+.table-frame thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: inset 0 -1px 0 var(--bs-border-color), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-accent-bg));
+}
+
+.table-frame thead th:is(:first-child, :last-child) {
+    z-index: 3;
+}
+
+.table-frame :is(tbody, tfoot) .position-sticky {
+    z-index: 1;
+}
+
 /* The line above a table's totals (table-group-divider, on its tfoot) is twice a border's width, in the quiet
    colour of a note: Bootstrap draws it in the colour of the text, which is heavier than a table of figures
    needs, and it has no utility for a component's variable. */

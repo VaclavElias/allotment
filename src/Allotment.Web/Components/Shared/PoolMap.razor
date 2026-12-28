@@ -2,7 +2,7 @@
 
 @* How a pool's plan is connected, as a drawing: what comes in, the pool, the plots its allotments give to and
    the commitments that go out of them, each a box, joined by lines. A box says under its name what it is and
-   how many records and rules it has, its name leads to where the thing is kept, and pressing it lights up
+   how many records and rules it has, its name leads to where the thing is kept, a plot's records to their list, and pressing it lights up
    everything it is connected to. The lines are a drawing stretched to the width, and the boxes are text laid
    over it, as the Flow tab's names are. *@
 <section>
@@ -39,7 +39,7 @@
                 {
                     <div class="pool-map-box border rounded-3 bg-body @BoxState(box)" style="@Across(box.Column); top: @(Number(TopOf(box)))px" @key="box.Key">
                         @* The button lies under the text, so the whole box is pressed, and the name above it stays a link. *@
-                        <button type="button" class="pool-map-pick" aria-pressed="@(_picked?.Key == box.Key ? "true" : "false")" aria-label="What @box.Name is connected to" title="@($"{box.Name}: {box.Note}")" @onclick="() => Pick(box.Key)"></button>
+                        <button type="button" class="pool-map-pick" aria-pressed="@(_picked?.Key == box.Key ? "true" : "false")" aria-label="What @box.Name is connected to" title="@($"{box.Name}: {box.Text}")" @onclick="() => Pick(box.Key)"></button>
 
                         <div class="pool-map-text d-flex align-items-center gap-3 h-100 px-4">
                             @if (IconOf(box) is { } icon)
@@ -49,7 +49,28 @@
 
                             <div class="min-w-0 flex-fill">
                                 <div class="text-truncate"><a class="quiet-link fg-reset" href="@Links.Of(box.LeadsTo)">@box.Name</a></div>
-                                <div class="text-truncate fs-xs fg-2">@box.Note</div>
+                                <div class="text-truncate fs-xs fg-2">
+                                    @box.Note
+
+                                    @if (box.Records is { } records)
+                                    {
+                                        <span class="mx-1" aria-hidden="true">&middot;</span>
+
+                                        @if (Links.Of(box.RecordsLeadTo) is { } listed)
+                                        {
+                                            <a class="quiet-link fg-reset" href="@listed" title="The records of @box.Name">@records</a>
+                                        }
+                                        else
+                                        {
+                                            @records
+                                        }
+                                    }
+
+                                    @if (box.RecordRules is { } rules)
+                                    {
+                                        <span class="mx-1" aria-hidden="true">&middot;</span> @rules
+                                    }
+                                </div>
                             </div>
                         </div>
                     </div>

@@ -7,7 +7,7 @@
 @if (Months.Count > 0 && Months.Count == Values.Count)
 {
     <figure class="balance-chart mb-0 @(IsFlat ? "is-flat" : null) @(Colour?.ThemeClass() ?? "theme-primary")">
-        <figcaption class="fs-sm fg-2 mb-5">@Summary</figcaption>
+        <figcaption class="fs-sm fg-2 mb-5"><strong class="chart-name">@Label</strong> @Summary</figcaption>
 
         <div class="balance-chart-frame" aria-hidden="true">
             <div class="balance-chart-scale">
@@ -127,8 +127,8 @@
         get
         {
             var summary = Values.Count == 1
-                ? $"{Label} at the end of {Months[0].Name}: {new Money(Values[0], Currency)}."
-                : $"{Label} at the end of each month: from {new Money(Values[0], Currency)} in {Months[0].Name} to {new Money(Values[^1], Currency)} in {Months[^1].Name}.";
+                ? $"at the end of {Months[0].Name}: {new Money(Values[0], Currency)}."
+                : $"at the end of each month: from {new Money(Values[0], Currency)} in {Months[0].Name} to {new Money(Values[^1], Currency)} in {Months[^1].Name}.";
 
             var below = Values.Count(value => value < 0);
 

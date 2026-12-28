@@ -81,10 +81,17 @@ public class PlanMapTests
         boxes["pool-1"].Should().Be(new MapBox("pool-1", "Everyday", "3 allotments", MapColumn.Pool, 0.5d, Colour.Leaf, Destination.ToPool(1, PoolTab.Allotments)));
         boxes["pool-2"].Should().Be(new MapBox("pool-2", "Together", "Gives to one plot here", MapColumn.Pool, 1.5d, Colour.Pond, Destination.ToPool(2, PoolTab.Map)));
         boxes["line-10"].Should().Be(new MapBox("line-10", "Salary", "2,400.00 GBP", MapColumn.Income, 0d, LeadsTo: Destination.ToPool(1, PoolTab.Lines)));
-        boxes["plot-20"].Should().Be(new MapBox("plot-20", "Food", "300.00 GBP a month \u00B7 40 records \u00B7 2 rules", MapColumn.Plot, 3d, Colour.Rose, Destination.ToPlot(Food)));
+        boxes["plot-20"].Should().Be(new MapBox("plot-20", "Food", "300.00 GBP a month", MapColumn.Plot, 3d, Colour.Rose, Destination.ToPlot(Food))
+        {
+            Records = "40 records",
+            RecordsLeadTo = Destination.To(new PoolAddress(1, PoolTab.Records) { PlotId = Food }),
+            RecordRules = "2 rules"
+        });
+        boxes["plot-20"].Text.Should().Be("300.00 GBP a month \u00B7 40 records \u00B7 2 rules");
+        boxes["plot-20"].RecordsLeadTo?.Pool?.ToString().Should().Be("pools/1?tab=records&plot=20");
         boxes["plot-21"].Note.Should().Be("What it needs");
         boxes["plot-22"].Note.Should().Be("2 allotments", "its own pool's and another pool's");
-        boxes["line-30"].Should().Be(new MapBox("line-30", "Rent", "900.00 GBP \u00B7 12 records \u00B7 one rule", MapColumn.Commitment, 0d, LeadsTo: Destination.ToPool(1, PoolTab.Lines)));
+        boxes["line-30"].Should().Be(new MapBox("line-30", "Rent", "900.00 GBP", MapColumn.Commitment, 0d, LeadsTo: Destination.ToPool(1, PoolTab.Lines)) { Records = "12 records", RecordRules = "one rule" }, "a line's records have no list of their own");
         boxes["line-33"].Note.Should().Be("25.00 GBP, out of no plot");
     }
 

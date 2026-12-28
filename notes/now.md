@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-28, version 0.0.45.1.
+The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-28, version 0.0.46.0.
 
 Allotment is hosted since 2026-12-27, on an Azure web app with your records. You sign in with Google, keep pools with their plots, plan incomes and commitments, allot the income to the plots by rules, and see the months ahead of a pool, of a plot and of all pools together in a currency you pick. You read your banks' statement files into accounts, explain the records by hand, by a rule or from an offer, and set the plan beside what really happened. `sql/` has the scripts `001` to `005`, and you ran all of them on the hosted database.
 
@@ -12,14 +12,23 @@ Allotment is hosted since 2026-12-27, on an Azure web app with your records. You
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **A batch of small mends from the known gaps waits on your review**, version 0.0.45.1, with no script.
-    - **An error after a notice is shown**: what an event from outside the renderer asks of a component, a notice of a change, a navigation, a refusal, goes through `CancellableComponent.InvokeFromOutside` in the eighteen components that started it as `_ = InvokeAsync(...)`. Nobody waited for that work, so its error was lost and the page stayed as it was; now it reaches the strip at the foot of the page, as the error of a click does. `OtherWindows` is a `CancellableComponent` for it.
-    - **A row that was gone already**: a delete whose answer says gone brings no notice, so whoever asked reads again: the lines, the allotments, the record rules, the accounts, the records, the plots, the sidebar's pools, and the pages of a pool and of a plot, which then leave as after a delete of their own. `RuleDialog` and `LineChangeDialog` ask their list to read again, as the other dialogs do.
-    - **The Months tab's sums** are `PoolMonthsTotals` in Core, with tests: the column of totals, the rows of what other pools were given and the first short month. The component keeps how a cell is written.
-    - **Small ones**: the box of a planning rate starts with "0.9" and not "0.90000000" (`CurrencyRate.InUseTrimmed`); **Plan this** is disabled for a read-only user, in a record's menu and in the list of what repeats; a return address after sign-in is judged by the framework's own rule, `RedirectHttpResult.IsLocalUrl`, as in Mortar.
-    - **Read first**: `CancellableComponent`, then `PoolMonthsTotals` with `PoolMonths`.
-    - **Validated**: the build has no warnings and 871 tests pass, 16 more than before; NDepend's check is clean but for ND1407. In a browser, on a build of my own with made-up rows in a throwaway database, which is dropped again: a plot that is added shows, here and in a second window; with a table renamed away so that only the tab bar's count after the notice fails, the plot is stored and the strip says that something went wrong, and the app's log shows that the error came through `CancellableComponent`; a plot, a record and a pool in the sidebar that were deleted behind the app's back leave their lists when the app is asked to delete them, and the page of a pool that was gone leaves for the overview; an allotment's dialog says that the rule is no longer there and the list behind has lost it; the Months tab's totals of two pools, in the pool's currency and in another, add up by hand; the rate box opens with "0.83718" and, after a planning rate of 0.9 is set, with "0.9".
-    - **Not checked**: **Plan this** as a read-only user, since the demo has no records; `LineChangeDialog` with a line that is gone, and a delete of a line, an allotment, a record rule and an account that were gone, which are written as the ones that were tried; an error after a navigation; the dark mode, a narrow screen, the hosted app.
+- ⏸ **Your list of 2026-12-28, the part that needed no decision, waits on your review**, version 0.0.46.0, with no script.
+    - **A table's header stays in view**: the tables of months (the Months tab's two, a plot's, the overview's) scroll in a frame of their own once they are taller than the window, under their header (`table-frame`, in `wwwroot/app.css`). A header can stay only in what scrolls, and these tables already scroll sideways in their frame, so the page cannot be the one; the sideways scrollbar is within reach at the frame's foot for it. Say if the frame within the page is not what you want.
+    - **The explain dialog** lists the plots and the planned lines by their names; the lines were nearest in amount first.
+    - **A rule's words** are changed in a box of three lines (`NameBox` with `Rows`): Enter starts a line, saved as a space, and Ctrl+Enter saves.
+    - **Take back** is in the colour of a delete, and its question says that the statement's records are deleted and that it cannot be undone. The question was there before.
+    - **Rows**: a row of any list lights up under the pointer, as in Mortar (`item-row`), and **Explain** keeps room under it whatever the Rows setting.
+    - **The overview's months ahead**: the name of what a chart draws is bold and in the chart's colour, in every chart's caption, and so are the two in the explanation and the heads of their columns in the table (`chart-name`).
+    - **The map**: a plot's count of records leads to those records on the Records tab (`MapBox.RecordsLeadTo`). A line's count is still text: the Records tab cannot be asked for one line yet.
+    - **Validated**: the build has no warnings and 871 tests pass. In a browser, on a build of my own with made-up rows in a throwaway database, which is dropped again: the Months table's header stays while its rows scroll; the dialog's plots and lines are in the order of their names; the rule's box has three lines; a row lights up; Explain has room under it with the tightest rows; the overview's names have their charts' colours; the map's counts lead to `tab=records&plot=`.
+    - **Not checked**: the take back question, since the made-up rows have no statement; the header of the other three tables; the dark mode; a narrow screen; NDepend; the last change, the space beside the map's dots, was built and not looked at.
+- ⏸ **To decide, from the same list**; each has my suggestion in the handoff of 2026-12-28:
+    - The Months tab's total column: a line of what the plots hold together, beside what is not allotted, and a row of transfers that opens.
+    - The real Flow: transfers drawn apart from what came in and went out, and counted in neither.
+    - The map: a box marked where something is wrong, and nothing where all is well.
+    - The plan beside the records: this year's total and the month that is not over are not marked short, so **Left** is not red while **Went out** is.
+    - The records of one planned line, as a list the map and the lines can lead to.
+    - The guide in parts that a page or a dialog can show.
 
 ## 1. Roadmap
 

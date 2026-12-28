@@ -92,7 +92,7 @@
             {
                 <section>
                     <SectionHeader Title="The months ahead">
-                        <Explanation>All pools together, in @_overview.Currency: what no plot has been given, and what the plots hold.</Explanation>
+                        <Explanation>All pools together, in @_overview.Currency: what is <strong class="chart-name theme-primary">not allotted</strong> to any plot, and what is <strong class="chart-name theme-park">in the plots</strong>. Each has its chart, and its column of the table under them, in its colour.</Explanation>
                     </SectionHeader>
 
                     <div class="grid mb-7">
@@ -105,8 +105,8 @@
                         </div>
                     </div>
 
-                    @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
-                    <div class="table-responsive overflow-y-hidden">
+                    @* A table taller than the window scrolls in its own frame, under its header (table-frame, in wwwroot/app.css). *@
+                    <div class="table-responsive table-frame">
                         <table class="table table-sm table-hover align-middle text-nowrap font-tabular-nums mb-0">
                             <caption class="visually-hidden">All pools together month by month, in @_overview.Currency</caption>
 
@@ -116,7 +116,7 @@
 
                                     @foreach (var figure in OverviewFigure.All)
                                     {
-                                        <th scope="col" class="text-end fs-sm fw-semibold @Narrow(figure)" @key="figure.Title">@figure.Title</th>
+                                        <th scope="col" class="text-end fs-sm fw-semibold @Narrow(figure) @(figure.ChartTheme is { } theme ? $"chart-name {theme}" : null)" @key="figure.Title">@figure.Title</th>
                                     }
                                 </tr>
                             </thead>

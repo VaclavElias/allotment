@@ -157,11 +157,15 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
                 var gives = Gives(_rules.Where(rule => rule.Plot?.Id == plot.Id).ToList());
                 var middle = _row + ((Math.Max(paid.Count, 1) - 1) / 2d);
 
-                Place(new MapBox(PlotKey(plot.Id), plot.NameIn(_pool.Id), Note(gives, _records.OfPlot(plot.Id), _records.RulesOfPlot(plot.Id)), MapColumn.Plot, middle, plot.Colour, Destination.ToPlot(plot.Id)));
+                // A plot's records are listed on its own pool's Records tab, which is asked for the plot by its id.
+                var listed = Destination.To(new PoolAddress(plot.PoolId, PoolTab.Records) { PlotId = plot.Id });
+                var box = new MapBox(PlotKey(plot.Id), plot.NameIn(_pool.Id), gives, MapColumn.Plot, middle, plot.Colour, Destination.ToPlot(plot.Id));
+
+                Place(WithUses(box, _records.OfPlot(plot.Id), _records.RulesOfPlot(plot.Id), listed));
 
                 foreach (var line in paid)
                 {
-                    PlaceCommitment(line, LineNote(line));
+                    PlaceCommitment(line, line.Amount.ToString());
                 }
 
                 _row += paid.Count == 0 ? 1 : 0;
@@ -186,7 +190,7 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
             {
                 var where = line.HasPartElsewhere ? "out of a plot of another pool" : "out of no plot";
 
-                PlaceCommitment(line, Note($"{line.Amount}, {where}", _records.OfLine(line.Id), _records.RulesOfLine(line.Id)));
+                PlaceCommitment(line, $"{line.Amount}, {where}");
             }
         }
 
@@ -211,7 +215,7 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
             {
                 var line = incomes[index];
 
-                Place(new MapBox(LineKey(line.Id), line.Name, LineNote(line), MapColumn.Income, index, LeadsTo: Destination.ToPool(_pool.Id, PoolTab.Lines)));
+                Place(WithUsesOf(line, new MapBox(LineKey(line.Id), line.Name, line.Amount.ToString(), MapColumn.Income, index, LeadsTo: Destination.ToPool(_pool.Id, PoolTab.Lines))));
                 _links.Add(new MapLink(LineKey(line.Id), PoolKey(_pool.Id), _pool.Colour));
             }
 
@@ -247,14 +251,15 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
 
         private void Place(MapBox box) => _boxes[box.Key] = box;
 
-        // A commitment's box, on the next row of its column.
-        private void PlaceCommitment(LineSummary line, string note)
+        // A commitment's box, on the next row of its column, saying what it is.
+        private void PlaceCommitment(LineSummary line, string what)
         {
-            Place(new MapBox(LineKey(line.Id), LineName(line), note, MapColumn.Commitment, _row, LeadsTo: LineLeadsTo(line)));
+            Place(WithUsesOf(line, new MapBox(LineKey(line.Id), LineName(line), what, MapColumn.Commitment, _row, LeadsTo: LineLeadsTo(line))));
             _row++;
         }
 
-        private string LineNote(LineSummary line) => Note(line.Amount.ToString(), _records.OfLine(line.Id), _records.RulesOfLine(line.Id));
+        // A line's records have no list of their own: the Records tab is not asked for a line.
+        private MapBox WithUsesOf(LineSummary line, MapBox box) => WithUses(box, _records.OfLine(line.Id), _records.RulesOfLine(line.Id));
 
         // A line of another pool has its pool's name before its own.
         private string LineName(LineSummary line) => line.IsOf(_pool.Id) ? line.Name : $"{line.Pool?.Name ?? "Another pool"}: {line.Name}";
@@ -269,22 +274,13 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
             _ => Plural.Of(given.Count, "allotment", "allotments")
         };
 
-        // What stands under a name: what the thing is, then its records and its record rules where it has any.
-        private static string Note(string what, int records, int recordRules)
+        // What stands under a box's name after what the thing is: its records, with where they are listed,
+        // and its record rules, where it has any.
+        private static MapBox WithUses(MapBox box, int records, int recordRules, Destination? listed = null) => box with
         {
-            List<string> parts = [what];
-
-            if (records > 0)
-            {
-                parts.Add(Plural.Of(records, "record", "records"));
-            }
-
-            if (recordRules > 0)
-            {
-                parts.Add(Plural.Of(recordRules, "rule", "rules"));
-            }
-
-            return string.Join(" \u00B7 ", parts);
-        }
+            Records = records > 0 ? Plural.Of(records, "record", "records") : null,
+            RecordsLeadTo = records > 0 ? listed : null,
+            RecordRules = recordRules > 0 ? Plural.Of(recordRules, "rule", "rules") : null
+        };
     }
 }

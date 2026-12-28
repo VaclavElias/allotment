@@ -64,8 +64,8 @@
                 </button>
             </div>
 
-            @* The table's last border reaches a hair below it, which would bring a second scrollbar. *@
-            <div class="table-responsive overflow-y-hidden">
+            @* A table taller than the window scrolls in its own frame, under its header (table-frame, in wwwroot/app.css). *@
+            <div class="table-responsive table-frame">
                 <table class="pool-months table table-sm table-hover align-middle text-nowrap font-tabular-nums mb-0">
                     <caption class="visually-hidden">What each plot holds at the end of each month, in @Projection.Currency</caption>
 

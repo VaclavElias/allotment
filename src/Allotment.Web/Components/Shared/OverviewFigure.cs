@@ -5,13 +5,20 @@ namespace Allotment.Web.Components.Shared;
 /// pool's page that it comes from, and whether it can fall below nothing, which is then shown as a shortfall.
 /// The cards and the table of the months ahead take theirs from here, so both name and order them alike.
 /// </summary>
-public sealed record OverviewFigure(string Title, Func<OverviewSums, decimal> Of, PoolTab Tab, string LeadsTo, bool IsWide = false, bool CanBeShort = false)
+/// <param name="Title">What the sum is called.</param>
+/// <param name="Of">How it is read from a month's sums.</param>
+/// <param name="Tab">The tab of a pool's page it comes from.</param>
+/// <param name="LeadsTo">What that tab is called in a link's title.</param>
+/// <param name="IsWide">True for one a narrow table leaves out.</param>
+/// <param name="CanBeShort">True for one that can fall below nothing.</param>
+/// <param name="ChartTheme">The theme of the chart that draws it over the months ahead; null for one that has no chart.</param>
+public sealed record OverviewFigure(string Title, Func<OverviewSums, decimal> Of, PoolTab Tab, string LeadsTo, bool IsWide = false, bool CanBeShort = false, string? ChartTheme = null)
 {
     private static readonly OverviewFigure _comesIn = new("Comes in", sums => sums.Income, PoolTab.Lines, "its incomes, on the Lines tab");
     private static readonly OverviewFigure _allotted = new("Allotted", sums => sums.Allotted, PoolTab.Allotments, "its allotments", IsWide: true);
     private static readonly OverviewFigure _goesOut = new("Goes out", sums => sums.Spent, PoolTab.Lines, "its commitments, on the Lines tab", IsWide: true);
-    private static readonly OverviewFigure _notAllotted = new("Not allotted", sums => sums.Remainder, PoolTab.Months, "its months", CanBeShort: true);
-    private static readonly OverviewFigure _inPlots = new("In plots", sums => sums.InPlots, PoolTab.Plots, "its plots", CanBeShort: true);
+    private static readonly OverviewFigure _notAllotted = new("Not allotted", sums => sums.Remainder, PoolTab.Months, "its months", CanBeShort: true, ChartTheme: "theme-primary");
+    private static readonly OverviewFigure _inPlots = new("In plots", sums => sums.InPlots, PoolTab.Plots, "its plots", CanBeShort: true, ChartTheme: "theme-park");
 
     /// <summary>
     /// What moved in the month: what came in, what the allotments took of it and what went out of the plots.

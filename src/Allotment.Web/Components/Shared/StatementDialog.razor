@@ -77,7 +77,7 @@
                         if (_takingBackId == import.Id)
                         {
                             <div class="list-group-item py-3" @key="@($"take-back-{import.Id}")">
-                                <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" ConfirmText="Take back" OnConfirm="() => TakeBackAsync(import.Id)" OnCancel="() => _takingBackId = null">Take this statement back, with @Plural.Of(import.Records, "record", "records")? What was said of them goes with them.</ConfirmDelete>
+                                <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" ConfirmText="Take back" OnConfirm="() => TakeBackAsync(import.Id)" OnCancel="() => _takingBackId = null">Take this statement back? This deletes what it brought, @Plural.Of(import.Records, "record", "records"), with what was said of them, and cannot be undone.</ConfirmDelete>
                             </div>
                         }
                         else
@@ -85,7 +85,7 @@
                             <ListRow NoteClass="text-truncate" @key="@($"import-{import.Id}")">
                                 <ChildContent>@DaysText(import)</ChildContent>
                                 <Note>@import.Reader · @Plural.Of(import.Records, "record", "records") · read on @ReadOnText(import)</Note>
-                                <Actions><button type="button" class="btn-text theme-secondary btn-xs flex-shrink-0" @onclick="() => _takingBackId = import.Id">Take back</button></Actions>
+                                <Actions><button type="button" class="btn-text theme-danger btn-xs flex-shrink-0" title="Deletes the records this statement brought" @onclick="() => _takingBackId = import.Id">Take back</button></Actions>
                             </ListRow>
                         }
                     }

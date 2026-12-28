@@ -1,8 +1,18 @@
 @* A one-line box that asks for a name. It takes the focus when it appears; Enter saves and Escape cancels.
+   Given rows it is a box of several lines, for a text that is longer than a name: Enter then starts a line,
+   which is saved as a space, and Ctrl+Enter saves.
    As an add box it stays for the next name: its form has data-add-box, so boxes.js empties it in the browser
    as the form is sent, and the input event sent from there says here that it is empty. *@
-<form class="d-flex align-items-center gap-2 @Class" title="@(IsDisabled ? DisabledTitle : null)" data-add-box="@IsAddBox" @onsubmit="SaveAsync">
-    <input type="text" class="form-control form-control-sm" placeholder="@Label" aria-label="@Label" maxlength="@MaxLength" disabled="@IsDisabled" @ref="_input" @bind="_name" @bind:event="oninput" @onkeydown="CancelOnEscapeAsync" />
+<form class="d-flex @(Rows > 1 ? "align-items-start" : "align-items-center") gap-2 @Class" title="@(IsDisabled ? DisabledTitle : null)" data-add-box="@IsAddBox" @onsubmit="SaveAsync">
+    @if (Rows > 1)
+    {
+        <textarea class="form-control form-control-sm" rows="@Rows" placeholder="@Label" aria-label="@Label" maxlength="@MaxLength" disabled="@IsDisabled" @ref="_input" @bind="_name" @bind:event="oninput" @onkeydown="OnKeyAsync"></textarea>
+    }
+    else
+    {
+        <input type="text" class="form-control form-control-sm" placeholder="@Label" aria-label="@Label" maxlength="@MaxLength" disabled="@IsDisabled" @ref="_input" @bind="_name" @bind:event="oninput" @onkeydown="OnKeyAsync" />
+    }
+
     <button type="submit" class="btn-solid theme-primary btn-sm" disabled="@(IsDisabled || string.IsNullOrWhiteSpace(_name))">@SaveText</button>
     <button type="button" class="btn-solid theme-secondary btn-icon btn-sm" aria-label="Cancel" title="Cancel" @onclick="OnCancel">
         <Icon Name="IconName.Close" />
@@ -24,6 +34,12 @@
 
     [Parameter, EditorRequired]
     public int MaxLength { get; set; }
+
+    /// <summary>
+    /// More than one makes the box that many lines high, for a text longer than a name.
+    /// </summary>
+    [Parameter]
+    public int Rows { get; set; } = 1;
 
     [Parameter]
     public string SaveText { get; set; } = "Save";
@@ -77,8 +93,16 @@
         await OnSave.InvokeAsync(_name);
     }
 
-    private async Task CancelOnEscapeAsync(KeyboardEventArgs args)
+    // In one line Enter sends the form by itself; in several it starts a line, and Ctrl+Enter saves.
+    private async Task OnKeyAsync(KeyboardEventArgs args)
     {
-        if (args.Key == "Escape") await OnCancel.InvokeAsync();
+        if (args.Key == "Escape")
+        {
+            await OnCancel.InvokeAsync();
+        }
+        else if (Rows > 1 && args is { Key: "Enter", CtrlKey: true } or { Key: "Enter", MetaKey: true })
+        {
+            await SaveAsync();
+        }
     }
 }
