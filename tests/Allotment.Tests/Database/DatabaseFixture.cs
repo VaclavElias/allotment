@@ -202,7 +202,9 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return (T?)await command.ExecuteScalarAsync();
     }
 
-    // A script's name begins with its number: 001-initial.sql is version 1.
+    // Only the files of sql/ itself are scripts, and each begins with its number: 001-initial.sql is version 1.
+    // A file with no number there fails every test of the database. What the maintainer runs beside a script,
+    // and what changes nothing, is in sql/checks, which is not read here.
     private static IEnumerable<(int Version, string File)> Scripts() =>
         Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "sql"), "*.sql")
             .Select(file => (Version: int.Parse(Path.GetFileName(file)[..3], CultureInfo.InvariantCulture), File: file))

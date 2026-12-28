@@ -9,7 +9,8 @@ public class UserService(IDbContextFactory<AllotmentDbContext> contextFactory, T
 {
     /// <summary>
     /// Returns the user for the sign-in, looked up by provider and provider key only. A first sign-in creates
-    /// the user and the login in one transaction; a later one refreshes the profile.
+    /// the user and the login in one transaction; a later one refreshes the profile. The email address finds
+    /// nobody: not every provider verifies it, so two sign-ins are never joined by it.
     /// </summary>
     public async Task<User> SignInAsync(ExternalLogin login, CancellationToken token = default)
     {

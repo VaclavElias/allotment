@@ -28,7 +28,7 @@ public static class Currencies
     /// <summary>
     /// The sentence that refuses a currency Allotment does not offer, or null for one it does.
     /// </summary>
-    public static string? Refusal(string? code) => IsKnown(code) ? null : $"'{code}' is not a currency Allotment offers. Use one of Currencies.Codes.";
+    public static string? Refusal(string? code) => IsKnown(code) ? null : $"'{code}' is not a currency Allotment offers. Pick one of those it does.";
 
     /// <summary>
     /// How many decimals an amount in the currency has: 2 for most, 0 for the yen.

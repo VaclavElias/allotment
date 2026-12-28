@@ -160,6 +160,7 @@ public class ProjectionQueries(IDbContextFactory<AllotmentDbContext> contextFact
     {
         CheckLength(months);
 
+        // Every pool the user sees, with the pools those are tied to.
         var plan = await LoadAsync(pools => pools, token);
         var pools = plan.Seen;
         var settings = await settingsService.GetAsync(token);
@@ -169,6 +170,7 @@ public class ProjectionQueries(IDbContextFactory<AllotmentDbContext> contextFact
         try
         {
             var projected = Projection.Run(plan.From(from ?? today.Month, months));
+            // Each month of all the pools together, in the summary currency. A pool has no part in a month its plan has not started by.
             var ofAll = new List<Monthly<OverviewSums>>(projected.Count);
 
             foreach (var month in projected)
@@ -185,6 +187,7 @@ public class ProjectionQueries(IDbContextFactory<AllotmentDbContext> contextFact
                 ofAll.Add(new Monthly<OverviewSums>(month.Month, sums));
             }
 
+            // Each pool's own sums of the first month, in its own currency and in the summary currency.
             var first = projected.Count > 0 ? projected[0] : null;
 
             return new OverviewProjection(currency, [.. pools.Select(pool =>
@@ -200,6 +203,7 @@ public class ProjectionQueries(IDbContextFactory<AllotmentDbContext> contextFact
         }
         catch (MissingRateException missing)
         {
+            // A currency has no rate: the pools come without sums, and the answer names the currency.
             return new OverviewProjection(currency, [.. pools.Select(pool => new OverviewPool(pool, null, null))], [], plan.Rates, missing.Currency);
         }
     }

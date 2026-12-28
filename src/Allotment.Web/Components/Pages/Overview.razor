@@ -97,11 +97,11 @@
 
                     <div class="grid mb-7">
                         <div class="g-col-12 lg:g-col-6">
-                            <BalanceChart Label="Not allotted in all pools" Months="[.. _overview.Months.Select(month => month.Month)]" Values="[.. _overview.Months.Select(month => month.Sums.Remainder)]" Currency="@_overview.Currency" />
+                            <BalanceChart Label="Not allotted in all pools" Months="_overview.Months.Select(month => month.Month).ToList()" Values="_overview.Months.Select(month => month.Sums.Remainder).ToList()" Currency="@_overview.Currency" />
                         </div>
 
                         <div class="g-col-12 lg:g-col-6">
-                            <BalanceChart Label="In the plots of all pools" Months="[.. _overview.Months.Select(month => month.Month)]" Values="[.. _overview.Months.Select(month => month.Sums.InPlots)]" Currency="@_overview.Currency" Colour="Colour.Park" />
+                            <BalanceChart Label="In the plots of all pools" Months="_overview.Months.Select(month => month.Month).ToList()" Values="_overview.Months.Select(month => month.Sums.InPlots).ToList()" Currency="@_overview.Currency" Colour="Colour.Park" />
                         </div>
                     </div>
 

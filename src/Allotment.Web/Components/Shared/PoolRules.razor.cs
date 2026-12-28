@@ -14,9 +14,6 @@ public partial class PoolRules(AllotmentRuleService ruleService, ChangeNotifier 
     private RuleSummary? _editing;
     private int? _deletingId;
 
-    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
-    private bool IsReadOnly { get; set; }
-
     [Parameter, EditorRequired]
     public required PoolSummary Pool { get; set; }
 

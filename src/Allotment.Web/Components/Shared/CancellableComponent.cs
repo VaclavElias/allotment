@@ -4,8 +4,10 @@ namespace Allotment.Web.Components.Shared;
 /// A component whose loading stops when it is taken off the page: pass <see cref="DisposalToken"/> to every call
 /// that loads something, and to none that changes something, since a change the user made is stored whatever page
 /// is shown by then (D58). It is for cancellation only; a component that listens to a service overrides
-/// <see cref="Dispose(bool)"/> to stop listening and calls the base. The <c>.razor</c> file needs
-/// <c>@inherits CancellableComponent</c>, or its two halves disagree about the base class.
+/// <see cref="Dispose(bool)"/> to stop listening and calls the base, and one that is
+/// <c>IAsyncDisposable</c> too calls <see cref="Dispose()"/> first in its <c>DisposeAsync</c>: Blazor calls
+/// only that one on such a component, and the token would otherwise never be cancelled. The <c>.razor</c>
+/// file needs <c>@inherits CancellableComponent</c>, or its two halves disagree about the base class.
 /// </summary>
 /// <remarks>
 /// Blazor ignores a cancelled task, but SQL Server's client can report a query cancelled while it runs as an error

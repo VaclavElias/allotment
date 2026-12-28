@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components.Routing;
 namespace Allotment.Web.Components.Layout;
 
 /// <summary>
-/// The sidebar: the overview, then the pools the user sees, with a button that asks for a new one and a menu
+/// The sidebar: the overview, the rates and the guide, then the pools the user sees, with a button that asks for a new one and a menu
 /// on every row. It loads the pools again whenever <see cref="ChangeNotifier"/> says they changed. From a
 /// pool's page, the link of another pool leads to the tab that is shown. On a plot's page the plot's pool is
 /// marked, and the link of another pool leads to its plots.
@@ -58,8 +58,7 @@ public partial class NavMenu(PoolService poolService, PlotService plotService, C
     internal static string SharedNote(PoolSummary pool) => $"Shared with you to {(pool.CanEdit ? "edit" : "look at")}";
 
     // Where a pool's link leads: to its page, from another pool's page to the tab shown there, and from the
-    // page of another pool's plot to its plots. The link of the pool on the page leads to its first tab, as it
-    // always did.
+    // page of another pool's plot to its plots. The link of the pool on the page leads to its first tab.
     private string HrefOf(PoolSummary pool)
     {
         if (_plotPoolId is { } plotPoolId && plotPoolId != pool.Id) return PoolAddress.Of(pool.Id, PoolTab.Plots);

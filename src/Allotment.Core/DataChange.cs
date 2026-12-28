@@ -6,12 +6,12 @@ namespace Allotment.Core;
 public enum DataChange
 {
     /// <summary>
-    /// A pool was created, renamed, coloured, moved or deleted, or the user joined one or left it.
+    /// A pool was created, renamed, coloured or deleted, or where its plan starts was changed.
     /// </summary>
     Pools,
 
     /// <summary>
-    /// A plot was created, changed, moved or deleted.
+    /// A plot was created, changed or deleted.
     /// </summary>
     Plots,
 

@@ -2,7 +2,9 @@ namespace Allotment.Services;
 
 /// <summary>
 /// What the records of a pool's accounts say really came in and went out, added up month by month: the real
-/// side of the plan. The sums are <see cref="Recorded"/>'s; nothing of them is stored.
+/// side of the plan. The sums are <see cref="Recorded"/>'s; nothing of them is stored. An amount in another
+/// currency is converted at the rate in use today, whatever the day of its record: converting at the rate of
+/// a record's own day is decided and not built (D47).
 /// </summary>
 public class RecordedQueries(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, RateService rateService)
 {

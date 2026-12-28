@@ -30,11 +30,13 @@ public static class PlannedFlow
         var pool = projection.Pool;
         var parts = new List<FlowPart>();
 
+        // The incomes by name: one that was changed from a date is two lines of one name, and one part.
         foreach (var named in months.SelectMany(month => month.Sums.Incomes).GroupBy(fallen => lines.FirstOrDefault(line => line.Id == fallen.LineId)?.Name ?? "Income"))
         {
             parts.Add(new FlowPart($"line-{named.Key}", named.Key, named.Sum(fallen => fallen.Amount), FlowKind.Line, pool.Colour, Destination.ToPool(pool.Id, PoolTab.Lines)));
         }
 
+        // What other pools gave. Those the user has no access to come with no id, and are one part.
         foreach (var given in GivenByOthers(pool, months).GroupBy(allotment => allotment.FromPoolId))
         {
             var from = given.Key is { } fromId ? projection.OtherPools.FirstOrDefault(other => other.Id == fromId) : null;
@@ -51,11 +53,13 @@ public static class PlannedFlow
         var income = months.Sum(month => month.Sums.Income);
         var allotted = months.Sum(month => month.Sums.Allotted);
 
+        // The plan allots more than comes in: the rest is taken from what was not allotted before.
         if (allotted > income)
         {
             parts.Add(new FlowPart("remainder", "From what was not allotted", allotted - income, FlowKind.Plain));
         }
 
+        // A part of nothing has no band.
         parts.RemoveAll(part => part.Amount <= 0);
 
         return parts;
@@ -69,11 +73,13 @@ public static class PlannedFlow
         var pool = projection.Pool;
         var parts = new List<FlowPart>();
 
+        // The pool's own plots, each with what it was given, by this pool and by others.
         foreach (var plot in pool.Plots)
         {
             parts.Add(new FlowPart($"plot-{plot.Id}", plot.Name, months.Sum(month => month.Sums.Of(plot.Id)?.Received ?? 0), FlowKind.Plot, plot.Colour, Destination.ToPlot(plot.Id)));
         }
 
+        // The plots of other pools this one gives to. Those the user does not see come with no id, and are one part.
         foreach (var taken in months.SelectMany(month => month.Sums.Allotments).Where(allotment => allotment.ToPoolId != pool.Id).GroupBy(allotment => allotment.PlotId))
         {
             var rule = taken.Key is { } plotId ? rules.FirstOrDefault(rule => rule.Plot?.Id == plotId) : null;
@@ -87,11 +93,13 @@ public static class PlannedFlow
         var income = months.Sum(month => month.Sums.Income);
         var allotted = months.Sum(month => month.Sums.Allotted);
 
+        // What comes in beyond what the allotments take stays in the pool.
         if (income > allotted)
         {
             parts.Add(new FlowPart("remainder", "Not allotted", income - allotted, FlowKind.Plain));
         }
 
+        // A part of nothing has no band.
         parts.RemoveAll(part => part.Amount <= 0);
 
         return parts;

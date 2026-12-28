@@ -62,7 +62,7 @@
 
                 if (x is > 245 and < 755 && y > 6) continue;
 
-                <g transform="translate(@x @y) rotate(@(number * 31 % 127 - 60)) scale(.@(35 + number * 17 % 38))" class="@_trees[number % _trees.Length]">
+                <g transform="translate(@x @y) rotate(@((number * 31 % 127 - 60).ToString(System.Globalization.CultureInfo.InvariantCulture))) scale(.@(35 + number * 17 % 38))" class="@_trees[number % _trees.Length]">
                     <use href="#park-leaf" class="park-litter" />
                     <path class="park-grass" fill="var(--park-horizon)" opacity=".56" d="M-2 2L-7-5L-2-2L-1-10L1-3L6-5L2 2Z" />
                 </g>

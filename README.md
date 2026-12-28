@@ -33,7 +33,7 @@ Allotment adds up what you enter. It gives no financial or tax advice.
 - Blazor Web App with interactive server rendering, on .NET 11
 - Bootstrap 6
 - EF Core on SQL Server, with LocalDB in development
-- Sign-in with Google or Microsoft, on cookie authentication; so far only a development sign-in
+- Sign-in with Google, on cookie authentication, and a development sign-in for a local run; a sign-in with Microsoft is prepared and has no registration yet
 
 ## Run it
 

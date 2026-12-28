@@ -182,6 +182,9 @@ public static class AuthenticationExtensions
         if (url is not ['/', _, ..]) return OverviewPath;
         if (url.StartsWith("//", StringComparison.Ordinal) || url.StartsWith("/\\", StringComparison.Ordinal)) return OverviewPath;
 
+        // A browser drops a tab or a line break from an address, so one after the first stroke would hide a second.
+        if (url.Any(char.IsControl)) return OverviewPath;
+
         return url;
     }
 

@@ -48,7 +48,7 @@
             <div class="alert theme-danger mb-0" role="note">The plan allots more than comes in: at the end of @shortMonth.Month.Name the pool is @(new Money(-shortMonth.Sums.Remainder, Projection.Currency)) short.</div>
         }
 
-        <BalanceChart Label="Not allotted" Months="[.. Projection.Months.Select(month => month.Month)]" Values="[.. Projection.Months.Select(month => month.Sums.Remainder)]" Currency="@Projection.Currency" Colour="Pool.Colour" />
+        <BalanceChart Label="Not allotted" Months="Projection.Months.Select(month => month.Month).ToList()" Values="Projection.Months.Select(month => month.Sums.Remainder).ToList()" Currency="@Projection.Currency" Colour="Pool.Colour" />
 
         <div>
             @* Below md one month is shown, and these step through them. *@

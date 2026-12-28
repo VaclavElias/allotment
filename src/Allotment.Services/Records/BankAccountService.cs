@@ -82,7 +82,7 @@ public class BankAccountService(IDbContextFactory<AllotmentDbContext> contextFac
         }
     }
 
-/// <summary>
+    /// <summary>
     /// Creates an account, last in its pool, that holds what the user says, on the day the user says it for,
     /// and says its id. What cannot be an account is refused with the sentence of
     /// <see cref="BankAccountInput.Refusal"/>, and a pool that is gone or not the user's to change is

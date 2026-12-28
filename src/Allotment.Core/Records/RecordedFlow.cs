@@ -45,24 +45,29 @@ public static class RecordedFlow
         var comesIn = new List<FlowPart>();
         var goesTo = new List<FlowPart>();
 
+        // The left side. An income that was changed from a date is two lines of one name, and one part.
         foreach (var named in sums.Incomes.GroupBy(income => recorded.LineNames.GetValueOrDefault(income.Id) ?? "Income"))
         {
             comesIn.Add(new FlowPart($"line-{named.Key}", named.Key, named.Sum(income => income.Amount), FlowKind.Line, pool.Colour, lines));
         }
 
         comesIn.Add(new FlowPart("other-income", "Other income", sums.OtherIncome, FlowKind.Line, pool.Colour, records));
+        // A plot that got back more than went out of it is on the left, with its amount turned round.
         comesIn.AddRange(PlotParts(pool, recorded, sums.Plots.Where(plot => plot.Amount < 0).Select(plot => plot with { Amount = -plot.Amount }), "Back into "));
         comesIn.Add(new FlowPart("unexplained", "Not explained", sums.UnexplainedIn, FlowKind.Unexplained, LeadsTo: records));
         comesIn.Add(new FlowPart("transfers", "From other accounts", sums.Moved, FlowKind.Plain));
 
+        // The right side: the plots first, then what went out of no plot, what nobody explained and what transfers took.
         goesTo.AddRange(PlotParts(pool, recorded, sums.Plots.Where(plot => plot.Amount > 0), ""));
         goesTo.Add(new FlowPart("no-plot", "Commitments with no plot", sums.NoPlot, FlowKind.Line, pool.Colour, lines));
         goesTo.Add(new FlowPart("unexplained", "Not explained", sums.UnexplainedOut, FlowKind.Unexplained, LeadsTo: records));
         goesTo.Add(new FlowPart("transfers", "To other accounts", -sums.Moved, FlowKind.Plain));
 
+        // A part of nothing has no band.
         comesIn.RemoveAll(part => part.Amount <= 0);
         goesTo.RemoveAll(part => part.Amount <= 0);
 
+        // The sides differ by what the accounts hold more or less, which closes the smaller one.
         var kept = comesIn.Sum(part => part.Amount) - goesTo.Sum(part => part.Amount);
 
         if (kept > 0)

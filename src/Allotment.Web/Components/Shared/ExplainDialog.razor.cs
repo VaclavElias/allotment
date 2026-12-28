@@ -72,7 +72,10 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
             yield return RecordExplanation.Plots;
             yield return RecordExplanation.Transfer;
 
-            if (IsOut && Records.Any(record => record.Explanation != RecordExplanation.None)) yield return RecordExplanation.None;
+            if (IsOut && Records.Any(record => record.Explanation != RecordExplanation.None))
+            {
+                yield return RecordExplanation.None;
+            }
         }
     }
 
@@ -210,7 +213,7 @@ public partial class ExplainDialog(ExplainingService explainingService, PlannedL
         }
 
         // A change the user made takes no token: it is stored whatever page is shown by then.
-        Task<ChangeResult> StoreAsync() => explainingService.ExplainAsync([.. Records.Select(record => record.Id)], said);
+        Task<ChangeResult> StoreAsync() => explainingService.ExplainAsync(Records.Select(record => record.Id).ToList(), said);
 
         // What was changed by somebody this page did not hear of is read again behind the dialog. What was
         // refused, or left a record as it was, is said, and the dialog stays with what was chosen.

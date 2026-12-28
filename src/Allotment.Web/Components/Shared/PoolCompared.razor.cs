@@ -22,9 +22,9 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
 
     private readonly LatestRequest _loads = new();
     private PoolComparison? _comparison;
-    private bool _isPlaced;
-    private string? _loadedIn;
-    private Period? _placedBy;
+
+    // The currency and the year the page asked for last, so that the table is placed once for each.
+    private (string? Currency, Period? Period)? _placedBy;
     private int _year;
 
     [Parameter, EditorRequired]
@@ -99,19 +99,17 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
         : null;
 
     // What is said where an account keeps another currency than the table's: the rate, and that it is today's.
-    private string? ConvertedText => _comparison is { Recorded.ConvertedFrom.Count: > 0 } comparison
-        ? $" The records of an account in {string.Join(" or ", comparison.Recorded.ConvertedFrom)} are converted at the rate in use today, not at the rate of their day: {RateText.Of(comparison.Recorded.Rates, comparison.Recorded.ConvertedFrom, comparison.Currency)}."
+    private string? ConvertedText => _comparison is { Recorded.ConvertedCurrencies.Count: > 0 } comparison
+        ? $" The records of an account in {string.Join(" or ", comparison.Recorded.ConvertedCurrencies)} are converted at the rate in use today, not at the rate of their day: {RateText.Of(comparison.Recorded.Rates, comparison.Recorded.ConvertedCurrencies, comparison.Currency)}."
         : null;
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_isPlaced && _loadedIn == Currency && _placedBy == Period) return;
+        if (_placedBy == (Currency, Period)) return;
 
-        _isPlaced = true;
-        _loadedIn = Currency;
-        _placedBy = Period;
+        _placedBy = (Currency, Period);
         _year = Math.Min(Period?.Year ?? Now.Year, Now.Year);
 
         await LoadAsync();

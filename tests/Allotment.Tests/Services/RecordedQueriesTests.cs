@@ -29,7 +29,7 @@ public class RecordedQueriesTests(DatabaseFixture database) : IClassFixture<Data
         sums.Plots.Should().BeEquivalentTo([new ById<decimal>(home.FoodId, 20m), new ById<decimal>(home.BillsId, 32m), new ById<decimal>(home.TheirsId, 10m)]);
         sums.Should().BeEquivalentTo(new { UnexplainedOut = 6.50m, Unexplained = 1, Records = 4, TransferredOut = 0m });
         january.Should().BeEquivalentTo(new { Currency = "GBP", First = (Month?)new Month(2026, 12), Last = (Month?)new Month(2027, 2), MissingRate = (string?)null });
-        january.ConvertedFrom.Should().BeEmpty();
+        january.ConvertedCurrencies.Should().BeEmpty();
         january.LineNames.Should().Equal(new Dictionary<int, string> { [home.SalaryId] = "Salary" });
         january.Plots.Select(plot => (plot.Id, plot.Name, plot.PoolName)).Should().BeEquivalentTo([(home.FoodId, "Food", "Home"), (home.BillsId, "Bills", "Home")], "a plot of a pool the user does not see is added up and not named");
 
@@ -65,7 +65,7 @@ public class RecordedQueriesTests(DatabaseFixture database) : IClassFixture<Data
         var inFrancs = (await recordedQueries.GetPoolAsync(home.PoolId, new Month(2027, 3), new Month(2027, 3), "CHF", token))!;
 
         march.Months.Single().Sums.Plots.Should().Equal(new ById<decimal>(home.FoodId, 9m));
-        march.ConvertedFrom.Should().Equal("EUR");
+        march.ConvertedCurrencies.Should().Equal("EUR");
         march.Rates.PlannedCurrencies.Should().Contain("GBP");
         inFrancs.Should().BeEquivalentTo(new { Currency = "CHF", MissingRate = "CHF" });
         inFrancs.Months.Should().BeEmpty();

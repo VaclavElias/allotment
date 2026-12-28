@@ -1,7 +1,8 @@
 @* A line of amounts by month, a pool's remainder or a plot's balance. The line is inline SVG stretched to the
    width it is given, and the labels are text laid over it, so they keep their size on a narrow screen. The
    caption says in words what the line shows, and the numbers stand in a table beside every chart, so the
-   drawing itself is hidden from a screen reader. The pointer over a month shows its amount. *@
+   drawing itself is hidden from a screen reader. The pointer over a month shows its amount, through the
+   stylesheet alone and with no script. *@
 @using System.Globalization
 @if (Months.Count > 0 && Months.Count == Values.Count)
 {

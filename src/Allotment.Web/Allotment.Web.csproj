@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- SuppressMessage is compiled in only with this symbol; GlobalSuppression.cs needs it for NDepend to see it. -->
+    <DefineConstants>$(DefineConstants);CODE_ANALYSIS</DefineConstants>
     <UserSecretsId>844e458a-f838-4464-99e9-22d9d1b422df</UserSecretsId>
   </PropertyGroup>
 

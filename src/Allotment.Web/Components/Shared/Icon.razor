@@ -1,3 +1,6 @@
+@* One shape of the IconName enum, drawn as inline SVG on a grid of 16 in the colour of the text around it: an
+   outline, or filled where IsFilled says so. It is hidden from a screen reader, so whoever shows it says what
+   it means. A new shape is a value of the enum and a line here: no icon library is used. *@
 <svg class="flex-shrink-0" width="@Size" height="@Size" viewBox="0 0 16 16" fill="@(IsFilled ? "currentColor" : "none")" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">@((MarkupString)Shapes)</svg>
 
 @code {

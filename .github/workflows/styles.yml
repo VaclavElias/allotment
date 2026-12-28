@@ -1,0 +1,43 @@
+name: Check the compiled stylesheet
+# The stylesheet in wwwroot/css is committed, so the build and the deployment need no Node. This fails when it is
+# not what Styles/custom.scss gives, or when a value of the Colour enum has no colour there.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+    - main
+    paths:
+    - src/Allotment.Web/Styles/**
+    - src/Allotment.Web/wwwroot/css/**
+    - src/Allotment.Web/package.json
+    - src/Allotment.Web/package-lock.json
+    - src/Allotment.Domain/Colour.cs
+    - .github/workflows/styles.yml
+  pull_request:
+    paths:
+    - src/Allotment.Web/Styles/**
+    - src/Allotment.Web/wwwroot/css/**
+    - src/Allotment.Web/package.json
+    - src/Allotment.Web/package-lock.json
+    - src/Allotment.Domain/Colour.cs
+    - .github/workflows/styles.yml
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/Allotment.Web
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup Node
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: src/Allotment.Web/package-lock.json
+    - name: Install the style tools
+      run: npm ci
+    - name: Check the stylesheet
+      run: npm run css:check

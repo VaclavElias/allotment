@@ -166,8 +166,8 @@ public class PlanMapTests
         var holiday = Picked(map, "plot-22");
 
         holiday.Key.Should().Be("plot-22");
-        holiday.Before.Should().BeEquivalentTo("plot-22", "pool-1", "pool-2", "line-10", "line-11");
-        holiday.After.Should().BeEquivalentTo("plot-22", "line-32");
+        holiday.BoxesBefore.Should().BeEquivalentTo("plot-22", "pool-1", "pool-2", "line-10", "line-11");
+        holiday.BoxesAfter.Should().BeEquivalentTo("plot-22", "line-32");
         holiday.Holds("line-32").Should().BeTrue();
         holiday.Holds("plot-21").Should().BeFalse("the insurance's other plot is neither before the holidays nor after them");
         holiday.Holds(new MapLink("pool-2", "plot-22", null)).Should().BeTrue();
@@ -177,8 +177,8 @@ public class PlanMapTests
 
         var salary = Picked(map, "line-10");
 
-        salary.Before.Should().BeEquivalentTo("line-10");
-        salary.After.Should().BeEquivalentTo("line-10", "pool-1", "plot-20", "plot-21", "plot-22", "line-30", "line-31", "line-32");
+        salary.BoxesBefore.Should().BeEquivalentTo("line-10");
+        salary.BoxesAfter.Should().BeEquivalentTo("line-10", "pool-1", "plot-20", "plot-21", "plot-22", "line-30", "line-31", "line-32");
     }
 
     [Fact]
@@ -188,8 +188,8 @@ public class PlanMapTests
         var withoutInsurance = PlanMap.Of(_pool, [.. _lines.Where(line => line.Id != Insurance)], _rules, _noRecords);
         var withoutHoliday = PlanMap.Of(_pool with { Plots = [.. _pool.Plots.Where(plot => plot.Id != Holiday)] }, [.. _lines.Where(line => line.Id != Insurance)], [.. _rules.Where(rule => rule.Plot?.Id != Holiday)], _noRecords);
 
-        before.After.Should().Contain("line-32");
-        Picked(withoutInsurance, before.Key).After.Should().ContainSingle("what is marked is worked out from the map as it is now").Which.Should().Be("plot-22");
+        before.BoxesAfter.Should().Contain("line-32");
+        Picked(withoutInsurance, before.Key).BoxesAfter.Should().ContainSingle("what is marked is worked out from the map as it is now").Which.Should().Be("plot-22");
         withoutHoliday.Pick(before.Key).Should().BeNull();
         withoutHoliday.Pick(null).Should().BeNull();
         withoutHoliday.Pick("nothing").Should().BeNull();

@@ -3,7 +3,9 @@ using System.Globalization;
 namespace Allotment.Domain;
 
 /// <summary>
-/// A month of a year, with no day: what the projection counts in.
+/// A month of a year, with no day: what the projection counts in. It is in the domain because the entities
+/// keep it: a property of this type is a column, which <c>MonthConverter</c> stores as the date of the month's
+/// first day.
 /// </summary>
 public readonly record struct Month : IComparable<Month>
 {

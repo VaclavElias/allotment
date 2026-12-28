@@ -43,7 +43,8 @@ public sealed record RecordRuleSummary
 
     /// <summary>
     /// How many of the pool's records it finds that are explained as it says, whoever said so: the rule,
-    /// another one or a user.
+    /// another one or a user. It is counted each time the rules are read and never stored: a record does not
+    /// keep the rule that took it.
     /// </summary>
     public int Records { get; init; }
 }

@@ -33,8 +33,8 @@ internal static partial class RecordSearchExamples
             examples.Add(new($"{words[0]} {words[1]}", "Every word must be found, in whatever order."));
         }
 
-        examples.AddRange(
-        [
+        examples.AddRange(new SearchExample[]
+        {
             new(amount, "This amount, whether it came in or went out."),
             new("> 500", "More than 500, in or out. With >= 500 it is 500 or more."),
             new("< 20", "Less than 20. With <= 20 it is 20 or less."),
@@ -44,7 +44,7 @@ internal static partial class RecordSearchExamples
             new(yearTerm, $"The records of {day.Year} alone. With {monthTerm} it is one month."),
             new($"{accountTerm} > 100", "Several together: what that account has above 100."),
             new($"{plotTerm} {yearTerm}", "A plot and a year: what a year's total of the plot adds up.")
-        ]);
+        });
 
         return examples;
     }

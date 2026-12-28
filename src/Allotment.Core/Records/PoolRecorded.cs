@@ -13,9 +13,9 @@ namespace Allotment.Core;
 /// <param name="First">The month of the pool's earliest record, of all it has; null when it has none.</param>
 /// <param name="Last">The month of its latest record.</param>
 /// <param name="Rates">The rates the amounts of accounts in another currency were converted with.</param>
-/// <param name="ConvertedFrom">The currencies of the accounts whose amounts were converted.</param>
+/// <param name="ConvertedCurrencies">The currencies of the accounts whose amounts were converted.</param>
 /// <param name="MissingRate">The currency a sum needed a rate for and found none; null when the months are there.</param>
-public sealed record PoolRecorded(string Currency, IReadOnlyList<Monthly<RecordedSums>> Months, IReadOnlyDictionary<int, string> LineNames, IReadOnlyList<NamedPlot> Plots, Month? First, Month? Last, RatesInUse Rates, IReadOnlyList<string> ConvertedFrom, string? MissingRate = null)
+public sealed record PoolRecorded(string Currency, IReadOnlyList<Monthly<RecordedSums>> Months, IReadOnlyDictionary<int, string> LineNames, IReadOnlyList<NamedPlot> Plots, Month? First, Month? Last, RatesInUse Rates, IReadOnlyList<string> ConvertedCurrencies, string? MissingRate = null)
 {
     /// <summary>
     /// All the months as one.

@@ -2,7 +2,9 @@ namespace Allotment.Core;
 
 /// <summary>
 /// Reads one bank's statement file (D41). A format has a reader of its own, and <c>StatementReaders</c>
-/// finds the one a file belongs to.
+/// finds the one a file belongs to. The contract is written here and implemented in
+/// <c>Allotment.Infrastructure</c>, a class for each bank's file, which references this project for it: what
+/// a reader gives is looked at here and in the services with no knowledge of a bank's file.
 /// </summary>
 public interface IStatementReader
 {

@@ -128,7 +128,7 @@ public partial class FlowDrawing
     // A band with its own bar, from its top down, and its part of the pool's bar.
     private sealed record PlacedBand(FlowBand Band, double Top, double Height, double BarTop, double BarBottom)
     {
-        public double Middle => Top + Height / 2;
+        internal double Middle => Top + Height / 2;
     }
 
     private sealed record Drawing(double Height, List<PlacedBand> ComesIn, List<PlacedBand> GoesTo);

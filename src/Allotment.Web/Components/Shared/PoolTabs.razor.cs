@@ -63,7 +63,11 @@ public partial class PoolTabs(RecordQueries recordQueries, RecordRuleService rul
     {
         if (_countedPoolId == PoolId) return;
 
+        // The counts of the pool before say nothing of this one.
         _countedPoolId = PoolId;
+        _unexplained = 0;
+        _ties = 0;
+
         await CountAsync();
     }
 

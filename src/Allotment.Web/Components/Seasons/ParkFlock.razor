@@ -1,4 +1,5 @@
-@* Each bird has a pair of wings hinged at the body. The second flock joins only when the sky moves. *@
+@* The birds of the day sky, in every season. Each bird has a pair of wings hinged at the body. The second
+   flock joins only when the sky moves. *@
 @for (var flock = 0; flock < (Animate ? 2 : 1); flock++)
 {
     <div class="park-day park-flock position-absolute @(Animate ? "park-migrating" : null) @(flock == 1 ? "park-followers" : null)">

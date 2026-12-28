@@ -5,7 +5,7 @@ namespace Allotment.Core;
 /// where none is said. Whatever plans or records by the day asks here, a component too, and nothing works the
 /// day out from the clock by itself. An operation that needs the day twice, or the day and its month, asks once
 /// and keeps the answer, so that midnight cannot come between the two. When a row was written is an instant,
-/// in UTC, and comes from <see cref="TimeProvider"/> as before.
+/// in UTC, and comes from <see cref="TimeProvider"/>.
 /// </summary>
 public sealed class Today(TimeProvider timeProvider, TimeZoneInfo? zone = null)
 {

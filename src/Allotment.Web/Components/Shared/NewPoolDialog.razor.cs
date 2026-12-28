@@ -39,7 +39,10 @@ public partial class NewPoolDialog(PoolService poolService, NavigationManager na
         await CloseAsync();
 
         // A read-only user made no pool, and a shell that is gone by now opens no page.
-        if (made?.MadeId is { } poolId && !DisposalToken.IsCancellationRequested) navigation.NavigateTo(PoolAddress.Of(poolId));
+        if (made?.MadeId is { } poolId && !DisposalToken.IsCancellationRequested)
+        {
+            navigation.NavigateTo(PoolAddress.Of(poolId));
+        }
     }
 
     private Task CloseAsync() => _dialog?.CloseAsync() ?? Task.CompletedTask;

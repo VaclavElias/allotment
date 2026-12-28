@@ -120,7 +120,8 @@ public class RecordService(IDbContextFactory<AllotmentDbContext> contextFactory,
     /// <summary>
     /// Gives several records the same note, in the place of the one each had, or takes their notes away with
     /// <c>null</c> or an empty one. A record that has the note already is not written, and one that is gone
-    /// or not the user's to change is left and counted.
+    /// or not the user's to change is left and counted. A record a part of which is given to a plot the user
+    /// may not change takes a note all the same: only how it is divided is not the user's (D66).
     /// </summary>
     public async Task<ChangeResult> SetNotesAsync(IReadOnlyCollection<int> recordIds, string? note, CancellationToken token = default)
     {

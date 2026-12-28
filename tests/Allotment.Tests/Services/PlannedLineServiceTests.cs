@@ -73,7 +73,7 @@ public class PlannedLineServiceTests(DatabaseFixture database) : IClassFixture<D
             (PlannedLineKind.Income, Input("Unknown currency", 10m, day) with { Currency = "XXX" }),
             (PlannedLineKind.Income, Input("Backwards", 10m, day) with { EndsOn = day.AddDays(-1) }),
             (PlannedLineKind.Income, Input("Negative interval", 10m, day, interval: -1)),
-            (PlannedLineKind.Income, Input("Too long", 10m, day, interval: PlannedLineService.MaxIntervalMonths + 1)),
+            (PlannedLineKind.Income, Input("Too long", 10m, day, interval: PlannedLineInput.MaxIntervalMonths + 1)),
             (PlannedLineKind.Income, Input("An income with a share", 10m, day, shares: oneShare)),
             (PlannedLineKind.Commitment, Input("A commitment with none", 10m, day)),
             (PlannedLineKind.Commitment, Input("No parts", 10m, day, shares: [new(plot.Id, 0)])),

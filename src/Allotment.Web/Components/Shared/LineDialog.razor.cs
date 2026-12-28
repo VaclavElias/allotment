@@ -105,7 +105,7 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
     private bool IsComplete =>
         !string.IsNullOrWhiteSpace(_name)
         && _amount > 0
-        && IntervalMonths is >= 0 and <= PlannedLineService.MaxIntervalMonths
+        && IntervalMonths is >= 0 and <= PlannedLineInput.MaxIntervalMonths
         && (Kind == PlannedLineKind.Income || _parts.Count > 0);
 
     // The values are taken once, so a parent that renders again does not undo what is being typed.
@@ -183,7 +183,7 @@ public partial class LineDialog(PlannedLineService lineService, PlotService plot
             StartsOn = _startsOn,
             IntervalMonths = IntervalMonths,
             EndsOn = IntervalMonths == 0 ? null : _endsOn,
-            Shares = [.. ChosenPlots.Select(plot => new PlannedShareInput(plot.Id, _parts[plot.Id]))]
+            Shares = ChosenPlots.Select(plot => new PlannedShareInput(plot.Id, _parts[plot.Id])).ToList()
         };
 
         // A change the user made takes no token: it is stored whatever page is shown by then.

@@ -1,74 +1,30 @@
-@* The accounts at a bank of a pool, each with what it holds, and under them the records of one month, the
-   newest first, with arrows through the months, or the records of every month, all of them or those that are
-   not explained yet, money in, money out or both, with a box that searches among the ones listed, and under
-   it the plot whose records a link asked for. Whoever may change the pool adds an account, reads a statement
-   file of the bank into it, types a record in and says what a record is, of one or of several at once. The
-   rules that explain a record by its words are on the pool's Rules tab. *@
+@* The pool's Records tab: the accounts at a bank, each with what it holds (PoolBankAccounts), and under
+   them the records of one month, the newest first, with arrows through the months, or the records of every
+   month, all of them or those that are not explained yet, money in, money out or both, with a box that
+   searches among the ones listed, and under it the plot whose records a link asked for (RecordList). Whoever may change the
+   pool types a record in, and is told what looks like the payment of a planned line and what repeats with
+   none. The rules that explain a record by its words are on the pool's Rules tab. *@
 @inherits CancellableComponent
 
-<section>
-    <SectionHeader Title="Accounts" Count="_accounts?.Count" IsEmpty="_accounts is { Count: 0 }" CanAdd="Pool.CanEdit" AddText="New account" OnAdd="() => _isAddingAccount = true">
-        <Explanation>Where the pool's money really is: a current account, a savings account, a credit card, cash. An account's menu reads a statement file of the bank into it. In finance: a bank account, or a ledger.</Explanation>
-    </SectionHeader>
-
-    @if (_accounts is null)
-    {
-        <Loading />
-    }
-    else if (_accounts.Count == 0)
-    {
-        <EmptyState IsSmall="true" Icon="IconName.Cards" Title="No accounts yet">
-            <p class="mb-0">Add the account the pool's money is in, with what it holds today.</p>
-        </EmptyState>
-    }
-    else
-    {
-        <div class="list-group">
-            @foreach (var account in _accounts)
-            {
-                if (_deletingAccountId == account.Id)
-                {
-                    <div class="list-group-item py-3" @key="@($"delete-account-{account.Id}")">
-                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAccountAsync(account.Id)" OnCancel="() => _deletingAccountId = null">Delete "@account.Name" with @Plural.Of(account.Records, "record", "records")? This cannot be undone.</ConfirmDelete>
-                    </div>
-                }
-                else
-                {
-                    <ListRow MenuLabel="@($"Settings of {account.Name}")" ShowMenu="Pool.CanEdit" @key="@($"account-{account.Id}")">
-                        <Lead><span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Cards" /></span></Lead>
-                        <ChildContent>@account.Name</ChildContent>
-                        <Note>@AccountNote(account)</Note>
-                        <Trailing><Amount Value="account.Holds" /></Trailing>
-                        <Menu>
-                            <button type="button" class="menu-item" @onclick="() => _editingAccount = account"><Icon Name="IconName.Pencil" /> Edit</button>
-                            <button type="button" class="menu-item" @onclick="() => _readingInto = account"><Icon Name="IconName.Inbox" /> Statements</button>
-                            <button type="button" class="menu-item" @onclick="() => ShowAccountAsync(account)"><Icon Name="IconName.Search" /> Its records</button>
-                            <button type="button" class="menu-item theme-danger" @onclick="() => _deletingAccountId = account.Id"><Icon Name="IconName.Trash" /> Delete</button>
-                        </Menu>
-                    </ListRow>
-                }
-            }
-        </div>
-    }
-</section>
+<PoolBankAccounts Pool="Pool" BankAccounts="_accounts" OnShowRecords="account => ShowAsync(_view.OfAccount(account.Name))" OnImported="lastDate => ShowAsync(_view.Imported(lastDate))" OnChangedMeanwhile="LoadAsync" />
 
 <section>
     <SectionHeader Title="Records" IsEmpty="_accounts is { Count: 0 }" CanAdd="Pool.CanEdit" AddText="New record" AddTitle="@NewRecordTitle" IsAddDisabled="!HasAccounts" OnAdd="() => _isAddingRecord = true">
         <Explanation>What really came in and went out of an account, each on its day, read from the bank's statement or typed in. Money out is explained: it pays a commitment, goes out of plots, or is a transfer between your own accounts. What a rule remembers is on the <a href="@PoolAddress.Of(Pool.Id, PoolTab.Rules)">Rules tab</a>. The plan stays as it is: the records are set beside it. In finance: transactions.</Explanation>
     </SectionHeader>
 
-    <PeriodBar HasSpans="false" Label="@(_shown == RecordsShown.Month ? _month.Name : null)" CanStepBack="true" CanStepOn="true" CanGoToNow="true" IsAtNow="_month == ThisMonth" OnStep="StepAsync" OnNow="() => ShowAsync(ThisMonth)">
+    <PeriodBar HasSpans="false" Label="@(_view.Shown == RecordsShown.Month ? _view.Month.Name : null)" CanStepBack="true" CanStepOn="true" CanGoToNow="true" IsAtNow="_view.Month == ThisMonth" OnStep="months => ShowAsync(_view.OfMonth(_view.Month.AddMonths(months)))" OnNow="() => ShowAsync(_view.OfMonth(ThisMonth))">
         <Lead>
             <ChoiceSwitch Label="Which records are shown">
-                <SwitchChoice IsChosen="_shown == RecordsShown.All" Title="The records of every month" OnClick="() => ShowAsync(RecordsShown.All)">All</SwitchChoice>
-                <SwitchChoice IsChosen="_shown == RecordsShown.Month" OnClick="() => ShowAsync(RecordsShown.Month)">By month</SwitchChoice>
-                <SwitchChoice IsChosen="_shown == RecordsShown.Unexplained" OnClick="() => ShowAsync(RecordsShown.Unexplained)">Not explained@(Unexplained > 0 ? $" ({Unexplained})" : null)</SwitchChoice>
+                <SwitchChoice IsChosen="_view.Shown == RecordsShown.All" Title="The records of every month" OnClick="() => ShowAsync(_view with { Shown = RecordsShown.All })">All</SwitchChoice>
+                <SwitchChoice IsChosen="_view.Shown == RecordsShown.Month" OnClick="() => ShowAsync(_view with { Shown = RecordsShown.Month })">By month</SwitchChoice>
+                <SwitchChoice IsChosen="_view.Shown == RecordsShown.Unexplained" OnClick="() => ShowAsync(_view with { Shown = RecordsShown.Unexplained })">Not explained@(Unexplained > 0 ? $" ({Unexplained})" : null)</SwitchChoice>
             </ChoiceSwitch>
 
             <ChoiceSwitch Label="Which way the money went">
-                <SwitchChoice IsChosen="_direction == RecordDirection.Any" Title="Money in and money out" OnClick="() => ShowAsync(RecordDirection.Any)">All</SwitchChoice>
-                <SwitchChoice IsChosen="_direction == RecordDirection.In" Title="Money in alone" OnClick="() => ShowAsync(RecordDirection.In)">In</SwitchChoice>
-                <SwitchChoice IsChosen="_direction == RecordDirection.Out" Title="Money out alone" OnClick="() => ShowAsync(RecordDirection.Out)">Out</SwitchChoice>
+                <SwitchChoice IsChosen="_view.Direction == RecordDirection.Any" Title="Money in and money out" OnClick="() => ShowAsync(_view with { Direction = RecordDirection.Any })">All</SwitchChoice>
+                <SwitchChoice IsChosen="_view.Direction == RecordDirection.In" Title="Money in alone" OnClick="() => ShowAsync(_view with { Direction = RecordDirection.In })">In</SwitchChoice>
+                <SwitchChoice IsChosen="_view.Direction == RecordDirection.Out" Title="Money out alone" OnClick="() => ShowAsync(_view with { Direction = RecordDirection.Out })">Out</SwitchChoice>
             </ChoiceSwitch>
         </Lead>
     </PeriodBar>
@@ -79,7 +35,7 @@
            at its end shows what can be typed, as examples made of the pool's own names. *@
         <div class="mb-3" role="search">
             <div class="input-group">
-                <input type="search" class="form-control form-control-sm" placeholder="Search by words or an amount, > 500 or plot:food" aria-label="Search the records listed" title="Words, an amount, a limit as > 500, a plot as plot:food or an account as account:current: the button beside it shows examples" maxlength="@Record.DescriptionMaxLength" autocomplete="off" spellcheck="false" @bind="_search" @bind:event="oninput" @bind:after="SearchAsync" />
+                <input type="search" class="form-control form-control-sm" placeholder="Search by words or an amount, > 500 or plot:food" aria-label="Search the records listed" title="Words, an amount, a limit as > 500, a plot as plot:food or an account as account:current: the button beside it shows examples" maxlength="@Record.DescriptionMaxLength" autocomplete="off" spellcheck="false" @bind:get="_view.Search" @bind:event="oninput" @bind:set="SearchAsync" />
                 <button type="button" class="btn-outline theme-secondary btn-sm btn-icon input-group-btn" aria-expanded="@(_examples is null ? "false" : "true")" aria-controls="recordSearchExamples" aria-label="Examples of searches" title="Examples of searches" @onclick="ToggleExamples">
                     <Icon Name="IconName.Info" />
                 </button>
@@ -87,11 +43,11 @@
 
             @if (_examples is not null)
             {
-                <SearchExamples Id="recordSearchExamples" Class="mt-3" Examples="_examples" OnPick="SearchForAsync" />
+                <SearchExamples Id="recordSearchExamples" Class="mt-3" Examples="_examples" OnPick="text => ShowAsync(_view with { Search = text })" />
             }
         </div>
 
-        @if (_plotId is not null)
+        @if (_view.PlotId is not null)
         {
             @* The plot a link asked for, as a figure of it does: its records alone are listed until it is let go. *@
             <div class="d-flex flex-wrap align-items-center gap-3 fs-sm mb-3" role="status">
@@ -105,7 +61,7 @@
                     <span>The records given to a plot of another pool, or paying a commitment out of it.</span>
                 }
 
-                <button type="button" class="btn-text theme-secondary btn-sm" @onclick="ShowEveryPlotAsync">Show every plot</button>
+                <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => ShowAsync(_view with { PlotId = null })">Show every plot</button>
             </div>
         }
     }
@@ -118,11 +74,11 @@
         </div>
     }
 
-    @if (Pool.CanEdit && _repeats.Count > 0)
+    @if (Pool.CanEdit && _planning.FoundRepeats.Count > 0)
     {
         <div class="alert theme-secondary d-flex flex-wrap align-items-center gap-3 mb-3" role="status">
             <span class="flex-fill">@RepeatsText</span>
-            <button type="button" class="btn-outline theme-secondary btn-sm" @onclick="() => _isShowingRepeats = true">Show</button>
+            <button type="button" class="btn-outline theme-secondary btn-sm" @onclick="_planning.ShowList">Show</button>
         </div>
     }
 
@@ -130,112 +86,28 @@
     {
         <Loading />
     }
-    else if (_records.Count == 0)
-    {
-        <EmptyState IsSmall="true" Title="@NothingText" />
-    }
     else
     {
-        <p class="fs-sm fg-2 text-center mb-3">@Summary</p>
-
-        @if (Pool.CanEdit)
-        {
-            @* One tick above the rows' own, as above Mortar's lists, with what is done to the ticked records beside
-               it. The bar is always there, so the list does not move when the first record is ticked, and it is
-               in from the edge as far as a row's tick is. *@
-            <div class="tick-bar d-flex flex-wrap align-items-center gap-3 ps-5 mb-2">
-                <input type="checkbox" class="check" checked="@(_chosen.Count == _records.Count)" aria-label="Tick every record listed" title="Tick every record listed" @onchange="ToggleAll" />
-
-                @if (_chosen.Count == 0)
-                {
-                    <span class="fs-sm fg-3">Tick records to explain several at once, or to give them a note</span>
-                }
-                else
-                {
-                    <span class="fs-sm fw-semibold" aria-live="polite">@_chosen.Count ticked</span>
-
-                    <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="ExplainChosen">
-                        <Icon Name="IconName.Tag" /> Explain
-                    </button>
-                    <button type="button" class="btn-subtle theme-secondary btn-sm" title="Give the ticked records the same note" @onclick="StartNoting">
-                        <Icon Name="IconName.Pencil" /> Note
-                    </button>
-                    <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => _chosen.Clear()">Clear</button>
-                }
-            </div>
-
-            @* The note takes the place of the one a ticked record had. *@
-            @if (_isNoting && _chosen.Count > 0)
-            {
-                <NameBox Label="@($"A note for the {Plural.Of(_chosen.Count, "record", "records")} ticked, in the place of the one each has")" MaxLength="Record.NoteMaxLength" SaveText="Set the note" Class="mb-3" OnSave="NoteChosenAsync" OnCancel="() => _isNoting = false" />
-            }
-
-            @* What a note that could not be given to every ticked record said. *@
-            @if (_said is not null)
-            {
-                <p class="fs-sm fg-danger mb-3" role="alert">@_said</p>
-            }
-        }
-
-        <div class="list-group">
-            @foreach (var record in _records)
-            {
-                if (_deletingRecordId == record.Id)
-                {
-                    <div class="list-group-item py-3" @key="@($"delete-record-{record.Id}")">
-                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteRecordAsync(record.Id)" OnCancel="() => _deletingRecordId = null">Delete "@record.Description" of @ScheduleText.Date(record.Date)?</ConfirmDelete>
-                    </div>
-                }
-                else
-                {
-                    <RecordRow Record="record" ShowAccount="_accounts is { Count: > 1 }" ShowYear="ShowsYears" CanEdit="Pool.CanEdit" IsChosen="_chosen.Contains(record.Id)" OnChoose="() => Choose(record.Id)" OnExplain="() => _explaining = [record]" OnPlan="() => Plan(record)" OnEdit="() => _editingRecord = record" OnDelete="() => _deletingRecordId = record.Id" @key="@($"record-{record.Id}")" />
-                }
-            }
-        </div>
+        <RecordList Pool="Pool" Records="_records" BankAccounts="@(_accounts ?? [])" View="_view" Summary="@Summary" NothingText="@NothingText" OnPlan="_planning.Plan" OnChangedMeanwhile="LoadAsync" />
     }
 </section>
-
-@if (_explaining is { } explaining)
-{
-    <ExplainDialog Pool="Pool" Records="explaining" OnChangedMeanwhile="LoadAsync" OnClosed="StopExplaining" />
-}
 
 @if (_isShowingOffers)
 {
     <OffersDialog Offers="_offers" OnChangedMeanwhile="LoadAsync" OnClosed="() => _isShowingOffers = false" />
 }
 
-@if (_isShowingRepeats)
+@if (_planning.IsListShown)
 {
-    <RepeatsDialog Repeats="_repeats" OnPlan="PlanFromList" OnClosed="() => _isShowingRepeats = false" />
+    <RepeatsDialog Repeats="_planning.FoundRepeats" OnPlan="_planning.PlanFromList" OnClosed="_planning.HideList" />
 }
 
-@if (_planning is { } planning)
+@if (_planning.Planned is { } planned)
 {
-    <LineDialog Pool="Pool" Kind="planning.Kind" From="planning" OnChangedMeanwhile="LoadAsync" OnClosed="StopPlanning" />
-}
-
-@if (_isAddingAccount)
-{
-    <BankAccountDialog Pool="Pool" OnClosed="() => _isAddingAccount = false" />
-}
-
-@if (_editingAccount is { } editingAccount)
-{
-    <BankAccountDialog Pool="Pool" BankAccount="editingAccount" OnChangedMeanwhile="LoadAsync" OnClosed="() => _editingAccount = null" />
+    <LineDialog Pool="Pool" Kind="planned.Kind" From="planned" OnChangedMeanwhile="LoadAsync" OnClosed="_planning.Stop" />
 }
 
 @if (_isAddingRecord && _accounts is not null)
 {
     <RecordDialog BankAccounts="_accounts" Day="NewRecordDay" BankAccountId="_lastAccountId" OnAdded="accountId => _lastAccountId = accountId" OnChangedMeanwhile="LoadAsync" OnClosed="() => _isAddingRecord = false" />
-}
-
-@if (_editingRecord is { } editingRecord && _accounts is not null)
-{
-    <RecordDialog BankAccounts="_accounts" Record="editingRecord" OnChangedMeanwhile="LoadAsync" OnClosed="() => _editingRecord = null" />
-}
-
-@if (_readingInto is { } readingInto)
-{
-    <StatementDialog BankAccount="readingInto" OnAdded="ShowImportedAsync" OnClosed="() => _readingInto = null" />
 }

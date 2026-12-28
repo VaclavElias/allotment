@@ -25,7 +25,8 @@ public static class ServiceCollectionExtensions
 
         services.AddDbContextFactory<AllotmentDbContext>(options => options.UseSqlServer(connectionString));
 
-        // The keys behind the sign-in cookie live in the database, so a restart signs nobody out.
+        // The keys behind the sign-in cookie live in the database, so a restart signs nobody out, and the app
+        // needs its database to issue or read a cookie.
         services.AddDataProtection()
             .SetApplicationName("Allotment")
             .PersistKeysToDbContext<AllotmentDbContext>();

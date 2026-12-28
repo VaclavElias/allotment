@@ -4,6 +4,8 @@ namespace Allotment.Services;
 /// Reads and changes what the signed-in user has chosen for themselves. What a setting does to every page
 /// sits on the page as it is sent, so the menu that changes it loads the page again; the currency of the
 /// totals is told to the pages (<see cref="DataChange.SummaryCurrency"/>), which work their sums out again.
+/// Its changes answer nothing, and not with a <see cref="ChangeResult"/>: the menu that makes one has nothing
+/// to show of how it ended.
 /// </summary>
 public class UserSettingsService(IDbContextFactory<AllotmentDbContext> contextFactory, CurrentUser currentUser, ChangeNotifier changes)
 {
@@ -42,7 +44,10 @@ public class UserSettingsService(IDbContextFactory<AllotmentDbContext> contextFa
             throw new ArgumentException($"'{currency}' is not a currency Allotment knows. Use one of Currencies.Codes, or null for the currency of the first pool.", nameof(currency));
         }
 
-        if (await ChangeAsync(settings => settings.SummaryCurrency = currency, token)) changes.Notify(DataChange.SummaryCurrency);
+        if (await ChangeAsync(settings => settings.SummaryCurrency = currency, token))
+        {
+            changes.Notify(DataChange.SummaryCurrency);
+        }
     }
 
     /// <summary>

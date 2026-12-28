@@ -14,7 +14,8 @@ public class RecordShare
     public Plot? Plot { get; set; }
 
     /// <summary>
-    /// The share's weight: its parts over the parts of all the record's shares.
+    /// The share's weight: its parts over the parts of all the record's shares. What the share comes to is
+    /// not stored: it is worked out over all the parts (<c>Shares.Split</c>).
     /// </summary>
     public decimal Parts { get; set; } = 1;
 }

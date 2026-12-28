@@ -64,8 +64,8 @@ public partial class PoolRealFlow(RecordedQueries recordedQueries, ChangeNotifie
     private string RecordsAddress => PoolAddress.Of(Pool.Id, PoolTab.Records);
 
     // What is said where an account keeps another currency than the drawing's: the rate, and that it is today's.
-    private string? ConvertedText => _recorded is { ConvertedFrom.Count: > 0 } recorded
-        ? $" The records of an account in {string.Join(" or ", recorded.ConvertedFrom)} are converted at the rate in use today, not at the rate of their day: {RateText.Of(recorded.Rates, recorded.ConvertedFrom, recorded.Currency)}."
+    private string? ConvertedText => _recorded is { ConvertedCurrencies.Count: > 0 } recorded
+        ? $" The records of an account in {string.Join(" or ", recorded.ConvertedCurrencies)} are converted at the rate in use today, not at the rate of their day: {RateText.Of(recorded.Rates, recorded.ConvertedCurrencies, recorded.Currency)}."
         : null;
 
     protected override void OnInitialized() => changes.Changed += OnChanged;

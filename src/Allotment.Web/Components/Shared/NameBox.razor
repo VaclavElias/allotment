@@ -29,7 +29,9 @@
     public string SaveText { get; set; } = "Save";
 
     /// <summary>
-    /// The box adds one thing after another and stays: the browser empties it as its form is sent.
+    /// The box adds one thing after another and stays: the browser empties it as its form is sent. Whoever
+    /// shows it neither empties it nor gives it a key that changes with what was added: a box emptied or made
+    /// anew by the answer would lose what was typed meanwhile.
     /// </summary>
     [Parameter]
     public bool IsAddBox { get; set; }

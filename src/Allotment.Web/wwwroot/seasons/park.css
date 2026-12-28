@@ -402,6 +402,8 @@ html:not([data-season=summer]) .park-grass {
     to { transform: scaleY(1); }
 }
 
+/* Everything that moves starts in this block: only for a visitor who did not ask for less motion, and never
+   where <html> has data-motion="off", the user's own switch. */
 @media (prefers-reduced-motion: no-preference) {
     [data-season]:not([data-motion=off]) .park-trails,
     [data-season][data-bs-theme=light]:not([data-motion=off]) .park-followers {

@@ -49,6 +49,7 @@ public sealed class SlovenskaSporitelnaStatementReader : IStatementReader
             throw new FormatException($"The file is not {Name}'s {Export}: its first line does not name the columns {string.Join(", ", _required)}.");
         }
 
+        // The columns are found by their headings, so their order in the file does not matter.
         var headings = lines[0];
         var accountAt = StatementCells.IndexOf(headings, AccountColumn);
         var dateAt = StatementCells.IndexOf(headings, DateColumn);
@@ -65,6 +66,7 @@ public sealed class SlovenskaSporitelnaStatementReader : IStatementReader
 
         for (var index = 1; index < lines.Count; index++)
         {
+            // A row of a file with no quotes is put together again first.
             var line = Mended(lines[index], headings.Count, amountAt);
             var rowNumber = index + 1;
 
@@ -73,6 +75,7 @@ public sealed class SlovenskaSporitelnaStatementReader : IStatementReader
                 throw new FormatException($"Row {rowNumber} of the statement has more values than the file has headings: a value with a comma in it must stand in quotes. Choose double quotes in the bank's export (Úvodzovky: Dvojité úvodzovky).");
             }
 
+            // A row that cannot be read stops the whole file and says its number: a file is never read in part.
             if (!DateOnly.TryParseExact(StatementCells.Cell(line, dateAt), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
             {
                 throw new FormatException($"Row {rowNumber} of the statement has the date '{StatementCells.Cell(line, dateAt)}', which is not a day as 31.01.2027.");
@@ -81,6 +84,7 @@ public sealed class SlovenskaSporitelnaStatementReader : IStatementReader
             var amount = Amount(StatementCells.Cell(line, amountAt), rowNumber);
             var rowAccount = WithoutSpaces(StatementCells.Cell(line, accountAt));
 
+            // The account is the first one a row names, and every row must be of it.
             if (rowAccount.Length > 0)
             {
                 account ??= rowAccount;
@@ -93,6 +97,7 @@ public sealed class SlovenskaSporitelnaStatementReader : IStatementReader
 
             var rowCurrency = StatementCells.Cell(line, currencyAt).ToUpperInvariant();
 
+            // So with the currency, which the statement says for the account it is read into.
             if (rowCurrency.Length > 0)
             {
                 currency ??= rowCurrency;
@@ -116,6 +121,7 @@ public sealed class SlovenskaSporitelnaStatementReader : IStatementReader
             rows.Add(new StatementRow(date, type.Length > 0 ? type : null, description, amount, null));
         }
 
+        // The bank writes the newest row first; the rows are handed on oldest first.
         StatementCells.PutOldestFirst(rows);
 
         return new Statement(Name, StatementCells.LastFourDigits(account), currency, rows);

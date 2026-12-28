@@ -1,7 +1,7 @@
 @page "/plots/{PlotId:int}"
 @inherits CancellableComponent
 
-@if (_isMissing)
+@if (_missingPlotId == PlotId)
 {
     <NotFoundState Title="This plot does not exist any more" />
 }
@@ -28,7 +28,7 @@ else if (_plot is not null)
         <TitleHeader Title="@_plot.Name" Icon="IconName.Leaf" NameLabel="Plot name" MaxLength="Plot.NameMaxLength" Colour="_plot.Colour" CanChange="_plot.CanEdit" Note="Shared with you to look at" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_plot.Id}")">
             <DeleteQuestion>Delete this plot? With it go @Plural.Of(_counts.Rules, "allotment that gives to it", "allotments that give to it") and @Plural.Of(_counts.Lines, "commitment that goes out of it alone", "commitments that go out of it alone"). This cannot be undone.</DeleteQuestion>
             <ChildContent>
-                @* The Records tab of the pool, with the search for the records given to this plot or paying out of it. *@
+                @* The Records tab of the pool, with the records given to this plot or paying out of it: the link names the plot by its id (D59). *@
                 <a class="btn-text theme-secondary btn-sm flex-shrink-0" href="@RecordsAddress" title="The records of @_plot.Name, on the pool's Records tab">Records</a>
             </ChildContent>
         </TitleHeader>
@@ -45,7 +45,7 @@ else if (_plot is not null)
                     }
                     else
                     {
-                        <BalanceChart Label="Balance" Months="[.. _projection.Months.Select(month => month.Month)]" Values="[.. _projection.Months.Select(month => month.Sums.Balance)]" Currency="@_plot.Currency" Colour="_plot.Colour" Target="_plot.Target" />
+                        <BalanceChart Label="Balance" Months="_projection.Months.Select(month => month.Month).ToList()" Values="_projection.Months.Select(month => month.Sums.Balance).ToList()" Currency="@_plot.Currency" Colour="_plot.Colour" Target="_plot.Target" />
 
                         @* The chart's numbers: what a screen reader reads in its place, and what anybody opens to see them. *@
                         <details class="mt-5">
@@ -82,7 +82,7 @@ else if (_plot is not null)
                 </section>
             }
 
-            <PlotCompared Plot="_plot" />
+            <PlotCompared Plot="_plot" @key="@($"compared-{_plot.Id}")" />
 
             <section class="page-narrow">
                 <SectionHeader Title="Start" />

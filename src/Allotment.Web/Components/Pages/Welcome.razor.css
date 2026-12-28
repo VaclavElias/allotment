@@ -8,9 +8,9 @@
     max-width: 34rem;
 }
 
-/* A line of text has room above its capitals, which made the space over the heading look larger than the space
-   under the card. The line's box now starts at the top of the capitals, so what is centred is what is seen.
-   A browser without text-box-trim (Firefox, for now) shows the page a few pixels lower. */
+/* A line of text has room above its capitals, which would make the space over the heading look larger than the
+   space under the card. The line's box starts at the top of the capitals, so what is centred is what is seen.
+   A browser without text-box-trim shows the page a few pixels lower. */
 .welcome-heading {
     text-box-trim: trim-start;
     text-box-edge: cap alphabetic;

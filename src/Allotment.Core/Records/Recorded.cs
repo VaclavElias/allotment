@@ -92,31 +92,38 @@ public static class Recorded
 
             if (record.Explanation == RecordExplanation.Transfer)
             {
+                // Money between accounts is counted apart, each way: it neither came in nor went out.
                 transferredIn += Math.Max(amount, 0);
                 transferredOut -= Math.Min(amount, 0);
             }
             else if (record.Explanation == RecordExplanation.Income)
             {
+                // Income that no planned line expected.
                 otherIncome += amount;
             }
             else if (record.Explanation == RecordExplanation.Line && record.Line is { Kind: PlannedLineKind.Income } income)
             {
+                // The payment of a planned income, under its line.
                 incomes[income.Id] = incomes.GetValueOrDefault(income.Id) + amount;
             }
             else if (record.Explanation == RecordExplanation.Line && record.Line is { Shares.Count: 0 })
             {
+                // A commitment that goes out of no plot.
                 noPlot -= amount;
             }
             else if (record.Explanation == RecordExplanation.Line && record.Line is { } commitment)
             {
+                // A commitment's payment, divided among its plots as the line says.
                 TakeOut(plots, Divided(record, commitment.Shares, view));
             }
             else if (record.Explanation == RecordExplanation.Plots && record.Shares.Count > 0)
             {
+                // What was given to plots, divided as the record says.
                 TakeOut(plots, Divided(record, record.Shares, view));
             }
             else
             {
+                // Nobody said what it is, or what it was given to is gone.
                 unexplained++;
                 unexplainedIn += Math.Max(amount, 0);
                 unexplainedOut -= Math.Min(amount, 0);

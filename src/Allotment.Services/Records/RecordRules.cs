@@ -30,6 +30,7 @@ internal static class RecordRules
 
             if (kept.Count == had.Count) continue;
 
+            // A rule left with no phrase leads where this one says, or goes where a rule leads there already.
             if (kept.Count > 0)
             {
                 other.Contains = RecordPattern.Join(kept);
@@ -44,6 +45,7 @@ internal static class RecordRules
             }
         }
 
+        // The phrases no rule that leads there has yet go into one with room for them, or into a new rule after all the others.
         var missing = phrases.Where(phrase => !leading.Exists(rule => Has(RecordPattern.Phrases(rule.Contains), phrase))).ToList();
         var rule = missing.Count == 0
             ? leading.Find(rule => Has(RecordPattern.Phrases(rule.Contains), phrases[0]))
@@ -59,6 +61,7 @@ internal static class RecordRules
             rule.Contains = RecordPattern.Join([.. RecordPattern.Phrases(rule.Contains), .. missing]);
         }
 
+        // A rule that was taken over leads there from now on.
         rule.Explanation = input.Explanation;
         rule.PlannedLineId = input.PlannedLineId;
         rule.PlotId = input.PlotId;

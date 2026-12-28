@@ -17,9 +17,6 @@ public partial class PoolLines(PlannedLineService lineService, ChangeNotifier ch
     private LineSummary? _changing;
     private int? _deletingId;
 
-    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
-    private bool IsReadOnly { get; set; }
-
     [Parameter, EditorRequired]
     public required PoolSummary Pool { get; set; }
 

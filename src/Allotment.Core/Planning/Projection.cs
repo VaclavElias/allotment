@@ -32,7 +32,7 @@ public static class Projection
         private readonly List<Commitment> _commitments;
         private readonly List<PlanRule> _rules;
 
-        public Ledger(Plan plan)
+        internal Ledger(Plan plan)
         {
             _plan = plan;
             _pools = [.. plan.Pools.Select(pool => new PoolState(pool))];
@@ -59,7 +59,7 @@ public static class Projection
                 .ThenBy(rule => rule.Id)];
         }
 
-        public IReadOnlyList<ProjectedMonth> Run()
+        internal IReadOnlyList<ProjectedMonth> Run()
         {
             var months = new List<ProjectedMonth>(_plan.Months);
             var last = _plan.FirstMonth.AddMonths(_plan.Months - 1);
@@ -269,57 +269,77 @@ public static class Projection
                     plot.Commitments))]))]);
     }
 
-    private sealed class PoolState(PlanPool pool)
+    private sealed class PoolState
     {
-        public PlanPool Pool { get; } = pool;
+        internal PoolState(PlanPool pool)
+        {
+            Pool = pool;
+        }
 
-        public bool IsOpen { get; set; }
+        internal PlanPool Pool { get; }
 
-        public decimal Remainder { get; set; }
+        internal bool IsOpen { get; set; }
 
-        public decimal Income { get; set; }
+        internal decimal Remainder { get; set; }
 
-        public List<ProjectedLine> Incomes { get; set; } = [];
+        internal decimal Income { get; set; }
 
-        public List<ProjectedAllotment> Allotments { get; set; } = [];
+        internal List<ProjectedLine> Incomes { get; set; } = [];
+
+        internal List<ProjectedAllotment> Allotments { get; set; } = [];
     }
 
-    private sealed class PlotState(PlanPlot plot, PoolState pool)
+    private sealed class PlotState
     {
-        public PlanPlot Plot { get; } = plot;
+        internal PlotState(PlanPlot plot, PoolState pool)
+        {
+            Plot = plot;
+            Pool = pool;
+            StartsOn = plot.StartsOn > pool.Pool.StartsOn ? plot.StartsOn : pool.Pool.StartsOn;
+        }
 
-        public PoolState Pool { get; } = pool;
+        internal PlanPlot Plot { get; }
+
+        internal PoolState Pool { get; }
 
         /// <summary>
         /// The plot's first month, which is never before its pool's.
         /// </summary>
-        public Month StartsOn { get; } = plot.StartsOn > pool.Pool.StartsOn ? plot.StartsOn : pool.Pool.StartsOn;
+        internal Month StartsOn { get; }
 
         /// <summary>
         /// The currency of the plot's pool, which what the plot holds is in.
         /// </summary>
-        public string Currency => Pool.Pool.Currency;
+        internal string Currency => Pool.Pool.Currency;
 
-        public bool IsOpen { get; set; }
+        internal bool IsOpen { get; set; }
 
-        public decimal Balance { get; set; }
+        internal decimal Balance { get; set; }
 
-        public List<ProjectedAllotment> Allotments { get; set; } = [];
+        internal List<ProjectedAllotment> Allotments { get; set; } = [];
 
-        public List<ProjectedLine> Commitments { get; set; } = [];
+        internal List<ProjectedLine> Commitments { get; set; } = [];
     }
 
     // A commitment with what each of its plots takes of it, in the plot's own currency (Shares.Split). The
     // parts are worked out when the commitment is first paid or put by for, so one that never falls in the
     // months of a run asks for no rate.
-    private sealed class Commitment(PlanLine line, ExchangeRates rates)
+    private sealed class Commitment
     {
-        public PlanLine Line { get; } = line;
+        private readonly ExchangeRates _rates;
 
-        public IReadOnlyList<ById<Money>> Parts => field ??= Shares.Split(Line.Amount, Line.Shares, rates);
+        internal Commitment(PlanLine line, ExchangeRates rates)
+        {
+            Line = line;
+            _rates = rates;
+        }
 
-        public bool GoesOutOf(int plotId) => Line.Shares.Any(share => share.PlotId == plotId);
+        internal PlanLine Line { get; }
 
-        public decimal PartOf(int plotId) => Parts.Single(part => part.Id == plotId).Amount.Amount;
+        internal IReadOnlyList<ById<Money>> Parts => field ??= Shares.Split(Line.Amount, Line.Shares, _rates);
+
+        internal bool GoesOutOf(int plotId) => Line.Shares.Any(share => share.PlotId == plotId);
+
+        internal decimal PartOf(int plotId) => Parts.Single(part => part.Id == plotId).Amount.Amount;
     }
 }

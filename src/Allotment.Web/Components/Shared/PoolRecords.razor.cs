@@ -1,17 +1,17 @@
 namespace Allotment.Web.Components.Shared;
 
 /// <summary>
-/// The accounts at a bank of a pool and the records of one month, of every month or those that are not
-/// explained yet, money in, money out or both, with a search among them, or those of one plot that a link
-/// asked for by its id, on the pool's page. What the line above the rows says is
-/// <see cref="RecordListText"/>'s. It reads them
-/// through <see cref="BankAccountService"/> and <see cref="RecordQueries"/>, changes them through
-/// <see cref="BankAccountService"/> and <see cref="RecordService"/>, and loads them again whenever
+/// The pool's Records tab: the accounts at a bank (<see cref="PoolBankAccounts"/>) and under them the records
+/// that <see cref="RecordListView"/> asks for (<see cref="RecordList"/>), those of one month, of every month
+/// or those that are not explained yet, money in, money out or both, with a search among them, or those of
+/// one plot that a link asked for by its id. What the line above the rows says is
+/// <see cref="RecordListText"/>'s. It reads everything the tab shows, through
+/// <see cref="BankAccountService"/> and <see cref="RecordQueries"/>, and loads it again whenever
 /// <see cref="ChangeNotifier"/> says a record changed, or the plan or a plot, since a record names the line it
 /// pays and the plots it is given to: a change that names its pools is heard only where it names this one
 /// (D54). How many records are not explained is counted by the tabs and handed over (<see cref="Unexplained"/>).
 /// </summary>
-public partial class PoolRecords(BankAccountService accountService, RecordQueries recordQueries, RecordService recordService, ChangeNotifier changes, Today today) : CancellableComponent
+public partial class PoolRecords(BankAccountService accountService, RecordQueries recordQueries, ChangeNotifier changes, Today today) : CancellableComponent
 {
     // How long the typing of a search must have stopped before the list follows it.
     private static readonly TimeSpan _searchDelay = TimeSpan.FromMilliseconds(300);
@@ -20,32 +20,18 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     // its last load alone.
     private readonly LatestRequest _loads = new();
     private readonly LatestRequest _listLoads = new();
+    private readonly TypingPause _typing = new(_searchDelay);
 
     private List<BankAccountSummary>? _accounts;
     private List<RecordSummary>? _records;
-    private Month _month;
     private int _loadedPoolId;
-    private bool _isAddingAccount;
-    private BankAccountSummary? _editingAccount;
-    private int? _deletingAccountId;
     private bool _isAddingRecord;
-    private RecordSummary? _editingRecord;
-    private int? _deletingRecordId;
-    private BankAccountSummary? _readingInto;
 
-    // Which records are listed, which way their money went, and what was typed to search among them. Each key
-    // typed counts one up, so a search waits until the typing stops.
-    private RecordsShown _shown;
-    private RecordDirection _direction;
-    private string _search = "";
-    private int _typed;
-
-    // The plot whose records are listed, where a link asked for one, until it is let go.
-    private int? _plotId;
+    // Which records are listed: it changes in ShowAsync, and in SearchAsync as a search is typed.
+    private RecordListView _view = new();
 
     // The search and the plot the address asked for that were taken last, so that each is taken once.
-    private string? _found;
-    private int? _askedPlotId;
+    private (string? Find, int? PlotId) _asked;
 
     // The examples of searches under the box, while they are shown. They are made when they are asked for and
     // stay as they are, so the list they are tried on does not change them.
@@ -53,21 +39,8 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     private List<RecordOffer> _offers = [];
     private bool _isShowingOffers;
 
-    // What repeats with no planned line, whether its list is shown, the one a planned line is being made
-    // of, and whether that one was picked in the list, which is then shown again.
-    private List<Repeat> _repeats = [];
-    private bool _isShowingRepeats;
-    private Repeat? _planning;
-    private bool _plansFromList;
-
-    // The records that are ticked, by their ids, those the dialog is explaining, and whether a note is asked
-    // for the ticked ones.
-    private readonly HashSet<int> _chosen = [];
-    private IReadOnlyList<RecordSummary>? _explaining;
-    private bool _isNoting;
-
-    // What a change of the list said that the user must hear, as a note being left on records that are gone.
-    private string? _said;
+    // What repeats with no planned line, and the planned line that is being made of one.
+    private readonly RepeatPlanning _planning = new();
 
     // The account the last record was typed into, which the next one starts in: kept while the tab is shown.
     private int? _lastAccountId;
@@ -113,48 +86,29 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
         {
             var day = today.Date;
 
-            return _month == Month.Of(day) ? day : _month.FirstDay;
+            return _view.Month == Month.Of(day) ? day : _view.Month.FirstDay;
         }
     }
 
-    private bool IsSearching => RecordSearch.IsAny(_search);
-
-    // The list holds a part of what the switch asks for: what a search found, one plot's records, or one way
-    // of the money alone.
-    private bool IsNarrowed => IsSearching || _plotId is not null || _direction != RecordDirection.Any;
-
     // The plot whose records are listed, where it is one of the pool's own: another pool's has no name here.
-    private PlotSummary? ShownPlot => Pool.Plots.FirstOrDefault(plot => plot.Id == _plotId);
-
-    // A list of more than one month shows each day with its year.
-    private bool ShowsYears => _shown != RecordsShown.Month;
-
-    // What the list is asked for: the same filter again says the list on the page is still the one wanted.
-    private RecordFilter Filter => new()
-    {
-        Month = _shown == RecordsShown.Month ? _month : null,
-        IsUnexplained = _shown == RecordsShown.Unexplained,
-        Direction = _direction,
-        Search = IsSearching ? _search.Trim() : null,
-        PlotId = _plotId
-    };
+    private PlotSummary? ShownPlot => Pool.Plots.FirstOrDefault(plot => plot.Id == _view.PlotId);
 
     // Of every month only the newest are listed: true where the list is as long as it can be.
-    private bool IsCutShort => _shown != RecordsShown.Month && _records?.Count == RecordQueries.MostShown;
+    private bool IsCutShort => _view.ShowsYears && _records?.Count == RecordQueries.MostShown;
 
-    private string Summary => RecordListText.Summary(_records ?? [], _shown, IsNarrowed, IsCutShort, Unexplained);
+    private string Summary => RecordListText.Summary(_records ?? [], _view.Shown, _view.IsNarrowed, IsCutShort, Unexplained);
 
     private string NothingText => HasAccounts
-        ? RecordListText.Nothing(_shown, _direction, IsSearching ? _search : null, _month, _plotId is not null)
+        ? RecordListText.Nothing(_view.Shown, _view.Direction, _view.IsSearching ? _view.Search : null, _view.Month, _view.PlotId is not null)
         : "A record is in an account: add an account first.";
 
-    private string RepeatsText => $"{Plural.Sentence(Plural.Of(_repeats.Count, "payment repeats", "payments repeat"))} with no planned line.";
+    private string RepeatsText => $"{Plural.Sentence(Plural.Of(_planning.FoundRepeats.Count, "payment repeats", "payments repeat"))} with no planned line.";
 
     private string OffersText => $"{Plural.Sentence(Plural.Of(_offers.Count, "record looks", "records look"))} like the payment of a planned line.";
 
     protected override void OnInitialized()
     {
-        _month = ThisMonth;
+        _view = new() { Month = ThisMonth };
         changes.Changed += OnChanged;
     }
 
@@ -163,25 +117,17 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     // a search stands in the box as if it were typed and a plot under it, among the records of every month.
     protected override async Task OnParametersSetAsync()
     {
-        var isAsked = (Find != _found && RecordSearch.IsAny(Find)) || (PlotId != _askedPlotId && PlotId is not null);
-        _found = Find;
-        _askedPlotId = PlotId;
+        var isAsked = (Find != _asked.Find && RecordSearch.IsAny(Find)) || (PlotId != _asked.PlotId && PlotId is not null);
+        _asked = (Find, PlotId);
 
-        if (isAsked)
-        {
-            _shown = RecordsShown.All;
-            _search = Find?.Trim() ?? "";
-            _plotId = PlotId;
-            _typed++;
-            _deletingRecordId = null;
-        }
+        var isShown = isAsked && Show(_view.Asked(Find, PlotId));
 
         if (_loadedPoolId != Pool.Id)
         {
             _loadedPoolId = Pool.Id;
             await LoadAsync();
         }
-        else if (isAsked)
+        else if (isShown)
         {
             await LoadRecordsAsync();
         }
@@ -192,15 +138,6 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
         if (isDisposing) changes.Changed -= OnChanged;
 
         base.Dispose(isDisposing);
-    }
-
-    private static string AccountNote(BankAccountSummary account)
-    {
-        var records = account.LastDate is { } lastDate
-            ? $"{Plural.Of(account.Records, "record", "records")}, the last on {ScheduleText.Date(lastDate)}"
-            : "No records yet";
-
-        return account.NumberEnd is { } numberEnd ? $"Ends in {numberEnd} · {records}" : records;
     }
 
     // The accounts, what is offered and what repeats, and after them the records listed. Two notices of one
@@ -219,214 +156,61 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
 
         _accounts = accounts;
         _offers = offers;
-        _repeats = repeats;
+        _planning.Take(repeats);
 
         await LoadRecordsAsync();
     }
 
-    // The records shown, and of the ticks those whose records are still among them. The filter is read when
-    // the load goes on, so it is the last one asked for, and a list that comes back after another was asked
-    // for is dropped (D58).
+    // The records shown. The view is read when the load goes on, so it is the last one asked for, and a list
+    // that comes back after another was asked for is dropped (D58).
     private async Task LoadRecordsAsync()
     {
         if (await _listLoads.BeginAsync() is not { } request) return;
 
-        var records = await recordQueries.GetPoolRecordsAsync(_loadedPoolId, Filter, DisposalToken);
+        var records = await recordQueries.GetPoolRecordsAsync(_loadedPoolId, _view.Filter, DisposalToken);
 
         if (!_listLoads.IsLatest(request)) return;
 
         _records = records;
-        _chosen.IntersectWith(records.Select(record => record.Id));
     }
 
-    private Task StepAsync(int months) => ShowAsync(_month.AddMonths(months));
-
-    private async Task ShowAsync(Month month)
+    // Another view of the records: a month, a switch, an example of a search, an account's records, the
+    // month of a statement that was read, or the plot let go.
+    private async Task ShowAsync(RecordListView view)
     {
-        _month = month;
-        _shown = RecordsShown.Month;
-        _deletingRecordId = null;
-
-        await LoadRecordsAsync();
+        if (Show(view))
+        {
+            await LoadRecordsAsync();
+        }
     }
 
-    private async Task ShowAsync(RecordsShown shown)
+    // Takes another view, and says whether it is another: a search that waits for the typing to stop is
+    // over with it, since the list is asked for anyway.
+    private bool Show(RecordListView view)
     {
-        if (_shown == shown) return;
+        if (view == _view) return false;
 
-        _shown = shown;
-        _deletingRecordId = null;
+        _view = view;
+        _typing.Cancel();
 
-        await LoadRecordsAsync();
-    }
-
-    private async Task ShowAsync(RecordDirection direction)
-    {
-        if (_direction == direction) return;
-
-        _direction = direction;
-        _deletingRecordId = null;
-
-        await LoadRecordsAsync();
+        return true;
     }
 
     // The list follows what is typed once the typing has stopped for a moment, so a word is not asked for
     // letter by letter.
-    private async Task SearchAsync()
+    private async Task SearchAsync(string text)
     {
-        var typed = ++_typed;
+        _view = _view with { Search = text };
 
-        try
+        if (await _typing.WaitAsync(DisposalToken))
         {
-            await Task.Delay(_searchDelay, DisposalToken);
+            await LoadRecordsAsync();
         }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-
-        if (typed != _typed) return;
-
-        _deletingRecordId = null;
-
-        await LoadRecordsAsync();
-    }
-
-    // What was read is shown: the month of the statement's last row, with no search and no plot that could
-    // hide it.
-    private async Task ShowImportedAsync(DateOnly lastDate)
-    {
-        _search = "";
-        _plotId = null;
-        _typed++;
-
-        await ShowAsync(Month.Of(lastDate));
-    }
-
-    // The records of one account, of every month and of every plot: the search says which, so it can be
-    // typed on, or emptied.
-    private Task ShowAccountAsync(BankAccountSummary account)
-    {
-        _shown = RecordsShown.All;
-        _plotId = null;
-
-        return SearchForAsync(RecordSearch.AccountTerm(account.Name));
-    }
-
-    // A search that is not typed, an example's or an account's: it stands in the box as if it were.
-    private async Task SearchForAsync(string text)
-    {
-        _search = text;
-        _typed++;
-        _deletingRecordId = null;
-
-        await LoadRecordsAsync();
-    }
-
-    // The plot is let go: the list is again of every plot, with the search that stands in the box.
-    private async Task ShowEveryPlotAsync()
-    {
-        _plotId = null;
-        _deletingRecordId = null;
-
-        await LoadRecordsAsync();
     }
 
     private void ToggleExamples() => _examples = _examples is null
-        ? RecordSearchExamples.For(Pool, [.. (_accounts ?? []).Select(account => account.Name)], _records?.FirstOrDefault(), today.Date)
+        ? RecordSearchExamples.For(Pool, (_accounts ?? []).Select(account => account.Name).ToList(), _records?.FirstOrDefault(), today.Date)
         : null;
-
-    private void Choose(int recordId)
-    {
-        if (!_chosen.Remove(recordId))
-        {
-            _chosen.Add(recordId);
-        }
-    }
-
-    private void ChooseAll() => _chosen.UnionWith((_records ?? []).Select(record => record.Id));
-
-    // The tick above the rows: every record listed, or none of them when all are ticked already.
-    private void ToggleAll()
-    {
-        if (_chosen.Count == (_records?.Count ?? 0))
-        {
-            _chosen.Clear();
-        }
-        else
-        {
-            ChooseAll();
-        }
-    }
-
-    private void ExplainChosen()
-    {
-        var chosen = (_records ?? []).Where(record => _chosen.Contains(record.Id)).ToList();
-
-        if (chosen.Count == 0) return;
-
-        _explaining = chosen;
-    }
-
-    private void StartNoting()
-    {
-        _isNoting = true;
-        _said = null;
-    }
-
-    // The ticks stay after the note, since the same records are often explained next. A change the user
-    // made takes no token: it is stored whatever page is shown by then.
-    private async Task NoteChosenAsync(string note)
-    {
-        var chosen = (_records ?? []).Where(record => _chosen.Contains(record.Id)).Select(record => record.Id).ToList();
-        _isNoting = false;
-
-        if (chosen.Count == 0) return;
-
-        _said = ChangeText.OfRecords(await recordService.SetNotesAsync(chosen, note));
-    }
-
-    // A planned line for one record: where the record is one of several that repeat, the line is made of
-    // them all, and else of the record alone.
-    private void Plan(RecordSummary record)
-    {
-        _planning = _repeats.FirstOrDefault(repeat => repeat.Records.Any(seen => seen.Id == record.Id)) ?? Repeats.Of(record);
-        _plansFromList = false;
-    }
-
-    private void PlanFromList(Repeat repeat)
-    {
-        _planning = repeat;
-        _plansFromList = true;
-    }
-
-    // The list of what repeats comes back after one of it was planned or given up, while it has any left.
-    private void StopPlanning()
-    {
-        _planning = null;
-        _isShowingRepeats = _plansFromList && _repeats.Count > 0;
-        _plansFromList = false;
-    }
-
-    // The dialog is gone, and with it the ticks: what they were for is done or was given up.
-    private void StopExplaining()
-    {
-        _explaining = null;
-        _chosen.Clear();
-    }
-
-    private async Task DeleteAccountAsync(int accountId)
-    {
-        await accountService.DeleteAsync(accountId);
-        _deletingAccountId = null;
-    }
-
-    // A record that is gone already is what was asked for, and says nothing.
-    private async Task DeleteRecordAsync(int recordId)
-    {
-        await recordService.DeleteAsync(recordId);
-        _deletingRecordId = null;
-    }
 
     // An account or a record changed, or a planned line or a plot that a record names, of this pool or of
     // one that is not said (D54): the event comes from that code, so go back through the renderer.

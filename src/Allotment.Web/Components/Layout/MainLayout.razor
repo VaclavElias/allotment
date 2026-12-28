@@ -77,7 +77,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationState { get; set; }
 
-    // The error page shows this layout to an anonymous visitor too, who is nobody's read-only user.
+    // A visitor who is signed out is shown this layout too, around the line that says so, and is nobody's read-only user.
     protected override async Task OnInitializedAsync()
     {
         if (AuthenticationState is null) return;

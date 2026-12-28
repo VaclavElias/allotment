@@ -24,7 +24,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
     /// <summary>
     /// The files that are read, each as the bank's name with what the bank calls the file.
     /// </summary>
-    public IReadOnlyList<string> ReadFiles => readers.Known;
+    public IReadOnlyList<string> ReadFiles => readers.KnownFiles;
 
     /// <summary>
     /// Returns the imports of an account the user has access to, the newest first, each with the number of
@@ -102,12 +102,14 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
 
         await using var transaction = await context.Database.BeginTransactionAsync(token);
 
+        // The account's row is locked to the end, so two readings of one file come one after the other (D55).
         var account = await context.LockedBankAccount(accountId).EditableBy(userId).SingleOrDefaultAsync(token);
 
         if (account is null) return new(ChangeResult.Gone);
 
         if (RefusalFor(statement, account) is { } refusal) return new(ChangeResult.Refused(refusal));
 
+        // What the file would do now, set beside what the preview said it would.
         var reading = await ReadAsync(context, account, statement, token);
 
         if (!reading.Preview.IsSameAs(expected)) return new(ChangeResult.ChangedMeanwhile, reading.Preview);
@@ -117,6 +119,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
         var rows = statement.Rows;
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
+        // The import says what was read and what was new, and holds the records it made.
         var import = new StatementImport
         {
             BankAccountId = accountId,
@@ -129,6 +132,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
             ImportedAt = now
         };
 
+        // A row that is the payment a record typed by hand stands for takes that record, which keeps what was said of it.
         var typedIds = reading.TypedIds.OfType<int>().ToList();
         var typed = typedIds.Count == 0
             ? []
@@ -147,6 +151,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
             }
             else
             {
+                // A row with no record yet makes one, which starts as its amount says.
                 record = new Record
                 {
                     BankAccountId = accountId,
@@ -172,6 +177,7 @@ public class StatementImportService(IDbContextFactory<AllotmentDbContext> contex
         // D39: the digits a statement shows are the account's where nobody gave them.
         account.NumberEnd ??= statement.AccountNumberEnd;
 
+        // The balance the file states, with its day, is the account's from now on.
         if (reading.Stated is { } stated)
         {
             account.StatedBalance = stated.Balance;

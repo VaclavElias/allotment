@@ -15,7 +15,8 @@ public class PlannedLineShare
 
     /// <summary>
     /// The share's weight: its parts over the parts of all the line's shares. Two shares of 2 and 1 are two
-    /// thirds and one third.
+    /// thirds and one third. What the share comes to is not stored: it is worked out over all the parts
+    /// (<c>Shares.Split</c>).
     /// </summary>
     public decimal Parts { get; set; } = 1;
 }

@@ -214,7 +214,10 @@ public class ExplainingService(IDbContextFactory<AllotmentDbContext> contextFact
 
         if (parts.Exists(part => !part.CanChange)) return ChangeResult.Refused(DivisionIsNotYours);
 
-        if (parts.Count > 0) await context.RecordShares.Where(share => recordIds.Contains(share.RecordId)).ExecuteDeleteAsync(token);
+        if (parts.Count > 0)
+        {
+            await context.RecordShares.Where(share => recordIds.Contains(share.RecordId)).ExecuteDeleteAsync(token);
+        }
 
         HashSet<int> touched = [poolId, .. poolOfPlot.Values, .. parts.Select(part => part.PoolId)];
 

@@ -4,8 +4,9 @@ namespace Allotment.Services;
 /// Who may see and who may change what, in one place: a plot, a planned line, a rule, a bank account and a
 /// record are seen and changed through their pool, and who sees and who changes a pool is said once, in
 /// <see cref="PoolAccess"/>, which every rule here asks. Every query of a service starts from one of these,
-/// so none reaches a row the signed-in user has no access to; the one that reads further, and says why, is
-/// <see cref="LoadedPlan"/>. A pool's place among the user's pools is read here too, and nowhere else.
+/// so none reaches a row the signed-in user has no access to; the two that read further, and say why, are
+/// <see cref="LoadedPlan"/>, for the plan, and <see cref="RecordedQueries"/>, for the currency of a plot a record
+/// is divided with. A pool's place among the user's pools is read here too, and nowhere else.
 /// </summary>
 internal static class Access
 {

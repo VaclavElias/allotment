@@ -13,7 +13,7 @@ public sealed class StatementReaders(IEnumerable<IStatementReader> readers)
     /// <summary>
     /// The files that are read, each as the bank's name with what the bank calls the file.
     /// </summary>
-    public IReadOnlyList<string> Known => [.. _readers.Select(known => $"{known.Name} ({known.Export})")];
+    public IReadOnlyList<string> KnownFiles => [.. _readers.Select(known => $"{known.Name} ({known.Export})")];
 
     /// <summary>
     /// The statement in the file. Throws <see cref="FormatException"/> when no reader knows the file, with the
@@ -24,7 +24,7 @@ public sealed class StatementReaders(IEnumerable<IStatementReader> readers)
         ArgumentNullException.ThrowIfNull(text);
 
         var reader = _readers.FirstOrDefault(candidate => candidate.Reads(text))
-            ?? throw new FormatException($"This is not a statement file that is read here. What is read: {string.Join("; ", Known)}.");
+            ?? throw new FormatException($"This is not a statement file that is read here. What is read: {string.Join("; ", KnownFiles)}.");
 
         return reader.Read(text);
     }

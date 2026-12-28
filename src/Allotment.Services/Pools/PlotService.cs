@@ -11,6 +11,7 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
     // What a plot takes with it: the rules that gave to it and the shares that went out of it, of whichever
     // pool, and the explanations of the records that were given to it.
     private static readonly DataChange[] _whatADeletionChanges = [DataChange.Plots, DataChange.Plan, DataChange.Records];
+
     /// <summary>
     /// Returns a plot of a pool the user has access to, with what it says of that pool and whether the user
     /// may change it, or null when it is gone or not the user's to see.
@@ -103,7 +104,7 @@ public class PlotService(IDbContextFactory<AllotmentDbContext> contextFactory, C
         return new DeletionCounts(1, lines, rules);
     }
 
-/// <summary>
+    /// <summary>
     /// Creates a plot, last in its pool, and says its id. It starts in the current month, or in the pool's
     /// first where that is later, with nothing in it. A name that is empty or too long is refused with a
     /// sentence, and a pool that is gone or not the user's to change is <see cref="ChangeOutcome.Gone"/>.

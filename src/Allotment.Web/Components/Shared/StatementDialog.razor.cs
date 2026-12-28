@@ -154,7 +154,10 @@ public partial class StatementDialog(StatementImportService importService, Today
             return;
         }
 
-        if (answer.Result.IsStored && answer.Preview?.LastDate is { } lastDate) await OnAdded.InvokeAsync(lastDate);
+        if (answer.Result.IsStored && answer.Preview?.LastDate is { } lastDate)
+        {
+            await OnAdded.InvokeAsync(lastDate);
+        }
 
         await CloseAsync();
     }

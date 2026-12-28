@@ -24,7 +24,7 @@ public partial class PoolRecordRules(RecordRuleService ruleService, ChangeNotifi
     [Parameter, EditorRequired]
     public required PoolSummary Pool { get; set; }
 
-    private string TiesText => $"{Sentence(Plural.Of(_ties.Count, "pair of rules finds", "pairs of rules find"))} the same record by phrases as long as each other's, and the rule that was made first takes it. Make the phrase of the rule that should win longer, or take the phrase out of the other.";
+    private string TiesText => $"{Plural.Sentence(Plural.Of(_ties.Count, "pair of rules finds", "pairs of rules find"))} the same record by phrases as long as each other's, and the rule that was made first takes it. Make the phrase of the rule that should win longer, or take the phrase out of the other.";
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
@@ -44,9 +44,6 @@ public partial class PoolRecordRules(RecordRuleService ruleService, ChangeNotifi
 
         base.Dispose(isDisposing);
     }
-
-    // A count in words starts a sentence here: "One pair", not "one pair".
-    private static string Sentence(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     // Where a rule leads comes first in the order: the lines and the plots by their names, then what is income
     // and what is a transfer. The rules of one place stay in the order of their words, as the service gives them.

@@ -26,7 +26,8 @@ public enum RecordExplanation
     Income,
 
     /// <summary>
-    /// The record moves money between the user's own accounts: nobody's income and nobody's spending.
+    /// The record moves money between the user's own accounts: nobody's income and nobody's spending. It is a
+    /// mark on this record alone: nothing ties it to the record at the other end, in the other account.
     /// </summary>
     Transfer
 }

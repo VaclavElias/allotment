@@ -25,6 +25,8 @@
         <div class="list-group">
             @foreach (var offer in Offers)
             {
+                @* The row is a label, so a press anywhere on it ticks its box. ListRow is a div, so the label takes
+                   list-group-item and item-row itself, and follows the Rows setting as a ListRow does. *@
                 <label class="list-group-item item-row d-flex align-items-center gap-3" @key="offer.RecordId">
                     <input type="checkbox" class="check flex-shrink-0" checked="@_ticked.Contains(offer.RecordId)" @onchange="() => Toggle(offer.RecordId)" />
 

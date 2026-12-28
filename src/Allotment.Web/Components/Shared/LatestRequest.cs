@@ -4,7 +4,8 @@ namespace Allotment.Web.Components.Shared;
 /// The loads a component asks for, counted, so that it takes in only the answer to its last one (D58). Two
 /// loads that overlap can answer in the other order, and the older answer would then stay on the screen. What
 /// asks in one go, as two notices of one change, is one load. A component has one for each thing that is
-/// refreshed on its own: it loads into locals, asks <see cref="IsLatest"/>, and only then sets its fields.
+/// refreshed on its own: it loads into locals, asks <see cref="IsLatest"/>, and only then sets its fields. A
+/// load that reads a second time, with what the first answer said, asks again after it.
 /// </summary>
 public sealed class LatestRequest
 {

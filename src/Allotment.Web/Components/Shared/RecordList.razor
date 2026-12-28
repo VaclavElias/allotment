@@ -1,0 +1,79 @@
+@* The records listed on the pool's Records tab, the newest first: the line that says what the list holds,
+   one tick above the rows' own with what is done to the ticked records, and the rows. Whoever may change the
+   pool says what a record is, of one or of several at once, gives the ticked ones a note, and changes or
+   deletes a record. *@
+@inherits CancellableComponent
+
+@if (Records.Count == 0)
+{
+    <EmptyState IsSmall="true" Title="@NothingText" />
+}
+else
+{
+    <p class="fs-sm fg-2 text-center mb-3">@Summary</p>
+
+    @if (Pool.CanEdit)
+    {
+        @* One tick above the rows' own, as above Mortar's lists, with what is done to the ticked records beside
+           it. The bar is always there, so the list does not move when the first record is ticked, and it is
+           in from the edge as far as a row's tick is. *@
+        <div class="tick-bar d-flex flex-wrap align-items-center gap-3 ps-5 mb-2">
+            <input type="checkbox" class="check" checked="@(_chosen.Count == Records.Count)" aria-label="Tick every record listed" title="Tick every record listed" @onchange="ToggleAll" />
+
+            @if (_chosen.Count == 0)
+            {
+                <span class="fs-sm fg-3">Tick records to explain several at once, or to give them a note</span>
+            }
+            else
+            {
+                <span class="fs-sm fw-semibold" aria-live="polite">@_chosen.Count ticked</span>
+
+                <button type="button" class="btn-subtle theme-secondary btn-sm" @onclick="ExplainChosen">
+                    <Icon Name="IconName.Tag" /> Explain
+                </button>
+                <button type="button" class="btn-subtle theme-secondary btn-sm" title="Give the ticked records the same note" @onclick="() => SetNote(true, null)">
+                    <Icon Name="IconName.Pencil" /> Note
+                </button>
+                <button type="button" class="btn-text theme-secondary btn-sm" @onclick="ClearChosen">Clear</button>
+            }
+        </div>
+
+        @* The note takes the place of the one a ticked record had. *@
+        @if (_isNoting && _chosen.Count > 0)
+        {
+            <NameBox Label="@($"A note for the {Plural.Of(_chosen.Count, "record", "records")} ticked, in the place of the one each has")" MaxLength="Record.NoteMaxLength" SaveText="Set the note" Class="mb-3" OnSave="NoteChosenAsync" OnCancel="() => SetNote(false, null)" />
+        }
+
+        @* What a note that could not be given to every ticked record said. *@
+        @if (_said is not null)
+        {
+            <p class="fs-sm fg-danger mb-3" role="alert">@_said</p>
+        }
+    }
+
+    <div class="list-group">
+        @foreach (var record in Records)
+        {
+            if (_deletingId == record.Id)
+            {
+                <div class="list-group-item py-3" @key="@($"delete-record-{record.Id}")">
+                    <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(record.Id)" OnCancel="() => _deletingId = null">Delete "@record.Description" of @ScheduleText.Date(record.Date)?</ConfirmDelete>
+                </div>
+            }
+            else
+            {
+                <RecordRow Record="record" ShowAccount="BankAccounts.Count > 1" ShowYear="View.ShowsYears" CanEdit="Pool.CanEdit" IsChosen="_chosen.Contains(record.Id)" OnChoose="() => Choose(record.Id)" OnExplain="() => Explain(record)" OnPlan="() => OnPlan.InvokeAsync(record)" OnEdit="() => _editing = record" OnDelete="() => _deletingId = record.Id" @key="@($"record-{record.Id}")" />
+            }
+        }
+    </div>
+}
+
+@if (_recordsToExplain is { } recordsToExplain)
+{
+    <ExplainDialog Pool="Pool" Records="recordsToExplain" OnChangedMeanwhile="OnChangedMeanwhile" OnClosed="StopExplaining" />
+}
+
+@if (_editing is { } editing)
+{
+    <RecordDialog BankAccounts="BankAccounts" Record="editing" OnChangedMeanwhile="OnChangedMeanwhile" OnClosed="() => _editing = null" />
+}

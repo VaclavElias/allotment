@@ -7,6 +7,7 @@ namespace Allotment.Core;
 public sealed record AllotmentRuleInput
 {
     private const string FixedAmount = "A fixed rule gives an amount above zero each month.";
+
     /// <summary>
     /// The plot the rule gives to. Null only in a change, which then leaves the rule with the plot it has: a
     /// rule can give to a plot of a pool the user has no access to, and a page is not handed such a plot.

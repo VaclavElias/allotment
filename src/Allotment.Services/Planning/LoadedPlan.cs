@@ -6,8 +6,8 @@ namespace Allotment.Services;
 /// rule of one gives to a plot of the other, or a commitment of one goes out of a plot of the other. A pool
 /// that is tied to none of them is not read, so neither its name nor a rate it lacks can reach the page.
 /// <para>
-/// This is the one place that reads a pool the signed-in user has no access to, which <see cref="Access"/>
-/// keeps every other query from: a member's months would otherwise leave out what such a pool gives and
+/// This reads the plan of a pool the signed-in user has no access to, which <see cref="Access"/> keeps every
+/// other query from but the one that asks such a plot's currency (<see cref="RecordedQueries"/>): a member's months would otherwise leave out what such a pool gives and
 /// takes, and differ from the owner's at the same rates. Nothing read here is handed on as it is:
 /// <see cref="Seen"/> holds the pools the user has access to, and a month is cut to them before it leaves
 /// (<c>ProjectedPool.SeenWith</c>).

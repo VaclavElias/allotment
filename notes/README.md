@@ -1,8 +1,8 @@
 # Notes
 
-Working documents for the maintainer and for AI sessions: what waits on a decision, what is planned, and what is done. Nothing here is user documentation; what a user needs belongs in the root `README.md`.
+Working documents for the maintainer and for AI sessions: what waits on a decision, what is decided, and what is done. Nothing here is user documentation; what a user needs belongs in the root `README.md` and in the app's guide.
 
-Links run one way, from here outwards: source code and the README do not cite a page in this folder.
+Links run one way, from here outwards: source code and the README do not cite a page in this folder. The code cites a decision by its number alone, as in D61, and `decisions.md` keeps the numbers.
 
 The folder is public. No real figures, no real bank statement and no secret go in it.
 
@@ -10,21 +10,13 @@ The folder is public. No real figures, no real bank statement and no secret go i
 
 | Path | Holds | Lifetime |
 |---|---|---|
-| [`now.md`](now.md) | **Open this first.** Where the work stands, what waits on the maintainer, the roadmap by milestone with what is built in a line and what is open under it, and what is done, a line or two a day | Ongoing |
-| [`plans/`](plans) | One document per piece of planned work, settled before building | Reduced to what is open when the work lands |
-| [`plans/foundation.md`](plans/foundation.md) | The concept, the words, the domain model, the decisions D1 to D21, what comes from Mortar, with the park and the mark, and the questions Q1 to Q10 | Kept: the words and the decisions are cited from everywhere |
-| [`plans/m1.md`](plans/m1.md) | Milestone M1, the plan: the foundation's questions settled, the decisions D22 to D38, the model, how a month is worked out, the pages, the steps, of which 9 and 10 are open, what the built steps settled beyond the plan, and the questions Q11 to Q18 | Until M1 is built |
-| [`plans/m2.md`](plans/m2.md) | Milestone M2, the records: the decisions D39 to D49, the model, the pages, the steps, of which 7 and 8 are open, the questions Q19 to Q28, and of the built steps what they settled beyond the plan, what real statements showed and what is still open | Until M2 is built |
-| [`plans/visual.md`](plans/visual.md) | The look: what a look at every page found beside Mortar, the questions Q29 to Q33 as they were answered, the round as built, and the small things it left | Until those are mended or dropped |
-| [`plans/code.md`](plans/code.md) | The round over the code, the logic and the tables: what a survey of every project found beside Mortar, the decisions D50 to D67, the tables after it, eleven steps, the questions Q34 to Q46, all answered, what became of each point of the two reviews, and of the built steps, so far steps 1 to 3, what they settled and what they left | Until the round is built |
-| [`plans/code-review-v1.md`](plans/code-review-v1.md) | A review of the code plan by another model, of 2026-12-26, at the maintainer's request; merged into the plan on 2026-12-27 | Until the maintainer deletes it |
-| [`plans/code-review-v2.md`](plans/code-review-v2.md) | Second review of the revised code plan, 2026-12-27. Covers shared projections, currency rounding, the Records tab and the upgrade checks. | Until the maintainer deletes it |
+| [`now.md`](now.md) | **Open this first.** What waits on the maintainer, the roadmap, and what is done, a line each | Ongoing |
+| [`decisions.md`](decisions.md) | What is decided and cannot be read from the code: the words, the decisions D1 to D67 and the answers that are cited, what is agreed for work that is not built, why a few things are as they are, what was decided against, and the known gaps | Ongoing |
+| `plans/` | The plan of a piece of work while it is in hand, settled before building; the folder is not there while there is none | Deleted when the work lands |
 
 ## How to use them
 
-- Start a session from `now.md`; follow its link to the plan that owns the work.
-- A new piece of work gets a plan in `plans/` first: the goal, the decisions, the open questions, the steps.
-- When work lands, update `now.md` and the plan in the same change, with the validation actually performed.
-- Keep `now.md` short. A piece of work that waits on review has a line of its own in "Done", with what was validated; once it is committed it is folded into its day's line, and the roadmap says a milestone's built steps in one line.
-- A plan says what was decided and what is open, not what the code is: that is in the instructions and in the code. A built step leaves in its plan only what it settled beyond the plan and what it left.
-- A row added to this table when a page is added keeps the folder readable.
+- Start a session from `now.md`, and read `decisions.md` before proposing a change of direction.
+- A piece of work that needs deciding first gets a plan in `plans/`: the goal, the decisions, the open questions, the steps. A decision gets the next number and keeps it.
+- When work lands, update `now.md` in the same change, with the validation actually performed. Move what stays true beside the code or into the instructions, put what is decided and still not built, and what was left, in `decisions.md`, and delete the plan. The story of finished work is in the commits.
+- Keep `now.md` short: work that waits on review is in "Waiting on you", with what was checked; once it is committed it is a line in "Done".

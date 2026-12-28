@@ -3,7 +3,7 @@ namespace Allotment.Web.Configuration;
 /// <summary>
 /// Fetches the reference rates when the app starts and once a day after that, beside the start and not before
 /// it. A fetch that fails is logged and the rates of the day before stand. Registered only while
-/// <c>Rates:Enabled</c> is true.
+/// <c>Rates:Enabled</c> is true. It works for no user, so the <c>CurrentUser</c> of its scope is told nothing.
 /// </summary>
 public sealed class RateFetcher(IServiceScopeFactory scopeFactory, TimeProvider timeProvider, ILogger<RateFetcher> logger) : BackgroundService
 {

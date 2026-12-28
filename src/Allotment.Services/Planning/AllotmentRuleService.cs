@@ -12,6 +12,7 @@ public class AllotmentRuleService(IDbContextFactory<AllotmentDbContext> contextF
     /// What refuses a second rule that gives a plot what its commitments need: it would give it twice.
     /// </summary>
     public const string SecondNeeds = "The plot already has a rule that gives what its commitments need. Change that one, or pick another kind.";
+
     /// <summary>
     /// Returns the rules that take from a pool the user has access to, and the rules of other pools that give
     /// to one of its plots, in their order. Each has its pool and what it gives where the user has access to

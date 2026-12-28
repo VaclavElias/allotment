@@ -25,7 +25,7 @@ public sealed class ChangeSend
     public void Clear() => Said = null;
 
     /// <summary>
-    /// Sends the change, unless one is on its way, and says whether it was stored, which is when the dialog
+    /// Sends the change, unless one is on its way, and says whether there is nothing to say of it, which is when the dialog
     /// closes. Where the answer says the dialog is behind (<see cref="ChangeText.IsBehind"/>), whoever shows
     /// the dialog is asked to read again, before the sentence is shown. The sentence is
     /// <see cref="ChangeText.Of"/>'s unless <paramref name="say"/> has one of its own, as a change of several
@@ -40,7 +40,7 @@ public sealed class ChangeSend
         IsSending = true;
         Said = null;
 
-        var isStored = false;
+        var canClose = false;
 
         try
         {
@@ -52,13 +52,13 @@ public sealed class ChangeSend
             }
 
             Said = (say ?? ChangeText.Of)(result);
-            isStored = Said is null;
+            canClose = Said is null;
         }
         finally
         {
-            IsSending = isStored;
+            IsSending = canClose;
         }
 
-        return isStored;
+        return canClose;
     }
 }

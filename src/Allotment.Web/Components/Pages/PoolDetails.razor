@@ -1,7 +1,7 @@
 @page "/pools/{PoolId:int}"
 @inherits CancellableComponent
 
-@if (_isMissing)
+@if (_missingPoolId == PoolId)
 {
     <NotFoundState Title="This pool does not exist any more" />
 }
@@ -10,7 +10,7 @@ else if (_pool is not null)
     <PageTitle>@_pool.Name - Allotment</PageTitle>
 
     <div class="@WidthClass">
-        @* Keys of siblings must differ, and the rows below have ids as their own. *@
+        @* Keys of siblings must differ, and the tabs below are keyed by the pool's id too. *@
         <TitleHeader Title="@_pool.Name" NameLabel="Pool name" MaxLength="Pool.NameMaxLength" Colour="_pool.Colour" CanChange="_pool.IsOwner" Note="@NavMenu.SharedNote(_pool)" OnRename="RenameAsync" OnColour="SetColourAsync" OnDelete="DeleteAsync" @key="@($"header-{_pool.Id}")">
             <DeleteQuestion>Delete this pool with @Plural.Of(_counts.Plots, "plot", "plots"), @Plural.Of(_counts.Lines, "planned line", "planned lines") and @Plural.Of(_counts.Rules, "allotment", "allotments")@(_counts.BankAccounts > 0 ? $", and with {Plural.Of(_counts.BankAccounts, "account", "accounts")} and {Plural.Of(_counts.Records, "record", "records")}" : null)? This cannot be undone.</DeleteQuestion>
             <ChildContent>
@@ -34,9 +34,9 @@ else if (_pool is not null)
             </ChildContent>
         </TitleHeader>
 
-        @if (IsShownTabConvertible && !(IsReal && ShownTab == PoolTab.Flow) && _shown is { IsConverted: true } converted)
+        @if (IsShownTabConvertible && !(IsReal && ShownTab == PoolTab.Flow) && _monthsAhead.Shown is { IsConverted: true } converted)
         {
-            <p class="fs-sm fg-2 mb-5" role="note">Shown in @converted.Currency to look at, at @RateText.Of(converted.Rates, [_pool.Currency], converted.Currency). The pool keeps its money in @_pool.Currency, and its plots, lines and allotments stay in it. Each amount is converted and rounded on its own, so a sum can differ a little from its parts added up, or from what it is in @_pool.Currency at that rate.</p>
+            <p class="fs-sm fg-2 mb-5" role="note">Shown in @converted.Currency to look at, at @RateText.Of(converted.Rates, new[] { _pool.Currency }, converted.Currency). The pool keeps its money in @_pool.Currency, and its plots, lines and allotments stay in it. Each amount is converted and rounded on its own, so a sum can differ a little from its parts added up, or from what it is in @_pool.Currency at that rate.</p>
         }
 
         @if (ShownTab == PoolTab.Plots)
@@ -74,7 +74,7 @@ else if (_pool is not null)
         else if (ShownTab == PoolTab.Allotments)
         {
             <div class="vstack gap-9">
-                <PoolRules Pool="_pool" MonthInHand="_projection?.Months.FirstOrDefault()" @key="@($"rules-{_pool.Id}")" />
+                <PoolRules Pool="_pool" MonthInHand="_monthsAhead.AsRead?.Months.FirstOrDefault()" @key="@($"rules-{_pool.Id}")" />
             </div>
         }
         else if (ShownTab == PoolTab.Records)
@@ -100,17 +100,21 @@ else if (_pool is not null)
                the drawing has above it. *@
             RenderFragment flowSwitch =
                 @<ChoiceSwitch Label="What the drawing shows">
-                    <SwitchChoice IsChosen="!IsReal" Href="@FlowAddress(false)" Title="Where the plan says the money goes">Planned</SwitchChoice>
-                    <SwitchChoice IsChosen="IsReal" Href="@FlowAddress(true)" Title="Where the records say the money went">Real</SwitchChoice>
+                    <SwitchChoice IsChosen="!IsReal" Href="@SwitchAddress(PoolTab.Flow, false)" Title="Where the plan says the money goes">Planned</SwitchChoice>
+                    <SwitchChoice IsChosen="IsReal" Href="@SwitchAddress(PoolTab.Flow, true)" Title="Where the records say the money went">Real</SwitchChoice>
                 </ChoiceSwitch>;
 
             @if (IsReal)
             {
-                <PoolRealFlow Lead="flowSwitch" Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_flowOf" OnPeriod="ShowFlowOf" @key="@($"real-flow-{_pool.Id}")" />
+                <PoolRealFlow Lead="flowSwitch" Pool="_pool" Currency="@ShownIn" Period="_tabs.FlowOf" OnPeriod="ShowFlowOf" @key="@($"real-flow-{_pool.Id}")" />
             }
-            else if (_shown is not null)
+            else if (_monthsAhead.Shown is { } shown)
             {
-                <PoolFlow Lead="flowSwitch" Projection="_shown" Period="_flowOf" OnPeriod="ShowFlowOf" @key="@($"flow-{_pool.Id}")" />
+                <PoolFlow Lead="flowSwitch" Projection="shown" Period="_tabs.FlowOf" OnPeriod="ShowFlowOf" @key="@($"flow-{_pool.Id}")" />
+            }
+            else
+            {
+                <Loading />
             }
         }
         else
@@ -120,18 +124,22 @@ else if (_pool is not null)
                nothing to set its plan beside, and no switch. *@
             RenderFragment monthsSwitch =
                 @<ChoiceSwitch Label="What the months show">
-                    <SwitchChoice IsChosen="!IsReal" Href="@MonthsAddress(false)" Title="The months ahead, as the plan says they go">Planned</SwitchChoice>
-                    <SwitchChoice IsChosen="IsReal" Href="@MonthsAddress(true)" Title="What the plan said and what the records say, month by month">Planned and real</SwitchChoice>
+                    <SwitchChoice IsChosen="!IsReal" Href="@SwitchAddress(PoolTab.Months, false)" Title="The months ahead, as the plan says they go">Planned</SwitchChoice>
+                    <SwitchChoice IsChosen="IsReal" Href="@SwitchAddress(PoolTab.Months, true)" Title="What the plan said and what the records say, month by month">Planned and real</SwitchChoice>
                 </ChoiceSwitch>;
             var monthsLead = _counts.Records > 0 || IsReal ? monthsSwitch : null;
 
             @if (IsReal)
             {
-                <PoolCompared Lead="monthsLead" Pool="_pool" Currency="@(IsInSummary ? OtherCurrency : null)" Period="_monthsOf" OnPeriod="ShowMonthsOf" Order="_monthsOrder" OnOrder="ShowMonthsInOrder" ShowsIncomes="_monthsShowsIncomes" OnShowsIncomes="shows => _monthsShowsIncomes = shows" @key="@($"compared-{_pool.Id}")" />
+                <PoolCompared Lead="monthsLead" Pool="_pool" Currency="@ShownIn" Period="_tabs.MonthsOf" OnPeriod="ShowMonthsOf" Order="_tabs.Order" OnOrder="ShowMonthsInOrder" ShowsIncomes="_tabs.ShowsIncomes" OnShowsIncomes="shows => _tabs = _tabs with { ShowsIncomes = shows }" @key="@($"compared-{_pool.Id}")" />
             }
-            else if (_shown is not null)
+            else if (_monthsAhead.Shown is { } shown)
             {
-                <PoolMonths Lead="monthsLead" Projection="_shown" Months="_months" OnMonths="SetMonthsAsync" CanStartAgain="CanStartAgain && !_shown.IsConverted" @key="@($"months-{_pool.Id}")" />
+                <PoolMonths Lead="monthsLead" Projection="shown" Months="_months" OnMonths="SetMonthsAsync" CanStartAgain="CanStartAgain && !shown.IsConverted" @key="@($"months-{_pool.Id}")" />
+            }
+            else
+            {
+                <Loading />
             }
         }
     </div>

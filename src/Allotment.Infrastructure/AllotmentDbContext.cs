@@ -56,15 +56,17 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
     /// <summary>
     /// A bank account read so that its row stays locked until the transaction ends, which the caller must
     /// have begun. Whoever reads it this way waits for everybody else who did, and no plain read waits: it is
-    /// SQL Server's update lock. An account that is gone gives nothing. A statement is read into an account
-    /// under it, and a record typed by hand is changed or deleted and an import taken back under it too, so
-    /// none of them decides on rows another is changing (D55).
+    /// SQL Server's update lock. An account that is gone gives nothing. Whatever stores in an account or
+    /// changes what its records are takes it: a statement's reading, a record added, changed or deleted, an
+    /// import taken back, and the account's own change and deletion. Each takes the account's row before its
+    /// records, so none decides on rows another is changing and no two wait for each other (D55).
     /// </summary>
     public IQueryable<BankAccount> LockedBankAccount(int accountId) =>
         BankAccounts.FromSql($"SELECT * FROM dbo.BankAccounts WITH (UPDLOCK, ROWLOCK) WHERE Id = {accountId}");
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
+        // A time is UTC, to the millisecond, wherever it is stored: datetime2(3).
         configurationBuilder.Properties<DateTime>()
             .HaveConversion<UtcDateTimeConverter>()
             .HavePrecision(3);
@@ -106,6 +108,9 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             pool.Property(p => p.Currency).HasColumnType(CurrencyColumn);
             pool.Property(p => p.Colour).HasConversion<string>().HasMaxLength(20);
             MapVersion(pool.Property(p => p.Version));
+
+            // A pool does not go with its owner: the database allows one cascading path to PoolMembers, and that
+            // is the member's own, so the code deletes a user's pools before the user.
             pool.HasOne(p => p.Owner).WithMany(u => u.Pools).HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.NoAction);
         });
 
@@ -202,6 +207,8 @@ public class AllotmentDbContext(DbContextOptions<AllotmentDbContext> options) : 
             share.HasOne(s => s.Plot).WithMany().HasForeignKey(s => s.PlotId).OnDelete(DeleteBehavior.NoAction);
         });
 
+        // A record rule goes with its pool, and not with the line or the plot it leads to: the code deletes it
+        // before either.
         modelBuilder.Entity<RecordRule>(rule =>
         {
             rule.Property(r => r.Contains).HasMaxLength(RecordRule.ContainsMaxLength);

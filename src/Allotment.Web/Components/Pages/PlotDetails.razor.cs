@@ -25,7 +25,9 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
     private List<LineSummary> _lines = [];
     private List<RuleSummary> _rules = [];
     private DeletionCounts _counts;
-    private bool _isMissing;
+
+    // The plot that was asked for and is not there: the page says so only while the address is still of it.
+    private int? _missingPlotId;
     private bool _isChangingOpening;
     private bool _isChangingTarget;
 
@@ -132,7 +134,7 @@ public partial class PlotDetails(PlotService plotService, PoolService poolServic
         }
 
         _plot = plot;
-        _isMissing = plot is null;
+        _missingPlotId = plot is null ? plotId : null;
         _pool = pool;
         _rules = rules;
         _lines = lines;

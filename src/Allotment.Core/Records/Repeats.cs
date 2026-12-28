@@ -103,6 +103,7 @@ public static class Repeats
         var known = lines.ToList();
         var repeats = new List<Repeat>();
 
+        // Records are alike that have the same words, the same currency and the same direction. Words with too few letters say nothing.
         var alike = records
             .Where(record => CanBePlanned(record.Amount, record.Explanation))
             .Select(record => (Record: record, Words: WordsOf(record.Description)))
@@ -113,12 +114,14 @@ public static class Repeats
         {
             var all = InOrder(group);
 
+            // All of them come at one interval: they are one repeat.
             if (IntervalOf(all) is { } interval)
             {
                 repeats.Add(Of(all, interval));
                 continue;
             }
 
+            // They come at no one interval: one supplier can take two bills, so they are looked at amount by amount.
             foreach (var ofOneAmount in group.GroupBy(record => record.Amount))
             {
                 var some = InOrder(ofOneAmount);
@@ -130,6 +133,7 @@ public static class Repeats
             }
         }
 
+        // Left out: what stopped, and what a planned line looks like already.
         return [.. repeats
             .Where(repeat => today.DayNumber - repeat.LastDate.DayNumber <= repeat.IntervalMonths * DaysInMonth * 2 + DaysOff)
             .Where(repeat => LineOffers.For(repeat.LastDate, repeat.Records[^1].Amount, repeat.Currency, known) is null)

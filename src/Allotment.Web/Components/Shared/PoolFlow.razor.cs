@@ -172,9 +172,14 @@ public partial class PoolFlow(PlannedLineService lineService, AllotmentRuleServi
         {
             await LoadAsync();
 
+            // A year that is not drawn now is out of date: it is read again when it is asked for.
             if (IsYear)
             {
                 await LoadYearAsync();
+            }
+            else
+            {
+                _yearAsked = null;
             }
 
             StateHasChanged();

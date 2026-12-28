@@ -15,10 +15,6 @@ public class PlannedLineService(IDbContextFactory<AllotmentDbContext> contextFac
 
     // What a line takes with it: the record rules that led to it, and the explanations of the records that paid it.
     private static readonly DataChange[] _whatADeletionChanges = [DataChange.Plan, DataChange.Records];
-    /// <summary>
-    /// The longest interval a schedule takes: ten years.
-    /// </summary>
-    public const int MaxIntervalMonths = PlannedLineInput.MaxIntervalMonths;
 
     /// <summary>
     /// Returns the lines of a pool the user has access to, and the commitments of other pools that go out of

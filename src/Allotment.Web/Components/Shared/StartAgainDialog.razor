@@ -108,7 +108,7 @@
     private bool HasHeld => _held is { BankAccounts: > 0, MissingRate: null };
 
     // What the accounts held beyond what the boxes add up to: below zero where the boxes say more.
-    private decimal Difference => HasHeld ? Currencies.Round(_held!.Total - Total, Pool.Currency) : 0;
+    private decimal Difference => _held is { BankAccounts: > 0, MissingRate: null } held ? Currencies.Round(held.Total - Total, Pool.Currency) : 0;
 
     private string HeldText
     {
@@ -123,7 +123,7 @@
                 > 0 => $": {new Money(Difference, Pool.Currency)} more than the boxes add up to",
                 _ => $": {new Money(-Difference, Pool.Currency)} less than the boxes add up to"
             };
-            var converted = held.ConvertedFrom.Count > 0 ? $" An account in {string.Join(" or ", held.ConvertedFrom)} is converted at the rate in use today." : null;
+            var converted = held.ConvertedCurrencies.Count > 0 ? $" An account in {string.Join(" or ", held.ConvertedCurrencies)} is converted at the rate in use today." : null;
 
             return $"The records say {accounts} held {new Money(held.Total, Pool.Currency)} at the start of {standing.Month.Name}{compared}.{converted}";
         }

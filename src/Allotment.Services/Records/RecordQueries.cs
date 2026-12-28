@@ -59,15 +59,16 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
 
         foreach (var word in RecordSearch.Words(filter.Search))
         {
-            // No record's amount is zero, so a word that is no number finds no record by its amount.
-            var amount = RecordSearch.Amount(word) ?? 0;
+            // A word that is no number finds no record by its amount, not even a statement's row of nothing.
+            var amount = RecordSearch.Amount(word);
+            var isAmount = amount is not null;
+            var sought = amount ?? 0;
 
             wanted = wanted.Where(record => EF.Functions.Collate(record.Description, AllotmentDbContext.SearchCollation).Contains(word)
                 || (record.Note != null && EF.Functions.Collate(record.Note, AllotmentDbContext.SearchCollation).Contains(word))
                 || (record.Line != null && EF.Functions.Collate(record.Line.Name, AllotmentDbContext.SearchCollation).Contains(word))
                 || record.Shares.Any(share => seenPlots.Any(plot => plot.Id == share.PlotId && EF.Functions.Collate(plot.Name, AllotmentDbContext.SearchCollation).Contains(word)))
-                || record.Amount == amount
-                || record.Amount == -amount);
+                || (isAmount && (record.Amount == sought || record.Amount == -sought)));
         }
 
         // A plot a search names is one the user sees, of whichever pool: the record is given to it, or pays a

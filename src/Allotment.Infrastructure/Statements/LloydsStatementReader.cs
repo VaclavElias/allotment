@@ -47,6 +47,7 @@ public sealed class LloydsStatementReader : IStatementReader
             throw new FormatException($"The file is not {Name}'s {Export}: its first line does not name the columns {string.Join(", ", _required)}.");
         }
 
+        // The columns are found by their headings, so their order in the file does not matter.
         var headings = lines[0];
         var dateAt = StatementCells.IndexOf(headings, DateColumn);
         var typeAt = StatementCells.IndexOf(headings, TypeColumn);
@@ -64,11 +65,13 @@ public sealed class LloydsStatementReader : IStatementReader
             var line = lines[index];
             var rowNumber = index + 1;
 
+            // A row that cannot be read stops the whole file and says its number: a file is never read in part.
             if (!DateOnly.TryParseExact(StatementCells.Cell(line, dateAt), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
             {
                 throw new FormatException($"Row {rowNumber} of the statement has the date '{StatementCells.Cell(line, dateAt)}', which is not a day as 31/01/2027.");
             }
 
+            // Money out is a debit and money in a credit, each in a column of its own.
             var debit = Amount(line, debitAt, DebitColumn, rowNumber);
             var credit = Amount(line, creditAt, CreditColumn, rowNumber);
 
@@ -77,6 +80,7 @@ public sealed class LloydsStatementReader : IStatementReader
                 throw new FormatException($"Row {rowNumber} of the statement has neither a debit nor a credit amount.");
             }
 
+            // The account is the first one a row names, and every row must be of it.
             var rowAccount = StatementCells.Cell(line, accountAt);
 
             if (rowAccount.Length > 0)
@@ -99,6 +103,7 @@ public sealed class LloydsStatementReader : IStatementReader
                 Amount(line, balanceAt, BalanceColumn, rowNumber)));
         }
 
+        // The bank writes the newest row first; the rows are handed on oldest first.
         StatementCells.PutOldestFirst(rows);
 
         // The file names no currency: the account it is read into has it.

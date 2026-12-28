@@ -19,9 +19,6 @@ public partial class PoolPlots(PlotService plotService, ChangeNotifier changes) 
     private Dictionary<int, PlotUse>? _uses;
     private int? _countedPoolId;
 
-    [CascadingParameter(Name = ReadOnlyUser.CascadeName)]
-    private bool IsReadOnly { get; set; }
-
     [Parameter, EditorRequired]
     public required PoolSummary Pool { get; set; }
 

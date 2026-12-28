@@ -49,6 +49,6 @@ public class StatementTextTests
     {
         var readers = new StatementReaders([new LloydsStatementReader(), new SlovenskaSporitelnaStatementReader()]);
 
-        readers.Known.Should().Equal("Lloyds Bank (Export transactions, as CSV)", "Slovenská sporiteľňa (Export of transactions, as CSV)");
+        readers.KnownFiles.Should().Equal("Lloyds Bank (Export transactions, as CSV)", "Slovenská sporiteľňa (Export of transactions, as CSV)");
     }
 }

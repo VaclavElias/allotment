@@ -9,4 +9,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Allotment.Tests/Allotment.Tests.csproj" />
   </Folder>
+  <Properties Name="NDepend">
+    <Property Name="Project" Value="&quot;.\Allotment.ndproj&quot;" />
+  </Properties>
 </Solution>

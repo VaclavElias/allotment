@@ -1,0 +1,65 @@
+@* The accounts at a bank of a pool, each with what it holds, above the records on the pool's Records tab.
+   Whoever may change the pool adds an account, changes or deletes one, and reads a statement file of the
+   bank into it. *@
+@inherits CancellableComponent
+
+<section>
+    <SectionHeader Title="Accounts" Count="BankAccounts?.Count" IsEmpty="BankAccounts is { Count: 0 }" CanAdd="Pool.CanEdit" AddText="New account" OnAdd="() => _isAdding = true">
+        <Explanation>Where the pool's money really is: a current account, a savings account, a credit card, cash. An account's menu reads a statement file of the bank into it. In finance: a bank account, or a ledger.</Explanation>
+    </SectionHeader>
+
+    @if (BankAccounts is null)
+    {
+        <Loading />
+    }
+    else if (BankAccounts.Count == 0)
+    {
+        <EmptyState IsSmall="true" Icon="IconName.Cards" Title="No accounts yet">
+            <p class="mb-0">Add the account the pool's money is in, with what it holds today.</p>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var account in BankAccounts)
+            {
+                if (_deletingId == account.Id)
+                {
+                    <div class="list-group-item py-3" @key="@($"delete-account-{account.Id}")">
+                        <ConfirmDelete IsSmall="true" Class="gap-2 mb-0" OnConfirm="() => DeleteAsync(account.Id)" OnCancel="() => _deletingId = null">Delete "@account.Name" with @Plural.Of(account.Records, "record", "records")? This cannot be undone.</ConfirmDelete>
+                    </div>
+                }
+                else
+                {
+                    <ListRow MenuLabel="@($"Settings of {account.Name}")" ShowMenu="Pool.CanEdit" @key="@($"account-{account.Id}")">
+                        <Lead><span class="fg-2 d-inline-flex flex-shrink-0"><Icon Name="IconName.Cards" /></span></Lead>
+                        <ChildContent>@account.Name</ChildContent>
+                        <Note>@AccountNote(account)</Note>
+                        <Trailing><Amount Value="account.Holds" /></Trailing>
+                        <Menu>
+                            <button type="button" class="menu-item" @onclick="() => _editing = account"><Icon Name="IconName.Pencil" /> Edit</button>
+                            <button type="button" class="menu-item" @onclick="() => _readingInto = account"><Icon Name="IconName.Inbox" /> Statements</button>
+                            <button type="button" class="menu-item" @onclick="() => OnShowRecords.InvokeAsync(account)"><Icon Name="IconName.Search" /> Its records</button>
+                            <button type="button" class="menu-item theme-danger" @onclick="() => _deletingId = account.Id"><Icon Name="IconName.Trash" /> Delete</button>
+                        </Menu>
+                    </ListRow>
+                }
+            }
+        </div>
+    }
+</section>
+
+@if (_isAdding)
+{
+    <BankAccountDialog Pool="Pool" OnClosed="() => _isAdding = false" />
+}
+
+@if (_editing is { } editing)
+{
+    <BankAccountDialog Pool="Pool" BankAccount="editing" OnChangedMeanwhile="OnChangedMeanwhile" OnClosed="() => _editing = null" />
+}
+
+@if (_readingInto is { } readingInto)
+{
+    <StatementDialog BankAccount="readingInto" OnAdded="OnImported" OnClosed="() => _readingInto = null" />
+}

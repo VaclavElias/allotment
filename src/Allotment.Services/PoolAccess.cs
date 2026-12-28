@@ -5,7 +5,7 @@ namespace Allotment.Services;
 /// <summary>
 /// Who sees a pool and who changes what is in it, said once (Q34): a pool is its owner's, and its members'
 /// by their role. A rule of <see cref="Access"/> names the pool it goes by and asks <see cref="IsSeenBy"/>
-/// or <see cref="IsChangedBy"/> of it. Neither is ever run: <see cref="Written"/> puts what it stands for in
+/// or <see cref="IsChangedBy"/> of it. Neither is ever run: <see cref="Allowed"/> puts what it stands for in
 /// its place before the database is asked, so the query is the same as if every rule said it in full, and
 /// the day a role is added, or the owner becomes a member like any other, it is written here alone.
 /// </summary>
@@ -37,18 +37,13 @@ internal static class PoolAccess
     internal static bool Sees(Pool pool, int userId) => _sees(pool, userId);
 
     /// <summary>
-    /// The rows a rule lets through, with what it asks of a pool written out.
+    /// The rows a rule lets through, with what it asks of a pool written out for the database to take.
     /// </summary>
-    internal static IQueryable<T> Allowed<T>(this IQueryable<T> rows, Expression<Func<T, bool>> rule) => rows.Where(Written(rule));
-
-    /// <summary>
-    /// A rule with what it asks of a pool written out, for a query to take: a filter, or what an include loads.
-    /// </summary>
-    internal static Expression<Func<T, TResult>> Written<T, TResult>(Expression<Func<T, TResult>> rule) =>
-        (Expression<Func<T, TResult>>)new Writer().Visit(rule);
+    internal static IQueryable<T> Allowed<T>(this IQueryable<T> rows, Expression<Func<T, bool>> rule) =>
+        rows.Where((Expression<Func<T, bool>>)new Writer().Visit(rule));
 
     private static InvalidOperationException OnlyInARule(string name) =>
-        new($"{name} stands in a rule of Access, which PoolAccess.Written writes out for the database. Of a pool in memory, ask PoolAccess.Sees, and Summaries.RoleIn for the role.");
+        new($"{name} stands in a rule of Access, which PoolAccess.Allowed writes out for the database. Of a pool in memory, ask PoolAccess.Sees, and Summaries.RoleIn for the role.");
 
     // Puts, where a rule asks IsSeenBy or IsChangedBy of a pool, what that says of a pool, with the rule's own
     // pool and user in the place of the two it is written with.

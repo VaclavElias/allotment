@@ -59,7 +59,7 @@
 
             @if (Months.Count > 1)
             {
-                <Sparkline Values="[.. Months.Select(month => month.Sums.Remainder)]" Colour="Colour" Label="@LineLabel" />
+                <Sparkline Values="Months.Select(month => month.Sums.Remainder).ToList()" Colour="Colour" Label="@LineLabel" />
             }
         }
     </div>

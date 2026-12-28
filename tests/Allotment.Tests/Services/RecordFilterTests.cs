@@ -253,6 +253,7 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         var grocer = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 12), "CORNER GROCER", -41.20m, token);
         var refund = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 14), "CORNER GROCER, REFUND", 41.20m, token);
         var numbered = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 20), "A MADE-UP NETWORK 41", -32m, token);
+        var nothing = await NewRecordAsync(home.BankAccountId, new DateOnly(2027, 1, 25), "A MADE-UP CARD, FEE WAIVED", 0m, token);
 
         (await FoundAsync(recordQueries, home.PoolId, "41.20", token)).Should().Equal(refund, grocer);
         (await FoundAsync(recordQueries, home.PoolId, "41,2", token)).Should().Equal(refund, grocer);
@@ -260,6 +261,8 @@ public class RecordFilterTests(DatabaseFixture database) : IClassFixture<Databas
         (await FoundAsync(recordQueries, home.PoolId, "32", token)).Should().Equal(numbered);
         (await FoundAsync(recordQueries, home.PoolId, "41", token)).Should().Equal([numbered], "41.20 is another amount than 41");
         (await FoundAsync(recordQueries, home.PoolId, "99", token)).Should().BeEmpty();
+        (await FoundAsync(recordQueries, home.PoolId, "grocer", token)).Should().Equal([refund, grocer], "a word that is no number finds no record by its amount, not even a row of nothing");
+        (await FoundAsync(recordQueries, home.PoolId, "waived", token)).Should().Equal(nothing);
     }
 
     [Fact]
