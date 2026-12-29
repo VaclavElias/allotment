@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-29, version 0.0.48.0.
+The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-29, version 0.0.48.1.
 
 Allotment is hosted since 2026-12-27, on an Azure web app with your records. You sign in with Google, keep pools with their plots, plan incomes and commitments, allot the income to the plots by rules, and see the months ahead of a pool, of a plot and of all pools together in a currency you pick. You read your banks' statement files into accounts, explain the records by hand, by a rule or from an offer, and set the plan beside what really happened. `sql/` has the scripts `001` to `005`, and you ran all of them on the hosted database.
 
@@ -12,9 +12,7 @@ Allotment is hosted since 2026-12-27, on an Azure web app with your records. You
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **The menu button of the top bar waits on your review**, version 0.0.48.0, with no script. It is Mortar's, which you tried there: from `lg` up the button takes the sidebar out of the page, pressed again it opens the sidebar over the page as the drawer of a narrow screen, and the menu button at the drawer's head puts it back in the page. A link followed in the drawer, Escape or a click beside it leaves the sidebar away, and that it is away is kept for the browser. `wwwroot/sidebar.js` is the same file as Mortar's.
-    - **Validated**: the build has no warnings and 879 tests pass. In a browser, on a build of my own with a throwaway database, which is dropped again: the three states in turn, a link followed in the open drawer, and the sidebar still away after the page is loaded again.
-    - **Not checked**: the dark mode; Firefox.
+- ⏸ **A line above Rows in the user's menu waits on your review**, version 0.0.48.1, with no script: the rows' choices are a group of their own. Built with no warnings; not looked at in a browser.
 
 ## 1. Roadmap
 

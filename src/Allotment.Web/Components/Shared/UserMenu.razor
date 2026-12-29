@@ -30,6 +30,7 @@
             <ColourPicker Value="_primaryColour" ValueChanged="SetPrimaryColourAsync" Label="Main colour" />
         </div>
         <SeasonPicker Selected="_season" ReduceMotion="_reduceMotion" IsDisabled="IsReadOnly" OnChange="SetSeasonAsync" />
+        <hr class="menu-divider" />
         <div class="menu-header">Rows</div>
         @foreach (var (density, text) in _densities)
         {
