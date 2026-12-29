@@ -21,6 +21,10 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
     ];
 
     private readonly LatestRequest _loads = new();
+
+    // The cell that was pressed last: the guide under the table is about its month and its plot.
+    private readonly GuidePick _pick = new();
+    private bool _showsGuide = true;
     private bool _showsTransfers;
     private PoolComparison? _comparison;
 
@@ -101,15 +105,24 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
         ? _showsTransfers ? "Hide what the transfers brought in and took out" : "Show what the transfers brought in and took out"
         : ShowsIncomes ? "Hide the incomes" : "Show each income";
 
-    // What is said where the plan starts within the year or after it.
-    private string? StartText => (_comparison?.Pool ?? Pool).StartsOn is var start && start > new Month(_year, 1)
-        ? $" The plan starts in {start.Name}: the months before it have the records alone, and Total has the plan of the months from then and is marked by them."
-        : null;
+    // The guide's points, and after them what is to say of this year alone: where the plan starts within it
+    // or after it, and where an account keeps another currency than the table's, the rate, and that it is today's.
+    private IReadOnlyList<GuidePoint> PointsOf(ComparedGuide guide)
+    {
+        var points = guide.Points.ToList();
 
-    // What is said where an account keeps another currency than the table's: the rate, and that it is today's.
-    private string? ConvertedText => _comparison is { Recorded.ConvertedCurrencies.Count: > 0 } comparison
-        ? $" The records of an account in {string.Join(" or ", comparison.Recorded.ConvertedCurrencies)} are converted at the rate in use today, not at the rate of their day: {RateText.Of(comparison.Recorded.Rates, comparison.Recorded.ConvertedCurrencies, comparison.Currency)}."
-        : null;
+        if ((_comparison?.Pool ?? Pool).StartsOn is var start && start > new Month(_year, 1))
+        {
+            points.Add(new GuidePoint("start", "The plan's start", $"It starts in {start.Name}: the months before it have the records alone, and Total has the plan of the months from then and is marked by them."));
+        }
+
+        if (_comparison is { Recorded.ConvertedCurrencies.Count: > 0 } comparison)
+        {
+            points.Add(new GuidePoint("converted", "Another currency", $"The records of an account in {string.Join(" or ", comparison.Recorded.ConvertedCurrencies)} are converted at the rate in use today, not at the rate of their day: {RateText.Of(comparison.Recorded.Rates, comparison.Recorded.ConvertedCurrencies, comparison.Currency)}."));
+        }
+
+        return points;
+    }
 
     protected override void OnInitialized() => changes.Changed += OnChanged;
 
@@ -160,6 +173,9 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
 
             if (!_loads.IsLatest(request)) return;
         }
+
+        // Another year has other months: the guide starts again with its own.
+        if (year != _comparison?.Year) _pick.ForgetMonth();
 
         _comparison = comparison;
         _year = year;

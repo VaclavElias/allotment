@@ -4,7 +4,9 @@
    own under it when its arrow is pressed, what that left and what the transfers moved. The last column adds
    up the months that have begun, and is marked by those of them the plan covers. Above it, what whoever shows
    it puts at the bar's start, the arrows that step through the years and the order the plots stand in. The
-   table is a ComparedTable, as a plot's is. *@
+   table is a ComparedTable, as a plot's is. Under it is its guide (TableGuide, with ComparedGuide), which the
+   information button in the bar shows and hides: a cell that is pressed makes the guide's examples those of
+   its month, and of its plot. *@
 @inherits CancellableComponent
 
 @if (_comparison is null)
@@ -26,16 +28,23 @@ else
     var comparison = _comparison;
 
     <div>
-        <PeriodBar Lead="Lead" IsYear="true" HasSpans="false" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="true" IsAtNow="IsThisYear" OnStep="StepAsync" OnNow="GoToNowAsync">
-            <label class="d-flex align-items-center gap-3 fs-sm fg-2">
-                Sort
-                <select class="form-control form-control-sm w-auto" aria-label="The order of the plots" @onchange="SetOrderAsync">
-                    @foreach (var (order, name) in _orders)
-                    {
-                        <option value="@order" selected="@(order == Order)" @key="order">@name</option>
-                    }
-                </select>
-            </label>
+        <PeriodBar IsYear="true" HasSpans="false" Label="@Label" CanStepBack="CanStep(-1)" CanStepOn="CanStep(1)" CanGoToNow="true" IsAtNow="IsThisYear" OnStep="StepAsync" OnNow="GoToNowAsync">
+            <Lead>
+                @Lead
+
+                <GuideToggle @bind-IsOpen="_showsGuide" Controls="compared-guide" />
+            </Lead>
+            <ChildContent>
+                <label class="d-flex align-items-center gap-3 fs-sm fg-2">
+                    Sort
+                    <select class="form-control form-control-sm w-auto" aria-label="The order of the plots" @onchange="SetOrderAsync">
+                        @foreach (var (order, name) in _orders)
+                        {
+                            <option value="@order" selected="@(order == Order)" @key="order">@name</option>
+                        }
+                    </select>
+                </label>
+            </ChildContent>
         </PeriodBar>
 
         @if (comparison.MissingRate is { } missingRate)
@@ -48,7 +57,7 @@ else
                 <Body Context="columns">
                     @foreach (var plot in comparison.PlotsIn(Order))
                     {
-                        <ComparedRow TSums="ComparedSums" Line="LineOf(plot)" Months="comparison.Months" Total="comparison.SoFar" MarkedBy="comparison.PlannedSoFar" TotalNote="@comparison.TotalNote" Columns="columns" TotalAddress="@RecordsOf(plot)" TotalAddressTitle="The records of the year that this adds up" @key="@($"plot-{plot.Id}")">
+                        <ComparedRow TSums="ComparedSums" Line="LineOf(plot)" Months="comparison.Months" Total="comparison.SoFar" MarkedBy="comparison.PlannedSoFar" TotalNote="@comparison.TotalNote" Columns="columns" TotalAddress="@RecordsOf(plot)" TotalAddressTitle="The records of the year that this adds up" Pick="_pick" OnPick="@((Month month) => _pick.Set(month, $"plot-{plot.Id}", "plot", plot.Id))" @key="@($"plot-{plot.Id}")">
                             <a class="quiet-link fg-reset d-flex align-items-center gap-3" href="@Links.OfPlot(plot.Id)">
                                 <ColourIcon Name="IconName.Leaf" Colour="plot.Colour" />
                                 <span class="min-w-0 text-truncate">@plot.Name</span>
@@ -69,7 +78,12 @@ else
                 </Foot>
             </ComparedTable>
 
-            <p class="fs-sm fg-2 mt-4 mb-0">The upper amount is what the records say and the lower what the plan said: for a plot what went out of it, less what came back into it, against its commitments of the month. In red is a plot that took more than its commitments, and what came in or was left where a month that is over brought less than planned; "not planned" stands where money went out of a plot that had no commitment in the month. A month ahead has the plan alone, and Total adds up the months that have begun; what came in and what was left are red there where the months that are over brought less than they planned. The arrow beside Came in shows each planned income of its own, with what its line said and what the records that are it add up to, and the one beside Transfers what they brought in and what they took out.@StartText@ConvertedText</p>
+            @if (_showsGuide)
+            {
+                var guide = new ComparedGuide(comparison, _pick.Month, _pick.PlotId);
+
+                <TableGuide Id="compared-guide" Points="PointsOf(guide)" Month="guide.Month" ChosenKey="@_pick.Point" />
+            }
         }
     </div>
 }
@@ -79,7 +93,7 @@ else
     // arrow beside it where the row has rows of what it is made of. What came in and what was left are
     // marked in the total by the months that are over: less than planned is no shortfall before a month ends.
     private RenderFragment LineRow(PoolComparison comparison, ComparedLine<ComparedSums> line, ComparedColumns columns) =>
-        @<ComparedRow TSums="ComparedSums" Line="line" Months="comparison.Months" Total="comparison.SoFar" MarkedBy="@(line.IsIncome ? comparison.PlannedOver : comparison.PlannedSoFar)" IsMarkedByOver="line.IsIncome" TotalNote="@comparison.TotalNote" Columns="columns" Address="@AddressOf(line)" ChildContent="@(line.HasParts ? NameWithParts(line) : null)" @key="line.Key" />;
+        @<ComparedRow TSums="ComparedSums" Line="line" Months="comparison.Months" Total="comparison.SoFar" MarkedBy="@(line.IsIncome ? comparison.PlannedOver : comparison.PlannedSoFar)" IsMarkedByOver="line.IsIncome" TotalNote="@comparison.TotalNote" Columns="columns" Address="@AddressOf(line)" ChildContent="@(line.HasParts ? NameWithParts(line) : null)" Pick="_pick" OnPick="@((Month month) => _pick.Set(month, line.Key, ComparedGuide.PointOf(line.Key)))" @key="line.Key" />;
 
     // The arrow shows and hides the rows the amount is made of.
     private RenderFragment NameWithParts(ComparedLine<ComparedSums> line) =>

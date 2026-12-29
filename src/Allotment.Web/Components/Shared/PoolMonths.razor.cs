@@ -8,8 +8,11 @@ public partial class PoolMonths
 {
     private static readonly (int Months, string Text)[] _lengths = [(6, "6 months"), (12, "12 months"), (24, "2 years"), (36, "3 years"), (60, "5 years")];
 
+    // The cell that was pressed last: the guide under the table is about its month and its plot.
+    private readonly GuidePick _pick = new();
     private int _shown;
     private bool _isStartingAgain;
+    private bool _showsGuide = true;
 
     // What the months say taken together, worked out once for the projection that is shown.
     private PoolMonthsTotals? _totals;
@@ -45,11 +48,30 @@ public partial class PoolMonths
     // What an address takes so that the pool it leads to is shown in the same currency: nothing for the pool's own.
     private string? ShownIn => Projection.IsConverted ? Projection.Currency : null;
 
+    // The guide is about the month of the cell that was pressed last, and until one is, about the month the
+    // narrow table shows, which is the first on a wide screen.
+    private MonthsGuide Guide
+    {
+        get
+        {
+            var picked = _pick.Month is { } month ? Projection.Months.ToList().FindIndex(shown => shown.Month == month) : -1;
+
+            return new MonthsGuide(Projection, Totals, picked < 0 ? _shown : picked, _pick.PlotId);
+        }
+    }
+
     // A shorter length can leave the month that was shown behind, and other months have other totals.
     protected override void OnParametersSet()
     {
         _shown = Math.Clamp(_shown, 0, Math.Max(0, Projection.Months.Count - 1));
         _totals = null;
+    }
+
+    // Below md another month is shown, and the guide goes with it.
+    private void Step(int by)
+    {
+        _shown += by;
+        _pick.ForgetMonth();
     }
 
     private async Task ChangeLengthAsync(ChangeEventArgs change)

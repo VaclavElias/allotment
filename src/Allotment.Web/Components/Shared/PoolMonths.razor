@@ -3,7 +3,9 @@
    the allotments give to, and as the last row what came in, what the allotments of the rows above took, what
    that left of the month and what is not allotted at its end, each line with its name, and as the last column what came in and what went out over all the months shown. Above it, one
    bar with what whoever shows it puts at its start, how many months to show and "Start again from this month",
-   and the line of what is not allotted. Below md the table shows one month at a time, beside the total. *@
+   and the line of what is not allotted. Below md the table shows one month at a time, beside the total.
+   Under the table is its guide (TableGuide, with MonthsGuide), which the information button in the bar shows
+   and hides: a cell that is pressed makes the guide's examples those of its month, and of its plot. *@
 <div class="vstack gap-7">
     @if (Projection.MissingRate is { } missingRate)
     {
@@ -24,6 +26,8 @@
         <ControlBar>
             <Lead>
                 @Lead
+
+                <GuideToggle @bind-IsOpen="_showsGuide" Controls="months-guide" />
 
                 <label class="d-flex align-items-center gap-3 fs-sm fg-2">
                     Show
@@ -53,13 +57,13 @@
         <div>
             @* Below md one month is shown, and these step through them. *@
             <div class="d-flex md:d-none align-items-center justify-content-between gap-3 mb-3">
-                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" disabled="@(_shown == 0)" @onclick="() => _shown--">
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month before" title="The month before" disabled="@(_shown == 0)" @onclick="() => Step(-1)">
                     <Icon Name="IconName.ArrowLeft" />
                 </button>
 
                 <span class="fw-semibold">@Projection.Months[_shown].Month.Name</span>
 
-                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" disabled="@(_shown >= Projection.Months.Count - 1)" @onclick="() => _shown++">
+                <button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-label="The month after" title="The month after" disabled="@(_shown >= Projection.Months.Count - 1)" @onclick="() => Step(1)">
                     <Icon Name="IconName.ArrowRight" />
                 </button>
             </div>
@@ -101,7 +105,7 @@
                                 {
                                     var month = Projection.Months[index];
 
-                                    <td class="text-end @Narrow(index)" @key="month.Month">
+                                    <td class="text-end @Narrow(index) @_pick.ClassAt(month.Month, $"plot-{plot.Id}")" @key="month.Month" @onclick="@(() => _pick.Set(month.Month, $"plot-{plot.Id}", "plot", plot.Id))">
                                         @if (month.Sums.Of(plot.Id) is { } sums)
                                         {
                                             <div class="@(sums.Balance < 0 ? "fg-danger" : null)">@Held(sums.Balance)</div>
@@ -145,7 +149,7 @@
                                 {
                                     var month = Projection.Months[index];
 
-                                    <td class="text-end @Narrow(index)" @key="month.Month">
+                                    <td class="text-end @Narrow(index) @_pick.ClassAt(month.Month, $"given-{otherId}")" @key="month.Month" @onclick="@(() => _pick.Set(month.Month, $"given-{otherId}", "given"))">
                                         <div>&nbsp;</div>
                                         <div class="fs-xs fg-2">@Signed('+', month.Sums.GivenTo(otherId).Taken)</div>
                                     </td>
@@ -178,7 +182,7 @@
                             {
                                 var month = Projection.Months[index];
 
-                                <td class="text-end @Narrow(index)" @key="month.Month">
+                                <td class="text-end @Narrow(index) @_pick.ClassAt(month.Month, "foot")" @key="month.Month" @onclick="@(() => _pick.Set(month.Month, "foot", null))">
                                     <div class="fs-xs fg-2">@Signed('+', month.Sums.Income)</div>
                                     <div class="fs-xs fg-2">@Signed('-', month.Sums.Allotted)</div>
                                     <div class="fs-xs fg-2">@Change(month.Sums.Income - month.Sums.Allotted)</div>
@@ -199,7 +203,12 @@
                 </table>
             </div>
 
-            <p class="fs-sm fg-2 mt-4 mb-0">An amount is what is held at the end of the month, and where nothing is held the place is empty. Under it stand what came in during the month, with a plus, and what went out, with a minus: for a plot what it was allotted and what its commitments took. The last row says it line by line: what comes into the pool, what the allotments of the rows above take, which is their pluses added up, what that leaves not allotted of the month, and what is not allotted at the month's end, with the months before it added up. The last column, Total, adds up what came in and what went out over the months shown, and its last line says what is not allotted at their end.@(Totals.PoolsGivenTo.Count > 0 ? " A row that starts with \"Given to\" is what the allotments give to plots of another pool: the money is held there, so the row says only what was given, and above its total what that is in the other pool's currency where the two differ." : null)</p>
+            @if (_showsGuide)
+            {
+                var guide = Guide;
+
+                <TableGuide Id="months-guide" Points="guide.Points" Month="guide.Month" ChosenKey="@_pick.Point" />
+            }
         </div>
     }
 </div>

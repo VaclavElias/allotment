@@ -1,0 +1,22 @@
+@* The information button that shows and hides the guide under a table (TableGuide): the same button a part of
+   a page has beside its heading (SectionHeader). The guide is shown until it is hidden, and again the next
+   time the page is opened: it is there to say what the table means, and is put away only by whoever knows. *@
+<button type="button" class="btn-text theme-secondary btn-icon btn-sm rounded-circle" aria-expanded="@(IsOpen ? "true" : "false")" aria-controls="@Controls" aria-label="@Title" title="@Title" @onclick="() => IsOpenChanged.InvokeAsync(!IsOpen)">
+    <Icon Name="IconName.Info" />
+</button>
+
+@code {
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> IsOpenChanged { get; set; }
+
+    /// <summary>
+    /// The id of the guide.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Controls { get; set; } = "";
+
+    private string Title => IsOpen ? "Hide what the table says" : "Show what the table says";
+}

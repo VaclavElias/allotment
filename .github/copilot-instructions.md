@@ -45,7 +45,7 @@ Open these before changing an area; each type's summary says how its part works 
 | The pool's page, its tabs and addresses | `Pages/PoolDetails`, `PoolAddress`, `PoolTabs`, `PoolTabsShown`, `PoolMonthsAhead`, `Links` |
 | A plot's page, and the overview | `Pages/PlotDetails`, `PlotCompared`, `Pages/Overview`, `OverviewCard` |
 | The plan: plots, lines, allotments | `PoolPlots`, `PoolLines`, `PoolRules`, `LineDialog`, `RuleDialog`, `PlannedLineService`, `AllotmentRuleService` |
-| The months ahead | `Projection`, `Plan`, `LoadedPlan`, `ProjectionQueries`, `PoolMonths`, `PoolMonthsTotals`, `StartAgainDialog` |
+| The months ahead | `Projection`, `Plan`, `LoadedPlan`, `ProjectionQueries`, `PoolMonths`, `PoolMonthsTotals`, `MonthsGuide`, `StartAgainDialog` |
 | Currencies and rates | `Shares`, `ExchangeRates`, `RateService`, `ExchangeRateUpdater`, `Pages/Rates` |
 | The Records tab | `PoolRecords`, `PoolBankAccounts`, `RecordList`, `RecordRow`, `RecordListView`, `RepeatPlanning`, `TypingPause`, `RecordQueries`, `RecordSearch` |
 | Bank accounts and statements | `BankAccountService`, `RecordService`, `StatementDialog`, `StatementImportService`, `StatementRows`, `StatementReaders` |
@@ -178,6 +178,7 @@ Do not write any of these out again; each one's comment says what it takes.
 | An amount at a row's end, on a card, in the head of a list | `Amount` |
 | Examples under a search box | `SearchExamples` |
 | The records beside the plan, as a table | `ComparedTable` |
+| What a table's rows say, under it, with examples of its own sums | `TableGuide` with `GuideToggle` and `GuidePick`; the points are made in `Allotment.Core` (`MonthsGuide`, `ComparedGuide`) from the sums the table shows, never worked out again |
 | A line of amounts by month; bands of money | `BalanceChart`, `Sparkline`; `FlowDrawing` |
 | A currency with no rate | `MissingRateNote` |
 | A sentence: a count, a schedule, a rule, a record, the rates of a sum, how a change ended | `Plural`, `ScheduleText`, `RuleText`, `RecordText`, `RecordRuleText`, `RateText`, `ChangeText`, in Core: a new one goes there, with a test |

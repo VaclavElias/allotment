@@ -22,6 +22,12 @@ h1:focus {
     cursor: grab;
 }
 
+/* A cell of a table with a guide under it (TableGuide) is pressed for an example of its month and its row,
+   and says so under the pointer. */
+.picks-example {
+    cursor: pointer;
+}
+
 /* A title that opens its item, and the notes icon beside it, are no links: they say under the pointer what
    a link says. The row or the card's item they stand in lights up under the pointer, so they need no underline. */
 .opens-item {

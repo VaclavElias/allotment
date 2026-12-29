@@ -1,6 +1,7 @@
 @* A row of a ComparedTable: its name, a cell for each month and the total, each a ComparedCell that reads its
    amount as the row's line says. The name is the line's, a link where the row leads somewhere, or what
-   whoever shows the row puts in its place, as a plot's icon. *@
+   whoever shows the row puts in its place, as a plot's icon. Where whoever shows the row listens (OnPick), a
+   month's cell is pressed for the table's guide, and marked by the GuidePick it is given. *@
 @typeparam TSums
 
 <tr>
@@ -23,7 +24,7 @@
     {
         var month = Months[index];
 
-        <td class="text-end @Columns.Narrow(index)" @key="month.Month">
+        <td class="text-end @Columns.Narrow(index) @(OnPick.HasDelegate ? Pick?.ClassAt(month.Month, Line.Key) : null)" @key="month.Month" @onclick="@(() => OnPick.InvokeAsync(month.Month))">
             <ComparedCell Amount="Line.Of(month.Sums)" Currency="@Columns.Currency" IsAhead="Columns.IsAhead(month.Month)" IsOpen="month.Month == Columns.Now" IsIncome="Line.IsIncome" IsRealAlone="Line.IsRealAlone" IsSigned="Line.IsSigned" IsStrong="Line.IsStrong" />
         </td>
     }
@@ -88,6 +89,18 @@
 
     [Parameter]
     public string? TotalAddressTitle { get; set; }
+
+    /// <summary>
+    /// A month's cell was pressed: whoever shows the row makes the guide under the table about it.
+    /// </summary>
+    [Parameter]
+    public EventCallback<Month> OnPick { get; set; }
+
+    /// <summary>
+    /// The cell that was pressed last in the table, which is marked where it is this row's.
+    /// </summary>
+    [Parameter]
+    public GuidePick? Pick { get; set; }
 
     /// <summary>
     /// What stands in the place of the line's name.
