@@ -20,16 +20,18 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
     /// <summary>
     /// The map of a pool, made of what the services give for its Lines, Allotments and Rules tabs. A plot
     /// stands beside its commitments, in the middle of them, and a commitment shared by several plots stands
-    /// with the first of them.
+    /// with the first of them. Told what is wrong, a plot that goes below nothing in a month ahead says so on
+    /// its box and a commitment that was paid more than its plan says that; a plot that nothing is allotted
+    /// to says so whatever is told.
     /// </summary>
-    public static PlanMap Of(PoolSummary pool, IReadOnlyList<LineSummary> lines, IReadOnlyList<RuleSummary> rules, RecordUses records)
+    public static PlanMap Of(PoolSummary pool, IReadOnlyList<LineSummary> lines, IReadOnlyList<RuleSummary> rules, RecordUses records, MapConcerns? concerns = null)
     {
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(lines);
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(records);
 
-        return new Builder(pool, lines, rules, records).Build();
+        return new Builder(pool, lines, rules, records, concerns ?? MapConcerns.None).Build();
     }
 
     /// <summary>
@@ -90,6 +92,7 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
         private readonly IReadOnlyList<LineSummary> _lines;
         private readonly IReadOnlyList<RuleSummary> _rules;
         private readonly RecordUses _records;
+        private readonly MapConcerns _concerns;
         private readonly StringComparer _byName = StringComparer.CurrentCultureIgnoreCase;
         private readonly Dictionary<string, MapBox> _boxes = [];
         private readonly List<MapLink> _links = [];
@@ -101,8 +104,9 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
         // The row the next box of the plots and of the commitments takes.
         private int _row;
 
-        internal Builder(PoolSummary pool, IReadOnlyList<LineSummary> lines, IReadOnlyList<RuleSummary> rules, RecordUses records)
+        internal Builder(PoolSummary pool, IReadOnlyList<LineSummary> lines, IReadOnlyList<RuleSummary> rules, RecordUses records, MapConcerns concerns)
         {
+            _concerns = concerns;
             _pool = pool;
             _lines = lines;
             _rules = rules;
@@ -154,12 +158,13 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
             foreach (var plot in _plots)
             {
                 var paid = commitmentsOfPlot[_placeOfPlot[plot.Id]].ToList();
-                var gives = Gives(_rules.Where(rule => rule.Plot?.Id == plot.Id).ToList());
+                var given = _rules.Where(rule => rule.Plot?.Id == plot.Id).ToList();
+                var gives = Gives(given);
                 var middle = _row + ((Math.Max(paid.Count, 1) - 1) / 2d);
 
                 // A plot's records are listed on its own pool's Records tab, which is asked for the plot by its id.
                 var listed = Destination.To(new PoolAddress(plot.PoolId, PoolTab.Records) { PlotId = plot.Id });
-                var box = new MapBox(PlotKey(plot.Id), plot.NameIn(_pool.Id), gives, MapColumn.Plot, middle, plot.Colour, Destination.ToPlot(plot.Id));
+                var box = WithConcern(new MapBox(PlotKey(plot.Id), plot.NameIn(_pool.Id), gives, MapColumn.Plot, middle, plot.Colour, Destination.ToPlot(plot.Id)), plot.Id, given.Count);
 
                 Place(WithUses(box, _records.OfPlot(plot.Id), _records.RulesOfPlot(plot.Id), listed));
 
@@ -254,12 +259,20 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
         // A commitment's box, on the next row of its column, saying what it is.
         private void PlaceCommitment(LineSummary line, string what)
         {
-            Place(WithUsesOf(line, new MapBox(LineKey(line.Id), LineName(line), what, MapColumn.Commitment, _row, LeadsTo: LineLeadsTo(line))));
+            var box = new MapBox(LineKey(line.Id), LineName(line), what, MapColumn.Commitment, _row, LeadsTo: LineLeadsTo(line));
+
+            // A commitment that was paid more than its plan said, in the month that ended last.
+            Place(WithUsesOf(line, _concerns.OverLines.TryGetValue(line.Id, out var month) ? box with { Concern = $"Over its plan in {month.ShortName}" } : box));
             _row++;
         }
 
-        // A line's records have no list of their own: the Records tab is not asked for a line.
-        private MapBox WithUsesOf(LineSummary line, MapBox box) => WithUses(box, _records.OfLine(line.Id), _records.RulesOfLine(line.Id));
+        // A line's records are listed on the Records tab of this pool, which is asked for the line by its id;
+        // of a line of another pool the count is said and leads nowhere.
+        private MapBox WithUsesOf(LineSummary line, MapBox box) => WithUses(
+            box,
+            _records.OfLine(line.Id),
+            _records.RulesOfLine(line.Id),
+            line.IsOf(_pool.Id) ? Destination.To(new PoolAddress(_pool.Id, PoolTab.Records) { LineId = line.Id }) : null);
 
         // A line of another pool has its pool's name before its own.
         private string LineName(LineSummary line) => line.IsOf(_pool.Id) ? line.Name : $"{line.Pool?.Name ?? "Another pool"}: {line.Name}";
@@ -273,6 +286,15 @@ public sealed record PlanMap(IReadOnlyList<MapBox> Boxes, IReadOnlyList<MapLink>
             1 => RuleText.Short(given[0]),
             _ => Plural.Of(given.Count, "allotment", "allotments")
         };
+
+        // What is wrong with a plot, the worse first: it goes below nothing in a month ahead, or nothing is
+        // allotted to it, which is then said once, as what is wrong, and not again as what the plot is.
+        private MapBox WithConcern(MapBox box, int plotId, int allotments)
+        {
+            if (_concerns.ShortPlots.TryGetValue(plotId, out var month)) return box with { Concern = $"Below nothing in {month.ShortName}", IsSerious = true };
+
+            return allotments == 0 ? box with { Concern = box.Note, Note = "" } : box;
+        }
 
         // What stands under a box's name after what the thing is: its records, with where they are listed,
         // and its record rules, where it has any.

@@ -51,6 +51,23 @@ public class PlanMapTests
     ];
 
     [Fact]
+    public void WhatIsWrong_IsSaidOnItsBox_AndABoxWithNothingWrongSaysNothing()
+    {
+        var concerns = new MapConcerns(new Dictionary<int, Month> { [Food] = _january.AddMonths(2) }, new Dictionary<int, Month> { [Internet] = _january });
+        var rules = _rules.Where(rule => rule.Plot?.Id != Holiday).ToArray();
+
+        var boxes = PlanMap.Of(_pool, _lines, rules, _noRecords, concerns).Boxes.ToDictionary(box => box.Key);
+
+        (boxes["plot-20"].Concern, boxes["plot-20"].IsSerious).Should().Be(("Below nothing in Mar 2027", true));
+        (boxes["plot-22"].Concern, boxes["plot-22"].IsSerious).Should().Be(("No allotment", false));
+        (boxes["line-31"].Concern, boxes["line-31"].IsSerious).Should().Be(("Over its plan in Jan 2027", false));
+        boxes["plot-22"].Text.Should().Be("No allotment", "it is said once");
+        boxes["line-31"].Text.Should().StartWith("Over its plan in Jan 2027 · ");
+        boxes.Values.Where(box => box.Concern is not null).Select(box => box.Key).Should().BeEquivalentTo("plot-20", "plot-22", "line-31");
+        PlanMap.Of(_pool, _lines, _rules, _noRecords).Boxes.Should().OnlyContain(box => box.Concern == null);
+    }
+
+    [Fact]
     public void EachBox_StandsInItsColumn_APlotInTheMiddleOfItsCommitments_AndThePoolInTheMiddleOfItsIncomes()
     {
         var map = PlanMap.Of(_pool, _lines, _rules, _noRecords);
@@ -91,7 +108,7 @@ public class PlanMapTests
         boxes["plot-20"].RecordsLeadTo?.Pool?.ToString().Should().Be("pools/1?tab=records&plot=20");
         boxes["plot-21"].Note.Should().Be("What it needs");
         boxes["plot-22"].Note.Should().Be("2 allotments", "its own pool's and another pool's");
-        boxes["line-30"].Should().Be(new MapBox("line-30", "Rent", "900.00 GBP", MapColumn.Commitment, 0d, LeadsTo: Destination.ToPool(1, PoolTab.Lines)) { Records = "12 records", RecordRules = "one rule" }, "a line's records have no list of their own");
+        boxes["line-30"].Should().Be(new MapBox("line-30", "Rent", "900.00 GBP", MapColumn.Commitment, 0d, LeadsTo: Destination.ToPool(1, PoolTab.Lines)) { Records = "12 records", RecordsLeadTo = Destination.To(new PoolAddress(1, PoolTab.Records) { LineId = 30 }), RecordRules = "one rule" });
         boxes["line-33"].Note.Should().Be("25.00 GBP, out of no plot");
     }
 

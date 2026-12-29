@@ -28,7 +28,19 @@ public sealed record MapBox(string Key, string Name, string Note, MapColumn Colu
     public string? RecordRules { get; init; }
 
     /// <summary>
-    /// All that stands under its name, as one text: what it is, its records and its record rules.
+    /// What is wrong with it, in a few words, which stand before what it is; null where nothing is. A box
+    /// with nothing wrong is not marked: only what needs a look stands out.
     /// </summary>
-    public string Text => string.Join(" \u00B7 ", new[] { Note, Records, RecordRules }.Where(part => part is not null));
+    public string? Concern { get; init; }
+
+    /// <summary>
+    /// True where what is wrong means money that is not there, as a plot that goes below nothing does; false
+    /// for what is only left undone, as a plot that nothing is allotted to.
+    /// </summary>
+    public bool IsSerious { get; init; }
+
+    /// <summary>
+    /// All that stands under its name, as one text: what is wrong with it, what it is, its records and its record rules.
+    /// </summary>
+    public string Text => string.Join(" \u00B7 ", new[] { Concern, Note, Records, RecordRules }.Where(part => !string.IsNullOrEmpty(part)));
 }

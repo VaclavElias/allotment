@@ -36,4 +36,10 @@ public sealed record RecordFilter
     /// figure asks so, where a search that is typed names a plot by its name (D59).
     /// </summary>
     public int? PlotId { get; init; }
+
+    /// <summary>
+    /// The planned line the records are of, by its id, or null: a record is found when it pays the line, or
+    /// is the income the line is.
+    /// </summary>
+    public int? LineId { get; init; }
 }

@@ -33,6 +33,13 @@ public sealed record PoolComparison(PoolSummary Pool, string Currency, int Year,
     public ComparedSums PlannedSoFar { get; } = ComparedSums.Of(Months.Where(month => month.Month <= Now && month.Sums.IsPlanned).Select(month => month.Sums));
 
     /// <summary>
+    /// Of the months that are over, those the plan says something of, as one: what the total of what came
+    /// in and of what was left is marked by, since less than planned is no shortfall in a month that is not
+    /// over, and a year would otherwise say nothing of the kind until its end.
+    /// </summary>
+    public ComparedSums PlannedOver { get; } = ComparedSums.Of(Months.Where(month => month.Month < Now && month.Sums.IsPlanned).Select(month => month.Sums));
+
+    /// <summary>
     /// What follows a total's planned amount where the plan starts within the year: the month it is of from,
     /// as in " from Mar".
     /// </summary>
@@ -93,8 +100,9 @@ public sealed record PoolComparison(PoolSummary Pool, string Currency, int Year,
     /// The rows at the foot: what went out, what came in and what that left, and what the transfers moved
     /// where the year has any. Under what came in stand the incomes it is made of, when they are asked for:
     /// each planned income the year's months say something of, by name, and what came in as none of them.
+    /// Under the transfers stand what they brought in and what they took out, when those are asked for.
     /// </summary>
-    public IReadOnlyList<ComparedLine<ComparedSums>> FootLines(bool showsIncomes)
+    public IReadOnlyList<ComparedLine<ComparedSums>> FootLines(bool showsIncomes, bool showsTransfers = false)
     {
         var incomes = Months
             .SelectMany(month => month.Sums.Incomes)
@@ -126,12 +134,24 @@ public sealed record PoolComparison(PoolSummary Pool, string Currency, int Year,
 
         lines.Add(new ComparedLine<ComparedSums>("left", "Left", sums => sums.Left) { IsIncome = true, IsStrong = true, Title = "What came in less what went out" });
 
-        if (Months.Any(month => month.Sums.Moved != 0))
-        {
-            lines.Add(new ComparedLine<ComparedSums>("moved", "Transfers", sums => new ComparedAmount(null, sums.Moved)) { IsRealAlone = true, IsSigned = true, Title = "What the transfers brought in less what they took out: neither income nor spending" });
-        }
+        lines.AddRange(TransferLines(showsTransfers));
 
         return lines;
+    }
+
+    // The row of the transfers, where a month has any: what they brought in less what they took out, which
+    // is nothing where both ends of each are among the records, and under it each way, when asked for.
+    private IEnumerable<ComparedLine<ComparedSums>> TransferLines(bool showsParts)
+    {
+        if (!Months.Any(month => month.Sums.Moved != 0 || month.Sums.TransferredIn != 0 || month.Sums.TransferredOut != 0)) yield break;
+
+        yield return new ComparedLine<ComparedSums>("moved", "Transfers", sums => new ComparedAmount(null, sums.Moved)) { IsRealAlone = true, IsSigned = true, HasParts = true, Title = "What the transfers brought in less what they took out: neither income nor spending" };
+
+        if (showsParts)
+        {
+            yield return new ComparedLine<ComparedSums>("moved-in", "Brought in", sums => new ComparedAmount(null, sums.TransferredIn)) { IsRealAlone = true, IsSigned = true, IsPart = true, Title = "What transfers brought into the pool's accounts" };
+            yield return new ComparedLine<ComparedSums>("moved-out", "Taken out", sums => new ComparedAmount(null, -sums.TransferredOut)) { IsRealAlone = true, IsSigned = true, IsPart = true, Title = "What transfers took out of the pool's accounts" };
+        }
     }
 
     // What the records say beyond the plan, and below zero what they left of it.

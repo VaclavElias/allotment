@@ -146,6 +146,19 @@ public class PoolMonthsTotalsTests
         totals.Income.Should().Be(800);
     }
 
+    [Fact]
+    public void WhatThePlotsHold_IsTheirBalancesTogether_AndTheTotalIsTheLastMonths()
+    {
+        var first = MonthOf(1, income: 500, allotted: 300, remainder: 200, plots: [SumsOf(Groceries, 200, 150), SumsOf(Holiday, 100, 0)]);
+        var second = MonthOf(2, income: 500, allotted: 300, remainder: 400, plots: [SumsOf(Groceries, 200, 260), SumsOf(Holiday, 100, 0)]);
+        var totals = new PoolMonthsTotals(ProjectionOf([PlotOf(Groceries, "Groceries"), PlotOf(Holiday, "Holiday")], first, second));
+
+        PoolMonthsTotals.InPlots(first.Sums).Should().Be(150);
+        PoolMonthsTotals.InPlots(second.Sums).Should().Be(40, "one plot's shortfall stands against what another holds");
+        totals.LastInPlots.Should().Be(40);
+        new PoolMonthsTotals(ProjectionOf([])).LastInPlots.Should().Be(0);
+    }
+
     private static PoolProjection ProjectionOf(IReadOnlyList<PlotSummary> plots, params Monthly<ProjectedPool>[] months) => new(
         new PoolSummary
         {

@@ -25,6 +25,12 @@ public sealed record RecordedSums(IReadOnlyList<ById<decimal>> Incomes, decimal 
     public static RecordedSums None { get; } = new([], 0, [], 0, 0, 0, 0, 0, 0, 0);
 
     /// <summary>
+    /// What the payments of each commitment that goes out of a plot came to, by line, in the order of the
+    /// lines' ids: the same money as is in <see cref="Plots"/>, said by what it paid.
+    /// </summary>
+    public IReadOnlyList<ById<decimal>> Commitments { get; init; } = [];
+
+    /// <summary>
     /// What came in: the incomes, what nobody explained and what a plot got back beyond what went out of it.
     /// A transfer is nobody's income.
     /// </summary>
@@ -67,7 +73,10 @@ public sealed record RecordedSums(IReadOnlyList<ById<decimal>> Incomes, decimal 
             all.Sum(sums => sums.TransferredIn),
             all.Sum(sums => sums.TransferredOut),
             all.Sum(sums => sums.Records),
-            all.Sum(sums => sums.Unexplained));
+            all.Sum(sums => sums.Unexplained))
+        {
+            Commitments = Together(all.SelectMany(sums => sums.Commitments))
+        };
     }
 
     private static List<ById<decimal>> Together(IEnumerable<ById<decimal>> amounts) =>

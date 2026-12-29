@@ -7,7 +7,7 @@ namespace Allotment.Core;
 /// shows. It is the one place that reads such an address and that writes one (D59), so every link to a pool's
 /// page asks it. An address says only what its tab reads: the plan or the records on the Flow and the Months
 /// tabs, a month or a year where one of them has its own, the order of the plots where the plan is set beside
-/// the records, and on the Records tab a search and the plot whose records are asked for. The currency the
+/// the records, and on the Records tab a search and the plot or the planned line whose records are asked for. The currency the
 /// page is shown in goes with every tab, so it is still there on the way back to the months.
 /// </summary>
 public sealed record PoolAddress
@@ -68,6 +68,12 @@ public sealed record PoolAddress
     /// </summary>
     public int? PlotId { get; init; }
 
+    /// <summary>
+    /// The planned line whose records the Records tab starts with, by its id: "line=30". The records are those
+    /// that pay the line or are the income it is, of every month.
+    /// </summary>
+    public int? LineId { get; init; }
+
     private bool ShowsReal => IsReal && Tab is PoolTab.Flow or PoolTab.Months;
 
     /// <summary>
@@ -81,6 +87,11 @@ public sealed record PoolAddress
     /// </summary>
     public static string OfRecords(int poolId, int plotId, Period? period = null) =>
         new PoolAddress(poolId, PoolTab.Records) { PlotId = plotId, Find = period is { } of ? RecordSearch.DateTerm(of) : null }.ToString();
+
+    /// <summary>
+    /// The address of the records that pay a planned line, or are the income it is.
+    /// </summary>
+    public static string OfLineRecords(int poolId, int lineId) => new PoolAddress(poolId, PoolTab.Records) { LineId = lineId }.ToString();
 
     /// <summary>
     /// What an address calls a tab: its name in small letters.
@@ -115,7 +126,7 @@ public sealed record PoolAddress
     /// The address the parts of one say, each as the address has it or null where it has none. What the tab
     /// does not read is left out, and so is what cannot be read: a month there is not, an id that is no number.
     /// </summary>
-    public static PoolAddress Read(int poolId, string? tab = null, string? view = null, string? of = null, string? sort = null, string? shownIn = null, string? find = null, string? plot = null)
+    public static PoolAddress Read(int poolId, string? tab = null, string? view = null, string? of = null, string? sort = null, string? shownIn = null, string? find = null, string? plot = null, string? line = null)
     {
         var shown = TabOf(tab);
         var isReal = shown is PoolTab.Flow or PoolTab.Months && string.Equals(view, RealView, StringComparison.OrdinalIgnoreCase);
@@ -128,7 +139,8 @@ public sealed record PoolAddress
             Order = shown == PoolTab.Months && isReal ? OrderOf(sort) : PlotOrder.Added,
             In = string.IsNullOrWhiteSpace(shownIn) ? null : shownIn.Trim(),
             Find = isOfRecords && !string.IsNullOrWhiteSpace(find) ? find : null,
-            PlotId = isOfRecords && int.TryParse(plot, NumberStyles.None, CultureInfo.InvariantCulture, out var plotId) && plotId > 0 ? plotId : null
+            PlotId = isOfRecords && int.TryParse(plot, NumberStyles.None, CultureInfo.InvariantCulture, out var plotId) && plotId > 0 ? plotId : null,
+            LineId = isOfRecords && int.TryParse(line, NumberStyles.None, CultureInfo.InvariantCulture, out var lineId) && lineId > 0 ? lineId : null
         };
     }
 
@@ -154,7 +166,7 @@ public sealed record PoolAddress
             query.TryAdd(Unescaped(named[0]), named.Length < 2 ? "" : Unescaped(named[1]));
         }
 
-        return Read(poolId, query.GetValueOrDefault("tab"), query.GetValueOrDefault("view"), query.GetValueOrDefault("of"), query.GetValueOrDefault("sort"), query.GetValueOrDefault("in"), query.GetValueOrDefault("find"), query.GetValueOrDefault("plot"));
+        return Read(poolId, query.GetValueOrDefault("tab"), query.GetValueOrDefault("view"), query.GetValueOrDefault("of"), query.GetValueOrDefault("sort"), query.GetValueOrDefault("in"), query.GetValueOrDefault("find"), query.GetValueOrDefault("plot"), query.GetValueOrDefault("line"));
     }
 
     /// <summary>
@@ -169,7 +181,7 @@ public sealed record PoolAddress
     /// </summary>
     public override string ToString()
     {
-        var query = new List<string>(6);
+        var query = new List<string>(7);
 
         if (Tab != PoolTab.Months)
         {
@@ -194,6 +206,11 @@ public sealed record PoolAddress
         if (Tab == PoolTab.Records && PlotId is { } plotId)
         {
             query.Add($"plot={plotId.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        if (Tab == PoolTab.Records && LineId is { } lineId)
+        {
+            query.Add($"line={lineId.ToString(CultureInfo.InvariantCulture)}");
         }
 
         if (Tab == PoolTab.Records && !string.IsNullOrWhiteSpace(Find))

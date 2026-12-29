@@ -104,6 +104,13 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
     [SupplyParameterFromQuery(Name = "plot")]
     private string? Plot { get; set; }
 
+    /// <summary>
+    /// The planned line whose records the address asks the Records tab for, by its id, as in
+    /// "pools/4?tab=records&amp;line=30".
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "line")]
+    private string? Line { get; set; }
+
     private PoolTab ShownTab => _asked.Tab;
 
     /// <summary>
@@ -139,7 +146,7 @@ public partial class PoolDetails(PoolService poolService, ProjectionQueries proj
     {
         var isAnotherPool = _askedPoolId != PoolId;
         _askedPoolId = PoolId;
-        _asked = PoolAddress.Read(PoolId, Tab, View, Of, Sort, In, Find, Plot);
+        _asked = PoolAddress.Read(PoolId, Tab, View, Of, Sort, In, Find, Plot, Line);
         _tabs = (isAnotherPool ? _tabs.InAnotherPool() : _tabs).Following(_asked);
 
         // Another pool is read whole, and a tab that draws the months reads them where they are not there.

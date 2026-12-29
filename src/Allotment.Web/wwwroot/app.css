@@ -190,28 +190,43 @@ h1:focus {
     background-color: var(--bs-list-group-action-hover-bg);
 }
 
-/* A table of months is no taller than the window leaves it under the shell's bar and above its footer, and
-   scrolls in its own frame past that, with its header kept at the top: the frame already scrolls sideways
-   (table-responsive), and a header can stay in place only in what scrolls, so the page cannot be the one. The
-   header's line is a shadow, since a cell that stays in place leaves its border behind, and the corners stand
-   above the cells that stay at the sides. Bootstrap has neither a header that stays nor a height counted from
-   the window. The table's last border reaches a hair below it, which the frame's padding takes in, so a
-   table that fits has no scrollbar. */
-.table-frame {
-    max-height: calc(100dvh - var(--app-bar-height, 3.5rem) - var(--app-footer-height, 1.5rem) - 2rem);
-    padding-bottom: 1px;
-    overflow-y: auto;
+/* A table's header stays in view under the shell's bar while the page scrolls past the table, as far as
+   its last row. Where nothing around the table scrolls, the stylesheet keeps it there (table-head-sticky): from
+   md up, since below it such a table may scroll sideways, and a header stays only within what scrolls. A
+   table of months always scrolls sideways in its frame (table-frame), so its header is moved down the frame
+   by wwwroot/tables.js, through --head-shift. Either way the header's line is a shadow, since a cell that is
+   moved leaves its border behind, and it stands above the cells that stay at the sides. Bootstrap has no
+   header that stays. */
+@media (min-width: 768px) {
+    .table-head-sticky thead th {
+        position: sticky;
+        top: var(--app-bar-height, 3.5rem);
+        z-index: 2;
+        box-shadow: inset 0 -1px 0 var(--bs-border-color), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-accent-bg));
+    }
 }
 
 .table-frame thead th {
-    position: sticky;
-    top: 0;
     z-index: 2;
+    transform: translateY(var(--head-shift, 0));
+}
+
+.table-frame thead th:not(.position-sticky) {
+    position: relative;
     box-shadow: inset 0 -1px 0 var(--bs-border-color), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-accent-bg));
 }
 
-.table-frame thead th:is(:first-child, :last-child) {
+.table-frame thead th.position-sticky {
     z-index: 3;
+}
+
+/* The cells at the two ends have the header's line too, beside the line that parts them from the months. */
+.table-frame thead th:first-child {
+    box-shadow: inset -1px 0 0 var(--bs-border-color), inset 0 -1px 0 var(--bs-border-color), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-accent-bg));
+}
+
+.table-frame thead th:last-child {
+    box-shadow: inset 1px 0 0 var(--bs-border-color), inset 0 -1px 0 var(--bs-border-color), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-accent-bg));
 }
 
 .table-frame :is(tbody, tfoot) .position-sticky {

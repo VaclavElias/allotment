@@ -121,6 +121,21 @@ public class RecordedFlowTests
     }
 
     [Fact]
+    public void TransfersThatWentBothWays_HaveAFlowOfTheirOwn()
+    {
+        var sums = new RecordedSums([], 0m, [], 0m, 0m, 0m, 560m, 610m, 3, 0);
+
+        var transfers = RecordedFlow.Transfers(_pool, Recorded(sums));
+
+        transfers.Should().NotBeNull();
+        transfers.ComesIn.Select(part => (part.Key, part.Amount)).Should().Equal(("transfers-in", 560m), ("kept", 50m));
+        transfers.GoesTo.Select(part => (part.Key, part.Amount)).Should().Equal(("transfers-out", 610m));
+        transfers.Summary.Should().Be("Transfers brought 560.00 GBP from other accounts and took 610.00 GBP to other accounts: neither income nor spending.");
+
+        RecordedFlow.Transfers(_pool, Recorded(new RecordedSums([], 0m, [], 0m, 0m, 0m, 0m, 200m, 1, 0))).Should().BeNull("one way alone is drawn whole in the money's flow");
+    }
+
+    [Fact]
     public void TheMonthsToShow_RunFromTheFirstRecordToThisMonth_OrToARecordDatedAhead()
     {
         var first = new Month(2025, 11);

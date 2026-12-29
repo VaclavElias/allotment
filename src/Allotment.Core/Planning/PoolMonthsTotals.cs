@@ -55,6 +55,22 @@ public sealed class PoolMonthsTotals(PoolProjection projection)
     public decimal LastRemainder => Months.Count == 0 ? 0 : Months[^1].Sums.Remainder;
 
     /// <summary>
+    /// What the pool's plots hold together at the end of the last month; nothing with no month.
+    /// </summary>
+    public decimal LastInPlots => Months.Count == 0 ? 0 : InPlots(Months[^1].Sums);
+
+    /// <summary>
+    /// What the pool's plots hold together at the end of a month: the room there is beside what is not
+    /// allotted, where one plot's shortfall stands against what another holds.
+    /// </summary>
+    public static decimal InPlots(ProjectedPool month)
+    {
+        ArgumentNullException.ThrowIfNull(month);
+
+        return month.Plots.Sum(plot => plot.Balance);
+    }
+
+    /// <summary>
     /// The first month that ends with more allotted than there is, or null where none does.
     /// </summary>
     public Monthly<ProjectedPool>? FirstShortMonth => Months.FirstOrDefault(month => month.Sums.Remainder < 0);

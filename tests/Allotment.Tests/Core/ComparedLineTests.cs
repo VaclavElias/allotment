@@ -84,7 +84,7 @@ public class ComparedLineTests
         var sums = Sums(incomes: [(Salary, 2400m, 2400m), (Bonus, null, 300m)], otherIncome: 50m, moved: -500m);
         var comparison = Pool(InMonth(_january, sums));
 
-        comparison.FootLines(showsIncomes: false).Select(line => (line.Key, line.HasParts)).Should().Equal(("went-out", false), ("came-in", true), ("left", false), ("moved", false));
+        comparison.FootLines(showsIncomes: false).Select(line => (line.Key, line.HasParts)).Should().Equal(("went-out", false), ("came-in", true), ("left", false), ("moved", true));
 
         var lines = comparison.FootLines(showsIncomes: true);
 
@@ -177,6 +177,35 @@ public class ComparedLineTests
     }
 
     private static IEnumerable<int> Ids(IReadOnlyList<PlotSummary> plots) => plots.Select(plot => plot.Id);
+
+    [Fact]
+    public void TheTransfers_OpenIntoWhatTheyBroughtAndWhatTheyTook()
+    {
+        var sums = Sums(moved: -50m) with { TransferredIn = 560m, TransferredOut = 610m };
+        var comparison = Pool(InMonth(_january, sums));
+
+        comparison.FootLines(showsIncomes: false).Select(line => line.Key).Should().Equal("went-out", "came-in", "left", "moved");
+
+        var lines = comparison.FootLines(showsIncomes: false, showsTransfers: true);
+
+        lines.Select(line => (line.Key, line.IsPart)).Should().Equal(("went-out", false), ("came-in", false), ("left", false), ("moved", false), ("moved-in", true), ("moved-out", true));
+        lines[4].Of(comparison.SoFar).Real.Should().Be(560m);
+        lines[5].Of(comparison.SoFar).Real.Should().Be(-610m, "the two add up to the row above");
+    }
+
+    [Fact]
+    public void TheTotalOfWhatCameIn_IsMarkedByTheMonthsThatAreOver()
+    {
+        var comparison = Pool(
+            InMonth(_january, Sums(incomes: [(Salary, 2400m, 2000m)])),
+            InMonth(_january.AddMonths(1), Sums(incomes: [(Salary, 2400m, 2400m)])),
+            InMonth(_january.AddMonths(2), Sums(incomes: [(Salary, 2400m, 100m)])));
+
+        comparison.Now.Should().Be(_march);
+        comparison.PlannedSoFar.CameIn.Should().Be(new ComparedAmount(7200m, 4500m));
+        comparison.PlannedOver.CameIn.Should().Be(new ComparedAmount(4800m, 4400m), "March is not over, and what it lacks is no shortfall yet");
+        comparison.PlannedOver.Left.IsShort.Should().BeTrue();
+    }
 
     private static Monthly<ComparedSums> InMonth(Month month, ComparedSums sums) => new(month, sums);
 

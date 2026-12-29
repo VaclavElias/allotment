@@ -64,6 +64,17 @@
                 <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => ShowAsync(_view with { PlotId = null })">Show every plot</button>
             </div>
         }
+
+        @if (_view.LineId is not null)
+        {
+            @* The planned line a link asked for, as a count of its records does: they alone are listed until it is let go. *@
+            <div class="d-flex flex-wrap align-items-center gap-3 fs-sm mb-3" role="status">
+                <Icon Name="IconName.Repeat" />
+                <span>The records of the planned line <a class="quiet-link fg-reset fw-semibold" href="@PoolAddress.Of(Pool.Id, PoolTab.Lines)">@(ShownLineName ?? "that was asked for")</a>.</span>
+
+                <button type="button" class="btn-text theme-secondary btn-sm" @onclick="() => ShowAsync(_view with { LineId = null })">Show every line</button>
+            </div>
+        }
     }
 
     @if (Pool.CanEdit && _offers.Count > 0)

@@ -32,6 +32,39 @@ public static class RecordedFlow
         return new Flow(comesIn, goesTo, Summary(recorded, shown));
     }
 
+    /// <summary>
+    /// What the transfers of the period moved, as a flow of its own: what they brought into the pool's accounts
+    /// and what they took out of them, which the flow of the money counts as neither income nor spending and
+    /// draws only taken together. Null where they did not go both ways: one way alone is drawn there whole.
+    /// </summary>
+    public static Flow? Transfers(PoolSummary pool, PoolRecorded recorded)
+    {
+        ArgumentNullException.ThrowIfNull(pool);
+        ArgumentNullException.ThrowIfNull(recorded);
+
+        var sums = recorded.Sums;
+
+        if (sums.TransferredIn <= 0 || sums.TransferredOut <= 0) return null;
+
+        string Text(decimal amount) => new Money(amount, recorded.Currency).ToString();
+
+        var records = Destination.ToPool(pool.Id, PoolTab.Records);
+        var comesIn = new List<FlowPart> { new("transfers-in", "From other accounts", sums.TransferredIn, FlowKind.Plain, LeadsTo: records) };
+        var goesTo = new List<FlowPart> { new("transfers-out", "To other accounts", sums.TransferredOut, FlowKind.Plain, LeadsTo: records) };
+
+        // The sides differ by what the transfers left in the accounts or took of what they held.
+        if (sums.Moved > 0)
+        {
+            goesTo.Add(new FlowPart("kept", "Stayed in the accounts", sums.Moved, FlowKind.Plain));
+        }
+        else if (sums.Moved < 0)
+        {
+            comesIn.Add(new FlowPart("kept", "From what the accounts held", -sums.Moved, FlowKind.Plain));
+        }
+
+        return new Flow(comesIn, goesTo, $"Transfers brought {Text(sums.TransferredIn)} from other accounts and took {Text(sums.TransferredOut)} to other accounts: neither income nor spending.");
+    }
+
     // What came in, on the left: each planned income, which leads to the pool's lines, the income no line
     // expected, what a plot got back beyond what went out of it, the money in nobody explained, and what
     // transfers brought. Where it went, on the right: each plot, the pool's own first and in their order, a

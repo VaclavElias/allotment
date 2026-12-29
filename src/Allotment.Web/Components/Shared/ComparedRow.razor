@@ -29,7 +29,7 @@
     }
 
     <td class="position-sticky end-0 text-end">
-        <ComparedCell Amount="Line.Of(Total)" Currency="@Columns.Currency" MarkedBy="Line.Of(MarkedBy)" PlannedNote="@TotalNote" Address="@TotalAddress" AddressTitle="@TotalAddressTitle" IsOpen="Columns.IsThisYear" IsIncome="Line.IsIncome" IsRealAlone="Line.IsRealAlone" IsSigned="Line.IsSigned" IsStrong="Line.IsStrong" />
+        <ComparedCell Amount="Line.Of(Total)" Currency="@Columns.Currency" MarkedBy="Line.Of(MarkedBy)" PlannedNote="@TotalNote" Address="@TotalAddress" AddressTitle="@TotalAddressTitle" IsOpen="Columns.IsThisYear && !IsMarkedByOver" IsIncome="Line.IsIncome" IsRealAlone="Line.IsRealAlone" IsSigned="Line.IsSigned" IsStrong="Line.IsStrong" />
     </td>
 </tr>
 
@@ -54,6 +54,13 @@
     /// </summary>
     [Parameter, EditorRequired]
     public required TSums MarkedBy { get; set; }
+
+    /// <summary>
+    /// What the total is marked by is of months that are over alone, so less than planned is a shortfall
+    /// there even in a year that is not over.
+    /// </summary>
+    [Parameter]
+    public bool IsMarkedByOver { get; set; }
 
     /// <summary>
     /// What follows the total's planned amount, as " from Dec" does where the plan starts within the year.

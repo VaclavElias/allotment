@@ -1,6 +1,6 @@
 # Now
 
-The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-28, version 0.0.46.0.
+The one page to open first: what waits on you, the roadmap, and what is done. What is decided and cannot be read from the code is in [decisions.md](decisions.md). Updated 2026-12-28, version 0.0.47.0.
 
 Allotment is hosted since 2026-12-27, on an Azure web app with your records. You sign in with Google, keep pools with their plots, plan incomes and commitments, allot the income to the plots by rules, and see the months ahead of a pool, of a plot and of all pools together in a currency you pick. You read your banks' statement files into accounts, explain the records by hand, by a rule or from an offer, and set the plan beside what really happened. `sql/` has the scripts `001` to `005`, and you ran all of them on the hosted database.
 
@@ -12,23 +12,16 @@ Allotment is hosted since 2026-12-27, on an Azure web app with your records. You
 
 What I cannot move until you act, newest last. I keep the list current and drop a line as soon as it is answered.
 
-- ⏸ **Your list of 2026-12-28, the part that needed no decision, waits on your review**, version 0.0.46.0, with no script.
-    - **A table's header stays in view**: the tables of months (the Months tab's two, a plot's, the overview's) scroll in a frame of their own once they are taller than the window, under their header (`table-frame`, in `wwwroot/app.css`). A header can stay only in what scrolls, and these tables already scroll sideways in their frame, so the page cannot be the one; the sideways scrollbar is within reach at the frame's foot for it. Say if the frame within the page is not what you want.
-    - **The explain dialog** lists the plots and the planned lines by their names; the lines were nearest in amount first.
-    - **A rule's words** are changed in a box of three lines (`NameBox` with `Rows`): Enter starts a line, saved as a space, and Ctrl+Enter saves.
-    - **Take back** is in the colour of a delete, and its question says that the statement's records are deleted and that it cannot be undone. The question was there before.
-    - **Rows**: a row of any list lights up under the pointer, as in Mortar (`item-row`), and **Explain** keeps room under it whatever the Rows setting.
-    - **The overview's months ahead**: the name of what a chart draws is bold and in the chart's colour, in every chart's caption, and so are the two in the explanation and the heads of their columns in the table (`chart-name`).
-    - **The map**: a plot's count of records leads to those records on the Records tab (`MapBox.RecordsLeadTo`). A line's count is still text: the Records tab cannot be asked for one line yet.
-    - **Validated**: the build has no warnings and 871 tests pass. In a browser, on a build of my own with made-up rows in a throwaway database, which is dropped again: the Months table's header stays while its rows scroll; the dialog's plots and lines are in the order of their names; the rule's box has three lines; a row lights up; Explain has room under it with the tightest rows; the overview's names have their charts' colours; the map's counts lead to `tab=records&plot=`.
-    - **Not checked**: the take back question, since the made-up rows have no statement; the header of the other three tables; the dark mode; a narrow screen; NDepend; the last change, the space beside the map's dots, was built and not looked at.
-- ⏸ **To decide, from the same list**; each has my suggestion in the handoff of 2026-12-28:
-    - The Months tab's total column: a line of what the plots hold together, beside what is not allotted, and a row of transfers that opens.
-    - The real Flow: transfers drawn apart from what came in and went out, and counted in neither.
-    - The map: a box marked where something is wrong, and nothing where all is well.
-    - The plan beside the records: this year's total and the month that is not over are not marked short, so **Left** is not red while **Went out** is.
-    - The records of one planned line, as a list the map and the lines can lead to.
-    - The guide in parts that a page or a dialog can show.
+- ⏸ **Your list of 2026-12-28, the part you decided, waits on your review**, version 0.0.47.0, with no script.
+    - **A table's header stays under the top bar** while the page scrolls, and the table has no scrollbar down of its own. The overview's and a plot's table keep it with the stylesheet alone (`table-head-sticky`), from `md` up. The Months tab's two tables scroll sideways in their frame, and a header stays only within what scrolls, so there a small script, `wwwroot/tables.js`, moves the header down the frame (`table-frame`).
+    - **The Months tab, the plan**: a last line at the foot, **In the plots**, is what the plots hold together at each month's end, beside what is not allotted.
+    - **The Months tab, the plan beside the records**: **Transfers** opens into what they brought in and what they took out, and is there wherever a month has a transfer, also when the two come to nothing. This year's total of **Came in** and **Left** is red where the months that are over brought less than they planned (`PoolComparison.PlannedOver`); a month that is not over is still not marked.
+    - **The records of one planned line**: the Records tab takes `line=` in its address, as it takes `plot=`, says so under the search and lets it go. The map's count of a line's records leads there.
+    - **The real Flow**: where transfers went both ways in the month or the year, a drawing of their own stands above the money's, with each way; the money's still draws only what they moved taken together.
+    - **The map** marks what is wrong and leaves the rest plain (`MapConcerns`): a plot that goes below nothing in the months ahead, in the colour of a shortfall, with the first month; a plot with no allotment and a commitment paid more than its plan in the month that ended last, in the colour of a notice. A commitment is compared only in a month the plan had it in.
+    - **The guide in parts** is left until a page or a dialog needs a part: nothing is built.
+    - **Validated**: the build has no warnings, 879 tests pass, and NDepend reports ND1407 on the domain alone. In a browser, on a build of my own with made-up rows in a throwaway database, which is dropped again: both tables of the Months tab keep their header under the top bar down to their last rows; In the plots; the transfers' two rows; the line's records with their note; the transfers' drawing; a plot below nothing and a plot with no allotment on the map.
+    - **Not checked**: a commitment over its plan on the map, since the made-up plan starts this month, so it has its tests alone; the red total of Came in and Left, for the same reason; the overview's and a plot's header while scrolling, since the made-up pages end with their table, so only the style was read; the dark mode; a narrow screen; the last change, a plot's missing allotment said once on its box, was built and tested and not looked at.
 
 ## 1. Roadmap
 

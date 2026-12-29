@@ -31,7 +31,7 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     private RecordListView _view = new();
 
     // The search and the plot the address asked for that were taken last, so that each is taken once.
-    private (string? Find, int? PlotId) _asked;
+    private (string? Find, int? PlotId, int? LineId) _asked;
 
     // The examples of searches under the box, while they are shown. They are made when they are asked for and
     // stay as they are, so the list they are tried on does not change them.
@@ -67,6 +67,14 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     public int? PlotId { get; set; }
 
     /// <summary>
+    /// A planned line to start with, by its id, which a link from a count of its records brought: the records
+    /// that pay it, or are the income it is, are listed, of every month. It is said under the search, and can
+    /// be let go.
+    /// </summary>
+    [Parameter]
+    public int? LineId { get; set; }
+
+    /// <summary>
     /// How many records of the pool are not explained yet, as the tabs counted them: the page counts them
     /// once (D54). Null until they are counted.
     /// </summary>
@@ -93,13 +101,16 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     // The plot whose records are listed, where it is one of the pool's own: another pool's has no name here.
     private PlotSummary? ShownPlot => Pool.Plots.FirstOrDefault(plot => plot.Id == _view.PlotId);
 
+    // The name of the planned line whose records are listed, as the first of them says it.
+    private string? ShownLineName => _records?.Select(record => record.Line?.Name).FirstOrDefault(name => name is not null);
+
     // Of every month only the newest are listed: true where the list is as long as it can be.
     private bool IsCutShort => _view.ShowsYears && _records?.Count == RecordQueries.MostShown;
 
     private string Summary => RecordListText.Summary(_records ?? [], _view.Shown, _view.IsNarrowed, IsCutShort, Unexplained);
 
     private string NothingText => HasAccounts
-        ? RecordListText.Nothing(_view.Shown, _view.Direction, _view.IsSearching ? _view.Search : null, _view.Month, _view.PlotId is not null)
+        ? RecordListText.Nothing(_view.Shown, _view.Direction, _view.IsSearching ? _view.Search : null, _view.Month, _view.PlotId is not null || _view.LineId is not null)
         : "A record is in an account: add an account first.";
 
     private string RepeatsText => $"{Plural.Sentence(Plural.Of(_planning.FoundRepeats.Count, "payment repeats", "payments repeat"))} with no planned line.";
@@ -117,10 +128,10 @@ public partial class PoolRecords(BankAccountService accountService, RecordQuerie
     // a search stands in the box as if it were typed and a plot under it, among the records of every month.
     protected override async Task OnParametersSetAsync()
     {
-        var isAsked = (Find != _asked.Find && RecordSearch.IsAny(Find)) || (PlotId != _asked.PlotId && PlotId is not null);
-        _asked = (Find, PlotId);
+        var isAsked = (Find != _asked.Find && RecordSearch.IsAny(Find)) || (PlotId != _asked.PlotId && PlotId is not null) || (LineId != _asked.LineId && LineId is not null);
+        _asked = (Find, PlotId, LineId);
 
-        var isShown = isAsked && Show(_view.Asked(Find, PlotId));
+        var isShown = isAsked && Show(_view.Asked(Find, PlotId, LineId));
 
         if (_loadedPoolId != Pool.Id)
         {

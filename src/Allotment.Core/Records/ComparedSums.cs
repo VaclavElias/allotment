@@ -21,6 +21,16 @@ public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ById<Comp
     public static ComparedSums None { get; } = new(default, [], 0, [], 0, 0, default, 0);
 
     /// <summary>
+    /// What the transfers brought into the accounts: with what they took out it is <see cref="Moved"/>.
+    /// </summary>
+    public decimal TransferredIn { get; init; }
+
+    /// <summary>
+    /// What the transfers took out of the accounts.
+    /// </summary>
+    public decimal TransferredOut { get; init; }
+
+    /// <summary>
     /// The plan says something of these months: it had started by then.
     /// </summary>
     public bool IsPlanned => CameIn.Planned is not null;
@@ -57,6 +67,10 @@ public sealed record ComparedSums(ComparedAmount CameIn, IReadOnlyList<ById<Comp
             all.Sum(sums => sums.Elsewhere),
             all.Sum(sums => sums.Unexplained),
             ComparedAmount.Of(all.Select(sums => sums.WentOut)),
-            all.Sum(sums => sums.Moved));
+            all.Sum(sums => sums.Moved))
+        {
+            TransferredIn = all.Sum(sums => sums.TransferredIn),
+            TransferredOut = all.Sum(sums => sums.TransferredOut)
+        };
     }
 }

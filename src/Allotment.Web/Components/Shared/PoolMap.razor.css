@@ -48,6 +48,16 @@
     line-height: 1.25;
 }
 
+/* A box with something wrong has the border and the words of its theme, the shortfall's or the notice's; one
+   with nothing wrong is left plain, so only what needs a look stands out. */
+.pool-map-box.has-concern {
+    border-color: var(--bs-theme-bg) !important;
+}
+
+.pool-map-concern {
+    color: var(--bs-theme-fg);
+}
+
 .pool-map-box.is-dim {
     opacity: 0.35;
 }

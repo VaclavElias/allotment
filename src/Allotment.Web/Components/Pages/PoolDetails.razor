@@ -80,7 +80,7 @@ else if (_pool is not null)
         else if (ShownTab == PoolTab.Records)
         {
             <div class="vstack gap-9">
-                <PoolRecords Pool="_pool" Find="@_asked.Find" PlotId="_asked.PlotId" Unexplained="Unexplained" @key="@($"records-{_pool.Id}")" />
+                <PoolRecords Pool="_pool" Find="@_asked.Find" PlotId="_asked.PlotId" LineId="_asked.LineId" Unexplained="Unexplained" @key="@($"records-{_pool.Id}")" />
             </div>
         }
         else if (ShownTab == PoolTab.Rules)

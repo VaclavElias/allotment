@@ -93,6 +93,12 @@ public class RecordQueries(IDbContextFactory<AllotmentDbContext> contextFactory,
                 && (record.Shares.Any(share => share.PlotId == plotId) || (record.Line != null && record.Line.Shares.Any(share => share.PlotId == plotId))));
         }
 
+        // The planned line a link asks for by its id: the records that pay it, or are the income it is.
+        if (filter.LineId is { } lineId)
+        {
+            wanted = wanted.Where(record => record.PlannedLineId == lineId);
+        }
+
         // An account a search names is one of the pool's.
         if (RecordSearch.BankAccounts(filter.Search) is { Count: > 0 } accountNames)
         {

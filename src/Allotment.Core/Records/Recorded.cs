@@ -82,6 +82,7 @@ public static class Recorded
     {
         var incomes = new SortedDictionary<int, decimal>();
         var plots = new SortedDictionary<int, decimal>();
+        var commitments = new SortedDictionary<int, decimal>();
         decimal otherIncome = 0, noPlot = 0, unexplainedIn = 0, unexplainedOut = 0, transferredIn = 0, transferredOut = 0;
         int count = 0, unexplained = 0;
 
@@ -114,7 +115,10 @@ public static class Recorded
             else if (record.Explanation == RecordExplanation.Line && record.Line is { } commitment)
             {
                 // A commitment's payment, divided among its plots as the line says.
-                TakeOut(plots, Divided(record, commitment.Shares, view));
+                var parts = Divided(record, commitment.Shares, view);
+
+                TakeOut(plots, parts);
+                commitments[commitment.Id] = commitments.GetValueOrDefault(commitment.Id) + parts.Sum(part => part.Amount);
             }
             else if (record.Explanation == RecordExplanation.Plots && record.Shares.Count > 0)
             {
@@ -130,7 +134,7 @@ public static class Recorded
             }
         }
 
-        return new RecordedSums(AmountsOf(incomes), otherIncome, AmountsOf(plots), noPlot, unexplainedIn, unexplainedOut, transferredIn, transferredOut, count, unexplained);
+        return new RecordedSums(AmountsOf(incomes), otherIncome, AmountsOf(plots), noPlot, unexplainedIn, unexplainedOut, transferredIn, transferredOut, count, unexplained) { Commitments = AmountsOf(commitments) };
     }
 
     // Money that came back is below zero and takes off what went out.

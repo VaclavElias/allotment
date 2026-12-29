@@ -105,9 +105,9 @@
                         </div>
                     </div>
 
-                    @* A table taller than the window scrolls in its own frame, under its header (table-frame, in wwwroot/app.css). *@
-                    <div class="table-responsive table-frame">
-                        <table class="table table-sm table-hover align-middle text-nowrap font-tabular-nums mb-0">
+                    @* Below md the table leaves columns out and may still need to scroll sideways; from md up nothing around it scrolls, so its header stays under the shell's bar (table-head-sticky). *@
+                    <div class="md:table-responsive">
+                        <table class="table table-sm table-hover table-head-sticky align-middle text-nowrap font-tabular-nums mb-0">
                             <caption class="visually-hidden">All pools together month by month, in @_overview.Currency</caption>
 
                             <thead>

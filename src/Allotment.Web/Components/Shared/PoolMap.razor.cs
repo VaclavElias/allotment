@@ -5,14 +5,14 @@ namespace Allotment.Web.Components.Shared;
 /// <summary>
 /// The map of a pool, on its page: what comes in, the pool, the plots its allotments give to and the
 /// commitments that go out of them, as boxes joined by lines, with the records and the record rules of each
-/// counted on its box. Which boxes there are, where each stands and what is connected to what is
+/// counted on its box, and what is wrong with a plot or a commitment said on its own. Which boxes there are, where each stands and what is connected to what is
 /// <see cref="PlanMap"/>'s to say; this draws them, and makes the path of each line. The map is made of what
 /// the services give for the pool's Lines, Allotments and Rules tabs, read once for the pool and again
 /// whenever <see cref="ChangeNotifier"/> says a change of the plan, of a plot, of a pool or of the records
 /// may be of this pool, here or in another window (D54), and it is made again when the page hands over the
 /// pool loaded anew.
 /// </summary>
-public partial class PoolMap(PlannedLineService lineService, AllotmentRuleService ruleService, RecordQueries recordQueries, ChangeNotifier changes) : CancellableComponent
+public partial class PoolMap(PlannedLineService lineService, AllotmentRuleService ruleService, RecordQueries recordQueries, ProjectionQueries projectionQueries, RecordedQueries recordedQueries, ChangeNotifier changes, Today today) : CancellableComponent
 {
     // The drawing is 1000 wide, whatever its width on the page, so a place across it is a part in a thousand:
     // where each of the four columns starts and how wide it is. Down it a unit is a pixel.
@@ -28,7 +28,7 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
     private PlanMap? _map;
 
     // What the map is made of, as it was read last and for which pool, and the pool it was made with.
-    private (List<LineSummary> Lines, List<RuleSummary> Rules, RecordUses Records)? _read;
+    private (List<LineSummary> Lines, List<RuleSummary> Rules, RecordUses Records, MapConcerns Concerns)? _read;
     private int? _readPoolId;
     private PoolSummary? _madeFor;
 
@@ -86,9 +86,16 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
         var rules = await ruleService.GetPoolRulesAsync(Pool.Id, DisposalToken);
         var records = await recordQueries.GetUsesAsync(Pool.Id, DisposalToken);
 
+        // What is wrong is said on the boxes: the months ahead say which plot goes below nothing, and the plan
+        // and the records of the month that ended last which commitment was paid more than its plan.
+        var over = today.Month.AddMonths(-1);
+        var ahead = await projectionQueries.GetPoolAsync(Pool.Id, token: DisposalToken);
+        var planned = await projectionQueries.GetPoolAsync(Pool.Id, 1, over, DisposalToken);
+        var recorded = await recordedQueries.GetPoolAsync(Pool.Id, over, over, token: DisposalToken);
+
         if (!_loads.IsLatest(request)) return;
 
-        _read = (lines, rules, records);
+        _read = (lines, rules, records, MapConcerns.Of(ahead, planned, recorded, over));
         Make();
     }
 
@@ -98,7 +105,7 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
         if (_read is not { } read) return;
 
         _madeFor = Pool;
-        _map = PlanMap.Of(Pool, read.Lines, read.Rules, read.Records);
+        _map = PlanMap.Of(Pool, read.Lines, read.Rules, read.Records, read.Concerns);
         _picked = _map.Pick(_picked?.Key);
     }
 
@@ -134,6 +141,9 @@ public partial class PoolMap(PlannedLineService lineService, AllotmentRuleServic
 
         return $"M{Number(start)} {Number(startHeight)} C{Number(middle)} {Number(startHeight)}, {Number(middle)} {Number(endHeight)}, {Number(end)} {Number(endHeight)}";
     }
+
+    // A box with something wrong has the colour of a shortfall or of a notice.
+    private static string? ConcernClass(MapBox box) => box.Concern is null ? null : box.IsSerious ? "has-concern theme-danger" : "has-concern theme-warning";
 
     private string? BoxState(MapBox box)
     {

@@ -192,6 +192,7 @@ Do not write any of these out again; each one's comment says what it takes.
 - A load that can be asked for again before it answered goes through a `LatestRequest`, one for each thing that is refreshed on its own: load into locals, ask `IsLatest`, then set the fields together. A component replaces the records it is handed and never changes them.
 - A page that shows one pool or one plot loads it again on a notice, and leaves when it is gone.
 - A dialog shows the answer of a change with `ChangeText` and stays open with what was typed; where the answer is behind (`ChangeText.IsBehind`) it raises `OnChangedMeanwhile`, and its list reads again. A delete from a row does the same: a row that was gone already brings no notice. A dialog asked for in the sidebar is shown by `MainLayout`, since the drawer closes.
+- A table's header stays under the top bar: a table that nothing scrolls sideways has `table-head-sticky`, and a table of months, in its `table-responsive` frame, has `table-frame` on the frame, which `wwwroot/tables.js` moves the header in. Do not give a table a height and a scrollbar of its own.
 - An add box, a `NameBox` with `IsAddBox`, is emptied in the browser, by `wwwroot/boxes.js`, as its form is sent: the code that adds does not empty it and does not key it by what it adds to, or an answer would take with it what was typed meanwhile.
 
 ### Rows, amounts, links and drawings

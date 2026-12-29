@@ -21,6 +21,7 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
     ];
 
     private readonly LatestRequest _loads = new();
+    private bool _showsTransfers;
     private PoolComparison? _comparison;
 
     // The currency and the year the page asked for last, so that the table is placed once for each.
@@ -91,7 +92,14 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
 
     private Period Shown => Core.Period.OfYear(_year);
 
-    private string PartsTitle => ShowsIncomes ? "Hide the incomes" : "Show each income";
+    // The transfers' two rows are shown and hidden here alone: no address says them, as one does the incomes.
+    private static bool IsTransfers(ComparedLine<ComparedSums> line) => line.Key == "moved";
+
+    private bool ShowsPartsOf(ComparedLine<ComparedSums> line) => IsTransfers(line) ? _showsTransfers : ShowsIncomes;
+
+    private string PartsTitle(ComparedLine<ComparedSums> line) => IsTransfers(line)
+        ? _showsTransfers ? "Hide what the transfers brought in and took out" : "Show what the transfers brought in and took out"
+        : ShowsIncomes ? "Hide the incomes" : "Show each income";
 
     // What is said where the plan starts within the year or after it.
     private string? StartText => (_comparison?.Pool ?? Pool).StartsOn is var start && start > new Month(_year, 1)
@@ -168,7 +176,14 @@ public partial class PoolCompared(ComparisonQueries comparisonQueries, ChangeNot
 
     private Task GoToNowAsync() => OnPeriod.InvokeAsync(Years.AtNow(isYear: true));
 
-    private Task ToggleIncomesAsync() => OnShowsIncomes.InvokeAsync(!ShowsIncomes);
+    private Task TogglePartsAsync(ComparedLine<ComparedSums> line)
+    {
+        if (!IsTransfers(line)) return OnShowsIncomes.InvokeAsync(!ShowsIncomes);
+
+        _showsTransfers = !_showsTransfers;
+
+        return Task.CompletedTask;
+    }
 
     private Task SetOrderAsync(ChangeEventArgs change) =>
         OnOrder.InvokeAsync(Enum.TryParse<PlotOrder>(change.Value?.ToString(), out var order) ? order : PlotOrder.Added);

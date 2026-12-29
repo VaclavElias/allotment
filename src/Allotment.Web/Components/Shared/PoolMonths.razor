@@ -64,8 +64,8 @@
                 </button>
             </div>
 
-            @* A table taller than the window scrolls in its own frame, under its header (table-frame, in wwwroot/app.css). *@
-            <div class="table-responsive table-frame">
+            @* The table's last border reaches a hair below it, which would bring a second scrollbar. The header follows the page down the frame (table-frame, with wwwroot/tables.js). *@
+            <div class="table-responsive overflow-y-hidden table-frame">
                 <table class="pool-months table table-sm table-hover align-middle text-nowrap font-tabular-nums mb-0">
                     <caption class="visually-hidden">What each plot holds at the end of each month, in @Projection.Currency</caption>
 
@@ -161,15 +161,17 @@
                     </tbody>
 
                     <tfoot class="table-group-divider">
-                        @* Four lines, each with its name, so a line reads across the months and the total alike: the
+                        @* Five lines, each with its name, so a line reads across the months and the total alike: the
                            second is the pluses of the rows above added up, the third what the first two leave of the
-                           month, and the last what is not allotted at its end, the months before it added up. *@
+                           month, the fourth what is not allotted at its end, the months before it added up, and the last what
+                           the plots above hold together at its end. *@
                         <tr>
                             <th scope="row" class="position-sticky start-0">
                                 <div class="fs-xs fg-2 fw-normal">Comes in</div>
                                 <div class="fs-xs fg-2 fw-normal" title="The pluses of the rows above, added up">Allotted above</div>
                                 <div class="fs-xs fg-2 fw-normal" title="What comes in, less what is allotted above">Not allotted, month</div>
                                 <div class="fw-semibold" title="What is not allotted at the end of the month, with the months before it">Not allotted, added up</div>
+                                <div class="fw-semibold" title="What the plots above hold together at the end of the month">In the plots</div>
                             </th>
 
                             @for (var index = 0; index < Projection.Months.Count; index++)
@@ -181,6 +183,7 @@
                                     <div class="fs-xs fg-2">@Signed('-', month.Sums.Allotted)</div>
                                     <div class="fs-xs fg-2">@Change(month.Sums.Income - month.Sums.Allotted)</div>
                                     <div class="fw-semibold @(month.Sums.Remainder < 0 ? "fg-danger" : null)">@Amount(month.Sums.Remainder)</div>
+                                    <div class="fw-semibold @(PoolMonthsTotals.InPlots(month.Sums) < 0 ? "fg-danger" : null)">@Amount(PoolMonthsTotals.InPlots(month.Sums))</div>
                                 </td>
                             }
 
@@ -189,6 +192,7 @@
                                 <div class="fs-xs fg-2">@Signed('-', Totals.Allotted)</div>
                                 <div class="fs-xs fg-2">@Change(Totals.Change)</div>
                                 <div class="fw-semibold @(Totals.LastRemainder < 0 ? "fg-danger" : null)">@Amount(Totals.LastRemainder)</div>
+                                <div class="fw-semibold @(Totals.LastInPlots < 0 ? "fg-danger" : null)">@Amount(Totals.LastInPlots)</div>
                             </td>
                         </tr>
                     </tfoot>

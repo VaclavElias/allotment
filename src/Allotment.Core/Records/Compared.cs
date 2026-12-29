@@ -106,6 +106,10 @@ public static class Compared
             elsewhere,
             real.UnexplainedOut,
             new ComparedAmount(planned?.Plots.Sum(plot => plot.Spent), wentOut),
-            real.Moved);
+            real.Moved)
+        {
+            TransferredIn = real.TransferredIn,
+            TransferredOut = real.TransferredOut
+        };
     }
 }
