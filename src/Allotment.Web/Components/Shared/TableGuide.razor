@@ -1,39 +1,60 @@
 @* The guide under a table: what each of its rows says, a point each, in the table's order, with an example
    worked out of the amounts the table shows, of one month, and what the Total column says of the same. The
    points are whoever shows the table's (MonthsGuide, ComparedGuide); the point of the row that was pressed
-   last is written darker. A GuideToggle above the table shows and hides it, and names it by its id. *@
-<div id="@Id" class="fs-sm fg-2 mt-4">
-    @if (Month is { } month)
-    {
-        <p class="mb-3">The examples below are of <span class="fw-semibold fg-body">@month.Name</span>, with the table's own amounts. Press a cell of the table for another month, and a cell of a plot for that plot.</p>
-    }
+   last is written darker. A GuideToggle shows and hides it, here at its start, where it stays when the guide
+   is hidden, and in the bar above the table, so that neither end of a long table is far from one. *@
+<div class="fs-sm fg-2 mt-4">
+    <div class="d-flex align-items-center gap-3">
+        <GuideToggle IsOpen="IsOpen" IsOpenChanged="IsOpenChanged" Controls="@Id" />
 
-    <ul class="ps-6 mb-0">
-        @foreach (var point in Points)
+        @if (!IsOpen)
         {
-            <li class="mb-3 @(point.Key == ChosenKey ? "fg-body" : null)" @key="point.Key">
-                <span class="fw-semibold fg-body">@point.Name</span>: @point.Text
-
-                @if (point.Example is not null && Month is { } of)
-                {
-                    <div><span class="fw-semibold">@of.Abbreviation:</span> <span class="font-tabular-nums">@point.Example</span></div>
-                }
-
-                @if (point.Total is not null)
-                {
-                    <div><span class="fw-semibold">Total:</span> <span class="font-tabular-nums">@point.Total</span></div>
-                }
-            </li>
+            <span>What the table says</span>
         }
-    </ul>
+        else if (Month is { } month)
+        {
+            <p class="mb-0">The examples below are of <span class="fw-semibold fg-body">@month.Name</span>, with the table's own amounts. Press a cell of the table for another month, and a cell of a plot for that plot.</p>
+        }
+    </div>
+
+    @if (IsOpen)
+    {
+        <ul id="@Id" class="ps-6 mt-3 mb-0">
+            @foreach (var point in Points)
+            {
+                <li class="mb-3 @(point.Key == ChosenKey ? "fg-body" : null)" @key="point.Key">
+                    <span class="fw-semibold fg-body">@point.Name</span>: @point.Text
+
+                    @if (point.Example is not null && Month is { } of)
+                    {
+                        <div><span class="fw-semibold">@of.Abbreviation:</span> <span class="font-tabular-nums">@point.Example</span></div>
+                    }
+
+                    @if (point.Total is not null)
+                    {
+                        <div><span class="fw-semibold">Total:</span> <span class="font-tabular-nums">@point.Total</span></div>
+                    }
+                </li>
+            }
+        </ul>
+    }
 </div>
 
 @code {
     /// <summary>
-    /// The guide's id, which the button that shows and hides it names.
+    /// The id of the guide's points, which the buttons that show and hide them name.
     /// </summary>
     [Parameter, EditorRequired]
     public string Id { get; set; } = "";
+
+    /// <summary>
+    /// The points are shown; with false, the button alone.
+    /// </summary>
+    [Parameter]
+    public bool IsOpen { get; set; } = true;
+
+    [Parameter]
+    public EventCallback<bool> IsOpenChanged { get; set; }
 
     [Parameter, EditorRequired]
     public required IReadOnlyList<GuidePoint> Points { get; set; }

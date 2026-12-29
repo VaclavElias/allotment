@@ -78,12 +78,9 @@ else
                 </Foot>
             </ComparedTable>
 
-            @if (_showsGuide)
-            {
-                var guide = new ComparedGuide(comparison, _pick.Month, _pick.PlotId);
+            var guide = new ComparedGuide(comparison, _pick.Month, _pick.PlotId);
 
-                <TableGuide Id="compared-guide" Points="PointsOf(guide)" Month="guide.Month" ChosenKey="@_pick.Point" />
-            }
+            <TableGuide Id="compared-guide" Points="PointsOf(guide)" Month="guide.Month" ChosenKey="@_pick.Point" @bind-IsOpen="_showsGuide" />
         }
     </div>
 }

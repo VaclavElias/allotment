@@ -203,12 +203,9 @@
                 </table>
             </div>
 
-            @if (_showsGuide)
-            {
-                var guide = Guide;
+            @{ var guide = Guide; }
 
-                <TableGuide Id="months-guide" Points="guide.Points" Month="guide.Month" ChosenKey="@_pick.Point" />
-            }
+            <TableGuide Id="months-guide" Points="guide.Points" Month="guide.Month" ChosenKey="@_pick.Point" @bind-IsOpen="_showsGuide" />
         </div>
     }
 </div>
