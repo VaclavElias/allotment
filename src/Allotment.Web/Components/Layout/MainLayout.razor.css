@@ -19,11 +19,6 @@ html[data-season] .app-shell {
 }
 
 @media (min-width: 1024px) {
-    .app-brand {
-        width: calc(var(--app-sidebar-width) - 1rem);
-        padding-inline-start: 0.75rem;
-    }
-
     .app-sidebar {
         position: sticky;
         top: var(--app-bar-height);
@@ -34,6 +29,17 @@ html[data-season] .app-shell {
 
     .app-main {
         border-radius: 1rem;
+    }
+
+    /* The sidebar taken out of the page (wwwroot/sidebar.js): it keeps no room, and the page has the margin at
+       its start that it has at its end. The drawer the sidebar is then opens over the page, in the top layer. */
+    html[data-sidebar="hidden"] .app-sidebar {
+        width: 0;
+        overflow: visible;
+    }
+
+    html[data-sidebar="hidden"] .app-main {
+        margin-inline-start: 0.75rem;
     }
 }
 

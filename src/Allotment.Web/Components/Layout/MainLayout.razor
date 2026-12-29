@@ -5,7 +5,9 @@
     <div class="app-shell d-flex flex-column min-vh-100 bg-1">
         @* On a short screen the account menu can reach the bottom. Keep it above the sticky footer. *@
         <header class="app-bar sticky-top z-fixed d-flex align-items-center gap-4 px-5 bg-1">
-            <button type="button" class="btn-text theme-secondary btn-icon lg:d-none" data-bs-toggle="drawer" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
+            @* The sidebar's button: below lg it opens the drawer; from lg up it takes the sidebar out of the page,
+               and then opens it over the page. wwwroot/sidebar.js says how. *@
+            <button type="button" class="btn-text theme-secondary btn-icon" data-sidebar-toggle data-bs-toggle="drawer" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Navigation" title="Navigation">
                 <Icon Name="IconName.Menu" Size="20" />
             </button>
 
@@ -26,7 +28,13 @@
         <div class="d-flex flex-fill min-w-0">
             <aside class="app-sidebar lg:flex-shrink-0">
                 <dialog class="lg:drawer drawer-start" id="appSidebar" aria-label="Navigation">
-                    <div class="drawer-header lg:d-none">
+                    @* Bootstrap leaves the header out of a drawer that is part of the page. From lg up an open
+                       drawer has the menu button again, where the bar's is, which puts the sidebar back in the page. *@
+                    <div class="drawer-header">
+                        <button type="button" class="btn-text theme-secondary btn-icon d-none lg:d-inline-flex me-3" data-sidebar-dock data-bs-dismiss="drawer" aria-label="Keep the navigation in the page" title="Keep the navigation in the page">
+                            <Icon Name="IconName.Menu" Size="20" />
+                        </button>
+
                         <span class="drawer-title fs-lg fw-semibold">Allotment</span>
                         <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
                     </div>
